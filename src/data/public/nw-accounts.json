@@ -1,0 +1,3673 @@
+[
+{
+"nr": "0011",
+"name": "Aufwendungen zur Erhaltung der gemeindlichen Leistungsfähigkeit",
+"kind": "asset",
+"asset": true
+},
+{
+"nr": "0111",
+"name": "Lizenzen und Software",
+"kind": "asset",
+"asset": true
+},
+{
+"nr": "0119",
+"name": "Sonstige immaterielle Vermögensgegenstände",
+"kind": "asset",
+"asset": true
+},
+{
+"nr": "0211",
+"name": "Grünflächen",
+"kind": "asset",
+"asset": true
+},
+{
+"nr": "0221",
+"name": "Ackerland",
+"kind": "asset",
+"asset": true
+},
+{
+"nr": "0231",
+"name": "Wald, Forsten",
+"kind": "asset",
+"asset": true
+},
+{
+"nr": "0241",
+"name": "Sonstige unbebaute Grundstücke",
+"kind": "asset",
+"asset": true
+},
+{
+"nr": "0311",
+"name": "Grund und Boden, Kinder- und Jugendeinrichtungen",
+"kind": "asset",
+"asset": true
+},
+{
+"nr": "0312",
+"name": "Gebäude, Kinder- und Jugendeinrichtungen",
+"kind": "asset",
+"asset": true
+},
+{
+"nr": "0321",
+"name": "Grund und Boden, Schulen",
+"kind": "asset",
+"asset": true
+},
+{
+"nr": "0322",
+"name": "Gebäude, Schulen",
+"kind": "asset",
+"asset": true
+},
+{
+"nr": "0331",
+"name": "Grund und Boden, Wohnbauten",
+"kind": "asset",
+"asset": true
+},
+{
+"nr": "0332",
+"name": "Gebäude, Wohnbauten",
+"kind": "asset",
+"asset": true
+},
+{
+"nr": "0391",
+"name": "Grund und Boden, Dienst-, Geschäfts- und Betriebsgebäude",
+"kind": "asset",
+"asset": true
+},
+{
+"nr": "0392",
+"name": "Dienst-, Geschäfts- und Betriebsgebäude",
+"kind": "asset",
+"asset": true
+},
+{
+"nr": "0411",
+"name": "Grund und Boden des Infrastrukturvermögens",
+"kind": "asset",
+"asset": true
+},
+{
+"nr": "0421",
+"name": "Brücken und Tunnel",
+"kind": "asset",
+"asset": true
+},
+{
+"nr": "0431",
+"name": "Gleisanlagen mit Streckenausrüstung und Sicherheitsanlagen",
+"kind": "asset",
+"asset": true
+},
+{
+"nr": "0441",
+"name": "Entwässerungs- und Abwasserbeseitigungsanlagen",
+"kind": "asset",
+"asset": true
+},
+{
+"nr": "0451",
+"name": "Straßennetz mit Wegen, Plätzen und Verkehrslenkungsanlagen",
+"kind": "asset",
+"asset": true
+},
+{
+"nr": "0491",
+"name": "Wasserversorgungsanlagen und -leitungen",
+"kind": "asset",
+"asset": true
+},
+{
+"nr": "0499",
+"name": "Sonstige Bauten des Infrastrukturvermögens",
+"kind": "asset",
+"asset": true
+},
+{
+"nr": "0511",
+"name": "Bauten auf fremdem Grund und Boden",
+"kind": "asset",
+"asset": true
+},
+{
+"nr": "0611",
+"name": "Kunstgegenstände, Kulturdenkmäler",
+"kind": "asset",
+"asset": true
+},
+{
+"nr": "0711",
+"name": "Maschinen und technische Anlagen",
+"kind": "asset",
+"asset": true
+},
+{
+"nr": "0712",
+"name": "Fahrzeuge",
+"kind": "asset",
+"asset": true
+},
+{
+"nr": "0811",
+"name": "Betriebs- und Geschäftsausstattung",
+"kind": "asset",
+"asset": true
+},
+{
+"nr": "0911",
+"name": "Anlagen im Bau, Hochbau",
+"kind": "asset",
+"asset": true
+},
+{
+"nr": "0912",
+"name": "Anlagen im Bau, Tiefbau",
+"kind": "asset",
+"asset": true
+},
+{
+"nr": "0913",
+"name": "Geleistete Anzahlungen auf Anlagevermögen",
+"kind": "asset",
+"asset": true
+},
+{
+"nr": "1011",
+"name": "Anteile an verbundenen Unternehmen",
+"kind": "asset",
+"asset": true
+},
+{
+"nr": "1111",
+"name": "Beteiligungen",
+"kind": "asset",
+"asset": true
+},
+{
+"nr": "1211",
+"name": "Sondervermögen",
+"kind": "asset",
+"asset": true
+},
+{
+"nr": "1311",
+"name": "Ausleihungen an verbundene Unternehmen",
+"kind": "asset",
+"asset": true
+},
+{
+"nr": "1321",
+"name": "Ausleihungen an Beteiligungen",
+"kind": "asset",
+"asset": true
+},
+{
+"nr": "1331",
+"name": "Ausleihungen an Sondervermögen",
+"kind": "asset",
+"asset": true
+},
+{
+"nr": "1391",
+"name": "Sonstige Ausleihungen",
+"kind": "asset",
+"asset": true
+},
+{
+"nr": "1411",
+"name": "Wertpapiere des Anlagevermögens",
+"kind": "asset",
+"asset": true
+},
+{
+"nr": "1461",
+"name": "Wertpapiere des Umlaufvermögens",
+"kind": "asset"
+},
+{
+"nr": "1511",
+"name": "Roh-, Hilfs- und Betriebsstoffe, Waren",
+"kind": "asset"
+},
+{
+"nr": "1521",
+"name": "Geleistete Anzahlungen auf Vorräte",
+"kind": "asset"
+},
+{
+"nr": "1671",
+"name": "Gebührenforderungen",
+"kind": "asset"
+},
+{
+"nr": "1672",
+"name": "Beitragsforderungen",
+"kind": "asset"
+},
+{
+"nr": "1673",
+"name": "Steuerforderungen",
+"kind": "asset"
+},
+{
+"nr": "1674",
+"name": "Forderungen aus Transferleistungen",
+"kind": "asset"
+},
+{
+"nr": "1675",
+"name": "Sonstige öffentlich-rechtliche Forderungen",
+"kind": "asset"
+},
+{
+"nr": "1771",
+"name": "Privatrechtliche Forderungen gegenüber dem privaten Bereich",
+"kind": "asset"
+},
+{
+"nr": "1772",
+"name": "Privatrechtliche Forderungen gegenüber dem öffentlichen Bereich",
+"kind": "asset"
+},
+{
+"nr": "1791",
+"name": "Sonstige Vermögensgegenstände",
+"kind": "asset"
+},
+{
+"nr": "1891",
+"name": "Bank, laufendes Konto",
+"kind": "asset",
+"bank": true
+},
+{
+"nr": "1892",
+"name": "Bank, zweites Konto",
+"kind": "asset",
+"bank": true
+},
+{
+"nr": "1893",
+"name": "Bank, Tagesgeld",
+"kind": "asset",
+"bank": true
+},
+{
+"nr": "1899",
+"name": "Barkasse",
+"kind": "asset",
+"cash": true
+},
+{
+"nr": "1911",
+"name": "Aktive Rechnungsabgrenzung",
+"kind": "asset"
+},
+{
+"nr": "2011",
+"name": "Allgemeine Rücklage",
+"kind": "equity"
+},
+{
+"nr": "2031",
+"name": "Sonderrücklagen",
+"kind": "equity"
+},
+{
+"nr": "2041",
+"name": "Ausgleichsrücklage",
+"kind": "equity"
+},
+{
+"nr": "2071",
+"name": "Bilanzieller Verlustvortrag",
+"kind": "equity"
+},
+{
+"nr": "2081",
+"name": "Jahresüberschuss/Jahresfehlbetrag",
+"kind": "equity"
+},
+{
+"nr": "2111",
+"name": "Wertberichtigungen auf öffentlich-rechtliche Forderungen",
+"kind": "liability"
+},
+{
+"nr": "2112",
+"name": "Wertberichtigungen auf privatrechtliche Forderungen",
+"kind": "liability"
+},
+{
+"nr": "2311",
+"name": "Sonderposten aus Zuwendungen",
+"kind": "liability"
+},
+{
+"nr": "2321",
+"name": "Sonderposten aus Beiträgen",
+"kind": "liability"
+},
+{
+"nr": "2331",
+"name": "Sonderposten für den Gebührenausgleich",
+"kind": "liability"
+},
+{
+"nr": "2391",
+"name": "Sonstige Sonderposten",
+"kind": "liability"
+},
+{
+"nr": "2511",
+"name": "Pensionsrückstellungen",
+"kind": "liability"
+},
+{
+"nr": "2512",
+"name": "Beihilferückstellungen",
+"kind": "liability"
+},
+{
+"nr": "2611",
+"name": "Rückstellungen für Deponien und Altlasten",
+"kind": "liability"
+},
+{
+"nr": "2711",
+"name": "Instandhaltungsrückstellungen",
+"kind": "liability"
+},
+{
+"nr": "2811",
+"name": "Rückstellungen für Urlaub und Arbeitszeitguthaben",
+"kind": "liability"
+},
+{
+"nr": "2812",
+"name": "Sonstige Rückstellungen",
+"kind": "liability"
+},
+{
+"nr": "3021",
+"name": "Anleihen für Investitionen",
+"kind": "liability"
+},
+{
+"nr": "3031",
+"name": "Anleihen zur Liquiditätssicherung",
+"kind": "liability"
+},
+{
+"nr": "3211",
+"name": "Investitionskredite von verbundenen Unternehmen",
+"kind": "liability"
+},
+{
+"nr": "3221",
+"name": "Investitionskredite von Beteiligungen",
+"kind": "liability"
+},
+{
+"nr": "3231",
+"name": "Investitionskredite von Sondervermögen",
+"kind": "liability"
+},
+{
+"nr": "3261",
+"name": "Investitionskredite vom öffentlichen Bereich",
+"kind": "liability"
+},
+{
+"nr": "3271",
+"name": "Investitionskredite von Kreditinstituten",
+"kind": "liability"
+},
+{
+"nr": "3331",
+"name": "Kredite zur Liquiditätssicherung",
+"kind": "liability"
+},
+{
+"nr": "3411",
+"name": "Verbindlichkeiten aus Vorgängen, die Kreditaufnahmen wirtschaftlich gleichkommen",
+"kind": "liability"
+},
+{
+"nr": "3511",
+"name": "Verbindlichkeiten aus Lieferungen und Leistungen",
+"kind": "liability"
+},
+{
+"nr": "3611",
+"name": "Verbindlichkeiten aus Transferleistungen",
+"kind": "liability"
+},
+{
+"nr": "3711",
+"name": "Sonstige Verbindlichkeiten",
+"kind": "liability"
+},
+{
+"nr": "3712",
+"name": "Verbindlichkeiten aus Lohnsteuer und Sozialversicherung",
+"kind": "liability"
+},
+{
+"nr": "3713",
+"name": "Umsatzsteuer",
+"kind": "liability"
+},
+{
+"nr": "3719",
+"name": "Fremde Finanzmittel, durchlaufende Gelder",
+"kind": "liability"
+},
+{
+"nr": "3811",
+"name": "Erhaltene Anzahlungen",
+"kind": "liability"
+},
+{
+"nr": "3911",
+"name": "Passive Rechnungsabgrenzung",
+"kind": "liability"
+},
+{
+"nr": "4011",
+"name": "Grundsteuer A",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4012",
+"name": "Grundsteuer B",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4013",
+"name": "Gewerbesteuer",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4014",
+"name": "Grundsteuer C",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4015",
+"name": "Grundsteuer B 1 (Wohngrundstücke)",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4016",
+"name": "Grundsteuer B 2 (Nicht-Wohngrundstücke)",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4021",
+"name": "Gemeindeanteil an der Einkommensteuer",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4022",
+"name": "Gemeindeanteil an der Umsatzsteuer",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4031",
+"name": "Vergnügungssteuer",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4032",
+"name": "Hundesteuer",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4034",
+"name": "Zweitwohnungssteuer",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4035",
+"name": "Kulturförderabgabe / Übernachtungssteuer",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4036",
+"name": "Steuer auf sexuelle Vergnügungen",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4041",
+"name": "Fremdenverkehrsabgabe",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4042",
+"name": "Abgabe von Spielbanken",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4049",
+"name": "Sonstige steuerähnliche Erträge",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4051",
+"name": "Leistungen nach dem Familienleistungsausgleich",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4052",
+"name": "Leistungen für die Umsetzung der Grundsicherung für Arbeitsuchende",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4111",
+"name": "Schlüsselzuweisungen vom Land",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4121",
+"name": "Bedarfszuweisungen vom Land",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4122",
+"name": "Bedarfszuweisungen von Gemeinden (GV)",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4130",
+"name": "Allgemeine Zuweisungen vom Bund",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4131",
+"name": "Allgemeine Zuweisungen vom Land",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4140",
+"name": "Zuweisungen für laufende Zwecke vom Bund",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4141",
+"name": "Zuweisungen für laufende Zwecke vom Land",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4142",
+"name": "Zuweisungen für laufende Zwecke von Gemeinden (GV)",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4143",
+"name": "Zuweisungen für laufende Zwecke von Zweckverbänden und dergleichen",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4144",
+"name": "Zuweisungen für laufende Zwecke von gesetzlichen Sozialversicherungen",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4145",
+"name": "Zuweisungen für laufende Zwecke von verbundenen Unternehmen, Beteiligungen",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4146",
+"name": "Zuweisungen für laufende Zwecke von sonstigen öffentlichen Sonderrechnungen",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4147",
+"name": "Zuweisungen für laufende Zwecke von privaten Unternehmen",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4148",
+"name": "Zuweisungen für laufende Zwecke von übrigen Bereichen",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4161",
+"name": "Erträge aus der Auflösung von Sonderposten für Zuweisungen",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4181",
+"name": "Allgemeine Umlagen vom Land",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4184",
+"name": "Kreisumlage allgemein",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4185",
+"name": "Kreisumlage, Mehrbelastung Jugendamt",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4186",
+"name": "Kreisumlage, andere Mehrbelastungen",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4187",
+"name": "Landschaftsumlage",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4188",
+"name": "Verbandsumlage des Regionalverbandes Ruhrgebiet",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4189",
+"name": "Zweckverbandsumlage",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4211",
+"name": "Kostenbeiträge und Aufwendungsersatz; Kostenersatz",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4212",
+"name": "Übergeleitete Ansprüche und übergeleitete Unterhaltsansprüche te",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4213",
+"name": "Leistungen von Sozialleistungsträgern",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4214",
+"name": "Sonstige Ersatzleistungen",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4215",
+"name": "Rückzahlungen gewährter Hilfen",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4221",
+"name": "Ersatz von sozialen Leistungen innerhalb von Einrichtungen",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4222",
+"name": "Übergeleitete Ansprüche und übergeleitete Unterhaltsansprüche te",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4223",
+"name": "Leistungen von Sozialleistungsträgern",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4224",
+"name": "Sonstige Ersatzleistungen",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4225",
+"name": "Rückzahlungen gewährter Hilfen",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4230",
+"name": "Schuldendiensthilfen vom Bund",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4231",
+"name": "Schuldendiensthilfen vom Land",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4232",
+"name": "Schuldendiensthilfen von Gemeinden (GV)",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4233",
+"name": "Schuldendiensthilfen von Zweckverbänden und dergleichen",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4234",
+"name": "Schuldendiensthilfen von gesetzlichen Sozialversicherungen",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4235",
+"name": "Schuldendiensthilfen von verbundenen Unternehmen, Beteiligungen",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4236",
+"name": "Schuldendiensthilfen von sonstigen öffentlichen Sonderrechnungen",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4237",
+"name": "Schuldendiensthilfen von privaten Unternehmen",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4238",
+"name": "Schuldendiensthilfen von übrigen Bereichen",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4291",
+"name": "Andere sonstige Transfererträge",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4311",
+"name": "Verwaltungsgebühren",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4321",
+"name": "Benutzungsgebühren und ähnliche Entgelte",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4361",
+"name": "Zweckgebundene Abgaben",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4371",
+"name": "Erträge aus der Auflösung von Sonderposten für Beiträge",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4381",
+"name": "Erträge aus der Auflösung von Sonderposten für den Gebührenausgleich",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4411",
+"name": "Mieten und Pachten",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4421",
+"name": "Erträge aus Verkauf",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4461",
+"name": "Sonstige privatrechtliche Leistungsentgelte",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4480",
+"name": "Erträge aus Kostenerstattungen vom Bund",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4481",
+"name": "Erträge aus Kostenerstattungen vom Land",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4482",
+"name": "Erträge aus Kostenerstattungen von Gemeinden (GV)",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4483",
+"name": "Erträge aus Kostenerstattungen von Zweckverbänden und dergleichen",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4484",
+"name": "Erträge aus Kostenerstattungen von gesetzlichen Sozialversicherungen",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4485",
+"name": "Erträge aus Kostenerstattungen von verbundenen Unternehmen, Beteiligungen",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4486",
+"name": "Erträge aus Kostenerstattungen von sonstigen öffentlichen Sonderrechnungen",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4487",
+"name": "Erträge aus Kostenerstattungen von privaten Unternehmen",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4488",
+"name": "Erträge aus Kostenerstattungen von übrigen Bereichen",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4491",
+"name": "Leistungsbeteiligung bei Leistungen für Unterkunft und Heizung an Arbeitsuchende",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4492",
+"name": "Leistungsbeteiligung beim Bürgergeld II",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4493",
+"name": "Leistungsbeteiligung bei der Eingliederung II von Arbeitsuchenden",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4496",
+"name": "Leistungsbeteiligung bei der Grundsicherung im Alter",
+"kind": "revenue",
+"bwa": "umsatz"
+},
+{
+"nr": "4511",
+"name": "Konzessionsabgaben",
+"kind": "revenue",
+"bwa": "sonst_erloese"
+},
+{
+"nr": "4522",
+"name": "Erstattung von Umsatzsteuer",
+"kind": "revenue",
+"bwa": "sonst_erloese"
+},
+{
+"nr": "4525",
+"name": "Erstattungen von sonstigen Steuern",
+"kind": "revenue",
+"bwa": "sonst_erloese"
+},
+{
+"nr": "4541",
+"name": "Erträge aus der Veräußerung von Grundstücken und Gebäuden",
+"kind": "revenue",
+"bwa": "sonst_erloese"
+},
+{
+"nr": "4542",
+"name": "Erträge aus der Veräußerung von beweglichen Vermögensgegenständen",
+"kind": "revenue",
+"bwa": "sonst_erloese"
+},
+{
+"nr": "4547",
+"name": "Verrechnete Erträge bei Vermögensgegenständen (allgemeine Rücklage)",
+"kind": "revenue"
+},
+{
+"nr": "4551",
+"name": "Erträge aus der Veräußerung von Finanzanlagen",
+"kind": "revenue",
+"bwa": "sonst_erloese"
+},
+{
+"nr": "4557",
+"name": "Verrechnete Erträge bei Finanzanlagen (allgemeine Rücklage)",
+"kind": "revenue"
+},
+{
+"nr": "4561",
+"name": "Bußgelder",
+"kind": "revenue",
+"bwa": "sonst_erloese"
+},
+{
+"nr": "4562",
+"name": "Säumniszuschläge, Zinsen und Mahngebühren",
+"kind": "revenue",
+"bwa": "sonst_erloese"
+},
+{
+"nr": "4563",
+"name": "Erträge aus der Inanspruchnahme von Gewährverträgen und Bürgschaften",
+"kind": "revenue",
+"bwa": "sonst_erloese"
+},
+{
+"nr": "4564",
+"name": "Ausgleichsabgabe nach SGB IX (nur Landschaftsverbände)",
+"kind": "revenue",
+"bwa": "sonst_erloese"
+},
+{
+"nr": "4571",
+"name": "Erträge aus der Auflösung von sonstigen Sonderposten",
+"kind": "revenue",
+"bwa": "sonst_erloese"
+},
+{
+"nr": "4581",
+"name": "Erträge aus Zuschreibungen",
+"kind": "revenue",
+"bwa": "sonst_erloese"
+},
+{
+"nr": "4582",
+"name": "Erträge aus der Auflösung von Rückstellungen",
+"kind": "revenue",
+"bwa": "sonst_erloese"
+},
+{
+"nr": "4583",
+"name": "Sonstige nicht zahlungswirksame ordentliche Erträge",
+"kind": "revenue",
+"bwa": "sonst_erloese"
+},
+{
+"nr": "4586",
+"name": "Auflösung von Rückstellungen für die erhöhte Heranziehung zu Umlagen",
+"kind": "revenue",
+"bwa": "sonst_erloese"
+},
+{
+"nr": "4591",
+"name": "Andere sonstige ordentliche Erträge",
+"kind": "revenue",
+"bwa": "sonst_erloese"
+},
+{
+"nr": "4610",
+"name": "Zinserträge vom Bund",
+"kind": "revenue",
+"bwa": "zinsertrag"
+},
+{
+"nr": "4611",
+"name": "Zinserträge vom Land",
+"kind": "revenue",
+"bwa": "zinsertrag"
+},
+{
+"nr": "4612",
+"name": "Zinserträge von Gemeinden (GV)",
+"kind": "revenue",
+"bwa": "zinsertrag"
+},
+{
+"nr": "4613",
+"name": "Zinserträge von Zweckverbänden und dergleichen",
+"kind": "revenue",
+"bwa": "zinsertrag"
+},
+{
+"nr": "4614",
+"name": "Zinserträge von gesetzlichen Sozialversicherungen",
+"kind": "revenue",
+"bwa": "zinsertrag"
+},
+{
+"nr": "4615",
+"name": "Zinserträge von verbundenen Unternehmen, Beteiligungen",
+"kind": "revenue",
+"bwa": "zinsertrag"
+},
+{
+"nr": "4616",
+"name": "Zinserträge von sonstigen öffentlichen Sonderrechnungen",
+"kind": "revenue",
+"bwa": "zinsertrag"
+},
+{
+"nr": "4617",
+"name": "Zinserträge Kreditinstitute",
+"kind": "revenue",
+"bwa": "zinsertrag"
+},
+{
+"nr": "4618",
+"name": "Zinserträge sonstiger inländischer Bereich",
+"kind": "revenue",
+"bwa": "zinsertrag"
+},
+{
+"nr": "4619",
+"name": "Zinserträge sonstiger ausländischer Bereich",
+"kind": "revenue",
+"bwa": "zinsertrag"
+},
+{
+"nr": "4651",
+"name": "Gewinnanteile von verbundenen Unternehmen und aus Beteiligungen",
+"kind": "revenue",
+"bwa": "zinsertrag"
+},
+{
+"nr": "4691",
+"name": "Sonstige Finanzerträge",
+"kind": "revenue",
+"bwa": "zinsertrag"
+},
+{
+"nr": "4711",
+"name": "Aktivierte Eigenleistungen",
+"kind": "revenue",
+"bwa": "eigenleistungen"
+},
+{
+"nr": "4721",
+"name": "Bestandsveränderungen",
+"kind": "revenue",
+"bwa": "bestand"
+},
+{
+"nr": "4811",
+"name": "Erträge aus internen Leistungsbeziehungen",
+"kind": "revenue",
+"bwa": "sonst_erloese"
+},
+{
+"nr": "4911",
+"name": "Außerordentliche Erträge",
+"kind": "revenue",
+"bwa": "neutr_ertrag"
+},
+{
+"nr": "5011",
+"name": "Dienstbezüge, Beamte",
+"kind": "expense",
+"bwa": "personal"
+},
+{
+"nr": "5012",
+"name": "Dienstbezüge, Tariflich Beschäftigte",
+"kind": "expense",
+"bwa": "personal"
+},
+{
+"nr": "5019",
+"name": "Dienstbezüge, Sonstige Beschäftigte",
+"kind": "expense",
+"bwa": "personal"
+},
+{
+"nr": "5022",
+"name": "Beiträge zu Versorgungskassen, Tariflich Beschäftigte",
+"kind": "expense",
+"bwa": "personal"
+},
+{
+"nr": "5029",
+"name": "Beiträge zu Versorgungskassen, Sonstige Beschäftigte",
+"kind": "expense",
+"bwa": "personal"
+},
+{
+"nr": "5031",
+"name": "Beiträge zur Sozialversicherung, Beamte",
+"kind": "expense",
+"bwa": "personal"
+},
+{
+"nr": "5032",
+"name": "Beiträge zur Sozialversicherung, Tariflich Beschäftigte",
+"kind": "expense",
+"bwa": "personal"
+},
+{
+"nr": "5039",
+"name": "Beiträge zur Sozialversicherung, Sonstige Beschäftigte",
+"kind": "expense",
+"bwa": "personal"
+},
+{
+"nr": "5041",
+"name": "Beihilfen, Unterstützungsleistungen für Beschäftigte",
+"kind": "expense",
+"bwa": "personal"
+},
+{
+"nr": "5051",
+"name": "Zuführungen zu Pensionsrückstellungen für Beschäftigte",
+"kind": "expense",
+"bwa": "personal"
+},
+{
+"nr": "5061",
+"name": "Zuführungen zu Beihilferückstellungen für Beschäftigte",
+"kind": "expense",
+"bwa": "personal"
+},
+{
+"nr": "5111",
+"name": "Versorgungsbezüge, Beamte",
+"kind": "expense",
+"bwa": "personal"
+},
+{
+"nr": "5112",
+"name": "Versorgungsbezüge, Tariflich Beschäftigte",
+"kind": "expense",
+"bwa": "personal"
+},
+{
+"nr": "5119",
+"name": "Versorgungsbezüge, Sonstige Beschäftigte",
+"kind": "expense",
+"bwa": "personal"
+},
+{
+"nr": "5121",
+"name": "Beiträge zu Versorgungskassen, Beamte",
+"kind": "expense",
+"bwa": "personal"
+},
+{
+"nr": "5131",
+"name": "Beiträge zur Sozialversicherung, Beamte",
+"kind": "expense",
+"bwa": "personal"
+},
+{
+"nr": "5132",
+"name": "Beiträge zur Sozialversicherung, Tariflich Beschäftigte",
+"kind": "expense",
+"bwa": "personal"
+},
+{
+"nr": "5139",
+"name": "Beiträge zur Sozialversicherung, Sonstige Beschäftigte",
+"kind": "expense",
+"bwa": "personal"
+},
+{
+"nr": "5141",
+"name": "Beihilfen, Unterstützungsleistungen für Versorgungsempfänger",
+"kind": "expense",
+"bwa": "personal"
+},
+{
+"nr": "5151",
+"name": "Zuführungen zu Pensionsrückstellungen für Versorgungsempfänger",
+"kind": "expense",
+"bwa": "personal"
+},
+{
+"nr": "5161",
+"name": "Zuführungen zu Beihilferückstellungen für Versorgungsempfänger",
+"kind": "expense",
+"bwa": "personal"
+},
+{
+"nr": "5215",
+"name": "Instandhaltung der Gebäude und baulichen Anlagen",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5216",
+"name": "Instandhaltung des Infrastrukturvermögens",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5218",
+"name": "Zuführungen zu Instandhaltungsrückstellungen",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5230",
+"name": "Erstattungen an Bund",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5231",
+"name": "Erstattungen an Land",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5232",
+"name": "Erstattungen an Gemeinden (GV)",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5233",
+"name": "Erstattungen an Zweckverbänden und dergleichen",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5234",
+"name": "Erstattungen an gesetzliche Sozialversicherungen",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5235",
+"name": "Erstattungen an verbundene Unternehmen, Beteiligungen",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5236",
+"name": "Erstattungen an sonstige öffentliche Sonderrechnungen",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5237",
+"name": "Erstattungen an private Unternehmen",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5238",
+"name": "Erstattungen an übrige Bereiche",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5241",
+"name": "Unterhaltung und Bewirtschaftung der Grundstücke und baulichen Anlagen",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5242",
+"name": "Unterhaltung und Bewirtschaftung des Infrastrukturvermögens",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5251",
+"name": "Haltung von Fahrzeugen",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5255",
+"name": "Unterhaltung des sonstigen beweglichen Vermögens",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5271",
+"name": "Lernmittel (nach Lernmittelfreiheitsgesetz)",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5281",
+"name": "Aufwendungen für sonstige Sachleistungen",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5291",
+"name": "Aufwendungen für sonstige Dienstleistungen",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5310",
+"name": "Zuweisungen für laufende Zwecke an Bund",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5311",
+"name": "Zuweisungen für laufende Zwecke an Land",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5312",
+"name": "Zuweisungen für laufende Zwecke an Gemeinden (GV)",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5313",
+"name": "Zuweisungen für laufende Zwecke an Zweckverbände und dergleichen",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5314",
+"name": "Zuweisungen für laufende Zwecke an gesetzliche Sozialversicherungen",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5315",
+"name": "Zuweisungen für laufende Zwecke an verbundene Unternehmen, Beteiligungen",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5316",
+"name": "Zuweisungen für laufende Zwecke an sonstige öffentliche Sonderrechnungen",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5317",
+"name": "Zuweisungen für laufende Zwecke an private Unternehmen",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5318",
+"name": "Zuweisungen für laufende Zwecke an übrige Bereiche",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5320",
+"name": "Schuldendiensthilfen an Bund",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5321",
+"name": "Schuldendiensthilfen an Land",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5322",
+"name": "Schuldendiensthilfen an Gemeinden (GV)",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5323",
+"name": "Schuldendiensthilfen an Zweckverbänden und dergleichen",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5324",
+"name": "Schuldendiensthilfen an gesetzliche Sozialversicherungen",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5325",
+"name": "Schuldendiensthilfen an verbundene Unternehmen, Beteiligungen",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5326",
+"name": "Schuldendiensthilfen an sonstige öffentliche Sonderrechnungen",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5327",
+"name": "Schuldendiensthilfen an private Unternehmen",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5328",
+"name": "Schuldendiensthilfen an übrige Bereiche",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5331",
+"name": "Soziale Leistungen an natürliche Personen außerhalb von Einrichtungen",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5332",
+"name": "Soziale Leistungen an natürliche Personen in Einrichtungen",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5333",
+"name": "Leistungen für Unterkunft und Heizung an Arbeitsuchende",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5334",
+"name": "Leistungen zur Eingliederung I von Arbeitsuchenden",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5335",
+"name": "Einmalige Leistungen an Arbeitsuchende",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5336",
+"name": "Bürgergeld II",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5337",
+"name": "Leistungen zur Eingliederung II von Arbeitsuchenden",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5338",
+"name": "Leistungen für Bildung und Teilhabe",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5339",
+"name": "Sonstige soziale Leistungen",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5341",
+"name": "Gewerbesteuerumlage",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5342",
+"name": "Finanzierungsbeteiligung Fonds Deutscher Einheit",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5351",
+"name": "Allgemeine Zuweisungen an das Land",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5352",
+"name": "Allgemeine Zuweisungen an Gemeinden (GV)",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5371",
+"name": "Allgemeine Umlagen an das Land",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5374",
+"name": "Kreisumlage allgemein",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5375",
+"name": "Kreisumlage, Mehrbelastung Jugendamt",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5376",
+"name": "Kreisumlage, andere Mehrbelastungen",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5377",
+"name": "Landschaftsumlagen",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5378",
+"name": "Verbandsumlage der Regionalverbandes Ruhrgebiet",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5379",
+"name": "Zweckverbandsumlagen",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5395",
+"name": "Verlustübernahmen bei Betrieben",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5399",
+"name": "Sonstige Transferaufwendungen",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5411",
+"name": "Sonstige Personal- und Versorgungsaufwendungen",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5412",
+"name": "Besondere Aufwendungen für Beschäftigte",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5421",
+"name": "Aufwendungen für ehrenamtliche und sonstige Tätigkeit",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5422",
+"name": "Mieten und Pachten",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5423",
+"name": "Leasing",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5429",
+"name": "Sonstige Aufwendungen für die Inanspruchnahme von Rechten und Diensten",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5431",
+"name": "Geschäftsaufwendungen",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5442",
+"name": "Umsatzsteuer",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5445",
+"name": "Sonstige Steuern",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5446",
+"name": "Versicherungen",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5448",
+"name": "Schadensfälle",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5461",
+"name": "Leistungsbeteiligung bei Leistungen für Unterkunft und Heizung an Arbeitsuchende",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5462",
+"name": "Leistungsbeteiligung bei Leistungen zur Eingliederung I von Arbeitsuchenden",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5463",
+"name": "Leistungsbeteiligung bei einmaligen Leistungen an Arbeitsuchende",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5468",
+"name": "Leistungsbeteiligung bei Teilhabeleistungen",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5471",
+"name": "Wertveränderungen bei Sachanlagen",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5472",
+"name": "Wertveränderungen bei Finanzanlagen",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5473",
+"name": "Wertveränderungen beim Umlaufvermögen",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5477",
+"name": "Verrechnete Aufwendungen bei Vermögensgegenständen (allgemeine Rücklage)",
+"kind": "expense"
+},
+{
+"nr": "5478",
+"name": "Verrechnete Aufwendungen bei Finanzanlagen (allgemeine Rücklage)",
+"kind": "expense"
+},
+{
+"nr": "5481",
+"name": "Bußgelder",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5482",
+"name": "Säumnis-, Verspätungszuschläge",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5483",
+"name": "Aufwendungen aus der Inanspruchnahme von Gewährverträgen und Bürgschaften",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5484",
+"name": "Ausgleichsabgabe nach SGB IX aufgrund nicht besetzter Pflichtplätze",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5491",
+"name": "Verfügungsmittel",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5492",
+"name": "Fraktionszuwendungen",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5494",
+"name": "Zuführungen zu Rückstellungen für Deponien und Altlasten",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5495",
+"name": "Zuführungen zu sonstigen Rückstellungen",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5496",
+"name": "Zuführungen zu Rückstellungen für die erhöhte Heranziehung von Umlagen",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5499",
+"name": "Übrige weitere sonstige Aufwendungen aus laufender Verwaltungstätigkeit",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5510",
+"name": "Zinsaufwendungen an Bund",
+"kind": "expense",
+"bwa": "zinsaufwand"
+},
+{
+"nr": "5511",
+"name": "Zinsaufwendungen an Land",
+"kind": "expense",
+"bwa": "zinsaufwand"
+},
+{
+"nr": "5512",
+"name": "Zinsaufwendungen an Gemeinden (GV)",
+"kind": "expense",
+"bwa": "zinsaufwand"
+},
+{
+"nr": "5513",
+"name": "Zinsaufwendungen an Zweckverbände und dergleichen",
+"kind": "expense",
+"bwa": "zinsaufwand"
+},
+{
+"nr": "5514",
+"name": "Zinsaufwendungen an gesetzliche Sozialversicherungen",
+"kind": "expense",
+"bwa": "zinsaufwand"
+},
+{
+"nr": "5515",
+"name": "Zinsaufwendungen an verbundene Unternehmen, Beteiligungen",
+"kind": "expense",
+"bwa": "zinsaufwand"
+},
+{
+"nr": "5516",
+"name": "Zinsaufwendungen an sonstige öffentliche Sonderrechnungen",
+"kind": "expense",
+"bwa": "zinsaufwand"
+},
+{
+"nr": "5517",
+"name": "Zinsaufwendungen an Kreditinstitute",
+"kind": "expense",
+"bwa": "zinsaufwand"
+},
+{
+"nr": "5518",
+"name": "Zinsaufwendungen an sonstigen inländischen Bereich",
+"kind": "expense",
+"bwa": "zinsaufwand"
+},
+{
+"nr": "5519",
+"name": "Zinsaufwendungen an sonstigen ausländischen Bereich",
+"kind": "expense",
+"bwa": "zinsaufwand"
+},
+{
+"nr": "5591",
+"name": "Kreditbeschaffungskosten",
+"kind": "expense",
+"bwa": "zinsaufwand"
+},
+{
+"nr": "5599",
+"name": "Sonstige Finanzaufwendungen",
+"kind": "expense",
+"bwa": "zinsaufwand"
+},
+{
+"nr": "5701",
+"name": "Abschreibung der Bilanzierungshilfe gemäß NKF-CUIG",
+"kind": "expense",
+"bwa": "abschreibung"
+},
+{
+"nr": "5711",
+"name": "Abschreibungen auf Sachanlagen und immaterielle Vermögensgegenstände",
+"kind": "expense",
+"bwa": "abschreibung"
+},
+{
+"nr": "5721",
+"name": "Abschreibungen auf Finanzanlagen",
+"kind": "expense",
+"bwa": "abschreibung"
+},
+{
+"nr": "5731",
+"name": "Abschreibungen auf das Umlaufvermögen",
+"kind": "expense",
+"bwa": "abschreibung"
+},
+{
+"nr": "5811",
+"name": "Aufwendungen aus internen Leistungsbeziehungen",
+"kind": "expense",
+"bwa": "sonstige"
+},
+{
+"nr": "5911",
+"name": "Außerordentliche Aufwendungen",
+"kind": "expense",
+"bwa": "neutr_aufwand"
+},
+{
+"nr": "6011",
+"name": "Grundsteuer A",
+"kind": "stat"
+},
+{
+"nr": "6012",
+"name": "Grundsteuer B",
+"kind": "stat"
+},
+{
+"nr": "6013",
+"name": "Gewerbesteuer",
+"kind": "stat"
+},
+{
+"nr": "6014",
+"name": "Grundsteuer C",
+"kind": "stat"
+},
+{
+"nr": "6015",
+"name": "Grundsteuer B 1 (Wohngrundstücke)",
+"kind": "stat"
+},
+{
+"nr": "6016",
+"name": "Grundsteuer B 2 (Nicht-Wohngrundstücke)",
+"kind": "stat"
+},
+{
+"nr": "6021",
+"name": "Gemeindeanteil an der Einkommensteuer",
+"kind": "stat"
+},
+{
+"nr": "6022",
+"name": "Gemeindeanteil an der Umsatzsteuer",
+"kind": "stat"
+},
+{
+"nr": "6031",
+"name": "Vergnügungssteuer",
+"kind": "stat"
+},
+{
+"nr": "6032",
+"name": "Hundesteuer",
+"kind": "stat"
+},
+{
+"nr": "6034",
+"name": "Zweitwohnungssteuer",
+"kind": "stat"
+},
+{
+"nr": "6035",
+"name": "Kulturförderabgabe / Übernachtungssteuer",
+"kind": "stat"
+},
+{
+"nr": "6036",
+"name": "Steuer auf sexuelle Vergnügungen",
+"kind": "stat"
+},
+{
+"nr": "6041",
+"name": "Fremdenverkehrsabgabe",
+"kind": "stat"
+},
+{
+"nr": "6042",
+"name": "Abgabe von Spielbanken",
+"kind": "stat"
+},
+{
+"nr": "6049",
+"name": "Sonstige steuerähnliche Einzahlungen",
+"kind": "stat"
+},
+{
+"nr": "6051",
+"name": "Leistungen nach dem Familienleistungsausgleich",
+"kind": "stat"
+},
+{
+"nr": "6052",
+"name": "Leistungen für die Umsetzung der Grundsicherung für Arbeitsuchende",
+"kind": "stat"
+},
+{
+"nr": "6111",
+"name": "Schlüsselzuweisungen vom Land",
+"kind": "stat"
+},
+{
+"nr": "6121",
+"name": "Bedarfszuweisungen vom Land",
+"kind": "stat"
+},
+{
+"nr": "6122",
+"name": "Bedarfszuweisungen von Gemeinden (GV)",
+"kind": "stat"
+},
+{
+"nr": "6130",
+"name": "Allgemeine Zuweisungen vom Bund",
+"kind": "stat"
+},
+{
+"nr": "6131",
+"name": "Allgemeine Zuweisungen vom Land",
+"kind": "stat"
+},
+{
+"nr": "6140",
+"name": "Zuweisungen für laufende Zwecke vom Bund",
+"kind": "stat"
+},
+{
+"nr": "6141",
+"name": "Zuweisungen für laufende Zwecke vom Land",
+"kind": "stat"
+},
+{
+"nr": "6142",
+"name": "Zuweisungen für laufende Zwecke von Gemeinden (GV)",
+"kind": "stat"
+},
+{
+"nr": "6143",
+"name": "Zuweisungen für laufende Zwecke von Zweckverbänden und dergleichen",
+"kind": "stat"
+},
+{
+"nr": "6144",
+"name": "Zuweisungen für laufende Zwecke von gesetzlichen Sozialversicherungen",
+"kind": "stat"
+},
+{
+"nr": "6145",
+"name": "Zuweisungen für laufende Zwecke von verbundenen Unternehmen, Beteiligungen",
+"kind": "stat"
+},
+{
+"nr": "6146",
+"name": "Zuweisungen für laufende Zwecke von sonstigen öffentlichen Sonderrechnungen",
+"kind": "stat"
+},
+{
+"nr": "6147",
+"name": "Zuweisungen für laufende Zwecke von privaten Unternehmen",
+"kind": "stat"
+},
+{
+"nr": "6148",
+"name": "Zuweisungen für laufende Zwecke von übrigen Bereichen",
+"kind": "stat"
+},
+{
+"nr": "6181",
+"name": "Allgemeine Umlagen vom Land",
+"kind": "stat"
+},
+{
+"nr": "6184",
+"name": "Kreisumlage allgemein",
+"kind": "stat"
+},
+{
+"nr": "6185",
+"name": "Kreisumlage, Mehrbelastung Jugendamt",
+"kind": "stat"
+},
+{
+"nr": "6186",
+"name": "Kreisumlage, andere Mehrbelastungen",
+"kind": "stat"
+},
+{
+"nr": "6187",
+"name": "Landschaftsumlage",
+"kind": "stat"
+},
+{
+"nr": "6188",
+"name": "Verbandsumlage des Regionalverbandes Ruhrgebiet",
+"kind": "stat"
+},
+{
+"nr": "6189",
+"name": "Zweckverbandsumlage",
+"kind": "stat"
+},
+{
+"nr": "6211",
+"name": "Kostenbeiträge und Aufwendungsersatz, Kostenersatz",
+"kind": "stat"
+},
+{
+"nr": "6212",
+"name": "Übergeleitete Ansprüche und übergeleitete Unterhaltsansprüche te",
+"kind": "stat"
+},
+{
+"nr": "6213",
+"name": "Leistungen von Sozialleistungsträgern",
+"kind": "stat"
+},
+{
+"nr": "6214",
+"name": "Sonstige Ersatzleistungen",
+"kind": "stat"
+},
+{
+"nr": "6215",
+"name": "Rückzahlungen gewährter Hilfen",
+"kind": "stat"
+},
+{
+"nr": "6221",
+"name": "Kostenbeiträge und Aufwendungsersatz, Kostenersatz",
+"kind": "stat"
+},
+{
+"nr": "6222",
+"name": "Übergeleitete Ansprüche und übergeleitete Unterhaltsansprüche te",
+"kind": "stat"
+},
+{
+"nr": "6223",
+"name": "Leistungen von Sozialleistungsträgern",
+"kind": "stat"
+},
+{
+"nr": "6224",
+"name": "Sonstige Ersatzleistungen",
+"kind": "stat"
+},
+{
+"nr": "6225",
+"name": "Rückzahlungen gewährter Hilfen (Tilgung und Zinsen von Darlehen)",
+"kind": "stat"
+},
+{
+"nr": "6230",
+"name": "Schuldendiensthilfen vom Bund",
+"kind": "stat"
+},
+{
+"nr": "6231",
+"name": "Schuldendiensthilfen vom Land",
+"kind": "stat"
+},
+{
+"nr": "6232",
+"name": "Schuldendiensthilfen von Gemeinden (GV)",
+"kind": "stat"
+},
+{
+"nr": "6233",
+"name": "Schuldendiensthilfen von Zweckverbänden und dergleichen",
+"kind": "stat"
+},
+{
+"nr": "6234",
+"name": "Schuldendiensthilfen von gesetzlichen Sozialversicherungen",
+"kind": "stat"
+},
+{
+"nr": "6235",
+"name": "Schuldendiensthilfen von verbundenen Unternehmen, Beteiligungen",
+"kind": "stat"
+},
+{
+"nr": "6236",
+"name": "Schuldendiensthilfen von sonstigen öffentlichen Sonderrechnungen",
+"kind": "stat"
+},
+{
+"nr": "6237",
+"name": "Schuldendiensthilfen von privaten Unternehmen",
+"kind": "stat"
+},
+{
+"nr": "6238",
+"name": "Schuldendiensthilfen von übrigen Bereichen",
+"kind": "stat"
+},
+{
+"nr": "6291",
+"name": "Andere sonstige Transfereinzahlungen",
+"kind": "stat"
+},
+{
+"nr": "6311",
+"name": "Verwaltungsgebühren",
+"kind": "stat"
+},
+{
+"nr": "6321",
+"name": "Benutzungsgebühren und ähnliche Entgelte",
+"kind": "stat"
+},
+{
+"nr": "6361",
+"name": "Zweckgebundene Abgaben",
+"kind": "stat"
+},
+{
+"nr": "6411",
+"name": "Mieten und Pachten",
+"kind": "stat"
+},
+{
+"nr": "6421",
+"name": "Einzahlungen aus Verkauf",
+"kind": "stat"
+},
+{
+"nr": "6461",
+"name": "Sonstige privatrechtliche Leistungsentgelte",
+"kind": "stat"
+},
+{
+"nr": "6480",
+"name": "Kostenerstattungen vom Bund",
+"kind": "stat"
+},
+{
+"nr": "6481",
+"name": "Kostenerstattungen vom Land",
+"kind": "stat"
+},
+{
+"nr": "6482",
+"name": "Kostenerstattungen von Gemeinden (GV)",
+"kind": "stat"
+},
+{
+"nr": "6483",
+"name": "Kostenerstattungen von Zweckverbänden und dergleichen",
+"kind": "stat"
+},
+{
+"nr": "6484",
+"name": "Kostenerstattungen von gesetzlichen Sozialversicherungen",
+"kind": "stat"
+},
+{
+"nr": "6485",
+"name": "Kostenerstattungen von verbundenen Unternehmen, Beteiligungen",
+"kind": "stat"
+},
+{
+"nr": "6486",
+"name": "Kostenerstattungen von sonstigen öffentlichen Sonderrechnungen",
+"kind": "stat"
+},
+{
+"nr": "6487",
+"name": "Kostenerstattungen von privaten Unternehmen",
+"kind": "stat"
+},
+{
+"nr": "6488",
+"name": "Kostenerstattungen von übrigen Bereichen",
+"kind": "stat"
+},
+{
+"nr": "6491",
+"name": "Leistungsbeteiligung bei Leistungen für Unterkunft und Heizung an Arbeitsuchende",
+"kind": "stat"
+},
+{
+"nr": "6492",
+"name": "Leistungsbeteiligung beim Bürgergeld II",
+"kind": "stat"
+},
+{
+"nr": "6493",
+"name": "Leistungsbeteiligung bei der Eingliederung II von Arbeitsuchenden",
+"kind": "stat"
+},
+{
+"nr": "6496",
+"name": "Leistungsbeteiligung bei der Grundbeteiligung im Alter",
+"kind": "stat"
+},
+{
+"nr": "6511",
+"name": "Konzessionsabgaben",
+"kind": "stat"
+},
+{
+"nr": "6522",
+"name": "Erstattung von Umsatzsteuer",
+"kind": "stat"
+},
+{
+"nr": "6525",
+"name": "Erstattung von sonstigen Steuern",
+"kind": "stat"
+},
+{
+"nr": "6561",
+"name": "Bußgelder",
+"kind": "stat"
+},
+{
+"nr": "6562",
+"name": "Säumniszuschläge, Zinsen und Mahngebühren",
+"kind": "stat"
+},
+{
+"nr": "6563",
+"name": "Einzahlungen aus der Inanspruchnahme von Gewährverträgen und Bürgschaften",
+"kind": "stat"
+},
+{
+"nr": "6564",
+"name": "Ausgleichsabgabe nach SBG IX (nur Landschaftsverbände)",
+"kind": "stat"
+},
+{
+"nr": "6591",
+"name": "Andere sonstige ordentliche Einzahlungen",
+"kind": "stat"
+},
+{
+"nr": "6610",
+"name": "Zinseinzahlungen vom Bund",
+"kind": "stat"
+},
+{
+"nr": "6611",
+"name": "Zinseinzahlungen vom Land",
+"kind": "stat"
+},
+{
+"nr": "6612",
+"name": "Zinseinzahlungen von Gemeinden (GV)",
+"kind": "stat"
+},
+{
+"nr": "6613",
+"name": "Zinseinzahlungen von Zweckverbänden",
+"kind": "stat"
+},
+{
+"nr": "6614",
+"name": "Zinseinzahlungen von gesetzlichen Sozialversicherungen",
+"kind": "stat"
+},
+{
+"nr": "6615",
+"name": "Zinseinzahlungen von verbundenen Unternehmen",
+"kind": "stat"
+},
+{
+"nr": "6616",
+"name": "Zinseinzahlungen von sonstigen öffentlichen Sonderrechnungen",
+"kind": "stat"
+},
+{
+"nr": "6617",
+"name": "Zinseinzahlungen von Kreditinstituten",
+"kind": "stat"
+},
+{
+"nr": "6618",
+"name": "Zinseinzahlungen vom sonstigen inländischen Bereich",
+"kind": "stat"
+},
+{
+"nr": "6619",
+"name": "Zinseinzahlungen vom sonstigen ausländischen Bereich",
+"kind": "stat"
+},
+{
+"nr": "6651",
+"name": "Gewinnanteile von verbundenen Unternehmen und aus Beteiligungen",
+"kind": "stat"
+},
+{
+"nr": "6691",
+"name": "Sonstige Finanzeinzahlungen",
+"kind": "stat"
+},
+{
+"nr": "6799",
+"name": "Einzahlungen, noch nicht zugeordnet",
+"kind": "stat"
+},
+{
+"nr": "6810",
+"name": "Investitionszuwendungen vom Bund",
+"kind": "stat"
+},
+{
+"nr": "6811",
+"name": "Investitionszuwendungen vom Land",
+"kind": "stat"
+},
+{
+"nr": "6812",
+"name": "Investitionszuwendungen von Gemeinden (GV)",
+"kind": "stat"
+},
+{
+"nr": "6813",
+"name": "Investitionszuwendungen von Zweckverbänden und dergleichen",
+"kind": "stat"
+},
+{
+"nr": "6814",
+"name": "Investitionszuwendungen von gesetzlichen Sozialversicherungen",
+"kind": "stat"
+},
+{
+"nr": "6815",
+"name": "Investitionszuwendungen von verbundenen Unternehmen, Beteiligungen",
+"kind": "stat"
+},
+{
+"nr": "6816",
+"name": "Investitionszuwendungen von sonstigen öffentlichen Sonderrechnungen",
+"kind": "stat"
+},
+{
+"nr": "6817",
+"name": "Investitionszuwendungen von privaten Unternehmen",
+"kind": "stat"
+},
+{
+"nr": "6818",
+"name": "Investitionszuwendungen von übrigen Bereichen",
+"kind": "stat"
+},
+{
+"nr": "6821",
+"name": "Einzahlungen aus der Veräußerung von Grundstücken und Gebäuden",
+"kind": "stat"
+},
+{
+"nr": "6831",
+"name": "Einzahlungen aus der Veräußerung von beweglichen Vermögensgegenständen",
+"kind": "stat"
+},
+{
+"nr": "6832",
+"name": "Einzahlungen aus der Veräußerung von immateriellen Vermögensgegenständen",
+"kind": "stat"
+},
+{
+"nr": "6841",
+"name": "Einzahlungen aus der Veräußerung von börsennotierten Aktien",
+"kind": "stat"
+},
+{
+"nr": "6842",
+"name": "Einzahlungen aus der Veräußerung von nicht börsennotierten Aktien",
+"kind": "stat"
+},
+{
+"nr": "6843",
+"name": "Einzahlungen aus der Veräußerung von sonstigen Anteilsrechten",
+"kind": "stat"
+},
+{
+"nr": "6844",
+"name": "Einzahlungen aus der Veräußerung von Investmentzertifikaten",
+"kind": "stat"
+},
+{
+"nr": "6845",
+"name": "Einzahlungen aus der Veräußerung von Kapitalmarktpapieren",
+"kind": "stat"
+},
+{
+"nr": "6846",
+"name": "Einzahlungen aus der Veräußerung von Geldmarktpapieren",
+"kind": "stat"
+},
+{
+"nr": "6847",
+"name": "Einzahlungen aus der Veräußerung von Finanzderivaten",
+"kind": "stat"
+},
+{
+"nr": "6848",
+"name": "Einzahlungen aus der Veräußerung von sonstigen Finanzanlagen",
+"kind": "stat"
+},
+{
+"nr": "6851",
+"name": "Einzahlungen aus der Abwicklung von Baumaßnahmen",
+"kind": "stat"
+},
+{
+"nr": "6860",
+"name": "Rückflüsse von Ausleihungen vom Bund",
+"kind": "stat"
+},
+{
+"nr": "6861",
+"name": "Rückflüsse von Ausleihungen vom Land",
+"kind": "stat"
+},
+{
+"nr": "6862",
+"name": "Rückflüsse von Ausleihungen von Gemeinden (GV)",
+"kind": "stat"
+},
+{
+"nr": "6863",
+"name": "Rückflüsse von Ausleihungen von Zweckverbänden",
+"kind": "stat"
+},
+{
+"nr": "6864",
+"name": "Rückflüsse von Ausleihungen von gesetzlichen Sozialversicherungen",
+"kind": "stat"
+},
+{
+"nr": "6865",
+"name": "Rückflüsse von Ausleihungen von verbundenen Unternehmen",
+"kind": "stat"
+},
+{
+"nr": "6866",
+"name": "Rückflüsse von Ausleihungen von sonstigen öffentlichen Sonderrechnungen",
+"kind": "stat"
+},
+{
+"nr": "6867",
+"name": "Rückflüsse von Ausleihungen von Kreditinstituten",
+"kind": "stat"
+},
+{
+"nr": "6868",
+"name": "Rückflüsse von Ausleihungen vom sonstigen inländischen Bereich",
+"kind": "stat"
+},
+{
+"nr": "6869",
+"name": "Rückflüsse von Ausleihungen vom sonstigen ausländischen Bereich",
+"kind": "stat"
+},
+{
+"nr": "6881",
+"name": "Beiträge und ähnliche Entgelte",
+"kind": "stat"
+},
+{
+"nr": "6891",
+"name": "Sonstige Investitionseinzahlungen",
+"kind": "stat"
+},
+{
+"nr": "6911",
+"name": "Einzahlungen aus Anleihen für Investitionen",
+"kind": "stat"
+},
+{
+"nr": "6912",
+"name": "Einzahlungen aus Anleihen zur Liquiditätssicherung",
+"kind": "stat"
+},
+{
+"nr": "6920",
+"name": "Kreditaufnahmen für Investitionen vom Bund",
+"kind": "stat"
+},
+{
+"nr": "6921",
+"name": "Kreditaufnahmen für Investitionen vom Land",
+"kind": "stat"
+},
+{
+"nr": "6922",
+"name": "Kreditaufnahmen für Investitionen von Gemeinden (GV)",
+"kind": "stat"
+},
+{
+"nr": "6923",
+"name": "Kreditaufnahmen für Investitionen von Zweckverbänden",
+"kind": "stat"
+},
+{
+"nr": "6924",
+"name": "Kreditaufnahmen für Investitionen von gesetzlichen Sozialversicherungen",
+"kind": "stat"
+},
+{
+"nr": "6925",
+"name": "Kreditaufnahmen für Investitionen von verbundenen Unternehmen",
+"kind": "stat"
+},
+{
+"nr": "6926",
+"name": "Kreditaufnahmen für Investitionen von sonstigen öffentlichen Sonderrechnungen",
+"kind": "stat"
+},
+{
+"nr": "6927",
+"name": "Kreditaufnahmen für Investitionen von Kreditinstituten",
+"kind": "stat"
+},
+{
+"nr": "6928",
+"name": "Kreditaufnahmen für Investitionen vom sonstigen inländischen Bereich",
+"kind": "stat"
+},
+{
+"nr": "6929",
+"name": "Kreditaufnahmen für Investitionen vom sonstigen ausländischen Bereich",
+"kind": "stat"
+},
+{
+"nr": "6930",
+"name": "Aufnahme von Liquiditätskrediten vom Bund",
+"kind": "stat"
+},
+{
+"nr": "6931",
+"name": "Aufnahme von Liquiditätskrediten vom Land",
+"kind": "stat"
+},
+{
+"nr": "6932",
+"name": "Aufnahme von Liquiditätskrediten von Gemeinden (GV)",
+"kind": "stat"
+},
+{
+"nr": "6933",
+"name": "Aufnahme von Liquiditätskrediten von Zweckverbänden",
+"kind": "stat"
+},
+{
+"nr": "6934",
+"name": "Aufnahme von Liquiditätskrediten von gesetzlichen Sozialversicherungen",
+"kind": "stat"
+},
+{
+"nr": "6935",
+"name": "Aufnahme von Liquiditätskrediten von verbundenen Unternehmen",
+"kind": "stat"
+},
+{
+"nr": "6936",
+"name": "Aufnahme von Liquiditätskrediten von sonstigen öffentlichen Sonderrechnungen",
+"kind": "stat"
+},
+{
+"nr": "6937",
+"name": "Aufnahme von Liquiditätskrediten von Kreditinstituten",
+"kind": "stat"
+},
+{
+"nr": "6938",
+"name": "Aufnahme von Liquiditätskrediten vom sonstigen inländischen Bereich",
+"kind": "stat"
+},
+{
+"nr": "6939",
+"name": "Aufnahme von Liquiditätskrediten vom sonstigen ausländischen Bereich",
+"kind": "stat"
+},
+{
+"nr": "6950",
+"name": "Rückflüsse von Darlehen vom Bund",
+"kind": "stat"
+},
+{
+"nr": "6951",
+"name": "Rückflüsse von Darlehen vom Land",
+"kind": "stat"
+},
+{
+"nr": "6952",
+"name": "Rückflüsse von Darlehen von Gemeinden (GV)",
+"kind": "stat"
+},
+{
+"nr": "6953",
+"name": "Rückflüsse von Darlehen von Zweckverbänden",
+"kind": "stat"
+},
+{
+"nr": "6954",
+"name": "Rückflüsse von Darlehen von gesetzlichen Sozialversicherungen",
+"kind": "stat"
+},
+{
+"nr": "6955",
+"name": "Rückflüsse von Darlehen von verbundenen Unternehmen",
+"kind": "stat"
+},
+{
+"nr": "6956",
+"name": "Rückflüsse von Darlehen von sonstigen öffentlichen Sonderrechnungen",
+"kind": "stat"
+},
+{
+"nr": "6957",
+"name": "Rückflüsse von Darlehen von Kreditinstituten",
+"kind": "stat"
+},
+{
+"nr": "6958",
+"name": "Rückflüsse von Darlehen vom sonstigen inländischen Bereich",
+"kind": "stat"
+},
+{
+"nr": "6959",
+"name": "Rückflüsse von Darlehen vom sonstigen ausländischen Bereich",
+"kind": "stat"
+},
+{
+"nr": "6998",
+"name": "Fremde Finanzmittel, Einzahlungen",
+"kind": "stat"
+},
+{
+"nr": "7011",
+"name": "Dienstbezüge, Beamte",
+"kind": "stat"
+},
+{
+"nr": "7012",
+"name": "Dienstbezüge, Tariflich Beschäftigte",
+"kind": "stat"
+},
+{
+"nr": "7019",
+"name": "Dienstbezüge, Sonstige Beschäftigte",
+"kind": "stat"
+},
+{
+"nr": "7022",
+"name": "Beiträge zu Versorgungskassen, Tariflich Beschäftigte",
+"kind": "stat"
+},
+{
+"nr": "7029",
+"name": "Beiträge zu Versorgungskassen, Sonstige Beschäftigte",
+"kind": "stat"
+},
+{
+"nr": "7031",
+"name": "Beiträge zur Sozialversicherung, Beamte",
+"kind": "stat"
+},
+{
+"nr": "7032",
+"name": "Beiträge zur Sozialversicherung, Tariflich Beschäftigte",
+"kind": "stat"
+},
+{
+"nr": "7039",
+"name": "Beiträge zur Sozialversicherung, Sonstige Beschäftigte",
+"kind": "stat"
+},
+{
+"nr": "7041",
+"name": "Beihilfen, Unterstützungsleistungen für Beschäftigte",
+"kind": "stat"
+},
+{
+"nr": "7111",
+"name": "Versorgungsbezüge, Beamte",
+"kind": "stat"
+},
+{
+"nr": "7112",
+"name": "Versorgungsbezüge, Tariflich Beschäftigte",
+"kind": "stat"
+},
+{
+"nr": "7119",
+"name": "Versorgungsbezüge, Sonstige Beschäftigte",
+"kind": "stat"
+},
+{
+"nr": "7121",
+"name": "Beiträge zu Versorgungskassen, Beamte",
+"kind": "stat"
+},
+{
+"nr": "7131",
+"name": "Beiträge zur Sozialversicherung, Beamte",
+"kind": "stat"
+},
+{
+"nr": "7132",
+"name": "Beiträge zur Sozialversicherung, Tariflich Beschäftigte",
+"kind": "stat"
+},
+{
+"nr": "7139",
+"name": "Beiträge zur Sozialversicherung, Sonstige Beschäftigte",
+"kind": "stat"
+},
+{
+"nr": "7141",
+"name": "Beihilfen, Unterstützungsleistungen für Versorgungsempfänger",
+"kind": "stat"
+},
+{
+"nr": "7215",
+"name": "Instandhaltung der Gebäude und baulichen Anlagen",
+"kind": "stat"
+},
+{
+"nr": "7216",
+"name": "Instandhaltung des Infrastrukturvermögens",
+"kind": "stat"
+},
+{
+"nr": "7230",
+"name": "Erstattungen an Bund",
+"kind": "stat"
+},
+{
+"nr": "7231",
+"name": "Erstattungen an Land",
+"kind": "stat"
+},
+{
+"nr": "7232",
+"name": "Erstattungen an Gemeinden (GV)",
+"kind": "stat"
+},
+{
+"nr": "7233",
+"name": "Erstattungen an Zweckverbände und dergleichen",
+"kind": "stat"
+},
+{
+"nr": "7234",
+"name": "Erstattungen an gesetzliche Sozialversicherungen",
+"kind": "stat"
+},
+{
+"nr": "7235",
+"name": "Erstattungen an verbundene Unternehmen, Beteiligungen",
+"kind": "stat"
+},
+{
+"nr": "7236",
+"name": "Erstattungen an sonstige öffentliche Sonderrechnungen",
+"kind": "stat"
+},
+{
+"nr": "7237",
+"name": "Erstattungen an private Unternehmen",
+"kind": "stat"
+},
+{
+"nr": "7238",
+"name": "Erstattungen an übrige Bereiche",
+"kind": "stat"
+},
+{
+"nr": "7241",
+"name": "Unterhaltung und Bewirtschaftung der Grundstücke und baulichen Anlagen",
+"kind": "stat"
+},
+{
+"nr": "7242",
+"name": "Unterhaltung und Bewirtschaftung des Infrastrukturvermögens",
+"kind": "stat"
+},
+{
+"nr": "7251",
+"name": "Haltung von Fahrzeugen",
+"kind": "stat"
+},
+{
+"nr": "7255",
+"name": "Unterhaltung des sonstigen beweglichen Vermögens",
+"kind": "stat"
+},
+{
+"nr": "7271",
+"name": "Lernmittel (nach Lernmittelfreiheitsgesetz)",
+"kind": "stat"
+},
+{
+"nr": "7281",
+"name": "Auszahlungen für sonstige Sachleistungen",
+"kind": "stat"
+},
+{
+"nr": "7291",
+"name": "Auszahlungen für sonstige Dienstleistungen",
+"kind": "stat"
+},
+{
+"nr": "7310",
+"name": "Zuweisungen für laufende Zwecke an Bund",
+"kind": "stat"
+},
+{
+"nr": "7311",
+"name": "Zuweisungen für laufende Zwecke an Land",
+"kind": "stat"
+},
+{
+"nr": "7312",
+"name": "Zuweisungen für laufende Zwecke an Gemeinden (GV)",
+"kind": "stat"
+},
+{
+"nr": "7313",
+"name": "Zuweisungen für laufende Zwecke an Zweckverbände und dergleichen",
+"kind": "stat"
+},
+{
+"nr": "7314",
+"name": "Zuweisungen für laufende Zwecke an gesetzliche Sozialversicherungen",
+"kind": "stat"
+},
+{
+"nr": "7315",
+"name": "Zuweisungen für laufende Zwecke an verbundene Unternehmen, Beteiligungen",
+"kind": "stat"
+},
+{
+"nr": "7316",
+"name": "Zuweisungen für laufende Zwecke an sonstige öffentliche Sonderrechnungen",
+"kind": "stat"
+},
+{
+"nr": "7317",
+"name": "Zuweisungen für laufende Zwecke an private Unternehmen",
+"kind": "stat"
+},
+{
+"nr": "7318",
+"name": "Zuweisungen für laufende Zwecke an übrige Bereiche",
+"kind": "stat"
+},
+{
+"nr": "7320",
+"name": "Schuldendiensthilfen an Bund",
+"kind": "stat"
+},
+{
+"nr": "7321",
+"name": "Schuldendiensthilfen an Land",
+"kind": "stat"
+},
+{
+"nr": "7322",
+"name": "Schuldendiensthilfen an Gemeinden (GV)",
+"kind": "stat"
+},
+{
+"nr": "7323",
+"name": "Schuldendiensthilfen an Zweckverbände und dergleichen",
+"kind": "stat"
+},
+{
+"nr": "7324",
+"name": "Schuldendiensthilfen an gesetzliche Sozialversicherungen",
+"kind": "stat"
+},
+{
+"nr": "7325",
+"name": "Schuldendiensthilfen an verbundene Unternehmen, Beteiligungen",
+"kind": "stat"
+},
+{
+"nr": "7326",
+"name": "Schuldendiensthilfen an sonstige öffentliche Sonderrechnungen",
+"kind": "stat"
+},
+{
+"nr": "7327",
+"name": "Schuldendiensthilfen an private Unternehmen",
+"kind": "stat"
+},
+{
+"nr": "7328",
+"name": "Schuldendiensthilfen an übrige Bereiche",
+"kind": "stat"
+},
+{
+"nr": "7331",
+"name": "Soziale Leistungen an natürliche Personen außerhalb von Einrichtungen",
+"kind": "stat"
+},
+{
+"nr": "7332",
+"name": "Soziale Leistungen an natürliche Personen in Einrichtungen",
+"kind": "stat"
+},
+{
+"nr": "7333",
+"name": "Leistungen für Unterkunft und Heizung an Arbeitsuchende",
+"kind": "stat"
+},
+{
+"nr": "7334",
+"name": "Leistungen zur Eingliederung I von Arbeitsuchenden",
+"kind": "stat"
+},
+{
+"nr": "7335",
+"name": "Einmalige Leistungen an Arbeitsuchende",
+"kind": "stat"
+},
+{
+"nr": "7336",
+"name": "Bürgergeld II",
+"kind": "stat"
+},
+{
+"nr": "7337",
+"name": "Leistungen zur Eingliederung II von Arbeitsuchenden",
+"kind": "stat"
+},
+{
+"nr": "7338",
+"name": "Leistungen für Bildung und Teilhabe",
+"kind": "stat"
+},
+{
+"nr": "7339",
+"name": "Sonstige soziale Leistungen",
+"kind": "stat"
+},
+{
+"nr": "7341",
+"name": "Gewerbesteuerumlage",
+"kind": "stat"
+},
+{
+"nr": "7342",
+"name": "Finanzierungsbeteiligung Fonds Deutscher Einheit",
+"kind": "stat"
+},
+{
+"nr": "7351",
+"name": "Allgemeine Zuweisungen an Land",
+"kind": "stat"
+},
+{
+"nr": "7352",
+"name": "Allgemeine Zuweisungen an Gemeinden (GV)",
+"kind": "stat"
+},
+{
+"nr": "7371",
+"name": "Allgemeine Umlagen an Land",
+"kind": "stat"
+},
+{
+"nr": "7374",
+"name": "Kreisumlage allgemein",
+"kind": "stat"
+},
+{
+"nr": "7375",
+"name": "Kreisumlage, Mehrbelastung Jugendamt",
+"kind": "stat"
+},
+{
+"nr": "7376",
+"name": "Kreisumlage, andere Mehrbelastungen",
+"kind": "stat"
+},
+{
+"nr": "7377",
+"name": "Landschaftsumlagen",
+"kind": "stat"
+},
+{
+"nr": "7378",
+"name": "Verbandsumlage des Regionalverbandes Ruhrgebiet",
+"kind": "stat"
+},
+{
+"nr": "7379",
+"name": "Zweckverbandsumlagen",
+"kind": "stat"
+},
+{
+"nr": "7395",
+"name": "Verlustübernahme bei Betrieben",
+"kind": "stat"
+},
+{
+"nr": "7399",
+"name": "Sonstige Transferauszahlungen",
+"kind": "stat"
+},
+{
+"nr": "7411",
+"name": "Sonstige Personal- und Versorgungsauszahlungen",
+"kind": "stat"
+},
+{
+"nr": "7412",
+"name": "Besondere Auszahlungen für Beschäftigte",
+"kind": "stat"
+},
+{
+"nr": "7421",
+"name": "Auszahlungen für ehrenamtliche Tätigkeiten und sonstige Tätigkeit",
+"kind": "stat"
+},
+{
+"nr": "7422",
+"name": "Mieten und Pachten",
+"kind": "stat"
+},
+{
+"nr": "7423",
+"name": "Leasing",
+"kind": "stat"
+},
+{
+"nr": "7429",
+"name": "Sonstige Auszahlungen für die Inanspruchnahme von Rechten und Diensten",
+"kind": "stat"
+},
+{
+"nr": "7431",
+"name": "Geschäftsauszahlungen",
+"kind": "stat"
+},
+{
+"nr": "7442",
+"name": "Umsatzsteuer",
+"kind": "stat"
+},
+{
+"nr": "7445",
+"name": "Sonstige Steuern",
+"kind": "stat"
+},
+{
+"nr": "7446",
+"name": "Versicherungen",
+"kind": "stat"
+},
+{
+"nr": "7448",
+"name": "Schadensfälle",
+"kind": "stat"
+},
+{
+"nr": "7461",
+"name": "Leistungsbeteiligung bei Leistungen für Unterkunft und Heizung an Arbeitsuchende",
+"kind": "stat"
+},
+{
+"nr": "7462",
+"name": "Leistungsbeteiligung bei Leistungen zur Eingliederung I von Arbeitsuchenden",
+"kind": "stat"
+},
+{
+"nr": "7463",
+"name": "Leistungsbeteiligung bei einmaligen Leistungen an Arbeitsuchende",
+"kind": "stat"
+},
+{
+"nr": "7468",
+"name": "Leistungsbeteiligung bei Teilhabeleistungen",
+"kind": "stat"
+},
+{
+"nr": "7481",
+"name": "Bußgelder",
+"kind": "stat"
+},
+{
+"nr": "7482",
+"name": "Säumnis-, Verspätungszuschläge",
+"kind": "stat"
+},
+{
+"nr": "7483",
+"name": "Auszahlungen aus der Inanspruchnahme von Gewährverträgen und Bürgschaften",
+"kind": "stat"
+},
+{
+"nr": "7484",
+"name": "Ausgleichsabgabe nach SGB IX aufgrund nicht besetzter Pflichtplätze",
+"kind": "stat"
+},
+{
+"nr": "7491",
+"name": "Verfügungsmittel",
+"kind": "stat"
+},
+{
+"nr": "7492",
+"name": "Fraktionszuwendungen",
+"kind": "stat"
+},
+{
+"nr": "7499",
+"name": "Übrige weitere sonstige Auszahlungen aus laufender Verwaltungstätigkeit",
+"kind": "stat"
+},
+{
+"nr": "7510",
+"name": "Zinsauszahlungen an Bund",
+"kind": "stat"
+},
+{
+"nr": "7511",
+"name": "Zinsauszahlungen an Land",
+"kind": "stat"
+},
+{
+"nr": "7512",
+"name": "Zinsauszahlungen an Gemeinden (GV)",
+"kind": "stat"
+},
+{
+"nr": "7513",
+"name": "Zinsauszahlungen an Zweckverbände",
+"kind": "stat"
+},
+{
+"nr": "7514",
+"name": "Zinsauszahlungen an gesetzliche Sozialversicherungen",
+"kind": "stat"
+},
+{
+"nr": "7515",
+"name": "Zinsauszahlungen an verbundene Unternehmen",
+"kind": "stat"
+},
+{
+"nr": "7516",
+"name": "Zinsauszahlungen an sonstige öffentliche Sonderrechnungen",
+"kind": "stat"
+},
+{
+"nr": "7517",
+"name": "Zinsauszahlungen an Kreditinstitute",
+"kind": "stat"
+},
+{
+"nr": "7518",
+"name": "Zinsauszahlungen an sonstigen inländischen Bereich",
+"kind": "stat"
+},
+{
+"nr": "7519",
+"name": "Zinsauszahlungen an sonstigen ausländischen Bereich",
+"kind": "stat"
+},
+{
+"nr": "7591",
+"name": "Kreditbeschaffungskosten",
+"kind": "stat"
+},
+{
+"nr": "7599",
+"name": "Sonstige Finanzauszahlungen",
+"kind": "stat"
+},
+{
+"nr": "7799",
+"name": "Auszahlungen, noch nicht zugeordnet",
+"kind": "stat"
+},
+{
+"nr": "7810",
+"name": "Investitionszuweisungen an Bund",
+"kind": "stat"
+},
+{
+"nr": "7811",
+"name": "Investitionszuweisungen an Land",
+"kind": "stat"
+},
+{
+"nr": "7812",
+"name": "Investitionszuweisungen an Gemeinden (GV)",
+"kind": "stat"
+},
+{
+"nr": "7813",
+"name": "Investitionszuweisungen an Zweckverbände und dergleichen",
+"kind": "stat"
+},
+{
+"nr": "7814",
+"name": "Investitionszuweisungen an gesetzliche Sozialversicherungen",
+"kind": "stat"
+},
+{
+"nr": "7815",
+"name": "Investitionszuweisungen an verbundene Unternehmen, Beteiligungen",
+"kind": "stat"
+},
+{
+"nr": "7816",
+"name": "Investitionszuweisungen an sonstige öffentliche Sonderrechnungen",
+"kind": "stat"
+},
+{
+"nr": "7817",
+"name": "Investitionszuweisungen an private Unternehmen",
+"kind": "stat"
+},
+{
+"nr": "7818",
+"name": "Investitionszuweisungen an übrige Bereiche",
+"kind": "stat"
+},
+{
+"nr": "7821",
+"name": "Erwerb von Grundstücken und Gebäuden",
+"kind": "stat"
+},
+{
+"nr": "7831",
+"name": "Erwerb von Vermögensgegenständen über 800 €",
+"kind": "stat"
+},
+{
+"nr": "7832",
+"name": "Erwerb von Vermögensgegenständen bis 800 €",
+"kind": "stat"
+},
+{
+"nr": "7841",
+"name": "Erwerb von börsennotierten Aktien",
+"kind": "stat"
+},
+{
+"nr": "7842",
+"name": "Erwerb von nicht börsennotierten Aktien",
+"kind": "stat"
+},
+{
+"nr": "7843",
+"name": "Erwerb von sonstigen Anteilsrechten",
+"kind": "stat"
+},
+{
+"nr": "7844",
+"name": "Erwerb von Investmentzertifikaten",
+"kind": "stat"
+},
+{
+"nr": "7845",
+"name": "Erwerb von Kapitalmarktpapieren",
+"kind": "stat"
+},
+{
+"nr": "7846",
+"name": "Erwerb von Geldmarktpapieren",
+"kind": "stat"
+},
+{
+"nr": "7847",
+"name": "Erwerb von Finanzderivaten",
+"kind": "stat"
+},
+{
+"nr": "7848",
+"name": "Erwerb von sonstigen Finanzanlagen",
+"kind": "stat"
+},
+{
+"nr": "7851",
+"name": "Hochbaumaßnahmen",
+"kind": "stat"
+},
+{
+"nr": "7852",
+"name": "Tiefbaumaßnahmen",
+"kind": "stat"
+},
+{
+"nr": "7853",
+"name": "Sonstige Baumaßnahmen",
+"kind": "stat"
+},
+{
+"nr": "7860",
+"name": "Gewährung von Ausleihungen an Bund",
+"kind": "stat"
+},
+{
+"nr": "7861",
+"name": "Gewährung von Ausleihungen an Land",
+"kind": "stat"
+},
+{
+"nr": "7862",
+"name": "Gewährung von Ausleihungen an Gemeinden (GV)",
+"kind": "stat"
+},
+{
+"nr": "7863",
+"name": "Gewährung von Ausleihungen an Zweckverbände",
+"kind": "stat"
+},
+{
+"nr": "7864",
+"name": "Gewährung von Ausleihungen an gesetzliche Sozialversicherungen",
+"kind": "stat"
+},
+{
+"nr": "7865",
+"name": "Gewährung von Ausleihungen an verbundene Unternehmen",
+"kind": "stat"
+},
+{
+"nr": "7866",
+"name": "Gewährung von Ausleihungen an sonstige öffentliche Sonderrechnungen",
+"kind": "stat"
+},
+{
+"nr": "7867",
+"name": "Gewährung von Ausleihungen an Kreditinstitute",
+"kind": "stat"
+},
+{
+"nr": "7868",
+"name": "Gewährung von Ausleihungen an sonstigen inländischen Bereich",
+"kind": "stat"
+},
+{
+"nr": "7869",
+"name": "Gewährung von Ausleihungen an sonstigen ausländischen Bereich",
+"kind": "stat"
+},
+{
+"nr": "7891",
+"name": "Sonstige Investitionsauszahlungen",
+"kind": "stat"
+},
+{
+"nr": "7911",
+"name": "Rückzahlungen von Anleihen für Investitionen",
+"kind": "stat"
+},
+{
+"nr": "7912",
+"name": "Rückzahlungen von Anleihen zur Liquiditätssicherung",
+"kind": "stat"
+},
+{
+"nr": "7920",
+"name": "Tilgung von Krediten für Investitionen an Bund",
+"kind": "stat"
+},
+{
+"nr": "7921",
+"name": "Tilgung von Krediten für Investitionen an Land",
+"kind": "stat"
+},
+{
+"nr": "7922",
+"name": "Tilgung von Krediten für Investitionen an Gemeinden (GV)",
+"kind": "stat"
+},
+{
+"nr": "7923",
+"name": "Tilgung von Krediten für Investitionen an Zweckverbände",
+"kind": "stat"
+},
+{
+"nr": "7924",
+"name": "Tilgung von Krediten für Investitionen an gesetzliche Sozialversicherungen",
+"kind": "stat"
+},
+{
+"nr": "7925",
+"name": "Tilgung von Krediten für Investitionen an verbundene Unternehmen",
+"kind": "stat"
+},
+{
+"nr": "7926",
+"name": "Tilgung von Krediten für Investitionen an sonstige öffentliche Sonderrechnungen",
+"kind": "stat"
+},
+{
+"nr": "7927",
+"name": "Tilgung von Krediten für Investitionen an Kreditinstitute",
+"kind": "stat"
+},
+{
+"nr": "7928",
+"name": "Tilgung von Krediten für Investitionen an sonstigen inländischen Bereich",
+"kind": "stat"
+},
+{
+"nr": "7929",
+"name": "Tilgung von Krediten für Investitionen an sonstigen ausländischen Bereich",
+"kind": "stat"
+},
+{
+"nr": "7930",
+"name": "Tilgung von Liquiditätskrediten an Bund",
+"kind": "stat"
+},
+{
+"nr": "7931",
+"name": "Tilgung von Liquiditätskrediten an Land",
+"kind": "stat"
+},
+{
+"nr": "7932",
+"name": "Tilgung von Liquiditätskrediten an Gemeinden (GV)",
+"kind": "stat"
+},
+{
+"nr": "7933",
+"name": "Tilgung von Liquiditätskrediten an Zweckverbände",
+"kind": "stat"
+},
+{
+"nr": "7934",
+"name": "Tilgung von Liquiditätskrediten an gesetzliche Sozialversicherungen",
+"kind": "stat"
+},
+{
+"nr": "7935",
+"name": "Tilgung von Liquiditätskrediten an verbundene Unternehmen",
+"kind": "stat"
+},
+{
+"nr": "7936",
+"name": "Tilgung von Liquiditätskrediten an sonstige öffentliche Sonderrechnungen",
+"kind": "stat"
+},
+{
+"nr": "7937",
+"name": "Tilgung von Liquiditätskrediten an Kreditinstitute",
+"kind": "stat"
+},
+{
+"nr": "7938",
+"name": "Tilgung von Liquiditätskrediten an sonstigen inländischen Bereich",
+"kind": "stat"
+},
+{
+"nr": "7939",
+"name": "Tilgung von Liquiditätskrediten an sonstigen ausländischen Bereich",
+"kind": "stat"
+},
+{
+"nr": "7950",
+"name": "Gewährung von Darlehen an Bund",
+"kind": "stat"
+},
+{
+"nr": "7951",
+"name": "Gewährung von Darlehen an Land",
+"kind": "stat"
+},
+{
+"nr": "7952",
+"name": "Gewährung von Darlehen an Gemeinden (GV)",
+"kind": "stat"
+},
+{
+"nr": "7953",
+"name": "Gewährung von Darlehen an Zweckverbände",
+"kind": "stat"
+},
+{
+"nr": "7954",
+"name": "Gewährung von Darlehen an gesetzliche Sozialversicherungen",
+"kind": "stat"
+},
+{
+"nr": "7955",
+"name": "Gewährung von Darlehen an verbundene Unternehmen",
+"kind": "stat"
+},
+{
+"nr": "7956",
+"name": "Gewährung von Darlehen an sonstige öffentliche Sonderrechnungen",
+"kind": "stat"
+},
+{
+"nr": "7957",
+"name": "Gewährung von Darlehen an Kreditinstitute",
+"kind": "stat"
+},
+{
+"nr": "7958",
+"name": "Gewährung von Darlehen an sonstigen inländischen Bereich",
+"kind": "stat"
+},
+{
+"nr": "7959",
+"name": "Gewährung von Darlehen an sonstigen ausländischen Bereich",
+"kind": "stat"
+},
+{
+"nr": "7998",
+"name": "Fremde Finanzmittel, Auszahlungen",
+"kind": "stat"
+},
+{
+"nr": "8010",
+"name": "Eröffnungsbilanzkonto",
+"kind": "carry"
+},
+{
+"nr": "8020",
+"name": "Schlussbilanzkonto",
+"kind": "carry"
+},
+{
+"nr": "8030",
+"name": "Ergebnisrechnungskonto",
+"kind": "stat"
+},
+{
+"nr": "8040",
+"name": "Finanzrechnungskonto",
+"kind": "stat"
+},
+{
+"nr": "8110",
+"name": "Korrekturkonto",
+"kind": "stat"
+}
+]

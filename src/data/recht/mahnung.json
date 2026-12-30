@@ -1,0 +1,20 @@
+{
+  "$comment": "Gerichtliches Mahnverfahren. Katalog und Gerichte aus der Broschüre der Mahngerichte (Justiz Bayern, 'Die maschinelle Bearbeitung des gerichtlichen Mahnverfahrens', Anhang 2, Ausgabe 03/2009; die Nummern gelten im Online-Mahnantrag fort, bitte dort prüfen). Formulare der Zwangsvollstreckung nach der ZVFV 2022.",
+  "source": "https://www.justiz.bayern.de/media/images/behoerden-und-gerichte/diemaschinellebearbeitungdesgerichtlichenmahnverfahrens.pdf",
+  "catalogue": [
+    [43, "Warenlieferungen"], [44, "Werkvertrag, Werklieferungsvertrag"], [8, "Handwerkerleistung"], [5, "Dienstleistungsvertrag"], [7, "Geschäftsbesorgung durch Selbständige"], [11, "Kaufvertrag"], [26, "Reparaturleistung"],
+    [4, "Darlehensrückzahlung"], [17, "Miete für Geschäftsraum einschließlich Nebenkosten"], [18, "Miete für Kraftfahrzeug"], [19, "Miete für Wohnraum einschließlich Nebenkosten"], [20, "Mietnebenkosten, Renovierungskosten"], [21, "Miete, sonstige"],
+    [23, "Pacht"], [15, "Leasing, Mietkauf"], [24, "Rechtsanwaltshonorar"], [2, "Ärztliche oder zahnärztliche Leistung"], [10, "Hotelkosten"], [34, "Speditionskosten"], [6, "Frachtkosten"], [14, "Lagerkosten"],
+    [16, "Lehrgangs- und Unterrichtskosten"], [22, "Mitgliedsbeitrag"], [28, "Schadenersatz aus Vertrag"], [29, "Schadenersatz aus Unfall oder Vorfall"], [33, "Schuldanerkenntnis"], [37, "Ungerechtfertigte Bereicherung"], [39, "Vergleich, außergerichtlicher"],
+    [40, "Vermittlungs- oder Maklerprovision"], [41, "Versicherungsprämie"], [42, "Versorgungsleistung: Strom, Wasser, Gas, Wärme"], [45, "Zeitungs- und Zeitschriftenbezug"], [76, "Telekommunikationsleistungen"], [90, "Wohngeld, Hausgeld der Eigentümergemeinschaft"], [1, "Anzeigen in Zeitungen"], [3, "Bürgschaft"]
+  ],
+  "courts": {
+    "BW": "Amtsgericht Stuttgart", "BY": "Amtsgericht Coburg", "BE": "Amtsgericht Wedding", "BB": "Amtsgericht Wedding", "HB": "Amtsgericht Bremen", "HH": "Amtsgericht Hamburg", "MV": "Amtsgericht Hamburg", "HE": "Amtsgericht Hünfeld", "NI": "Amtsgericht Uelzen",
+    "NW": "Amtsgericht Hagen (Bezirke Düsseldorf und Hamm) oder Euskirchen (Bezirk Köln)", "RP": "Amtsgericht Mayen", "SL": "Amtsgericht Mayen", "SN": "Amtsgericht Aschersleben", "ST": "Amtsgericht Aschersleben", "TH": "Amtsgericht Aschersleben", "SH": "Amtsgericht Schleswig"
+  },
+  "officesSource": "https://www.mahngerichte.de/mahngerichte/, abgerufen am 29.12.2026",
+  "offices": {
+    "BW": [["70190", "Stuttgart"]], "BY": [["96450", "Coburg"]], "BE": [["13357", "Berlin"]], "BB": [["13357", "Berlin"]], "HB": [["28195", "Bremen"]], "HH": [["22765", "Hamburg"]], "MV": [["22765", "Hamburg"]], "HE": [["36088", "Hünfeld"]], "NI": [["29525", "Uelzen"]],
+    "NW": [["58099", "Hagen"], ["53879", "Euskirchen"]], "RP": [["56727", "Mayen"]], "SL": [["56727", "Mayen"]], "SN": [["39418", "Staßfurt"]], "ST": [["39418", "Staßfurt"]], "TH": [["39418", "Staßfurt"]], "SH": [["24837", "Schleswig"]]
+  }
+}

@@ -1,0 +1,423 @@
+{
+  "$meta": {
+    "title": "Lohnsteuer-Anmeldung",
+    "checked": "2026-12-28",
+    "status": "Kennzahlen, Zeilen und Texte 2026 und 2027 aus den amtlichen Mustern des BMF. XML 2026 aus Schema und Beispiel (ERiC-Dokumentation 44.1.6.0). XML 2027 nur aus zweiter Hand, siehe forms.2027.xml.",
+    "fields": {
+      "type": "tax = Euro und Cent, count = Anzahl, flag = 1 oder Auswahl",
+      "sign": "1 erhöht, -1 mindert die Summe in into, 0 geht nicht ein",
+      "into": "Kennzahl, in die der Betrag eingeht",
+      "split": "im XML zusätzlich aufgeteilt in _Vorjahr, _lfdJahr, _Folgejahr; Summe muss der Kennzahl entsprechen",
+      "states": "Kennzahl nur in diesen Ländern",
+      "line": "Zeile im Vordruck; null = 2026 auf länderspezifischen Zeilen 28 bis 32 oder nur im Datensatz"
+    }
+  },
+  "sources": [
+    {
+      "year": 2026,
+      "url": "https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Lohnsteuer/2025-08-14-Muster-Lohnsteuer-Anmeldung-2026.html"
+    },
+    {
+      "year": 2027,
+      "url": "https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Lohnsteuer/2026-10-21-Muster-Lohnsteuer-Anmeldung-2027.html"
+    }
+  ],
+  "forms": {
+    "2026": {
+      "xml": {
+        "datenartVersion": "LStA_2026",
+        "namespace": "http://finkonsens.de/elster/elsteranmeldung/lsta/v2026",
+        "verified": true,
+        "parent": "Anmeldungssteuern/Steuerfall/Lohnsteueranmeldung",
+        "elementOrder": [
+          "Jahr",
+          "Zeitraum",
+          "Steuernummer",
+          "Kz09",
+          "Kz10",
+          "Kz21",
+          "Kz23",
+          "Kz23_Begruendung",
+          "Kz26",
+          "Kz29",
+          "Kz33",
+          "Kz41",
+          "Kz42_Vorjahr",
+          "Kz42_lfdJahr",
+          "Kz42_Folgejahr",
+          "Kz42",
+          "Kz44",
+          "Kz45",
+          "Kz47",
+          "Kz48",
+          "Kz49_Vorjahr",
+          "Kz49_lfdJahr",
+          "Kz49_Folgejahr",
+          "Kz49",
+          "Kz61_Vorjahr",
+          "Kz61_lfdJahr",
+          "Kz61_Folgejahr",
+          "Kz61",
+          "Kz62_Vorjahr",
+          "Kz62_lfdJahr",
+          "Kz62_Folgejahr",
+          "Kz62",
+          "Kz63_Vorjahr",
+          "Kz63_lfdJahr",
+          "Kz63_Folgejahr",
+          "Kz63",
+          "Kz64_Vorjahr",
+          "Kz64_lfdJahr",
+          "Kz64_Folgejahr",
+          "Kz64",
+          "Kz65_Vorjahr",
+          "Kz65_lfdJahr",
+          "Kz65_Folgejahr",
+          "Kz65",
+          "Kz66_Vorjahr",
+          "Kz66_lfdJahr",
+          "Kz66_Folgejahr",
+          "Kz66",
+          "Kz67_Vorjahr",
+          "Kz67_lfdJahr",
+          "Kz67_Folgejahr",
+          "Kz67",
+          "Kz68_Vorjahr",
+          "Kz68_lfdJahr",
+          "Kz68_Folgejahr",
+          "Kz68",
+          "Kz70",
+          "Kz72_Vorjahr",
+          "Kz72_lfdJahr",
+          "Kz72_Folgejahr",
+          "Kz72",
+          "Kz73_Vorjahr",
+          "Kz73_lfdJahr",
+          "Kz73_Folgejahr",
+          "Kz73",
+          "Kz74_Vorjahr",
+          "Kz74_lfdJahr",
+          "Kz74_Folgejahr",
+          "Kz74",
+          "Kz78_Vorjahr",
+          "Kz78_lfdJahr",
+          "Kz78_Folgejahr",
+          "Kz78",
+          "Kz83",
+          "Kz86",
+          "Kz90",
+          "Kz92"
+        ]
+      },
+      "kennzahlen": [
+        {"kz": "10", "label": "Berichtigte Anmeldung", "type": "flag", "sign": 0, "line": 13},
+        {"kz": "86", "label": "Zahl der Arbeitnehmer (einschl. Aushilfs- und Teilzeitkräfte)", "type": "count", "required": true, "sign": 0, "line": 14},
+        {"kz": "90", "label": "Zahl der Arbeitnehmer mit BAV-Förderbetrag (zu Kz 45)", "type": "count", "sign": 0, "line": 15},
+        {"kz": "92", "label": "Negativer Gesamtbetrag aufgrund Lohnsteuerjahresausgleich", "type": "flag", "sign": 0, "line": 17},
+        {
+          "kz": "42",
+          "label": "Summe der einzubehaltenden Lohnsteuer (nach Abzug der im Lohnsteuer-Jahresausgleich erstatteten Beträge)",
+          "type": "tax",
+          "split": true,
+          "into": "48",
+          "sign": 1,
+          "line": 18
+        },
+        {"kz": "41", "label": "Summe der pauschalen Lohnsteuer - ohne § 37b EStG", "type": "tax", "into": "48", "sign": 1, "line": 19},
+        {"kz": "44", "label": "Summe der pauschalen Lohnsteuer nach § 37b EStG", "type": "tax", "into": "48", "sign": 1, "line": 20},
+        {"kz": "33", "label": "Abzüglich Kürzungsbetrag für Besatzungsmitglieder von Handelsschiffen", "type": "tax", "into": "48", "sign": -1, "line": 21},
+        {
+          "kz": "45",
+          "label": "Abzüglich Förderbetrag zur betrieblichen Altersversorgung nach § 100 EStG (BAV-Förderbetrag)",
+          "type": "tax",
+          "into": "48",
+          "sign": -1,
+          "line": 22
+        },
+        {"kz": "48", "label": "Verbleiben (Lohnsteuer)", "type": "tax", "result": true, "into": "83", "sign": 1, "line": 23},
+        {"kz": "49", "label": "Solidaritätszuschlag", "type": "tax", "split": true, "required": true, "into": "83", "sign": 1, "line": 24},
+        {"kz": "47", "label": "Pauschale Kirchensteuer im vereinfachten Verfahren", "type": "tax", "into": "83", "sign": 1, "line": 25},
+        {"kz": "61", "label": "Evangelische Kirchensteuer - ev", "type": "tax", "split": true, "into": "83", "sign": 1, "line": 26},
+        {"kz": "62", "label": "Römisch-Katholische Kirchensteuer - rk", "type": "tax", "split": true, "into": "83", "sign": 1, "line": 27},
+        {
+          "kz": "67",
+          "label": "Kirchensteuer der Freireligiösen Landesgemeinde Baden - fb",
+          "type": "tax",
+          "states": ["BW"],
+          "split": true,
+          "into": "83",
+          "sign": 1,
+          "line": null
+        },
+        {
+          "kz": "73",
+          "label": "Kirchensteuer der Israelitischen Religionsgemeinschaft Württembergs - iw",
+          "type": "tax",
+          "states": ["BW"],
+          "split": true,
+          "into": "83",
+          "sign": 1,
+          "line": null
+        },
+        {
+          "kz": "63",
+          "label": "Alt-Katholische Kirchensteuer - ak",
+          "type": "tax",
+          "states": ["BW", "BY", "BE", "BB", "HH", "HE", "NI", "NW", "RP", "SL", "SH"],
+          "split": true,
+          "into": "83",
+          "sign": 1,
+          "line": null
+        },
+        {
+          "kz": "64",
+          "label": "Israelitische Bekenntnissteuer/Jüdische Kultussteuer: is (BY, HE Frankfurt, RP), is/jh/jd (BB), jh (HH), jd (NW), issl (SL), ih (SH)",
+          "type": "tax",
+          "states": ["BY", "BB", "HH", "HE", "NW", "RP", "SL", "SH"],
+          "split": true,
+          "into": "83",
+          "sign": 1,
+          "line": null
+        },
+        {"kz": "70", "label": "Beiträge zur Arbeitskammer", "type": "tax", "states": ["SL"], "split": false, "into": "83", "sign": 1, "line": null},
+        {"kz": "66", "label": "Freireligiöse Gemeinde Offenbach am Main - fs", "type": "tax", "states": ["HE"], "split": true, "into": "83", "sign": 1, "line": null},
+        {"kz": "65", "label": "Freireligiöse Gemeinde Mainz - fm", "type": "tax", "states": ["BB", "HE", "RP"], "split": true, "into": "83", "sign": 1, "line": null},
+        {
+          "kz": "74",
+          "label": "Israelitische Kultussteuer der kultussteuerberechtigten Gemeinden - il",
+          "type": "tax",
+          "states": ["BB", "HE"],
+          "split": true,
+          "into": "83",
+          "sign": 1,
+          "line": null
+        },
+        {
+          "kz": "68",
+          "label": "Beiträge zur Arbeitnehmerkammer (HB), Freireligiöse Landesgemeinde Pfalz - fg (RP)",
+          "type": "tax",
+          "states": ["HB", "RP"],
+          "split": true,
+          "into": "83",
+          "sign": 1,
+          "line": null
+        },
+        {"kz": "72", "label": "Freie Religionsgemeinschaft Alzey - fa", "type": "tax", "states": ["RP"], "split": true, "into": "83", "sign": 1, "line": null},
+        {
+          "kz": "78",
+          "label": "Kirchensteuer der Israelitischen Religionsgemeinschaft Baden - ib",
+          "type": "tax",
+          "states": ["BW"],
+          "split": true,
+          "into": "83",
+          "sign": 1,
+          "line": null
+        },
+        {"kz": "83", "label": "Gesamtbetrag", "type": "tax", "required": true, "result": true, "sign": 0, "line": 33},
+        {"kz": "29", "label": "Verrechnung des Erstattungsbetrags erwünscht / Erstattungsbetrag ist abgetreten", "type": "flag", "sign": 0, "line": 35},
+        {"kz": "26", "label": "Das SEPA-Lastschriftmandat wird ausnahmsweise für diesen Anmeldungszeitraum widerrufen", "type": "flag", "sign": 0, "line": 36},
+        {
+          "kz": "23",
+          "label": "Weitere oder abweichende Angaben oder Sachverhalte sind zu berücksichtigen (Anlage \"Ergänzende Angaben zur Steueranmeldung\")",
+          "type": "flag",
+          "textElement": "Kz23_Begruendung",
+          "sign": 0,
+          "line": 37
+        },
+        {
+          "kz": "21",
+          "label": "Haftungserklärung im Sinne des § 19a Absatz 4a Satz 1 EStG",
+          "type": "flag",
+          "note": "2026 nur im Datensatz, nicht auf dem Vordruck",
+          "sign": 0,
+          "line": null
+        }
+      ],
+      "stateLines": {
+        "note": "Zeilen 28 bis 32 je Bundesland",
+        "states": {
+          "BW": ["78", "67", "73", "63"],
+          "BY": ["64", "63"],
+          "BE": ["63"],
+          "BB": ["64", "65", "74", "63"],
+          "HB": ["68"],
+          "HH": ["64", "63"],
+          "HE": ["66", "65", "64", "74", "63"],
+          "MV": [],
+          "NI": ["63"],
+          "NW": ["64", "63"],
+          "RP": ["64", "68", "65", "72", "63"],
+          "SL": ["64", "63", "70"],
+          "SN": [],
+          "ST": [],
+          "SH": ["64", "63"],
+          "TH": []
+        }
+      }
+    },
+    "2027": {
+      "xml": {
+        "datenartVersion": "LStA_2027",
+        "namespace": "http://finkonsens.de/elster/elsteranmeldung/lsta/v2027",
+        "verified": "secondary",
+        "structure": "Neuer Aufbau: unter Anmeldungssteuern stehen Erstellungsdatum, Steuernummer, Allgemein (Jahr, Zeitraum), DatenLieferant, Lohnsteueranmeldung (Kz09, Kz10, Kz86) und LStSoliKi (Kz42 bis Kz83 mit den Beträgen). Kz09 nur noch die fünfstellige Hersteller-ID. Das Element Steuerfall entfällt.",
+        "source": "Open-Source-Projekt Speicherstadt/haben (AGPL-3.0), packages/elster/src/lsta.ts, dort nach LStA-2027.xsd aus ERiC 45.1.5.0 und Test gegen ERiC 45",
+        "open": "Nicht belegt: Lage und Reihenfolge von Kz21, 26, 29, 33, 41, 44, 45, 47, 64 bis 78, 90, 92 und 500. Vor der Umsetzung LStA-2027.xsd aus der ERiC-Dokumentation lesen."
+      },
+      "kennzahlen": [
+        {"kz": "10", "label": "Berichtigte Anmeldung", "type": "flag", "sign": 0, "line": 9},
+        {"kz": "86", "label": "Zahl der Arbeitnehmer (einschl. Aushilfs- und Teilzeitkräfte)", "type": "count", "required": true, "sign": 0, "line": 10},
+        {"kz": "90", "label": "Zahl der Arbeitnehmer mit BAV-Förderbetrag (zu Kz 45)", "type": "count", "sign": 0, "line": 11},
+        {"kz": "92", "label": "Negativer Gesamtbetrag aufgrund Lohnsteuerjahresausgleich", "type": "flag", "sign": 0, "line": 12},
+        {
+          "kz": "42",
+          "label": "Summe der einzubehaltenden Lohnsteuer (nach Abzug der im Lohnsteuer-Jahresausgleich erstatteten Beträge)",
+          "type": "tax",
+          "split": true,
+          "into": "48",
+          "sign": 1,
+          "line": 13
+        },
+        {"kz": "41", "label": "Summe der pauschalen Lohnsteuer - ohne § 37b EStG", "type": "tax", "into": "48", "sign": 1, "line": 14},
+        {"kz": "44", "label": "Summe der pauschalen Lohnsteuer nach § 37b EStG", "type": "tax", "into": "48", "sign": 1, "line": 15},
+        {"kz": "33", "label": "Abzüglich Kürzungsbetrag für Besatzungsmitglieder von Handelsschiffen", "type": "tax", "into": "48", "sign": -1, "line": 16},
+        {
+          "kz": "45",
+          "label": "Abzüglich Förderbetrag zur betrieblichen Altersversorgung nach § 100 EStG (BAV-Förderbetrag)",
+          "type": "tax",
+          "into": "48",
+          "sign": -1,
+          "line": 17
+        },
+        {"kz": "48", "label": "Verbleibende Lohnsteuer", "type": "tax", "result": true, "into": "83", "sign": 1, "line": 18},
+        {"kz": "49", "label": "Solidaritätszuschlag", "type": "tax", "split": true, "required": true, "into": "83", "sign": 1, "line": 19},
+        {"kz": "47", "label": "Pauschale Kirchensteuer im vereinfachten Verfahren", "type": "tax", "into": "83", "sign": 1, "line": 20},
+        {"kz": "61", "label": "Evangelische Kirchensteuer - ev", "type": "tax", "split": true, "into": "83", "sign": 1, "line": 21},
+        {"kz": "62", "label": "Römisch-Katholische Kirchensteuer - rk", "type": "tax", "split": true, "into": "83", "sign": 1, "line": 22},
+        {
+          "kz": "67",
+          "label": "Kirchensteuer der Freireligiösen Landesgemeinde Baden - fb",
+          "type": "tax",
+          "states": ["BW"],
+          "split": true,
+          "into": "83",
+          "sign": 1,
+          "line": 23
+        },
+        {
+          "kz": "73",
+          "label": "Kirchensteuer der Israelitischen Religionsgemeinschaft Württembergs - iw",
+          "type": "tax",
+          "states": ["BW"],
+          "split": true,
+          "into": "83",
+          "sign": 1,
+          "line": 24
+        },
+        {
+          "kz": "63",
+          "label": "Alt-Katholische Kirchensteuer - ak",
+          "type": "tax",
+          "states": ["BW", "BY", "BE", "BB", "HH", "HE", "NI", "NW", "RP", "SL", "SH"],
+          "split": true,
+          "into": "83",
+          "sign": 1,
+          "line": 25
+        },
+        {
+          "kz": "64",
+          "label": "Israelitische Bekenntnissteuer/Jüdische Kultussteuer: is (BY, HE Frankfurt, RP), is/jh/jd (BB), jh (HH), jd (NW), issl (SL), ih (SH)",
+          "type": "tax",
+          "states": ["BY", "BB", "HH", "HE", "NW", "RP", "SL", "SH"],
+          "split": true,
+          "into": "83",
+          "sign": 1,
+          "line": 26
+        },
+        {"kz": "70", "label": "Beiträge zur Arbeitskammer", "type": "tax", "states": ["SL"], "split": false, "into": "83", "sign": 1, "line": 27},
+        {"kz": "66", "label": "Freireligiöse Gemeinde Offenbach am Main - fs", "type": "tax", "states": ["HE"], "split": true, "into": "83", "sign": 1, "line": 28},
+        {"kz": "65", "label": "Freireligiöse Gemeinde Mainz - fm", "type": "tax", "states": ["BB", "HE", "RP"], "split": true, "into": "83", "sign": 1, "line": 29},
+        {
+          "kz": "74",
+          "label": "Israelitische Kultussteuer der kultussteuerberechtigten Gemeinden - il",
+          "type": "tax",
+          "states": ["BB", "HE"],
+          "split": true,
+          "into": "83",
+          "sign": 1,
+          "line": 30
+        },
+        {
+          "kz": "68",
+          "label": "Beiträge zur Arbeitnehmerkammer (HB), Freireligiöse Landesgemeinde Pfalz - fg (RP)",
+          "type": "tax",
+          "states": ["HB", "RP"],
+          "split": true,
+          "into": "83",
+          "sign": 1,
+          "line": 31
+        },
+        {"kz": "72", "label": "Freie Religionsgemeinschaft Alzey - fa", "type": "tax", "states": ["RP"], "split": true, "into": "83", "sign": 1, "line": 32},
+        {
+          "kz": "78",
+          "label": "Kirchensteuer der Israelitischen Religionsgemeinschaft Baden - ib",
+          "type": "tax",
+          "states": ["BW"],
+          "split": true,
+          "into": "83",
+          "sign": 1,
+          "line": 33
+        },
+        {"kz": "83", "label": "Gesamtbetrag", "type": "tax", "required": true, "result": true, "sign": 0, "line": 34},
+        {"kz": "29", "label": "Verrechnung des Erstattungsbetrags erwünscht / Erstattungsbetrag ist abgetreten", "type": "flag", "sign": 0, "line": 35},
+        {"kz": "26", "label": "Das SEPA-Lastschriftmandat soll ausnahmsweise für diesen Anmeldungszeitraum nicht verwendet werden", "type": "flag", "sign": 0, "line": 36},
+        {"kz": "21", "label": "Haftungserklärung im Sinne des § 19a Absatz 4a Satz 1 EStG", "type": "flag", "sign": 0, "line": 37},
+        {
+          "kz": "500",
+          "label": "Ergänzende Angaben zur Steueranmeldung",
+          "type": "flag",
+          "values": {
+            "1": "Steuererhebliche Sachverhalte konnten nicht erklärt werden",
+            "2": "Bewusst von der Verwaltungsmeinung abweichende Rechtsauffassung",
+            "3": "Sachverhalte sollen personell vertieft geprüft werden",
+            "4": "Mehrere der vorgenannten Gründe"
+          },
+          "sign": 0,
+          "line": 38
+        }
+      ]
+    }
+  },
+  "calculation": {
+    "steps": [{"kz": "48", "formula": "42 + 41 + 44 - 33 - 45"}, {"kz": "83", "formula": "48 + 49 + 47 + 61 + 62 + 63 + 64 + 65 + 66 + 67 + 68 + 70 + 72 + 73 + 74 + 78"}],
+    "negative": "42, 45, 48, 49, 61 ff. und 83 dürfen negativ sein (Minuszeichen); 41 und 44 im Datensatz 2026 nicht",
+    "smallAmounts": "Verbleibende Beträge von insgesamt weniger als 1 Euro werden weder erhoben noch erstattet (Anleitung, Nummer 8)"
+  },
+  "rules": {
+    "source": "Jahresdokumentation LStA 2026 (ERiC 44.1.6.0) sinngemäß; 2027 nicht geprüft",
+    "list": [
+      "Pflicht: Kz09, Kz49, Kz83, Kz86, eine von Kz41/42/44; Kz48, sobald 33, 41, 42, 44 oder 45 angegeben ist",
+      "Bei split-Kennzahlen ungleich 0 ist die Aufteilung nach Jahren Pflicht",
+      "_Vorjahr nur in den Zeiträumen 01, 02, 41 und 19; _Folgejahr nur in 12, 44 und 19",
+      "Kz45 und Kz90 nur gemeinsam; Hinweis, wenn Kz45 mehr als Kz90 x 288 Euro beträgt",
+      "Kz29 nur, wenn Kz83 negativ oder Kz10 = 1",
+      "Bremen: Kz68 ohne Aufteilung nach Jahren"
+    ]
+  },
+  "periods": {
+    "codes": {"01-12": "Kalendermonat", "41-44": "Kalendervierteljahr", "19": "Kalenderjahr"},
+    "basis": "abzuführende Lohnsteuer des vorangegangenen Kalenderjahres (ohne Solidaritätszuschlag und Kirchensteuer)",
+    "thresholds": [{"period": "month", "above": 5000}, {"period": "quarter", "above": 1080, "upTo": 5000}, {"period": "year", "upTo": 1080}],
+    "partYear": "Bestand der Betrieb nicht das ganze Vorjahr: auf einen Jahresbetrag umrechnen. Bestand er im Vorjahr nicht: Lohnsteuer des ersten vollen Kalendermonats auf ein Jahr umrechnen.",
+    "due": "10. Tag nach Ablauf des Anmeldungszeitraums, für Anmeldung und Zahlung; keine Dauerfristverlängerung",
+    "zeroReturn": "Nullmeldung ist Pflicht, außer der Arbeitgeber hat dem Betriebsstättenfinanzamt mitgeteilt, dass er keine Lohnsteuer einzubehalten oder zu übernehmen hat",
+    "recipient": "Betriebsstättenfinanzamt (§ 41a Abs. 1 EStG)",
+    "source": "https://www.gesetze-im-internet.de/estg/__41a.html"
+  },
+  "changes2027": [
+    "Vordruck neu gegliedert, alle Zeilennummern geändert, alle länderspezifischen Kirchensteuern mit festen Zeilen 23 bis 33",
+    "Kz 23 entfällt, neu Kz 500 mit den Werten 1 bis 4",
+    "Kz 21 (Haftungserklärung § 19a Abs. 4a EStG) steht jetzt auf dem Vordruck",
+    "XML-Aufbau geändert (siehe forms.2027.xml)"
+  ]
+}

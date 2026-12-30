@@ -1,0 +1,14 @@
+﻿Transaktionsbericht
+
+Startdatum;"12. Mrz 2026"
+Enddatum;"17. Mrz 2026"
+
+"Datum der Transaktionserstellung";"Typ";"Bestellnummer";"Nutzername des Käufers";"Versand nach Land";"Nettobetrag";"Transaktionswährung";"Auszahlung Nr.";"Auszahlungsdatum";"Grund für den Einbehalt";"Artikelnummer";"Fixer Anteil der Verkaufsprovision";"Variabler Anteil der Verkaufsprovision";"Transaktionsbetrag (inkl. Kosten)";"Beschreibung"
+"12. Mrz 2026";"Bestellung";"12-00001-00001";"kaeufer_a";"DE";"52,75";"EUR";"7000000001";"16. Mrz 2026";"--";"400000000001";"-0,35";"-6,40";"59,50";"--"
+"13. Mrz 2026";"Bestellung";"12-00001-00002";"kaeufer_b";"AT";"20,90";"EUR";"7000000001";"16. Mrz 2026";"--";"400000000002";"-0,35";"-2,75";"24,00";"--"
+"14. Mrz 2026";"Rückerstattung";"12-00001-00001";"kaeufer_a";"DE";"-10,60";"EUR";"7000000001";"16. Mrz 2026";"--";"400000000001";"--";"1,30";"-11,90";"--"
+"14. Mrz 2026";"Sonstige Gebühr";"--";"--";"--";"-4,76";"EUR";"7000000001";"16. Mrz 2026";"--";"--";"--";"--";"-4,76";"Anzeigengebühr Basis"
+"14. Mrz 2026";"Versandetikett";"12-00001-00002";"--";"--";"-5,19";"EUR";"7000000001";"16. Mrz 2026";"--";"--";"--";"--";"-5,19";"DHL Paket"
+"15. Mrz 2026";"Einbehalten";"12-00001-00002";"--";"--";"-20,00";"EUR";"7000000001";"16. Mrz 2026";"Laufende Prüfung";"--";"--";"--";"-20,00";"--"
+"16. Mrz 2026";"Auszahlung";"--";"--";"--";"-33,10";"EUR";"7000000001";"16. Mrz 2026";"--";"--";"--";"--";"-33,10";"--"
+"17. Mrz 2026";"Bestellung";"12-00001-00003";"kaeufer_c";"DE";"30,00";"EUR";"--";"--";"--";"400000000003";"-0,35";"-3,65";"34,00";"--"

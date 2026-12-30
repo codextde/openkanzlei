@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<archive xmlns="http://xml.datev.de/bedi/tps/document/v06.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://xml.datev.de/bedi/tps/document/v06.0 Document_v060.xsd" version="6.0" generatingSystem="OpenKanzlei">
+  <header>
+    <date>2026-12-01T09:00:00</date>
+  </header>
+  <content>
+    <document guid="7b0c7f2e-1111-4a6b-9c1d-000000000001">
+      <extension xsi:type="accountsReceivableLedger" datafile="RE-2026-1101.xml">
+        <property value="2026-11" key="1"/>
+        <property value="Rechnungsausgang" key="3"/>
+      </extension>
+      <extension xsi:type="File" name="RE-2026-1101.pdf"/>
+    </document>
+    <document guid="7b0c7f2e-1111-4a6b-9c1d-000000000003">
+      <extension xsi:type="accountsPayableLedger" datafile="W-88120.xml">
+        <property value="2026-11" key="1"/>
+        <property value="Rechnungseingang" key="3"/>
+      </extension>
+      <extension xsi:type="File" name="W-88120.pdf"/>
+    </document>
+  </content>
+</archive>

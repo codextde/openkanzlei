@@ -1,0 +1,91 @@
+{
+  "description": "Letters of a tax firm. Own wording, no form of a publisher. Placeholders in double braces. A firm should have agreements checked before the first use.",
+  "lawAsOf": "2026-12-28",
+  "letters": [
+    {
+      "key": "begleitschreiben", "name": "Begleitschreiben", "recipient": "client",
+      "subject": "Ihre Unterlagen",
+      "body": "{{anrede}},\n\nanbei erhalten Sie die besprochenen Unterlagen:\n\n{{unterlagen}}\n\nBitte prüfen Sie alles und bewahren Sie es bei Ihren Akten auf. Fragen beantworten wir gern.\n\nMit freundlichen Grüßen\n\n{{unterzeichner}}"
+    },
+    {
+      "key": "unterlagen", "name": "Unterlagen anfordern", "recipient": "client",
+      "subject": "Fehlende Unterlagen: {{betreff}}",
+      "body": "{{anrede}},\n\ndamit wir Ihre Angelegenheit weiter bearbeiten können, brauchen wir noch:\n\n{{unterlagen}}\n\nBitte schicken Sie uns die Unterlagen bis zum {{frist}}. Am einfachsten geht das im Mandantenportal unter „Belege“.\n\nWenn etwas davon nicht vorhanden ist, genügt eine kurze Nachricht.\n\nMit freundlichen Grüßen\n\n{{unterzeichner}}"
+    },
+    {
+      "key": "erinnerung", "name": "Unterlagen: Erinnerung", "recipient": "client",
+      "subject": "Erinnerung: {{betreff}}",
+      "body": "{{anrede}},\n\nam {{anfrage}} hatten wir Sie um Unterlagen gebeten. Es fehlen noch:\n\n{{unterlagen}}\n\nBitte reichen Sie diese bis zum {{frist}} nach. Später eingehende Unterlagen können wir möglicherweise nicht mehr rechtzeitig berücksichtigen. Dann drohen Schätzungen und Verspätungszuschläge des Finanzamts.\n\nMit freundlichen Grüßen\n\n{{unterzeichner}}"
+    },
+    {
+      "key": "fristverlaengerung", "name": "Fristverlängerung", "recipient": "office",
+      "subject": "Antrag auf Fristverlängerung\n{{mandant}}, Steuernummer {{steuernummer}}",
+      "body": "Sehr geehrte Damen und Herren,\n\nnamens und im Auftrag unseres oben genannten Mandanten beantragen wir nach § 109 AO, die Frist\n\n{{fristsache}}\n\nvom {{frist}} bis zum {{neueFrist}} zu verlängern.\n\nBegründung: {{grund}}\n\nOhne Ihre gegenteilige Nachricht gehen wir davon aus, dass dem Antrag entsprochen wird.\n\nMit freundlichen Grüßen\n\n{{unterzeichner}}"
+    },
+    {
+      "key": "fristverlaengerung-ausnahme", "name": "Fristverlängerung über die Höchstfrist hinaus", "recipient": "office",
+      "subject": "Antrag auf Fristverlängerung nach § 109 Abs. 2 AO\n{{mandant}}, Steuernummer {{steuernummer}}",
+      "body": "Sehr geehrte Damen und Herren,\n\nnamens und im Auftrag unseres oben genannten Mandanten beantragen wir, die Frist für\n\n{{fristsache}}\n\nvom {{frist}} bis zum {{neueFrist}} zu verlängern.\n\nUns ist bekannt, dass eine Verlängerung über die Fristen des § 149 Abs. 3 und 4 AO hinaus nur möglich ist, wenn der Mandant ohne Verschulden verhindert ist (§ 109 Abs. 2 AO). Das ist hier der Fall: {{grund}}\n\nBitte bestätigen Sie uns die Verlängerung schriftlich.\n\nMit freundlichen Grüßen\n\n{{unterzeichner}}"
+    },
+    {
+      "key": "einspruch", "name": "Einspruch", "recipient": "office",
+      "subject": "Einspruch gegen den Bescheid über {{bescheid.art}} {{bescheid.jahr}} vom {{bescheid.datum}}\n{{mandant}}, Steuernummer {{steuernummer}}",
+      "body": "Sehr geehrte Damen und Herren,\n\nnamens und im Auftrag unseres oben genannten Mandanten legen wir gegen den Bescheid über {{bescheid.art}} {{bescheid.jahr}} vom {{bescheid.datum}}\n\nEinspruch\n\nein.\n\nBegründung: {{grund}}\n\nWir bitten, den Eingang des Einspruchs zu bestätigen.\n\nMit freundlichen Grüßen\n\n{{unterzeichner}}"
+    },
+    {
+      "key": "einspruch-aussetzung", "name": "Einspruch mit Aussetzung der Vollziehung", "recipient": "office",
+      "subject": "Einspruch und Antrag auf Aussetzung der Vollziehung\nBescheid über {{bescheid.art}} {{bescheid.jahr}} vom {{bescheid.datum}}\n{{mandant}}, Steuernummer {{steuernummer}}",
+      "body": "Sehr geehrte Damen und Herren,\n\nnamens und im Auftrag unseres oben genannten Mandanten legen wir gegen den Bescheid über {{bescheid.art}} {{bescheid.jahr}} vom {{bescheid.datum}} Einspruch ein.\n\nZugleich beantragen wir, die Vollziehung des Bescheids nach § 361 Abs. 2 AO in Höhe von {{betrag}} auszusetzen. An der Rechtmäßigkeit bestehen ernstliche Zweifel.\n\nBegründung: {{grund}}\n\nWir bitten, den Eingang zu bestätigen und bis zur Entscheidung über den Antrag von Vollstreckungsmaßnahmen abzusehen.\n\nMit freundlichen Grüßen\n\n{{unterzeichner}}"
+    },
+    {
+      "key": "vorauszahlung", "name": "Vorauszahlungen anpassen", "recipient": "office",
+      "subject": "Antrag auf Anpassung der Vorauszahlungen\n{{mandant}}, Steuernummer {{steuernummer}}",
+      "body": "Sehr geehrte Damen und Herren,\n\nnamens und im Auftrag unseres oben genannten Mandanten beantragen wir nach § 37 Abs. 3 EStG, die Vorauszahlungen ab dem {{frist}} auf {{betrag}} je Quartal festzusetzen.\n\nBegründung: {{grund}}\n\nMit freundlichen Grüßen\n\n{{unterzeichner}}"
+    },
+    {
+      "key": "bescheid-mandant", "name": "Bescheid an Mandanten", "recipient": "client",
+      "subject": "Bescheid über {{bescheid.art}} {{bescheid.jahr}}",
+      "body": "{{anrede}},\n\nder Bescheid über {{bescheid.art}} {{bescheid.jahr}} vom {{bescheid.datum}} ist bei uns eingegangen. Wir haben ihn mit der Erklärung verglichen.\n\n{{ergebnis}}\n\nDie Einspruchsfrist endet am {{bescheid.frist}}. Wenn Sie eine Frage zum Bescheid haben, melden Sie sich bitte vor diesem Tag.\n\nMit freundlichen Grüßen\n\n{{unterzeichner}}"
+    },
+    {
+      "key": "vollmacht", "name": "Vollmacht", "recipient": "client", "paper": "poa",
+      "subject": "Vollmacht zur Vertretung in Steuersachen",
+      "body": "Vollmachtgeber: {{mandant}}, {{mandant.anschrift}}\nSteuernummer: {{steuernummer}}\n\nBevollmächtigte: {{kanzlei}}, {{kanzlei.anschrift}}\n\nDie Bevollmächtigte darf mich in allen steuerlichen und sonstigen Angelegenheiten nach § 1 StBerG vertreten. Die Vollmacht umfasst insbesondere,\n\n- Steuererklärungen und Anträge zu stellen und zu unterschreiben, soweit das Gesetz dies zulässt,\n- Einsprüche einzulegen, zurückzunehmen und vor den Finanzgerichten zu klagen,\n- Bescheide und andere Verwaltungsakte entgegenzunehmen (Bekanntgabevollmacht),\n- Daten bei der Finanzverwaltung elektronisch abzurufen, auch das Steuerkonto,\n- Untervollmacht zu erteilen.\n\nDie Vollmacht gilt für alle Steuerarten und Zeiträume, bis sie widerrufen wird. Der Widerruf wirkt gegenüber dem Finanzamt, sobald er ihm zugeht (§ 80 AO).\n\nDie Bevollmächtigte darf die Daten dieser Vollmacht an die Vollmachtsdatenbank der Steuerberaterkammern und an die Finanzverwaltung übermitteln.\n\n\n\n{{unterschrift}}"
+    },
+    {
+      "key": "mandatsvereinbarung", "name": "Mandatsvereinbarung", "recipient": "client", "paper": "engagement",
+      "subject": "Vereinbarung über steuerliche Beratung",
+      "body": "zwischen {{mandant}}, {{mandant.anschrift}} (Mandant)\nund {{kanzlei}}, {{kanzlei.anschrift}} (Kanzlei)\n\n1. Auftrag\nDie Kanzlei übernimmt ab dem {{beginn}} folgende Leistungen:\n\n{{leistungen}}\n\nWeitere Leistungen brauchen einen eigenen Auftrag.\n\n2. Mitwirkung\nDer Mandant übergibt alle nötigen Unterlagen vollständig und so rechtzeitig, dass eine angemessene Bearbeitungszeit bleibt. Er teilt Änderungen seiner Verhältnisse unaufgefordert mit. Die Kanzlei legt die Angaben als richtig zugrunde und weist auf Unrichtigkeiten hin, die sie erkennt.\n\n3. Vergütung\nDie Vergütung richtet sich nach der Steuerberatervergütungsverordnung (StBVV). Eine höhere oder niedrigere als die gesetzliche Vergütung kann in Textform vereinbart werden (§ 4 StBVV). Die Kanzlei darf angemessene Vorschüsse verlangen (§ 8 StBVV).\n\n4. Verschwiegenheit und Daten\nDie Kanzlei ist zur Verschwiegenheit verpflichtet. Die Pflicht besteht nach dem Ende des Auftrags fort. Die Kanzlei verarbeitet personenbezogene Daten zur Erfüllung des Auftrags in eigener Verantwortung (§ 11 StBerG). Informationen nach Art. 13 DSGVO sind beigefügt.\n\n5. Kommunikation\nDokumente tauschen die Parteien über das Mandantenportal aus. Unverschlüsselte E-Mail nutzt die Kanzlei nur, wenn der Mandant dem zugestimmt hat.\n\n6. Haftung\nDie Kanzlei haftet nach den gesetzlichen Vorschriften. Eine Begrenzung der Haftung gilt nur, wenn sie gesondert vereinbart ist (§ 67a StBerG).\n\n7. Dauer und Ende\nDie Vereinbarung läuft auf unbestimmte Zeit. Jede Seite kann sie nach den gesetzlichen Vorschriften kündigen (§§ 626, 627 BGB). Bei einer Kündigung nimmt die Kanzlei noch die Handlungen vor, die keinen Aufschub dulden. Handakten bewahrt sie zehn Jahre nach dem Ende des Auftrags auf (§ 66 StBerG).\n\n8. Schluss\nEs gilt deutsches Recht. Ist eine Bestimmung unwirksam, bleiben die übrigen wirksam. Die Kanzlei nimmt nicht an einem Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teil.\n\n\n\n{{unterschrift}}"
+    },
+    {
+      "key": "auftragsbedingungen", "name": "Allgemeine Auftragsbedingungen", "recipient": "client", "paper": "terms",
+      "subject": "Allgemeine Auftragsbedingungen",
+      "body": "der Kanzlei {{kanzlei}}, {{kanzlei.anschrift}}\n\n1. Geltung\nDiese Bedingungen gelten für alle Aufträge, die {{mandant}} der Kanzlei erteilt. Andere Bedingungen gelten nur, wenn die Kanzlei ihnen in Textform zustimmt.\n\n2. Gegenstand des Auftrags\nDie Kanzlei erbringt die vereinbarte Leistung, nicht einen bestimmten wirtschaftlichen oder steuerlichen Erfolg. Sie arbeitet nach den Grundsätzen ordnungsmäßiger Berufsausübung. Ausländisches Recht gehört nur zum Auftrag, wenn das ausdrücklich vereinbart ist. Ändert sich die Rechtslage, nachdem ein Auftrag abgeschlossen ist, weist die Kanzlei nicht von sich aus darauf hin.\n\n3. Mitwirkung des Mandanten\nDer Mandant stellt alle Unterlagen und Auskünfte vollständig, richtig und rechtzeitig bereit. Er beantwortet Rückfragen und prüft Entwürfe, bevor er sie freigibt. Solange nötige Unterlagen fehlen, kommt die Kanzlei mit ihrer Leistung nicht in Verzug.\n\n4. Verschwiegenheit\nDie Kanzlei schweigt über alles, was ihr bei der Ausübung ihres Berufs bekannt wird, auch nach dem Ende des Auftrags (§ 57 Abs. 1 StBerG). Ihre Mitarbeiter sind darauf verpflichtet (§ 62 StBerG). Dienstleister, etwa für den Betrieb der Technik, bekommen nur Zugang, soweit das nötig ist, und werden in Textform verpflichtet (§ 62a StBerG).\n\n5. Austausch von Daten\nUnterlagen und Bescheide tauschen die Parteien über das Mandantenportal aus. Der Mandant hält seine Zugangsdaten geheim und meldet der Kanzlei, wenn jemand seinen Betrieb verlässt, der Zugang hatte.\n\n6. Mängel\nHat eine Leistung einen Mangel, gibt der Mandant der Kanzlei Gelegenheit, ihn zu beseitigen. Schreibfehler, Rechenfehler und andere offensichtliche Unrichtigkeiten berichtigt die Kanzlei jederzeit.\n\n7. Haftung\nFür Vermögensschäden, die die Kanzlei durch einfache Fahrlässigkeit verursacht, haftet sie für jeden einzelnen Fall bis zu {{haftung.bedingungen}}. Der Betrag entspricht mindestens dem Vierfachen der gesetzlichen Mindestversicherungssumme, und in dieser Höhe besteht Versicherungsschutz (§ 67a Abs. 1 Satz 1 Nr. 2 StBerG). Die Grenze gilt nicht für Vorsatz, grobe Fahrlässigkeit und Schäden an Leben, Körper oder Gesundheit. Ist eine andere Grenze einzeln vereinbart, geht sie vor.\n\n8. Vergütung\nDie Vergütung richtet sich nach der Steuerberatervergütungsverordnung, soweit nichts anderes vereinbart ist. Die Kanzlei darf angemessene Vorschüsse verlangen (§ 8 StBVV). Eine höhere oder niedrigere als die gesetzliche Vergütung kann in Textform vereinbart werden (§ 4 Abs. 3 StBVV).\n\n9. Ende des Auftrags\nBeide Seiten können den Auftrag nach den gesetzlichen Vorschriften kündigen (§§ 626, 627 BGB). Endet er, nimmt die Kanzlei noch die Handlungen vor, die einen Rechtsverlust verhindern und keinen Aufschub dulden.\n\n10. Unterlagen\nDie Kanzlei bewahrt ihre Handakten zehn Jahre auf, gerechnet ab dem Ende des Jahres, in dem der Auftrag endet (§ 66 Abs. 1 StBerG). Was sie vom Mandanten oder für ihn erhalten hat, gibt sie auf Verlangen heraus. Bis zur Zahlung ihrer Vergütung darf sie die Herausgabe verweigern, soweit das nicht unangemessen ist (§ 66 Abs. 3 StBerG).\n\n11. Schluss\nEs gilt deutsches Recht. An einem Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle nimmt die Kanzlei nicht teil. Ist eine Bestimmung unwirksam, bleiben die übrigen wirksam.\n\nDer Mandant hat diese Bedingungen erhalten und ist mit ihnen einverstanden.\n\n\n\n{{unterschrift}}"
+    },
+    {
+      "key": "haftung", "name": "Haftungsbegrenzung im Einzelfall", "recipient": "client", "paper": "liability",
+      "subject": "Vereinbarung über die Begrenzung der Haftung",
+      "body": "zwischen {{mandant}}, {{mandant.anschrift}} (Mandant)\nund {{kanzlei}}, {{kanzlei.anschrift}} (Kanzlei)\n\n1. Auftrag\nDiese Vereinbarung gilt für folgenden Auftrag:\n\n{{leistungen}}\n\n2. Höchstbetrag\nDie Haftung der Kanzlei für Schäden, die sie bei diesem Auftrag fahrlässig verursacht, ist auf {{haftung.einzeln}} für jeden einzelnen Fall begrenzt (§ 67a Abs. 1 Satz 1 Nr. 1 StBerG). Die gesetzliche Mindestversicherungssumme ist nicht unterschritten.\n\n3. Ausnahmen\nDie Grenze gilt nicht für Vorsatz und nicht für Schäden an Leben, Körper oder Gesundheit.\n\n4. Besprochen\nDie Parteien haben über den Umfang des Auftrags, mögliche Schäden und den Höchstbetrag gesprochen. Der Mandant wurde darauf hingewiesen, dass die Kanzlei auf seine Kosten eine höhere Versicherung für diesen Auftrag abschließen kann. Er hat sich dagegen entschieden.\n\n\n\n{{unterschrift}}"
+    },
+    {
+      "key": "haftung-partner", "name": "Haftung nur der bearbeitenden Partner", "recipient": "client", "paper": "liability",
+      "subject": "Zustimmung zur Beschränkung der persönlichen Haftung",
+      "body": "Mandant: {{mandant}}, {{mandant.anschrift}}\nKanzlei: {{kanzlei}}, {{kanzlei.anschrift}}\n\nFür den Auftrag\n\n{{leistungen}}\n\nhaften neben der Kanzlei persönlich nur die Gesellschafter, die ihn im Rahmen ihrer eigenen beruflichen Befugnisse bearbeiten:\n\n{{bearbeitende}}\n\nDie persönliche Haftung der übrigen Gesellschafter ist ausgeschlossen (§ 67a Abs. 2 StBerG). Die Haftung der Kanzlei selbst bleibt unberührt.\n\nDiese Erklärung enthält nichts anderes als die Zustimmung zu dieser Beschränkung.\n\n\n\n{{unterschrift}}"
+    },
+    {
+      "key": "verguetung", "name": "Vergütungsvereinbarung", "recipient": "client", "paper": "fee",
+      "subject": "Vergütungsvereinbarung",
+      "body": "zwischen {{mandant}}, {{mandant.anschrift}} (Mandant)\nund {{kanzlei}}, {{kanzlei.anschrift}} (Kanzlei)\n\n1. Für folgende Leistungen vereinbaren die Parteien statt der gesetzlichen Vergütung:\n\n{{leistungen}}\n\n2. Zu allen Beträgen kommt die gesetzliche Umsatzsteuer hinzu. Auslagen berechnet die Kanzlei nach §§ 16 bis 18 StBVV.\n\n3. Hinweis: Diese Vereinbarung kann von der gesetzlichen Vergütung nach oben oder unten abweichen. Eine höhere oder niedrigere als die gesetzliche Vergütung kann in Textform vereinbart werden (§ 4 StBVV).\n\n4. Die Vereinbarung gilt ab dem {{beginn}} und läuft jeweils ein Jahr weiter, wenn sie nicht mit einer Frist von drei Monaten zum Jahresende gekündigt wird.\n\n\n\n{{unterschrift}}"
+    },
+    {
+      "key": "kuendigung", "name": "Mandat beenden", "recipient": "client",
+      "subject": "Beendigung des Mandats",
+      "body": "{{anrede}},\n\nwir bestätigen das Ende unseres Mandats zum {{frist}}.\n\nBis dahin laufende Fristen:\n\n{{unterlagen}}\n\nAb dem genannten Tag überwachen wir Ihre Fristen nicht mehr. Bitte beauftragen Sie rechtzeitig einen anderen Berater. Ihre Unterlagen und Daten geben wir Ihnen oder ihm heraus.\n\nMit freundlichen Grüßen\n\n{{unterzeichner}}"
+    }
+  ],
+  "dunning": [
+    {"level": 1, "name": "Zahlungserinnerung", "body": "{{anrede}},\n\nsicher haben Sie unsere Rechnung übersehen. Der folgende Betrag ist noch offen:\n\n{{posten}}\n\nBitte überweisen Sie ihn bis zum {{frist}}. Hat sich Ihre Zahlung mit diesem Schreiben überschnitten, ist die Sache erledigt.\n\nMit freundlichen Grüßen\n\n{{unterzeichner}}"},
+    {"level": 2, "name": "Mahnung", "body": "{{anrede}},\n\nauf unsere Zahlungserinnerung haben wir keine Zahlung erhalten. Offen sind:\n\n{{posten}}\n\nWir bitten um Zahlung bis zum {{frist}}.\n\nMit freundlichen Grüßen\n\n{{unterzeichner}}"},
+    {"level": 3, "name": "Letzte Mahnung", "body": "{{anrede}},\n\ntrotz Erinnerung und Mahnung sind folgende Beträge offen:\n\n{{posten}}\n\nWir setzen Ihnen eine letzte Frist bis zum {{frist}}. Danach werden wir ohne weitere Ankündigung ein gerichtliches Mahnverfahren einleiten. Wir behalten uns vor, unsere Arbeit bis zum Ausgleich einzustellen.\n\nMit freundlichen Grüßen\n\n{{unterzeichner}}"}
+  ]
+}

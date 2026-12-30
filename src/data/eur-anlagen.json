@@ -1,0 +1,345 @@
+{
+ "source": {"2025": "BMF 29.08.2025, IV C 6 - S 2142/00023/010/001: Vordrucke Anlage EÜR, AVEÜR, SZ, SE, AVSE und ER 2025", "2026": "BMF 01.09.2026, IV C 6 - S 2142/00024/010/001: Vordrucke Anlage EÜR, AVEÜR, SZ, SE, AVSE und ER 2026"},
+ "euer": {
+  "sums": [
+   {"id": "s.income", "kz": "159", "line": {"2025": 23, "2026": 23}, "label": "Summe Betriebseinnahmen", "sign": "=", "kind": "sum"},
+   {"id": "s.expenses", "kz": "199", "line": {"2025": 75, "2026": 76}, "label": "Summe Betriebsausgaben", "sign": "=", "kind": "sum"}
+  ],
+  "parts": [
+   {"id": "d.119", "kz": "119", "line": {"2025": 13, "2026": 13}, "label": "davon nicht steuerbare Umsätze sowie Umsätze nach § 19 Abs. 2 Satz 1 Nr. 1 und 2 sowie Satz 2 UStG", "kind": "input", "under": "ein.111"},
+   {"id": "d.153", "kz": "153", "line": {"2025": 42, "2026": 43}, "label": "davon Erhaltungsaufwendungen", "kind": "input", "under": "aus.151"}
+  ],
+  "result": [
+   {"id": "g.income", "kz": null, "line": {"2025": 76, "2026": 77}, "label": "Summe der Betriebseinnahmen"},
+   {"id": "g.expenses", "kz": null, "line": {"2025": 77, "2026": 78}, "label": "Summe der Betriebsausgaben", "sign": "−"},
+   {"id": "g.240", "kz": "240", "line": {"2025": 78, "2026": 79}, "label": "Steuerfreie Einnahmen nach § 3 Nr. 26, 26a, 26b EStG", "sign": "−", "kind": "input"},
+   {"id": "g.241", "kz": "241", "line": {"2025": 79, "2026": 80}, "label": "Steuerfreie Einnahmen nach § 3 EStG (ohne Nr. 26, 26a, 26b und Teileinkünfteverfahren)", "sign": "−", "kind": "input"},
+   {"id": "g.242", "kz": "242", "line": {"2025": 80, "2026": 81}, "label": "Steuerfreie Einnahmen nach § 3a EStG", "sign": "−", "kind": "input"},
+   {"id": "g.243", "kz": "243", "line": {"2025": 81, "2026": 82}, "label": "Nicht abziehbare Betriebsausgaben im Zusammenhang mit steuerfreien Einnahmen nach § 3 Nr. 26, 26a, 26b EStG", "sign": "+", "kind": "input"},
+   {"id": "g.244", "kz": "244", "line": {"2025": 82, "2026": 83}, "label": "Nicht abziehbare Betriebsausgaben nach § 3c Abs. 1 EStG", "sign": "+", "kind": "input"},
+   {"id": "g.245", "kz": "245", "line": {"2025": 83, "2026": 84}, "label": "Nicht abziehbare Betriebsausgaben nach § 3c Abs. 4 EStG", "sign": "+", "kind": "input"},
+   {"id": "g.180", "kz": "180", "line": {"2025": 84, "2026": 85}, "label": "Hinzurechnung der Investitionsabzugsbeträge nach § 7g Abs. 2 Satz 1 EStG aus {-3}", "sign": "+"},
+   {"id": "g.181", "kz": "181", "line": {"2025": 85, "2026": 86}, "label": "Hinzurechnung der Investitionsabzugsbeträge nach § 7g Abs. 2 Satz 1 EStG aus {-2}", "sign": "+"},
+   {"id": "g.182", "kz": "182", "line": {"2025": 86, "2026": 87}, "label": "Hinzurechnung der Investitionsabzugsbeträge nach § 7g Abs. 2 Satz 1 EStG aus {-1}", "sign": "+"},
+   {"id": "g.123", "kz": "123", "line": {"2025": 87, "2026": 88}, "label": "Gewinnzuschlag nach § 6c i. V. m. § 6b Abs. 7 und 10 EStG", "sign": "+", "kind": "input"},
+   {"id": "g.187", "kz": "187", "line": {"2025": 88, "2026": 89}, "label": "Investitionsabzugsbeträge nach § 7g Abs. 1 EStG", "sign": "−"},
+   {"id": "g.250", "kz": "250", "line": {"2025": 89, "2026": 90}, "label": "Hinzurechnungen und Abrechnungen bei Wechsel der Gewinnermittlungsart", "sign": "±", "kind": "input"},
+   {"id": "g.255", "kz": "255", "line": {"2025": 91, "2026": 92}, "label": "Ergebnisanteile aus Beteiligungen an Personengesellschaften (auch Kostenträgergemeinschaften)", "sign": "±", "kind": "input"},
+   {"id": "g.290", "kz": "290", "line": {"2025": 92, "2026": 93}, "label": "Korrigierter Gewinn/Verlust", "sign": "=", "kind": "sum"},
+   {"id": "g.263", "kz": "263", "line": {"2025": 93, "2026": 94}, "label": "Bereits berücksichtigte Beträge, für die Steuerbefreiungen nach InvStG gelten: Gesamtbetrag", "kind": "input"},
+   {"id": "g.264", "kz": "264", "line": {"2025": 93, "2026": 94}, "label": "Bereits berücksichtigte Beträge, für die Steuerbefreiungen nach InvStG gelten: Korrekturbetrag", "sign": "±", "kind": "input"},
+   {"id": "g.261", "kz": "261", "line": {"2025": 94, "2026": 95}, "label": "Bereits berücksichtigte Beträge, für die das Teileinkünfteverfahren bzw. § 8b KStG gilt: Gesamtbetrag", "kind": "input"},
+   {"id": "g.262", "kz": "262", "line": {"2025": 94, "2026": 95}, "label": "Bereits berücksichtigte Beträge, für die das Teileinkünfteverfahren bzw. § 8b KStG gilt: Korrekturbetrag", "sign": "±", "kind": "input"},
+   {"id": "g.293", "kz": "293", "line": {"2025": 95, "2026": 96}, "label": "Steuerpflichtiger Gewinn/Verlust vor Anwendung des § 4 Abs. 4a EStG", "sign": "=", "kind": "sum"},
+   {"id": "g.271", "kz": "271", "line": {"2025": 96, "2026": 97}, "label": "Hinzurechnungsbetrag nach § 4 Abs. 4a EStG", "sign": "+"},
+   {"id": "g.219", "kz": "219", "line": {"2025": 97, "2026": 98}, "label": "Steuerpflichtiger Gewinn/Verlust", "sign": "=", "kind": "sum"},
+   {"id": "g.partners", "kz": null, "line": {"2025": 98, "2026": 99}, "label": "Anzusetzender steuerpflichtiger Gewinn/Verlust ohne Berücksichtigung des InvStG, des Teileinkünfteverfahrens bzw. § 8b KStG", "sign": "=", "kind": "sum"}
+  ],
+  "reserves": [
+   {"id": "r.187", "kz": "187", "line": {"2025": 99, "2026": 100}, "label": "Bildung: Rücklagen nach § 6c i. V. m. § 6b EStG, R 6.6 EStR"},
+   {"id": "r.170", "kz": "170", "line": {"2025": 100, "2026": 101}, "label": "Übertragung von stillen Reserven nach § 6c i. V. m. § 6b EStG, R 6.6 EStR", "kind": "input"},
+   {"id": "r.191", "kz": "191", "line": {"2025": 101, "2026": 102}, "label": "Bildung: Ausgleichsposten nach § 4g EStG", "kind": "input"},
+   {"id": "r.190", "kz": "190", "line": {"2025": 102, "2026": 103}, "label": "Gesamtsumme Bildung und Übertragung", "sign": "=", "kind": "sum"},
+   {"id": "r.120", "kz": "120", "line": {"2025": 103, "2026": 104}, "label": "Auflösung: Rücklagen nach § 6c i. V. m. § 6b EStG, R 6.6 EStR"},
+   {"id": "r.125", "kz": "125", "line": {"2025": 104, "2026": 105}, "label": "Auflösung: Ausgleichsposten nach § 4g EStG", "kind": "input"},
+   {"id": "r.124", "kz": "124", "line": {"2025": 105, "2026": 106}, "label": "Gesamtsumme Auflösung", "sign": "=", "kind": "sum"}
+  ]
+ },
+ "aveuer": [
+  {"id": "land", "title": "Grund und Boden", "rows": [
+   {"field": "cost", "line": 4, "kz": "100", "label": "Summe Anschaffungs-/Herstellungskosten/Einlagewerte"},
+   {"field": "opening", "line": 5, "kz": "101", "label": "Summe Buchwerte zu Beginn des Gewinnermittlungszeitraums"},
+   {"field": "additions", "line": 6, "kz": "102", "label": "Summe Zugänge", "sign": "+"},
+   {"field": "disposals", "line": 7, "kz": "105", "label": "Summe Abgänge", "sign": "−"},
+   {"field": "closing", "line": 8, "kz": "106", "label": "Summe Buchwerte am Ende des Gewinnermittlungszeitraums", "sign": "="}
+  ]},
+  {"id": "building", "title": "Gebäude", "rows": [
+   {"field": "cost", "line": 9, "kz": "110", "label": "Summe Anschaffungs-/Herstellungskosten/Einlagewerte"},
+   {"field": "opening", "line": 10, "kz": "111", "label": "Summe Buchwerte zu Beginn des Gewinnermittlungszeitraums"},
+   {"field": "additions", "line": 11, "kz": "112", "label": "Summe Zugänge", "sign": "+"},
+   {"field": "special", "line": 12, "kz": "113", "label": "Summe Sonderabschreibungen nach § 7b EStG", "sign": "−"},
+   {"field": "written", "line": 13, "kz": "114", "label": "Summe AfA", "sign": "−"},
+   {"field": "disposals", "line": 14, "kz": "115", "label": "Summe Abgänge", "sign": "−"},
+   {"field": "closing", "line": 15, "kz": "116", "label": "Summe Buchwerte am Ende des Gewinnermittlungszeitraums", "sign": "="}
+  ]},
+  {"id": "rights", "title": "Andere (z. B. grundstücksgleiche Rechte)", "rows": [
+   {"field": "cost", "line": 16, "kz": "120", "label": "Summe Anschaffungs-/Herstellungskosten/Einlagewerte"},
+   {"field": "opening", "line": 17, "kz": "121", "label": "Summe Buchwerte zu Beginn des Gewinnermittlungszeitraums"},
+   {"field": "additions", "line": 18, "kz": "122", "label": "Summe Zugänge", "sign": "+"},
+   {"field": "written", "line": 19, "kz": "124", "label": "Summe AfA", "sign": "−"},
+   {"field": "disposals", "line": 20, "kz": "125", "label": "Summe Abgänge", "sign": "−"},
+   {"field": "closing", "line": 21, "kz": "126", "label": "Summe Buchwerte am Ende des Gewinnermittlungszeitraums", "sign": "="}
+  ]},
+  {"id": "sum.building", "title": "Summe", "rows": [
+   {"line": 22, "kz": "190", "label": "Summe AfA aller Grundstücke/grundstücksgleichen Rechte", "sum": [["building", "written"], ["rights", "written"]]}
+  ]},
+  {"id": "studyLand", "title": "Häusliches Arbeitszimmer: Anteil Grund und Boden", "rows": [
+   {"field": "cost", "line": 23, "kz": "200", "label": "Summe Anschaffungs-/Herstellungskosten/Einlagewerte"},
+   {"field": "opening", "line": 24, "kz": "201", "label": "Summe Buchwerte zu Beginn des Gewinnermittlungszeitraums"},
+   {"field": "additions", "line": 25, "kz": "202", "label": "Summe Zugänge", "sign": "+"},
+   {"field": "disposals", "line": 26, "kz": "205", "label": "Summe Abgänge", "sign": "−"},
+   {"field": "closing", "line": 27, "kz": "206", "label": "Summe Buchwerte am Ende des Gewinnermittlungszeitraums", "sign": "="}
+  ]},
+  {"id": "studyBuilding", "title": "Häusliches Arbeitszimmer: Gebäudeteil", "rows": [
+   {"field": "cost", "line": 28, "kz": "210", "label": "Summe Anschaffungs-/Herstellungskosten/Einlagewerte"},
+   {"field": "opening", "line": 29, "kz": "211", "label": "Summe Buchwerte zu Beginn des Gewinnermittlungszeitraums"},
+   {"field": "additions", "line": 30, "kz": "212", "label": "Summe Zugänge", "sign": "+"},
+   {"field": "written", "line": 31, "kz": "214", "label": "Summe AfA", "sign": "−"},
+   {"field": "disposals", "line": 32, "kz": "215", "label": "Summe Abgänge", "sign": "−"},
+   {"field": "closing", "line": 33, "kz": "216", "label": "Summe Buchwerte am Ende des Gewinnermittlungszeitraums", "sign": "="}
+  ]},
+  {"id": "intangible", "title": "Immaterielle Wirtschaftsgüter", "rows": [
+   {"field": "cost", "line": 34, "kz": "320", "label": "Summe Anschaffungs-/Herstellungskosten/Einlagewerte"},
+   {"field": "opening", "line": 35, "kz": "321", "label": "Summe Buchwerte zu Beginn des Gewinnermittlungszeitraums"},
+   {"field": "additions", "line": 36, "kz": "322", "label": "Summe Zugänge", "sign": "+"},
+   {"field": "written", "line": 37, "kz": "324", "label": "Summe AfA", "sign": "−"},
+   {"field": "disposals", "line": 38, "kz": "325", "label": "Summe Abgänge", "sign": "−"},
+   {"field": "closing", "line": 39, "kz": "326", "label": "Summe Buchwerte am Ende des Gewinnermittlungszeitraums", "sign": "="}
+  ]},
+  {"id": "car", "title": "Kfz", "rows": [
+   {"field": "cost", "line": 40, "kz": "400", "label": "Summe Anschaffungs-/Herstellungskosten/Einlagewerte"},
+   {"field": "opening", "line": 41, "kz": "401", "label": "Summe Buchwerte zu Beginn des Gewinnermittlungszeitraums"},
+   {"field": "additions", "line": 42, "kz": "402", "label": "Summe Zugänge", "sign": "+"},
+   {"field": "special", "line": 43, "kz": "403", "label": "Summe Sonderabschreibungen nach § 7g Abs. 5 und 6 EStG", "sign": "−"},
+   {"field": "written", "line": 44, "kz": "404", "label": "Summe AfA", "sign": "−"},
+   {"field": "disposals", "line": 45, "kz": "405", "label": "Summe Abgänge", "sign": "−"},
+   {"field": "closing", "line": 46, "kz": "406", "label": "Summe Buchwerte am Ende des Gewinnermittlungszeitraums", "sign": "="}
+  ]},
+  {"id": "office", "title": "Büroausstattung", "rows": [
+   {"field": "cost", "line": 48, "kz": "410", "label": "Summe Anschaffungs-/Herstellungskosten/Einlagewerte"},
+   {"field": "opening", "line": 49, "kz": "411", "label": "Summe Buchwerte zu Beginn des Gewinnermittlungszeitraums"},
+   {"field": "additions", "line": 50, "kz": "412", "label": "Summe Zugänge", "sign": "+"},
+   {"field": "special", "line": 51, "kz": "413", "label": "Summe Sonderabschreibungen nach § 7g Abs. 5 und 6 EStG", "sign": "−"},
+   {"field": "written", "line": 52, "kz": "414", "label": "Summe AfA", "sign": "−"},
+   {"field": "disposals", "line": 53, "kz": "415", "label": "Summe Abgänge", "sign": "−"},
+   {"field": "closing", "line": 54, "kz": "416", "label": "Summe Buchwerte am Ende des Gewinnermittlungszeitraums", "sign": "="}
+  ]},
+  {"id": "other", "title": "Andere bewegliche Wirtschaftsgüter", "rows": [
+   {"field": "cost", "line": 55, "kz": "420", "label": "Summe Anschaffungs-/Herstellungskosten/Einlagewerte"},
+   {"field": "opening", "line": 56, "kz": "421", "label": "Summe Buchwerte zu Beginn des Gewinnermittlungszeitraums"},
+   {"field": "additions", "line": 57, "kz": "422", "label": "Summe Zugänge", "sign": "+"},
+   {"field": "special", "line": 58, "kz": "423", "label": "Summe Sonderabschreibungen nach § 7g Abs. 5 und 6 EStG", "sign": "−"},
+   {"field": "written", "line": 59, "kz": "424", "label": "Summe AfA", "sign": "−"},
+   {"field": "disposals", "line": 60, "kz": "425", "label": "Summe Abgänge", "sign": "−"},
+   {"field": "closing", "line": 61, "kz": "426", "label": "Summe Buchwerte am Ende des Gewinnermittlungszeitraums", "sign": "="}
+  ]},
+  {"id": "sum.movable", "title": "Summe bewegliche Wirtschaftsgüter", "rows": [
+   {"line": 62, "kz": "480", "label": "Summe Sonderabschreibungen nach § 7g Abs. 5 und 6 EStG aller beweglichen Wirtschaftsgüter", "sum": [["car", "special"], ["office", "special"], ["other", "special"]]},
+   {"line": 63, "kz": "490", "label": "Summe AfA aller beweglichen Wirtschaftsgüter", "sum": [["car", "written"], ["office", "written"], ["other", "written"]]}
+  ]},
+  {"id": "pool0", "title": "Sammelposten aus {0}", "rows": [
+   {"field": "additions", "line": 64, "kz": "432", "label": "Bildung"},
+   {"field": "written", "line": 65, "kz": "434", "label": "Auflösungsbetrag", "sign": "−"},
+   {"field": "closing", "line": 66, "kz": "436", "label": "Buchwert am Ende des Gewinnermittlungszeitraums", "sign": "="}
+  ]},
+  {"id": "pool1", "title": "Sammelposten aus {-1}", "rows": [
+   {"field": "cost", "line": 67, "kz": "440", "label": "Anschaffungs-/Herstellungskosten/Einlagewert"},
+   {"field": "opening", "line": 68, "kz": "441", "label": "Buchwert zu Beginn des Gewinnermittlungszeitraums"},
+   {"field": "written", "line": 69, "kz": "444", "label": "Auflösungsbetrag", "sign": "−"},
+   {"field": "closing", "line": 70, "kz": "446", "label": "Buchwert am Ende des Gewinnermittlungszeitraums", "sign": "="}
+  ]},
+  {"id": "pool2", "title": "Sammelposten aus {-2}", "rows": [
+   {"field": "cost", "line": 71, "kz": "450", "label": "Anschaffungs-/Herstellungskosten/Einlagewert"},
+   {"field": "opening", "line": 72, "kz": "451", "label": "Buchwert zu Beginn des Gewinnermittlungszeitraums"},
+   {"field": "written", "line": 73, "kz": "454", "label": "Auflösungsbetrag", "sign": "−"},
+   {"field": "closing", "line": 74, "kz": "456", "label": "Buchwert am Ende des Gewinnermittlungszeitraums", "sign": "="}
+  ]},
+  {"id": "pool3", "title": "Sammelposten aus {-3}", "rows": [
+   {"field": "cost", "line": 75, "kz": "460", "label": "Anschaffungs-/Herstellungskosten/Einlagewert"},
+   {"field": "opening", "line": 76, "kz": "461", "label": "Buchwert zu Beginn des Gewinnermittlungszeitraums"},
+   {"field": "written", "line": 77, "kz": "464", "label": "Auflösungsbetrag", "sign": "−"},
+   {"field": "closing", "line": 78, "kz": "466", "label": "Buchwert am Ende des Gewinnermittlungszeitraums", "sign": "="}
+  ]},
+  {"id": "pool4", "title": "Sammelposten aus {-4}", "rows": [
+   {"field": "cost", "line": 79, "kz": "470", "label": "Anschaffungs-/Herstellungskosten/Einlagewert"},
+   {"field": "opening", "line": 80, "kz": "471", "label": "Buchwert zu Beginn des Gewinnermittlungszeitraums"},
+   {"field": "written", "line": 81, "kz": "474", "label": "Auflösungsbetrag", "sign": "−"}
+  ]},
+  {"id": "sum.pool", "title": "Summe Sammelposten", "rows": [
+   {"line": 82, "kz": "499", "label": "Summe Auflösungsbeträge", "sum": [["pool0", "written"], ["pool1", "written"], ["pool2", "written"], ["pool3", "written"], ["pool4", "written"]]}
+  ]},
+  {"id": "shares", "title": "Anteile an Unternehmen etc., für deren Erträge das Teileinkünfteverfahren bzw. § 8b KStG gilt", "rows": [
+   {"field": "cost", "line": 83, "kz": "500", "label": "Summe Anschaffungs-/Herstellungskosten/Einlagewerte"},
+   {"field": "opening", "line": 84, "kz": "501", "label": "Summe Buchwerte zu Beginn des Gewinnermittlungszeitraums"},
+   {"field": "additions", "line": 85, "kz": "502", "label": "Summe Zugänge", "sign": "+"},
+   {"field": "disposals", "line": 86, "kz": "505", "label": "Summe Abgänge", "sign": "−"},
+   {"field": "closing", "line": 87, "kz": "506", "label": "Summe Buchwerte am Ende des Gewinnermittlungszeitraums", "sign": "="}
+  ]},
+  {"id": "financial", "title": "Andere Finanzanlagen", "rows": [
+   {"field": "cost", "line": 88, "kz": "510", "label": "Summe Anschaffungs-/Herstellungskosten/Einlagewerte"},
+   {"field": "opening", "line": 89, "kz": "511", "label": "Summe Buchwerte zu Beginn des Gewinnermittlungszeitraums"},
+   {"field": "additions", "line": 90, "kz": "512", "label": "Summe Zugänge", "sign": "+"},
+   {"field": "disposals", "line": 91, "kz": "515", "label": "Summe Abgänge", "sign": "−"},
+   {"field": "closing", "line": 92, "kz": "516", "label": "Summe Buchwerte am Ende des Gewinnermittlungszeitraums", "sign": "="}
+  ]}
+ ],
+ "sz": [
+  {"title": "1. Ermittlung des maßgeblichen Gewinns/Verlusts für Zwecke des § 4 Abs. 4a EStG", "rows": [
+   {"id": "sz.5", "kz": null, "line": {"2025": 5, "2026": 5}, "label": "Betriebseinnahmen"},
+   {"id": "sz.6", "kz": null, "line": {"2025": 6, "2026": 6}, "label": "Betriebsausgaben", "sign": "−"},
+   {"id": "sz.7", "kz": "151", "line": {"2025": 7, "2026": 7}, "label": "Steuerfreie Gewinne, die nicht in der Anlage EÜR enthalten sind", "sign": "+"},
+   {"id": "sz.8", "kz": "152", "line": {"2025": 8, "2026": 8}, "label": "Nicht abziehbare Betriebsausgaben", "sign": "−"},
+   {"id": "sz.9", "kz": "153", "line": {"2025": 9, "2026": 9}, "label": "Gewinne und Verluste aus Beteiligungen an vermögensverwaltenden Personengesellschaften, Ergebnisanteile aus Kostenträgergemeinschaften", "sign": "±"},
+   {"id": "sz.10", "kz": "154", "line": {"2025": 10, "2026": 10}, "label": "Veräußerungs-/Aufgabegewinn oder -verlust, Hinzu- und Abrechnungen beim Wechsel der Gewinnermittlungsart", "sign": "±"},
+   {"id": "sz.11", "kz": null, "line": {"2025": 11, "2026": 11}, "label": "Maßgeblicher Gewinn/Verlust für Zwecke des § 4 Abs. 4a EStG", "sign": "=", "kind": "sum"}
+  ]},
+  {"title": "2. Ermittlung der Über-/Unterentnahmen", "rows": [
+   {"id": "sz.12", "kz": "100", "line": {"2025": 12, "2026": 12}, "label": "Entnahmen", "sign": "+"},
+   {"id": "sz.13", "kz": null, "line": {"2025": 13, "2026": 13}, "label": "abzüglich Gewinn/zuzüglich Verlust", "sign": "∓"},
+   {"id": "sz.14", "kz": "210", "line": {"2025": 14, "2026": 14}, "label": "Einlagen", "sign": "−"},
+   {"id": "sz.15", "kz": null, "line": {"2025": 15, "2026": 15}, "label": "Über-/Unterentnahme des laufenden Wirtschaftsjahres", "sign": "=", "kind": "sum"},
+   {"id": "sz.16", "kz": "315", "line": {"2025": 16, "2026": 16}, "label": "Über-/Unterentnahmen der vorangegangenen Wirtschaftsjahre", "sign": "±"},
+   {"id": "sz.17", "kz": null, "line": {"2025": 17, "2026": 17}, "label": "Kumulierte Über-/Unterentnahmen", "sign": "=", "kind": "sum"}
+  ]},
+  {"title": "3. Ermittlung des Entnahmenüberschusses", "rows": [
+   {"id": "sz.18", "kz": null, "line": {"2025": 18, "2026": 18}, "label": "Entnahmen des laufenden Wirtschaftsjahres"},
+   {"id": "sz.19", "kz": "325", "line": {"2025": 19, "2026": 19}, "label": "Entnahmen der vorangegangenen Wirtschaftsjahre", "sign": "+"},
+   {"id": "sz.20", "kz": null, "line": {"2025": 20, "2026": 20}, "label": "Kumulierte Entnahmen", "sign": "=", "kind": "sum"},
+   {"id": "sz.21", "kz": null, "line": {"2025": 21, "2026": 21}, "label": "Einlagen des laufenden Wirtschaftsjahres"},
+   {"id": "sz.22", "kz": "335", "line": {"2025": 22, "2026": 22}, "label": "Einlagen der vorangegangenen Wirtschaftsjahre", "sign": "+"},
+   {"id": "sz.23", "kz": null, "line": {"2025": 23, "2026": 23}, "label": "Kumulierte Einlagen", "sign": "=", "kind": "sum"},
+   {"id": "sz.24", "kz": null, "line": {"2025": 24, "2026": 24}, "label": "Kumulierter Entnahmenüberschuss", "sign": "=", "kind": "sum"}
+  ]},
+  {"title": "4. Nicht abziehbare Schuldzinsen", "rows": [
+   {"id": "sz.25", "kz": null, "line": {"2025": 25, "2026": 25}, "label": "6 % des niedrigeren Betrags aus Zeile 17 oder 24"},
+   {"id": "sz.26", "kz": null, "line": {"2025": 26, "2026": 26}, "label": "Übrige Schuldzinsen"},
+   {"id": "sz.27", "kz": "405", "line": {"2025": 27, "2026": 27}, "label": "Korrekturbetrag zu den übrigen Schuldzinsen", "sign": "−"},
+   {"id": "sz.28", "kz": null, "line": {"2025": 28, "2026": 28}, "label": "Kürzungsbetrag nach § 4 Abs. 4a Satz 4 EStG", "sign": "−"},
+   {"id": "sz.29", "kz": null, "line": {"2025": 29, "2026": 29}, "label": "Höchstbetrag der nicht abziehbaren Schuldzinsen", "sign": "=", "kind": "sum"}
+  ]},
+  {"title": "5. Hinzurechnungsbetrag nach § 4 Abs. 4a EStG", "rows": [
+   {"id": "sz.30", "kz": null, "line": {"2025": 30, "2026": 30}, "label": "Niedrigerer Betrag aus Zeile 25 oder 29", "sign": "=", "kind": "sum"}
+  ]}
+ ],
+ "se": [
+  {"title": "1. Sonderbetriebseinnahmen", "rows": [
+   {"id": "se.200", "kz": "200", "line": {"2025": 8, "2026": 8}, "label": "Vergütungen für eine Tätigkeit im Dienst der Gesellschaft"},
+   {"id": "se.202", "kz": "202", "line": {"2025": 9, "2026": 9}, "label": "Vergütungen für die Hingabe von Darlehen"},
+   {"id": "se.204", "kz": "204", "line": {"2025": 10, "2026": 10}, "label": "Vergütungen für die Überlassung von Wirtschaftsgütern"},
+   {"id": "se.206", "kz": "206", "line": {"2025": 11, "2026": 11}, "label": "Sonstige Sonderbetriebseinnahmen"},
+   {"id": "se.140", "kz": "140", "line": {"2025": 12, "2026": 12}, "label": "Vereinnahmte Umsatzsteuer sowie Umsatzsteuer auf unentgeltliche Wertabgaben"},
+   {"id": "se.141", "kz": "141", "line": {"2025": 13, "2026": 13}, "label": "Vom Finanzamt erstattete und ggf. verrechnete Umsatzsteuer"},
+   {"id": "se.102", "kz": "102", "line": {"2025": 14, "2026": 14}, "label": "Veräußerung oder Entnahme von Anlagevermögen"},
+   {"id": "se.106", "kz": "106", "line": {"2025": 15, "2026": 15}, "label": "Private Kfz-Nutzung"},
+   {"id": "se.108", "kz": "108", "line": {"2025": 16, "2026": 16}, "label": "Sonstige Sach-, Nutzungs- und Leistungsentnahmen"},
+   {"id": "se.released", "kz": null, "line": {"2025": 17, "2026": 17}, "label": "Auflösung von Rücklagen und/oder Ausgleichsposten"},
+   {"id": "se.159", "kz": "159", "line": {"2025": 18, "2026": 18}, "label": "Summe Sonderbetriebseinnahmen", "sign": "=", "kind": "sum"}
+  ]},
+  {"title": "2. Sonderbetriebsausgaben", "rows": [
+   {"id": "se.195", "kz": "195", "line": {"2025": 19, "2026": 19}, "label": "Betriebsausgabenpauschale für bestimmte Berufsgruppen"},
+   {"id": "se.191", "kz": "191", "line": {"2025": 20, "2026": 20}, "label": "Sachlicher Bebauungskostenrichtbetrag und Ausbaukostenrichtbeträge für Weinbaubetriebe/Betriebsausgabenpauschale für Forstwirte"},
+   {"id": "se.192", "kz": "192", "line": {"2026": 21}, "label": "Bildung einer Rücklage nach Rn. 33 i. V. m. Rn. 31 des BMF-Schreibens vom 08.12.2025 (BStBl I S. 2042), Umstellungsgewinn aus neuen Richtwerten für Tiere"},
+   {"id": "se.100", "kz": "100", "line": {"2025": 21, "2026": 22}, "label": "Waren, Rohstoffe und Hilfsstoffe einschließlich der Nebenkosten"},
+   {"id": "se.110", "kz": "110", "line": {"2025": 22, "2026": 23}, "label": "Bezogene Fremdleistungen"},
+   {"id": "se.120", "kz": "120", "line": {"2025": 23, "2026": 24}, "label": "Ausgaben für eigenes Personal"},
+   {"id": "se.136", "kz": "136", "line": {"2025": 24, "2026": 25}, "label": "AfA auf Grundstücke/grundstücksgleiche Rechte"},
+   {"id": "se.131", "kz": "131", "line": {"2025": 25, "2026": 26}, "label": "AfA auf immaterielle Wirtschaftsgüter"},
+   {"id": "se.130", "kz": "130", "line": {"2025": 26, "2026": 27}, "label": "AfA auf bewegliche Wirtschaftsgüter"},
+   {"id": "se.134", "kz": "134", "line": {"2025": 28, "2026": 29}, "label": "Sonderabschreibungen nach § 7b EStG und § 7g Abs. 5 und 6 EStG"},
+   {"id": "se.138", "kz": "138", "line": {"2025": 29, "2026": 30}, "label": "Herabsetzungsbeträge nach § 7g Abs. 2 Satz 3 EStG"},
+   {"id": "se.132", "kz": "132", "line": {"2025": 30, "2026": 31}, "label": "Aufwendungen für geringwertige Wirtschaftsgüter nach § 6 Abs. 2 EStG"},
+   {"id": "se.137", "kz": "137", "line": {"2025": 31, "2026": 32}, "label": "Auflösung Sammelposten nach § 6 Abs. 2a EStG"},
+   {"id": "se.135", "kz": "135", "line": {"2025": 32, "2026": 33}, "label": "Restbuchwerte der ausgeschiedenen Anlagegüter"},
+   {"id": "se.150", "kz": "150", "line": {"2025": 33, "2026": 34}, "label": "Miete/Pacht für Geschäftsräume und betrieblich genutzte Grundstücke"},
+   {"id": "se.152", "kz": "152", "line": {"2025": 34, "2026": 35}, "label": "Aufwendungen für doppelte Haushaltsführung (z. B. Miete)"},
+   {"id": "se.151", "kz": "151", "line": {"2025": 35, "2026": 36}, "label": "Sonstige Aufwendungen für betrieblich genutzte Grundstücke (ohne Schuldzinsen und AfA)"},
+   {"id": "se.153", "kz": "153", "line": {"2025": 36, "2026": 37}, "label": "davon Erhaltungsaufwendungen"},
+   {"id": "se.280", "kz": "280", "line": {"2025": 37, "2026": 38}, "label": "Aufwendungen für Telekommunikation"},
+   {"id": "se.221", "kz": "221", "line": {"2025": 38, "2026": 39}, "label": "Übernachtungs- und Reisenebenkosten bei Geschäftsreisen des Beteiligten"},
+   {"id": "se.281", "kz": "281", "line": {"2025": 39, "2026": 40}, "label": "Fortbildungskosten (ohne Reisekosten)"},
+   {"id": "se.194", "kz": "194", "line": {"2025": 40, "2026": 41}, "label": "Kosten für Rechts- und Steuerberatung, Buchführung"},
+   {"id": "se.222", "kz": "222", "line": {"2025": 41, "2026": 42}, "label": "Miete/Leasing für bewegliche Wirtschaftsgüter (ohne Kfz)"},
+   {"id": "se.225", "kz": "225", "line": {"2025": 42, "2026": 43}, "label": "Erhaltungsaufwendungen (ohne solche für Gebäude und Kfz)"},
+   {"id": "se.223", "kz": "223", "line": {"2025": 43, "2026": 44}, "label": "Beiträge, Gebühren, Abgaben und Versicherungen (ohne solche für Gebäude und Kfz)"},
+   {"id": "se.228", "kz": "228", "line": {"2025": 44, "2026": 45}, "label": "Laufende EDV-Kosten"},
+   {"id": "se.229", "kz": "229", "line": {"2025": 45, "2026": 46}, "label": "Arbeitsmittel (z. B. Bürobedarf, Porto, Fachliteratur)"},
+   {"id": "se.226", "kz": "226", "line": {"2025": 46, "2026": 47}, "label": "Kosten für Abfallbeseitigung und Entsorgung"},
+   {"id": "se.227", "kz": "227", "line": {"2025": 47, "2026": 48}, "label": "Kosten für Verpackung und Transport"},
+   {"id": "se.224", "kz": "224", "line": {"2025": 48, "2026": 49}, "label": "Werbekosten"},
+   {"id": "se.232", "kz": "232", "line": {"2025": 49, "2026": 50}, "label": "Schuldzinsen zur Finanzierung von Anschaffungs- und Herstellungskosten von Wirtschaftsgütern des Anlagevermögens (ohne häusliches Arbeitszimmer)"},
+   {"id": "se.234", "kz": "234", "line": {"2025": 50, "2026": 51}, "label": "Übrige Schuldzinsen"},
+   {"id": "se.185", "kz": "185", "line": {"2025": 51, "2026": 52}, "label": "Gezahlte und nach § 15 UStG abziehbare Vorsteuerbeträge"},
+   {"id": "se.186", "kz": "186", "line": {"2025": 52, "2026": 53}, "label": "An das Finanzamt gezahlte und ggf. verrechnete Umsatzsteuer"},
+   {"id": "se.formed", "kz": null, "line": {"2025": 53, "2026": 54}, "label": "Rücklagen, stille Reserven und/oder Ausgleichsposten"},
+   {"id": "se.183", "kz": "183", "line": {"2025": 54, "2026": 55}, "label": "Übrige unbeschränkt abziehbare Sonderbetriebsausgaben"},
+   {"id": "se.174", "kz": "174", "line": {"2025": 56, "2026": 57}, "label": "Geschenke, abziehbar"},
+   {"id": "se.164", "kz": "164", "line": {"2025": 56, "2026": 57}, "label": "Geschenke, nicht abziehbar"},
+   {"id": "se.175", "kz": "175", "line": {"2025": 57, "2026": 58}, "label": "Bewirtungsaufwendungen, abziehbar"},
+   {"id": "se.165", "kz": "165", "line": {"2025": 57, "2026": 58}, "label": "Bewirtungsaufwendungen, nicht abziehbar"},
+   {"id": "se.171", "kz": "171", "line": {"2025": 58, "2026": 59}, "label": "Verpflegungsmehraufwendungen"},
+   {"id": "se.172", "kz": "172", "line": {"2025": 59, "2026": 60}, "label": "Häusliches Arbeitszimmer, abziehbar"},
+   {"id": "se.162", "kz": "162", "line": {"2025": 59, "2026": 60}, "label": "Häusliches Arbeitszimmer, nicht abziehbar"},
+   {"id": "se.163", "kz": "163", "line": {"2025": 60, "2026": 61}, "label": "Tagespauschale für die Tätigkeit in der häuslichen Wohnung"},
+   {"id": "se.177", "kz": "177", "line": {"2025": 61, "2026": 62}, "label": "Sonstige beschränkt abziehbare Sonderbetriebsausgaben, abziehbar"},
+   {"id": "se.168", "kz": "168", "line": {"2025": 61, "2026": 62}, "label": "Sonstige beschränkt abziehbare Sonderbetriebsausgaben, nicht abziehbar"},
+   {"id": "se.144", "kz": "144", "line": {"2025": 62, "2026": 63}, "label": "Leasingkosten"},
+   {"id": "se.145", "kz": "145", "line": {"2025": 63, "2026": 64}, "label": "Steuern, Versicherungen und Maut"},
+   {"id": "se.146", "kz": "146", "line": {"2025": 64, "2026": 65}, "label": "Sonstige tatsächliche Fahrtkosten ohne AfA und Zinsen"},
+   {"id": "se.147", "kz": "147", "line": {"2025": 65, "2026": 66}, "label": "Fahrtkosten für nicht zum Sonderbetriebsvermögen gehörende Fahrzeuge (Nutzungseinlage)"},
+   {"id": "se.142", "kz": "142", "line": {"2025": 66, "2026": 67}, "label": "Fahrtkosten für Wege zwischen Wohnung und erster Betriebsstätte; Familienheimfahrten", "sign": "−"},
+   {"id": "se.176", "kz": "176", "line": {"2025": 67, "2026": 68}, "label": "Mindestens abziehbare Fahrtkosten für Wege zwischen Wohnung und erster Betriebsstätte (Entfernungspauschale); Familienheimfahrten", "sign": "+"},
+   {"id": "se.139", "kz": "139", "line": {"2025": 68, "2026": 69}, "label": "Nicht abziehbare Beträge", "sign": "−"},
+   {"id": "se.199", "kz": "199", "line": {"2025": 69, "2026": 70}, "label": "Summe Sonderbetriebsausgaben", "sign": "=", "kind": "sum"}
+  ]},
+  {"title": "3. Ermittlung des Gewinns der Sonderberechnung", "rows": [
+   {"id": "se.income", "kz": null, "line": {"2025": 70, "2026": 71}, "label": "Summe der Sonderbetriebseinnahmen"},
+   {"id": "se.costs", "kz": null, "line": {"2025": 71, "2026": 72}, "label": "Summe der Sonderbetriebsausgaben", "sign": "−"},
+   {"id": "se.240", "kz": "240", "line": {"2025": 72, "2026": 73}, "label": "Steuerfreie Sonderbetriebseinnahmen nach § 3 Nr. 26, 26a, 26b EStG", "sign": "−"},
+   {"id": "se.241", "kz": "241", "line": {"2025": 73, "2026": 74}, "label": "Steuerfreie Sonderbetriebseinnahmen nach § 3 EStG (ohne Nr. 26, 26a, 26b und Teileinkünfteverfahren)", "sign": "−"},
+   {"id": "se.242", "kz": "242", "line": {"2025": 74, "2026": 75}, "label": "Steuerfreie Sonderbetriebseinnahmen nach § 3a EStG", "sign": "−"},
+   {"id": "se.243", "kz": "243", "line": {"2025": 75, "2026": 76}, "label": "Nicht abziehbare Sonderbetriebsausgaben im Zusammenhang mit steuerfreien Sonderbetriebseinnahmen nach § 3 Nr. 26, 26a, 26b EStG", "sign": "+"},
+   {"id": "se.244", "kz": "244", "line": {"2025": 76, "2026": 77}, "label": "Nicht abziehbare Sonderbetriebsausgaben nach § 3c Abs. 1 EStG", "sign": "+"},
+   {"id": "se.245", "kz": "245", "line": {"2025": 77, "2026": 78}, "label": "Nicht abziehbare Sonderbetriebsausgaben nach § 3c Abs. 4 EStG", "sign": "+"},
+   {"id": "se.180", "kz": "180", "line": {"2025": 78, "2026": 79}, "label": "Hinzurechnung der Investitionsabzugsbeträge nach § 7g Abs. 2 Satz 1 EStG aus {-3}", "sign": "+"},
+   {"id": "se.181", "kz": "181", "line": {"2025": 79, "2026": 80}, "label": "Hinzurechnung der Investitionsabzugsbeträge nach § 7g Abs. 2 Satz 1 EStG aus {-2}", "sign": "+"},
+   {"id": "se.182", "kz": "182", "line": {"2025": 80, "2026": 81}, "label": "Hinzurechnung der Investitionsabzugsbeträge nach § 7g Abs. 2 Satz 1 EStG aus {-1}", "sign": "+"},
+   {"id": "se.123", "kz": "123", "line": {"2025": 81, "2026": 82}, "label": "Gewinnzuschlag nach § 6c i. V. m. § 6b Abs. 7 und 10 EStG", "sign": "+"},
+   {"id": "se.187", "kz": "187", "line": {"2025": 82, "2026": 83}, "label": "Investitionsabzugsbeträge nach § 7g Abs. 1 EStG", "sign": "−"},
+   {"id": "se.250", "kz": "250", "line": {"2025": 83, "2026": 84}, "label": "Hinzurechnungen und Abrechnungen bei Wechsel der Gewinnermittlungsart", "sign": "±"},
+   {"id": "se.255", "kz": "255", "line": {"2025": 85, "2026": 86}, "label": "Ergebnisanteile aus Beteiligungen an Personengesellschaften (auch Kostenträgergemeinschaften)", "sign": "±"},
+   {"id": "se.290", "kz": "290", "line": {"2025": 86, "2026": 87}, "label": "Korrigierter Gewinn/Verlust der Sonderberechnung", "sign": "=", "kind": "sum"},
+   {"id": "se.263", "kz": "263", "line": {"2025": 87, "2026": 88}, "label": "Bereits berücksichtigte Beträge, für die Steuerbefreiungen nach InvStG gelten, Gesamtbetrag"},
+   {"id": "se.264", "kz": "264", "line": {"2025": 87, "2026": 88}, "label": "Bereits berücksichtigte Beträge, für die Steuerbefreiungen nach InvStG gelten, Korrekturbetrag", "sign": "±"},
+   {"id": "se.261", "kz": "261", "line": {"2025": 88, "2026": 89}, "label": "Bereits berücksichtigte Beträge, für die das Teileinkünfteverfahren bzw. § 8b KStG gilt, Gesamtbetrag"},
+   {"id": "se.262", "kz": "262", "line": {"2025": 88, "2026": 89}, "label": "Bereits berücksichtigte Beträge, für die das Teileinkünfteverfahren bzw. § 8b KStG gilt, Korrekturbetrag", "sign": "±"},
+   {"id": "se.293", "kz": "293", "line": {"2025": 89, "2026": 90}, "label": "Steuerpflichtiger Gewinn/Verlust der Sonderberechnung vor Anwendung des § 4 Abs. 4a EStG", "sign": "=", "kind": "sum"},
+   {"id": "se.271", "kz": "271", "line": {"2025": 90, "2026": 91}, "label": "Hinzurechnungsbetrag nach § 4 Abs. 4a EStG", "sign": "+"},
+   {"id": "se.219", "kz": "219", "line": {"2025": 91, "2026": 92}, "label": "Steuerpflichtiger Gewinn/Verlust der Sonderberechnung", "sign": "=", "kind": "sum"},
+   {"id": "se.transfer", "kz": null, "line": {"2025": 92, "2026": 93}, "label": "Anzusetzender Gewinn/Verlust für die Anlage FE-L, FE-G oder FE-S (Zeilen „Korrigierter Gewinn/Verlust“ und „Hinzurechnungsbetrag“)", "kind": "sum"}
+  ]},
+  {"title": "4. Rücklagen, stille Reserven und Ausgleichsposten", "rows": [
+   {"id": "se.r187", "kz": "187", "line": {"2025": 93, "2026": 94}, "label": "Bildung: Rücklagen nach § 6c i. V. m. § 6b EStG, R 6.6 EStR"},
+   {"id": "se.r170", "kz": "170", "line": {"2025": 94, "2026": 95}, "label": "Übertragung von stillen Reserven nach § 6c i. V. m. § 6b EStG, R 6.6 EStR"},
+   {"id": "se.r191", "kz": "191", "line": {"2025": 95, "2026": 96}, "label": "Bildung: Ausgleichsposten nach § 4g EStG"},
+   {"id": "se.r190", "kz": "190", "line": {"2025": 96, "2026": 97}, "label": "Gesamtsumme Bildung", "sign": "="},
+   {"id": "se.r120", "kz": "120", "line": {"2025": 97, "2026": 98}, "label": "Auflösung: Rücklagen nach § 6c i. V. m. § 6b EStG, R 6.6 EStR"},
+   {"id": "se.r125", "kz": "125", "line": {"2025": 98, "2026": 99}, "label": "Auflösung: Ausgleichsposten nach § 4g EStG"},
+   {"id": "se.r124", "kz": "124", "line": {"2025": 99, "2026": 100}, "label": "Gesamtsumme Auflösung", "sign": "="}
+  ]}
+ ],
+ "avse": {
+  "first": {"land": 7, "building": 12, "rights": 19, "sum.building": 25, "studyLand": 26, "studyBuilding": 31, "intangible": 37, "car": 43, "office": 51, "other": 58, "sum.movable": 65, "pool0": 67, "pool1": 70, "pool2": 74, "pool3": 78, "pool4": 82, "sum.pool": 85, "shares": 86, "financial": 91},
+  "current": {"id": "current", "title": "Umlaufvermögen i. S. d. § 4 Abs. 3 Satz 4 EStG", "rows": [
+   {"field": "cost", "line": 96, "kz": "600", "label": "Summe Anschaffungs-/Herstellungskosten/Einlagewerte"},
+   {"field": "additions", "line": 97, "kz": "602", "label": "Summe Zugänge", "sign": "+"},
+   {"field": "disposals", "line": 98, "kz": "605", "label": "Summe Abgänge", "sign": "−"},
+   {"field": "closing", "line": 99, "kz": "606", "label": "Summe Buchwerte am Ende des Gewinnermittlungszeitraums", "sign": "="}
+  ]}
+ },
+ "er": [
+  {"id": "land", "label": "Grund und Boden", "more": {"line": 7, "kz": ["100", "101", "102"]}, "less": {"line": 22, "kz": ["105", "106", "107"]}},
+  {"id": "building", "label": "Gebäude", "more": {"line": 8, "kz": ["110", "111", "112"]}, "less": {"line": 23, "kz": ["115", "116", "117"]}},
+  {"id": "rights", "label": "Andere (z. B. grundstücksgleiche Rechte)", "more": {"line": 9, "kz": ["120", "121", "122"]}, "less": {"line": 24, "kz": ["125", "126", "127"]}},
+  {"id": "intangible", "label": "Immaterielle Wirtschaftsgüter", "more": {"line": 10, "kz": ["320", "321", "322"]}, "less": {"line": 25, "kz": ["325", "326", "327"]}},
+  {"id": "car", "label": "Kfz", "more": {"line": 11, "kz": ["400", "401", "402"]}, "less": {"line": 26, "kz": ["405", "406", "407"]}},
+  {"id": "office", "label": "Büroausstattung", "more": {"line": 12, "kz": ["410", "411", "412"]}, "less": {"line": 27, "kz": ["415", "416", "417"]}},
+  {"id": "movable", "label": "Andere bewegliche Wirtschaftsgüter", "more": {"line": 13, "kz": ["420", "421", "422"]}, "less": {"line": 28, "kz": ["425", "426", "427"]}},
+  {"id": "pool", "label": "Sammelposten", "more": {"line": 14, "kz": ["430", "431", "432"]}, "less": {"line": 29, "kz": ["435", "436", "437"]}},
+  {"id": "small", "label": "Geringwertige Wirtschaftsgüter nach § 6 Abs. 2 EStG", "more": {"line": 15, "kz": [null, "481", "482"]}},
+  {"id": "shares", "label": "Anteile an Unternehmen etc., für deren Erträge das Teileinkünfteverfahren bzw. § 8b KStG gilt", "more": {"line": 16, "kz": ["500", "501", "502"]}, "less": {"line": 30, "kz": ["505", "506", "507"]}},
+  {"id": "financial", "label": "Andere Finanzanlagen", "more": {"line": 17, "kz": ["510", "511", "512"]}, "less": {"line": 31, "kz": ["515", "516", "517"]}},
+  {"id": "current", "label": "Umlaufvermögen", "more": {"line": 18, "kz": ["600", "601", "602"]}, "less": {"line": 32, "kz": ["605", "606", "607"]}},
+  {"id": "reserve", "label": "Rücklagen nach § 6c i. V. m. § 6b EStG, R 6.6 EStR", "more": {"line": 19, "kz": ["700", "701", "702"]}, "less": {"line": 33, "kz": ["705", "706", "707"]}},
+  {"id": "other", "label": "Sonstige Korrekturen", "more": {"line": 20, "kz": ["710", "711", "712"]}, "less": {"line": 34, "kz": ["715", "716", "717"]}}
+ ]
+}

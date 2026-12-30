@@ -1,0 +1,445 @@
+{
+ "source": "Produktbereichsplan, Muster 11 zu § 4 Abs. 2 GemHVO, Produktgruppen nach der Empfehlung des Landes",
+ "areas": [
+  {
+   "nr": "01",
+   "name": "Innere Verwaltung",
+   "groups": [
+    {
+     "nr": "01.01",
+     "name": "Verwaltungssteuerung und -service"
+    }
+   ]
+  },
+  {
+   "nr": "02",
+   "name": "Sicherheit und Ordnung",
+   "groups": [
+    {
+     "nr": "02.01",
+     "name": "Statistik und Wahlen"
+    },
+    {
+     "nr": "02.02",
+     "name": "Ordnungsangelegenheiten"
+    },
+    {
+     "nr": "02.03",
+     "name": "Brandschutz"
+    },
+    {
+     "nr": "02.04",
+     "name": "Rettungsdienst"
+    },
+    {
+     "nr": "02.05",
+     "name": "Zivil- und Katastrophenschutz"
+    }
+   ]
+  },
+  {
+   "nr": "03",
+   "name": "Schulträgeraufgaben",
+   "groups": [
+    {
+     "nr": "03.01",
+     "name": "Grundschulen"
+    },
+    {
+     "nr": "03.02",
+     "name": "Hauptschulen"
+    },
+    {
+     "nr": "03.03",
+     "name": "Kombinierte Grund- und Hauptschulen"
+    },
+    {
+     "nr": "03.04",
+     "name": "Schulformunabhängige Orientierungsstufe"
+    },
+    {
+     "nr": "03.05",
+     "name": "Realschulen"
+    },
+    {
+     "nr": "03.06",
+     "name": "Kombinierte Haupt- und Realschulen"
+    },
+    {
+     "nr": "03.07",
+     "name": "Gymnasien, Kollegs"
+    },
+    {
+     "nr": "03.08",
+     "name": "Gesamtschulen"
+    },
+    {
+     "nr": "03.09",
+     "name": "Förderschulen"
+    },
+    {
+     "nr": "03.10",
+     "name": "Berufliche Schulen"
+    },
+    {
+     "nr": "03.11",
+     "name": "Schülerbeförderung"
+    },
+    {
+     "nr": "03.12",
+     "name": "Fördermaßnahmen für Schüler"
+    },
+    {
+     "nr": "03.13",
+     "name": "Sonstige schulische Aufgaben"
+    }
+   ]
+  },
+  {
+   "nr": "04",
+   "name": "Kultur und Wissenschaft",
+   "groups": [
+    {
+     "nr": "04.01",
+     "name": "Wissenschaft und Forschung"
+    },
+    {
+     "nr": "04.02",
+     "name": "Nichtwissenschaftliche Museen, Sammlungen"
+    },
+    {
+     "nr": "04.03",
+     "name": "Zoologische und Botanische Gärten"
+    },
+    {
+     "nr": "04.04",
+     "name": "Theater"
+    },
+    {
+     "nr": "04.05",
+     "name": "Musikpflege"
+    },
+    {
+     "nr": "04.06",
+     "name": "Musikschulen"
+    },
+    {
+     "nr": "04.07",
+     "name": "Volkshochschulen"
+    },
+    {
+     "nr": "04.08",
+     "name": "Büchereien"
+    },
+    {
+     "nr": "04.09",
+     "name": "Sonstige Volksbildung"
+    },
+    {
+     "nr": "04.10",
+     "name": "Heimat- und sonstige Kulturpflege"
+    },
+    {
+     "nr": "04.11",
+     "name": "Förderung von Kirchengemeinden und sonstigen Religionsgemeinschaften"
+    }
+   ]
+  },
+  {
+   "nr": "05",
+   "name": "Soziale Leistungen",
+   "groups": [
+    {
+     "nr": "05.01",
+     "name": "Grundversorgung und Hilfen nach dem Zwölften Buch Sozialgesetzbuch (SGB XII)"
+    },
+    {
+     "nr": "05.02",
+     "name": "Grundsicherung für Arbeitsuchende nach dem Zweiten Buch Sozialgesetzbuch (SGB II)"
+    },
+    {
+     "nr": "05.03",
+     "name": "Hilfen für Asylbewerber"
+    },
+    {
+     "nr": "05.04",
+     "name": "Eingliederungshilfe nach SGB IX"
+    },
+    {
+     "nr": "05.05",
+     "name": "Soziale Einrichtungen"
+    },
+    {
+     "nr": "05.06",
+     "name": "Leistungen nach dem Bundesversorgungsgesetz"
+    },
+    {
+     "nr": "05.07",
+     "name": "Förderung von Trägern der Wohlfahrtspflege"
+    },
+    {
+     "nr": "05.08",
+     "name": "Unterhaltsvorschussleistungen"
+    },
+    {
+     "nr": "05.09",
+     "name": "Betreuungsleistungen"
+    },
+    {
+     "nr": "05.10",
+     "name": "Hilfen für Heimkehrer und politische Häftlinge"
+    },
+    {
+     "nr": "05.11",
+     "name": "Leistungen für Bildung und Teilhabe nach § 6b BKKG"
+    },
+    {
+     "nr": "05.12",
+     "name": "Sonstige soziale Hilfen und Leistungen"
+    }
+   ]
+  },
+  {
+   "nr": "06",
+   "name": "Kinder-, Jugend- und Familienhilfe",
+   "groups": [
+    {
+     "nr": "06.01",
+     "name": "Förderung von Kindern in Tageseinrichtungen und in Tagespflege"
+    },
+    {
+     "nr": "06.02",
+     "name": "Jugendarbeit"
+    },
+    {
+     "nr": "06.03",
+     "name": "Sonstige Leistungen der Kinder-, Jugend- und Familienhilfe"
+    },
+    {
+     "nr": "06.04",
+     "name": "Tageseinrichtungen für Kinder"
+    },
+    {
+     "nr": "06.05",
+     "name": "Einrichtungen der Jugendarbeit"
+    },
+    {
+     "nr": "06.06",
+     "name": "Sonstige Einrichtungen der Kinder-, Jugend- und Familienhilfe"
+    }
+   ]
+  },
+  {
+   "nr": "07",
+   "name": "Gesundheitsdienste",
+   "groups": [
+    {
+     "nr": "07.01",
+     "name": "Krankenhäuser"
+    },
+    {
+     "nr": "07.02",
+     "name": "Gesundheitseinrichtungen"
+    },
+    {
+     "nr": "07.03",
+     "name": "Maßnahmen der Gesundheitspflege"
+    },
+    {
+     "nr": "07.04",
+     "name": "Kur- und Badeeinrichtungen"
+    }
+   ]
+  },
+  {
+   "nr": "08",
+   "name": "Sportförderung",
+   "groups": [
+    {
+     "nr": "08.01",
+     "name": "Förderung des Sports"
+    },
+    {
+     "nr": "08.02",
+     "name": "Sportstätten und Bäder"
+    }
+   ]
+  },
+  {
+   "nr": "09",
+   "name": "Räumliche Planung und Entwicklung, Geoinformationen",
+   "groups": [
+    {
+     "nr": "09.01",
+     "name": "Räumliche Planungs- und Entwicklungsmaßnahmen"
+    }
+   ]
+  },
+  {
+   "nr": "10",
+   "name": "Bauen und Wohnen",
+   "groups": [
+    {
+     "nr": "10.01",
+     "name": "Bau- und Grundstücksordnung"
+    },
+    {
+     "nr": "10.02",
+     "name": "Wohnbauförderung"
+    },
+    {
+     "nr": "10.03",
+     "name": "Denkmalschutz und -pflege"
+    }
+   ]
+  },
+  {
+   "nr": "11",
+   "name": "Ver- und Entsorgung",
+   "groups": [
+    {
+     "nr": "11.01",
+     "name": "Elektrizitätsversorgung"
+    },
+    {
+     "nr": "11.02",
+     "name": "Gasversorgung"
+    },
+    {
+     "nr": "11.03",
+     "name": "Wasserversorgung"
+    },
+    {
+     "nr": "11.04",
+     "name": "Fernwärmeversorgung"
+    },
+    {
+     "nr": "11.05",
+     "name": "Kombinierte Versorgung"
+    },
+    {
+     "nr": "11.06",
+     "name": "Versorgung mit technischer Informations- und Telekommunikationsstruktur"
+    },
+    {
+     "nr": "11.07",
+     "name": "Abfallwirtschaft"
+    },
+    {
+     "nr": "11.08",
+     "name": "Abwasserbeseitigung"
+    }
+   ]
+  },
+  {
+   "nr": "12",
+   "name": "Verkehrsflächen und –anlagen, ÖPNV",
+   "groups": [
+    {
+     "nr": "12.01",
+     "name": "Gemeindestraßen"
+    },
+    {
+     "nr": "12.02",
+     "name": "Kreisstraßen"
+    },
+    {
+     "nr": "12.03",
+     "name": "Landesstraßen"
+    },
+    {
+     "nr": "12.04",
+     "name": "Bundesstraßen"
+    },
+    {
+     "nr": "12.05",
+     "name": "Straßenreinigung"
+    },
+    {
+     "nr": "12.06",
+     "name": "Parkeinrichtungen"
+    },
+    {
+     "nr": "12.07",
+     "name": "ÖPNV"
+    },
+    {
+     "nr": "12.08",
+     "name": "Sonstiger Personen- und Güterverkehr"
+    }
+   ]
+  },
+  {
+   "nr": "13",
+   "name": "Natur- und Landschaftspflege",
+   "groups": [
+    {
+     "nr": "13.01",
+     "name": "Öffentliches Grün / Landschaftsbau"
+    },
+    {
+     "nr": "13.02",
+     "name": "Öffentliche Gewässer / wasserbauliche Anlagen"
+    },
+    {
+     "nr": "13.03",
+     "name": "Friedhofs- und Bestattungswesen"
+    },
+    {
+     "nr": "13.04",
+     "name": "Naturschutz und Landschaftspflege"
+    },
+    {
+     "nr": "13.05",
+     "name": "Land- und Forstwirtschaft"
+    }
+   ]
+  },
+  {
+   "nr": "14",
+   "name": "Umweltschutz",
+   "groups": [
+    {
+     "nr": "14.01",
+     "name": "Umweltschutzmaßnahmen"
+    }
+   ]
+  },
+  {
+   "nr": "15",
+   "name": "Wirtschaft und Tourismus",
+   "groups": [
+    {
+     "nr": "15.01",
+     "name": "Wirtschaftsförderung"
+    },
+    {
+     "nr": "15.02",
+     "name": "Allgemeine Einrichtungen und Unternehmen"
+    },
+    {
+     "nr": "15.03",
+     "name": "Tourismus"
+    }
+   ]
+  },
+  {
+   "nr": "16",
+   "name": "Allgemeine Finanzwirtschaft",
+   "groups": [
+    {
+     "nr": "16.01",
+     "name": "Steuern, allgemeine Zuweisungen, allgemeine Umlagen"
+    },
+    {
+     "nr": "16.02",
+     "name": "Sonstige allgemeine Finanzwirtschaft"
+    },
+    {
+     "nr": "16.03",
+     "name": "Abwicklung der Vorjahre"
+    }
+   ]
+  }
+ ]
+}

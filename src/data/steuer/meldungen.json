@@ -1,0 +1,38 @@
+{
+  "checked": "2026-12-29",
+  "intrastat": {
+    "source": "Statistisches Bundesamt, Leitfaden zur Intrahandelsstatistik 2026 (28. Auflage), Schnittstellenbeschreibung INSTAT/XML Oktober 2025, CSV-Datensatzbeschreibung V6",
+    "statisticalValue": { "A": 50000000, "D": 49000000 },
+    "natures": {
+      "11": "Verkauf, Kauf zwischen Unternehmen", "12": "Verkauf an oder Kauf von Privatpersonen, Fernverkauf", "21": "Rücksendung", "22": "Ersatz für zurückgesandte Ware", "23": "Ersatz ohne Rücksendung, zum Beispiel Garantie", "31": "Beförderung in oder aus einem Lager",
+      "32": "Ansicht, Probe, Konsignations- oder Auslieferungslager, Kommission", "33": "Finanzierungsleasing, Mietkauf", "34": "Eigentumsübertragung ohne Gegenleistung", "41": "Zur Lohnveredelung, Ware kommt zurück", "42": "Zur Lohnveredelung, Ware kommt nicht zurück",
+      "51": "Nach Lohnveredelung zurück in den Ursprungsstaat", "52": "Nach Lohnveredelung in einen anderen Staat", "71": "Nach Einfuhr in den freien Verkehr sofort in einen anderen EU-Staat, nur Versendung", "81": "Baumaterial unter einem Generalvertrag", "91": "Miete, Leihe, Leasing über 24 Monate", "99": "Sonstiges"
+    },
+    "transports": { "1": "Seeverkehr", "2": "Eisenbahn", "3": "Straße", "4": "Luftverkehr", "5": "Post, Paketdienst", "7": "Rohrleitung", "8": "Binnenschiff", "9": "Eigener Antrieb" },
+    "regions": {
+      "SH": "01", "HH": "02", "NI": "03", "HB": "04", "NW": "05", "HE": "06", "RP": "07", "BW": "08", "BY": "09", "SL": "10", "BE": "11", "BB": "12", "MV": "13", "SN": "14", "ST": "15", "TH": "16"
+    }
+  },
+  "plastic": {
+    "source": "§ 2 EWKFondsV, gilt seit 01.01.2024, gelesen am 29.12.2026; Euro je Kilogramm",
+    "auditFrom": 100,
+    "rates": [
+      ["food", "Lebensmittelbehälter", 0.177], ["wraps", "Tüten und Folienverpackungen", 0.876], ["bottles", "Getränkebehälter ohne Pfand", 0.181], ["deposit", "Getränkebehälter mit Pfand", 0.001], ["cups", "Getränkebecher", 1.236],
+      ["bags", "Leichte Kunststofftragetaschen", 3.801], ["wipes", "Feuchttücher", 0.061], ["balloons", "Luftballons", 4.34], ["tobacco", "Tabakprodukte mit Filter, Filter", 8.972], ["fireworks", "Feuerwerkskörper", 0]
+    ]
+  },
+  "packaging": {
+    "source": "§§ 9, 10, 42 Abs. 2 VerpackDG",
+    "small": 10000,
+    "statement": { "glass": 80000, "paper": 50000, "others": 30000 },
+    "materials": [["glass", "Glas"], ["paper", "Papier, Pappe, Karton"], ["iron", "Eisenmetalle"], ["aluminium", "Aluminium"], ["cartons", "Getränkekartons"], ["compound", "Sonstige Verbundverpackungen"], ["plastic", "Kunststoffe"], ["other", "Sonstige Materialien"]]
+  },
+  "minimumTax": {
+    "source": "§§ 58, 62, 83, 84, 87 MinStG",
+    "transition": { "2023": 15, "2024": 15, "2025": 16, "2026": 17 },
+    "payroll": { "2023": 10, "2024": 9.8, "2025": 9.6, "2026": 9.4, "2027": 9.2, "2028": 9.0, "2029": 8.2, "2030": 7.4, "2031": 6.6, "2032": 5.8 },
+    "assets": { "2023": 8.0, "2024": 7.8, "2025": 7.6, "2026": 7.4, "2027": 7.2, "2028": 7.0, "2029": 6.6, "2030": 6.2, "2031": 5.8, "2032": 5.4 },
+    "small": { "revenue": 10000000, "profit": 1000000 },
+    "minor": { "states": 6, "assets": 50000000 }
+  }
+}

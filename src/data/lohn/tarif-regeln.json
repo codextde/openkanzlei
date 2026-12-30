@@ -1,0 +1,88 @@
+{
+  "read": "2026-12-29",
+  "note": "Rules of the TVöD, the TV-L and of the pension funds of the public service. Percent; amounts in cents. Groups are written as in tarif-tabellen.json.",
+  "agreements": {
+    "vka": {
+      "name": "TVöD Kommunen", "weeks": 4.348, "vwl": 665, "lob": 2,
+      "yearly": [
+        { "from": 2025, "groups": { "E1 E2 E3 E4 E5 E6 E7 E8 S9": 84.51, "E9a E9b E9c E10 E11 E12": 70.28, "E13 E14 E15": 51.78, "P5 P6 P7 P8": 84.74, "P9 P10 P11 P12 P13 P14 P15 P16": 70.48 } },
+        { "from": 2026, "groups": { "*": 85 }, "care": { "E1 E2 E3 E4 E5 E6 E7 E8 S2 S3 S4 S7 S8a S8b S9 P5 P6 P7 P8": 90, "*": 85 } }
+      ],
+      "like": { "S2": "E2", "S3": "E4", "S4": "E5", "S7": "E8", "S8a": "E8", "S8b": "E8", "S11a": "E9a", "S11b": "E9b", "S12": "E9b", "S13": "E9b", "S14": "E9c", "S15": "E10", "S16": "E10", "S17": "E11", "S18": "E12" },
+      "sources": [
+        { "name": "§ 20 (VKA), § 18 (VKA), § 23, § 24 TVöD, Stand 1. Januar 2027", "url": "https://vka.de/wp-content/uploads/2026/10/250406_TVoeD_AT_AeTV_22_Lesefassung_Stand_01.01.2027.pdf" },
+        { "name": "§ 52, § 52a TVöD BT-B, Stand 1. Januar 2026", "url": "https://vka.de/wp-content/uploads/2026/04/BT-B_AETV_19_Lesefassung_Stand-01_01_2026.pdf" }
+      ]
+    },
+    "bund": {
+      "name": "TVöD Bund", "weeks": 4.348, "vwl": 665, "lob": 1,
+      "yearly": [
+        { "from": 2025, "groups": { "E1 E2 E3 E4 E5 E6 E7 E8": 90, "E9a E9b E9c E10 E11 E12": 80, "E13 E14 E15": 60 } },
+        { "from": 2026, "groups": { "E1 E2 E3 E4 E5 E6 E7 E8": 95, "E9a E9b E9c E10 E11 E12": 90, "E13 E14 E15": 75 } }
+      ],
+      "like": {},
+      "sources": [
+        { "name": "§ 20 (Bund), § 18 (Bund), § 23, § 24 TVöD, Stand 1. Januar 2027", "url": "https://vka.de/wp-content/uploads/2026/10/250406_TVoeD_AT_AeTV_22_Lesefassung_Stand_01.01.2027.pdf" },
+        { "name": "Rundschreiben des BMI vom 22. Dezember 2017, D5-31002/1#6 (GMBl 2018 Nr. 32 S. 608)", "url": "https://media.frag-den-staat.de/files/docs/3e/27/e1/3e27e17d35bb43ad817514ee14b04aad/gmbl-ausgabe-2018-32.pdf" }
+      ]
+    },
+    "tvl": {
+      "name": "TV-L", "weeks": 4.348, "vwl": 665, "lob": 0,
+      "yearly": [{ "from": 2022, "groups": { "E1 E2 E3 E4": 87.43, "E5 E6 E7 E8": 88.14, "E9a E9b E10 E11": 74.35, "E12 E13": 46.47, "E14 E15": 32.53 } }],
+      "like": { "S2": "E2", "S3": "E4", "S4": "E5", "S7": "E8", "S8a": "E8", "S8b": "E8", "S9": "E9a", "S11a": "E9a", "S11b": "E9b", "S12": "E9b", "S13": "E9b", "S14": "E9b", "S15": "E10", "S16": "E10", "S17": "E11", "S18": "E12", "KR5": "E3", "KR6": "E4", "KR7": "E7", "KR8": "E8", "KR9": "E9a", "KR10": "E9a", "KR11": "E9b", "KR12": "E9b", "KR13": "E10", "KR14": "E11", "KR15": "E11", "KR16": "E12", "KR17": "E12" },
+      "sources": [{ "name": "§ 20, § 23, § 24, § 43 Nr. 9, § 52 Nr. 4 TV-L in der Fassung des ÄTV Nr. 14", "url": "https://www.tdl-online.de/tarifvertraege/tv-l" }]
+    },
+    "tvaoed": {
+      "name": "TVAöD, Ausbildung nach dem BBiG", "weeks": 4.348, "vwl": 1329, "lob": 0, "base": "november",
+      "yearly": [{ "from": 2025, "groups": { "*": 90 } }], "like": {},
+      "sources": [
+        { "name": "§ 8, § 14 TVAöD BT-BBiG in der Fassung des ÄTV Nr. 14 vom 6. April 2025", "url": "https://www.swm.de/dam/doc/karriere/tvaoed-bt.pdf" },
+        { "name": "§ 13 TVAöD, Allgemeiner Teil", "url": "https://www.swm.de/dam/doc/karriere/tvaoed-at.pdf" }
+      ]
+    },
+    "tvaoed-pflege": {
+      "name": "TVAöD, Pflege und Gesundheitsberufe", "weeks": 4.348, "vwl": 1329, "lob": 0, "base": "autumn",
+      "yearly": [{ "from": 2025, "groups": { "*": 90 } }], "like": {},
+      "sources": [{ "name": "§ 8, § 14 TVAöD BT-Pflege, Stand 6. April 2025", "url": "https://www.dresden.de/media/pdf/personalamt/TVAoeD-Pflege.pdf" }]
+    },
+    "tval-a": {
+      "name": "TVA-L", "weeks": 4.348, "vwl": 1329, "vwlEast": { "until": "2026-12", "amount": 665 }, "lob": 0, "base": "november",
+      "yearly": [{ "from": 2022, "groups": { "*": 95 } }], "like": {},
+      "sources": [
+        { "name": "§ 8, § 15, § 16 TVA-L BBiG", "url": "https://www.gesetze-bayern.de/Content/Document/TVA_L_BBiG/true" },
+        { "name": "§ 8, § 15, § 16 TVA-L Pflege", "url": "https://www.gesetze-bayern.de/Content/Document/TVA_L_Pflege/true" },
+        { "name": "dbb, Auszubildende: vermögenswirksame Leistungen, im Osten 6,65 Euro bis Ende 2026", "url": "https://www.dbb.de/lexikon/themenartikel/a/auszubildende.html" }
+      ]
+    },
+    "aerzte": {
+      "name": "TV-Ärzte/VKA", "weeks": 4.348, "vwl": 665, "lob": 0,
+      "yearly": [], "like": {},
+      "sources": [{ "name": "§ 18, § 19, § 20, § 24, § 26 TV-Ärzte/VKA in der Fassung des ÄTV Nr. 10 vom 13. Januar 2025", "url": "https://www.knappschaft-kliniken.de/karriere/_doc/TV-Aerzte-VKA.pdf" }]
+    }
+  },
+  "funds": {
+    "vbl-west": {
+      "name": "VBL, Abrechnungsverband West",
+      "rates": [{ "from": "2025-01", "levy": 5.49, "levyOwn": 1.81, "capital": 0, "capitalOwn": 0 }],
+      "flatMonth": 9203,
+      "sources": [{ "name": "VBL, Rechengrößen 2025 bis 2027 West", "url": "https://www.vbl.de/documents/d/vbl/rechengroessen_2027_west" }, { "name": "§ 37 Abs. 2 ATV", "url": "https://www.bmi.bund.de/SharedDocs/downloads/DE/veroeffentlichungen/themen/oeffentlicher-dienst/tarifvertraege/atv.pdf?__blob=publicationFile&v=6" }]
+    },
+    "vbl-ost": {
+      "name": "VBL, Abrechnungsverband Ost",
+      "rates": [
+        { "from": "2025-01", "levy": 1.06, "levyOwn": 0, "capital": 2, "capitalOwn": 4.25 },
+        { "from": "2027-01", "levy": 2.59, "levyOwn": 0, "capital": 2, "capitalOwn": 4.25 }
+      ],
+      "flatMonth": 8948,
+      "sources": [{ "name": "VBL, Rechengrößen 2025 bis 2027 Ost", "url": "https://www.vbl.de/documents/d/vbl/rechengroessen_2027_ost" }, { "name": "§ 16 Abs. 2 ATV", "url": "https://www.bmi.bund.de/SharedDocs/downloads/DE/veroeffentlichungen/themen/oeffentlicher-dienst/tarifvertraege/atv.pdf?__blob=publicationFile&v=6" }]
+    }
+  },
+  "levyTax": {
+    "svShare": 2.5, "svDeduction": 1330, "svLimit": 10000,
+    "sources": [
+      { "name": "§ 1 Abs. 1 Satz 1 Nr. 4a, Satz 3 und 4 SvEV", "url": "https://www.gesetze-im-internet.de/svev/__1.html" },
+      { "name": "§ 3 Nr. 56 und § 40b EStG", "url": "https://www.gesetze-im-internet.de/estg/__3.html" },
+      { "name": "Regierungspräsidium Kassel, Behandlung der Umlage zur VBL, Stand 01/2026", "url": "https://rp-kassel.hessen.de/sites/rp-kassel.hessen.de/files/2022-12/Informationen_zur_Berechnung_SV_und_Steuern_der_VBL-Umlage_202301.pdf" }
+    ]
+  }
+}

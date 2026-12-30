@@ -1,0 +1,1550 @@
+{
+  "meta": {
+    "stand": "2026-12-28",
+    "einheiten": "All amounts are integer cents, all rates are percent numbers (14.6 = 14.6 %), factors are plain numbers.",
+    "status": {
+      "final": "in force and published",
+      "transition": "has to be used now, but will change or is not promulgated yet; see hinweis",
+      "draft": "not in force; never use for real payroll",
+      "open": "official value for the year still missing; see hinweis"
+    },
+    "pflicht": "§ 95b SGB IV: payroll programs must take rates and limits from the Stammdatendatei before the first real payroll of each month."
+  },
+  "jahre": {
+    "2025": {
+      "pap": {
+        "status": "final",
+        "quelle": "Geänderter PAP 2025, Stand 22.01.2025",
+        "url": "https://www.bundesfinanzministerium.de/Content/DE/Downloads/Steuern/Steuerarten/Lohnsteuer/Programmablaufplan/2025-01-22-geaenderte-PAP-2025-anlage-1.pdf",
+        "programm": 2025,
+        "GFB": 1209600,
+        "ANP": 123000,
+        "EFA": 426000,
+        "SAP": 3600,
+        "KFB": {
+          "voll": 960000,
+          "halb": 480000
+        },
+        "SOLZFREI": 1995000,
+        "solzSatz": 5.5,
+        "solzMilderung": 11.9,
+        "W1STKL5": 1378500,
+        "W2STKL5": 3424000,
+        "W3STKL5": 22226000,
+        "BBGRVALV": 9660000,
+        "BBGKVPV": 6615000,
+        "tarifzonen": [
+          1744300,
+          6848000,
+          27782500
+        ]
+      },
+      "sv": {
+        "status": "final",
+        "quellen": [
+          {
+            "name": "Stammdatendatei der Sozialversicherung (GKV-Spitzenverband/ITSG) V3.0.0 vom 28.12.2026",
+            "url": "https://stammdatendatei.gkv-ag.de/V300/Stammdatendatei300.zip"
+          }
+        ],
+        "kv": {
+          "allgemein": 14.6,
+          "ermaessigt": 14.0,
+          "zusatzbeitragDurchschnitt": 2.5
+        },
+        "pv": {
+          "satz": 3.6,
+          "zuschlagKinderlos": 0.6,
+          "abschlagJeKind": 0.25,
+          "abschlagAbKind": 2,
+          "abschlagBisKind": 5,
+          "arbeitnehmer": 1.8,
+          "arbeitgeber": 1.8,
+          "sachsen": {
+            "arbeitnehmer": 2.3,
+            "arbeitgeber": 1.3
+          },
+          "zuschlagAb": "after the end of the month in which the 23rd birthday falls; not for persons born before 1940",
+          "abschlagKinderBis": 25
+        },
+        "rv": {
+          "allgemein": 18.6,
+          "knappschaftlich": 24.7,
+          "knappschaftlichArbeitnehmer": 9.3
+        },
+        "alv": 2.6,
+        "insolvenzgeldumlage": 0.15,
+        "umlagen": {
+          "u1": "per insurer, see kassen.json; only employers with up to 30 employees (§ 1 AAG)",
+          "u2": "per insurer, see kassen.json; all employers",
+          "basis": "pension insurance pay without one-time pay, capped at the pension ceiling (§ 7 Abs. 2 AAG)",
+          "ohneU1": "employment limited to at most 4 weeks (§ 3 EFZG)"
+        }
+      },
+      "grenzen": {
+        "status": "final",
+        "quellen": [
+          {
+            "name": "SVRechGrV 2025, BGBl. 2024 I Nr. 365",
+            "url": "https://www.bmas.de/DE/Service/Gesetze-und-Gesetzesvorhaben/sozialversicherungs-rechengroessenverordnung-2025.html"
+          },
+          {
+            "name": "Stammdatendatei der Sozialversicherung (GKV-Spitzenverband/ITSG) V3.0.0 vom 28.12.2026",
+            "url": "https://stammdatendatei.gkv-ag.de/V300/Stammdatendatei300.zip"
+          }
+        ],
+        "kvJahr": 6615000,
+        "kvMonat": 551250,
+        "pvJahr": 6615000,
+        "pvMonat": 551250,
+        "rvAlvJahr": 9660000,
+        "rvAlvMonat": 805000,
+        "knappschaftJahr": 11880000,
+        "knappschaftMonat": 990000,
+        "bezugsgroesseJahr": 4494000,
+        "bezugsgroesseMonat": 374500,
+        "jaeg": 7380000,
+        "jaegPkvBestand2002": 6615000,
+        "geringverdiener": 32500
+      },
+      "minijob": {
+        "status": "final",
+        "quellen": [
+          {
+            "name": "Stammdatendatei der Sozialversicherung (GKV-Spitzenverband/ITSG) V3.0.0 vom 28.12.2026",
+            "url": "https://stammdatendatei.gkv-ag.de/V300/Stammdatendatei300.zip"
+          },
+          {
+            "name": "Minijob-Zentrale",
+            "url": "https://www.minijob-zentrale.de/DE/fuer-gewerbetreibende/abgaben-und-steuern"
+          }
+        ],
+        "grenzeMonat": 55600,
+        "grenzeJahr": 667200,
+        "mindestbemessungRv": 17500,
+        "gewerblich": {
+          "kv": 13,
+          "rv": 15,
+          "rvAufstockung": 3.6,
+          "pauschsteuer": 2,
+          "u1": 1.1,
+          "u2": 0.22,
+          "insolvenzgeldumlage": 0.15
+        },
+        "privathaushalt": {
+          "kv": 5,
+          "rv": 5,
+          "rvAufstockung": 13.6,
+          "pauschsteuer": 2,
+          "u1": 1.1,
+          "u2": 0.22,
+          "insolvenzgeldumlage": 0,
+          "unfallversicherung": 1.6
+        },
+        "kurzfristig": {
+          "monate": 3,
+          "arbeitstage": 70
+        }
+      },
+      "midijob": {
+        "status": "final",
+        "quellen": [
+          {
+            "name": "Stammdatendatei der Sozialversicherung (GKV-Spitzenverband/ITSG) V3.0.0 vom 28.12.2026",
+            "url": "https://stammdatendatei.gkv-ag.de/V300/Stammdatendatei300.zip"
+          }
+        ],
+        "untergrenze": 55601,
+        "obergrenze": 200000,
+        "faktorF": 0.6683,
+        "faktorFormel": "28 / Gesamtsozialversicherungsbeitragssatz = 28 / 41.9",
+        "formelGesamt": "F * G + (2000 / (2000 - G) - G / (2000 - G) * F) * (AE - G)",
+        "formelArbeitnehmer": "2000 / (2000 - G) * (AE - G)",
+        "gesetz": "§ 20 Abs. 2a SGB IV"
+      },
+      "mindestlohn": {
+        "status": "final",
+        "quellen": [
+          {
+            "name": "Vierte Mindestlohnanpassungsverordnung",
+            "url": "https://www.gesetze-im-internet.de/milog/"
+          }
+        ],
+        "stunde": 1282
+      },
+      "kuenstlersozialabgabe": {
+        "status": "final",
+        "quellen": [
+          {
+            "name": "KSA-VO 2025"
+          }
+        ],
+        "satz": 5.0,
+        "geringfuegigJahr": 70000
+      },
+      "ausgleichsabgabe": {
+        "status": "final",
+        "quellen": [
+          {
+            "name": "§ 160 SGB IX, BAnz AT 11.12.2024 B2",
+            "url": "https://www.gesetze-im-internet.de/sgb_9_2018/__160.html"
+          }
+        ],
+        "pflichtquote": 5,
+        "abArbeitsplaetzen": 20,
+        "monat": {
+          "ab3Unter5": 15500,
+          "ab2Unter3": 27500,
+          "ueber0Unter2": 40500,
+          "null": 81500
+        },
+        "unter40": {
+          "unterEinem": 15500,
+          "null": 23500
+        },
+        "unter60": {
+          "unterZwei": 15500,
+          "unterEinem": 27500,
+          "null": 46500
+        }
+      },
+      "lohnsteueranmeldung": {
+        "status": "final",
+        "quellen": [
+          {
+            "name": "§ 41a Abs. 2 EStG",
+            "url": "https://www.gesetze-im-internet.de/estg/__41a.html"
+          }
+        ],
+        "monatlichUeber": 500000,
+        "vierteljaehrlichUeber": 108000,
+        "frist": "10th day after the period"
+      },
+      "sachbezug": {
+        "status": "final",
+        "quellen": [
+          {
+            "name": "15. ÄndV SvEV",
+            "url": "https://lohn-info.de/sachbezugswerte_2025.html"
+          }
+        ],
+        "verpflegungMonat": 33300,
+        "fruehstueckMonat": 6900,
+        "mittagMonat": 13200,
+        "abendMonat": 13200,
+        "fruehstueckTag": 230,
+        "mittagTag": 440,
+        "abendTag": 440,
+        "unterkunftMonat": 28200,
+        "wohnungQm": 495,
+        "wohnungQmEinfach": 405,
+        "speisenUst": 19,
+        "unterkunftAbschlag": {
+          "haushaltOderGemeinschaft": 15,
+          "jugendlicheUndAzubis": 15,
+          "belegung2": 40,
+          "belegung3": 50,
+          "belegungAb4": 60
+        },
+        "freigrenzeMonat": 5000,
+        "freigrenzeGesetz": "§ 8 Abs. 2 Satz 11 EStG",
+        "rabattfreibetragJahr": 108000,
+        "rabattAbschlag": 4,
+        "aufmerksamkeit": 6000,
+        "essensmarkeZuschussMax": 310
+      },
+      "kfz": {
+        "status": "final",
+        "quellen": [
+          {
+            "name": "§ 6 Abs. 1 Nr. 4, § 8 Abs. 2 EStG",
+            "url": "https://www.gesetze-im-internet.de/estg/__6.html"
+          }
+        ],
+        "privatnutzung": 1,
+        "arbeitswegJeKm": 0.03,
+        "arbeitswegJeFahrt": 0.002,
+        "fahrtenMaxJahr": 180,
+        "rundungListenpreis": 10000,
+        "elektro": [
+          {
+            "angeschafftAb": "2019-01-01",
+            "angeschafftBis": "2023-12-31",
+            "listenpreisMax": 6000000,
+            "anteil": 0.25
+          },
+          {
+            "angeschafftAb": "2024-01-01",
+            "angeschafftBis": "2025-06-30",
+            "listenpreisMax": 7000000,
+            "anteil": 0.25
+          },
+          {
+            "angeschafftAb": "2025-07-01",
+            "angeschafftBis": "2030-12-31",
+            "listenpreisMax": 10000000,
+            "anteil": 0.25
+          }
+        ],
+        "halbeBemessung": [
+          {
+            "angeschafftAb": "2019-01-01",
+            "angeschafftBis": "2021-12-31",
+            "bedingung": "electric, or plug-in hybrid with at most 50 g CO2/km or 40 km electric range"
+          },
+          {
+            "angeschafftAb": "2022-01-01",
+            "angeschafftBis": "2024-12-31",
+            "bedingung": "at most 50 g CO2/km or 60 km electric range"
+          },
+          {
+            "angeschafftAb": "2025-01-01",
+            "angeschafftBis": "2030-12-31",
+            "bedingung": "at most 50 g CO2/km or 80 km electric range"
+          }
+        ],
+        "fahrrad": {
+          "gehaltsumwandlung": "1 percent of a quarter of the list price per month, list price rounded down to 100 EUR",
+          "zusaetzlich": "free of tax and social security (§ 3 Nr. 37 EStG)",
+          "quelle": "Gleich lautende Erlasse vom 09.01.2020, BStBl I S. 174"
+        }
+      },
+      "pauschalsteuer": {
+        "status": "final",
+        "quellen": [
+          {
+            "name": "§ 40, § 40a, § 40b, § 37b EStG",
+            "url": "https://www.gesetze-im-internet.de/estg/__40.html"
+          }
+        ],
+        "sonstigeBezuegeMaxJahr": 100000,
+        "mahlzeiten": 25,
+        "betriebsveranstaltung": 25,
+        "betriebsveranstaltungFreibetrag": 11000,
+        "betriebsveranstaltungenJahr": 2,
+        "erholungsbeihilfe": {
+          "satz": 25,
+          "arbeitnehmer": 15600,
+          "ehegatte": 10400,
+          "kind": 5200
+        },
+        "verpflegungsmehraufwand": 25,
+        "datenverarbeitung": 25,
+        "ladevorrichtung": 25,
+        "fahrradUebereignung": 25,
+        "fahrtkostenzuschuss": 15,
+        "jobticketStattSteuerfrei": 25,
+        "kurzfristig": {
+          "satz": 25,
+          "tageMax": 18,
+          "jeArbeitstagMax": 15000,
+          "jeStundeMax": 1900
+        },
+        "minijobEinheitlich": 2,
+        "minijobOhneRvPauschale": 20,
+        "landwirtschaft": {
+          "satz": 5,
+          "tageMax": 180
+        },
+        "beschraenktSteuerpflichtigKurz": 30,
+        "direktversicherungAlt": {
+          "satz": 20,
+          "max": 175200,
+          "hinweis": "commitments before 2005 (§ 40b EStG old version, § 52 Abs. 40 EStG)"
+        },
+        "gruppenunfall": 20,
+        "sachzuwendungen37b": {
+          "satz": 30,
+          "max": 1000000
+        },
+        "solidaritaetszuschlag": 5.5
+      },
+      "sfn": {
+        "status": "final",
+        "quellen": [
+          {
+            "name": "§ 3b EStG, § 1 Abs. 1 Nr. 1 SvEV",
+            "url": "https://www.gesetze-im-internet.de/estg/__3b.html"
+          }
+        ],
+        "nacht": 25,
+        "nacht0Bis4": 40,
+        "sonntag": 50,
+        "feiertag": 125,
+        "silvesterAb14Uhr": 125,
+        "heiligabendAb14Uhr": 150,
+        "weihnachten": 150,
+        "ersterMai": 150,
+        "nachtVon": "20:00",
+        "nachtBis": "06:00",
+        "grundlohnMaxSteuer": 5000,
+        "grundlohnMaxSv": 2500
+      },
+      "reisekosten": {
+        "status": "final",
+        "quellen": [
+          {
+            "name": "§ 9 EStG",
+            "url": "https://www.gesetze-im-internet.de/estg/__9.html"
+          }
+        ],
+        "ganzerTag": 2800,
+        "anUndAbreise": 1400,
+        "ueber8Stunden": 1400,
+        "dreimonatsfrist": 3,
+        "kuerzungFruehstueck": 560,
+        "kuerzungMittag": 1120,
+        "kuerzungAbend": 1120,
+        "pkwJeKm": 30,
+        "andereKfzJeKm": 20,
+        "uebernachtungPauschale": 2000,
+        "uebernachtungLkw": 900,
+        "doppelteHaushaltsfuehrungMonat": 100000,
+        "entfernungspauschale": [
+          {
+            "abKm": 1,
+            "satz": 30
+          },
+          {
+            "abKm": 21,
+            "satz": 38
+          }
+        ],
+        "entfernungspauschaleMaxJahr": 450000
+      },
+      "steuerfrei": {
+        "status": "final",
+        "quellen": [
+          {
+            "name": "§ 3 EStG",
+            "url": "https://www.gesetze-im-internet.de/estg/__3.html"
+          }
+        ],
+        "uebungsleiterJahr": 300000,
+        "ehrenamtJahr": 84000,
+        "gesundheitsfoerderungJahr": 60000,
+        "notbetreuungJahr": 60000,
+        "mitarbeiterbeteiligungJahr": 200000,
+        "bavSteuerfreiJahr": 772800,
+        "bavSvFreiJahr": 386400,
+        "bavPflichtzuschuss": 15,
+        "umlagefinanzierteBavJahr": 386400,
+        "bavFoerderbetrag": {
+          "satz": 30,
+          "arbeitgeberbeitragMin": 24000,
+          "steuerfreiMax": 96000,
+          "foerderbetragMax": 28800,
+          "arbeitslohnMaxMonat": 257500
+        }
+      },
+      "aktivrente": {
+        "status": "final",
+        "inKraft": false,
+        "quellen": [
+          {
+            "name": "§ 3 Nr. 21 EStG (Aktivrentengesetz)",
+            "url": "https://www.gesetze-im-internet.de/estg/__3.html"
+          }
+        ]
+      }
+    },
+    "2026": {
+      "pap": {
+        "status": "final",
+        "quelle": "PAP 2026, Stand 12.11.2025, BStBl I 2025 S. 1948",
+        "url": "https://www.bundesfinanzministerium.de/Content/DE/Downloads/Steuern/Steuerarten/Lohnsteuer/Programmablaufplan/2025-11-12-PAP-2026-anlage-1.pdf",
+        "programm": 2026,
+        "GFB": 1234800,
+        "ANP": 123000,
+        "EFA": 426000,
+        "SAP": 3600,
+        "KFB": {
+          "voll": 975600,
+          "halb": 487800
+        },
+        "SOLZFREI": 2035000,
+        "solzSatz": 5.5,
+        "solzMilderung": 11.9,
+        "W1STKL5": 1407100,
+        "W2STKL5": 3493900,
+        "W3STKL5": 22226000,
+        "BBGRVALV": 10140000,
+        "BBGKVPV": 6975000,
+        "tarifzonen": [
+          1779900,
+          6987800,
+          27782500
+        ]
+      },
+      "sv": {
+        "status": "final",
+        "quellen": [
+          {
+            "name": "Stammdatendatei der Sozialversicherung (GKV-Spitzenverband/ITSG) V3.0.0 vom 28.12.2026",
+            "url": "https://stammdatendatei.gkv-ag.de/V300/Stammdatendatei300.zip"
+          }
+        ],
+        "kv": {
+          "allgemein": 14.6,
+          "ermaessigt": 14.0,
+          "zusatzbeitragDurchschnitt": 2.9
+        },
+        "pv": {
+          "satz": 3.6,
+          "zuschlagKinderlos": 0.6,
+          "abschlagJeKind": 0.25,
+          "abschlagAbKind": 2,
+          "abschlagBisKind": 5,
+          "arbeitnehmer": 1.8,
+          "arbeitgeber": 1.8,
+          "sachsen": {
+            "arbeitnehmer": 2.3,
+            "arbeitgeber": 1.3
+          },
+          "zuschlagAb": "after the end of the month in which the 23rd birthday falls; not for persons born before 1940",
+          "abschlagKinderBis": 25
+        },
+        "rv": {
+          "allgemein": 18.6,
+          "knappschaftlich": 24.7,
+          "knappschaftlichArbeitnehmer": 9.3
+        },
+        "alv": 2.6,
+        "insolvenzgeldumlage": 0.15,
+        "umlagen": {
+          "u1": "per insurer, see kassen.json; only employers with up to 30 employees (§ 1 AAG)",
+          "u2": "per insurer, see kassen.json; all employers",
+          "basis": "pension insurance pay without one-time pay, capped at the pension ceiling (§ 7 Abs. 2 AAG)",
+          "ohneU1": "employment limited to at most 4 weeks (§ 3 EFZG)"
+        }
+      },
+      "grenzen": {
+        "status": "final",
+        "quellen": [
+          {
+            "name": "SVRechGrV 2026 vom 24.11.2025, BGBl. 2025 I Nr. 278",
+            "url": "https://www.bmas.de/DE/Service/Gesetze-und-Gesetzesvorhaben/sozialversicherungs-rechengroessenverordnung-2026.html"
+          },
+          {
+            "name": "Stammdatendatei der Sozialversicherung (GKV-Spitzenverband/ITSG) V3.0.0 vom 28.12.2026",
+            "url": "https://stammdatendatei.gkv-ag.de/V300/Stammdatendatei300.zip"
+          }
+        ],
+        "kvJahr": 6975000,
+        "kvMonat": 581250,
+        "pvJahr": 6975000,
+        "pvMonat": 581250,
+        "rvAlvJahr": 10140000,
+        "rvAlvMonat": 845000,
+        "knappschaftJahr": 12480000,
+        "knappschaftMonat": 1040000,
+        "bezugsgroesseJahr": 4746000,
+        "bezugsgroesseMonat": 395500,
+        "jaeg": 7740000,
+        "jaegPkvBestand2002": 6975000,
+        "geringverdiener": 32500
+      },
+      "minijob": {
+        "status": "final",
+        "quellen": [
+          {
+            "name": "Stammdatendatei der Sozialversicherung (GKV-Spitzenverband/ITSG) V3.0.0 vom 28.12.2026",
+            "url": "https://stammdatendatei.gkv-ag.de/V300/Stammdatendatei300.zip"
+          },
+          {
+            "name": "Minijob-Zentrale",
+            "url": "https://www.minijob-zentrale.de/DE/fuer-gewerbetreibende/abgaben-und-steuern"
+          }
+        ],
+        "grenzeMonat": 60300,
+        "grenzeJahr": 723600,
+        "mindestbemessungRv": 17500,
+        "gewerblich": {
+          "kv": 13,
+          "rv": 15,
+          "rvAufstockung": 3.6,
+          "pauschsteuer": 2,
+          "u1": 0.8,
+          "u2": 0.22,
+          "insolvenzgeldumlage": 0.15
+        },
+        "privathaushalt": {
+          "kv": 5,
+          "rv": 5,
+          "rvAufstockung": 13.6,
+          "pauschsteuer": 2,
+          "u1": 0.8,
+          "u2": 0.22,
+          "insolvenzgeldumlage": 0,
+          "unfallversicherung": 1.6
+        },
+        "kurzfristig": {
+          "monate": 3,
+          "arbeitstage": 70,
+          "landwirtschaftWochen": 15,
+          "landwirtschaftTage": 90
+        }
+      },
+      "midijob": {
+        "status": "final",
+        "quellen": [
+          {
+            "name": "Stammdatendatei der Sozialversicherung (GKV-Spitzenverband/ITSG) V3.0.0 vom 28.12.2026",
+            "url": "https://stammdatendatei.gkv-ag.de/V300/Stammdatendatei300.zip"
+          }
+        ],
+        "untergrenze": 60301,
+        "obergrenze": 200000,
+        "faktorF": 0.6619,
+        "faktorFormel": "28 / Gesamtsozialversicherungsbeitragssatz = 28 / 42.3",
+        "formelGesamt": "F * G + (2000 / (2000 - G) - G / (2000 - G) * F) * (AE - G)",
+        "formelArbeitnehmer": "2000 / (2000 - G) * (AE - G)",
+        "gesetz": "§ 20 Abs. 2a SGB IV"
+      },
+      "mindestlohn": {
+        "status": "final",
+        "quellen": [
+          {
+            "name": "Fünfte Mindestlohnanpassungsverordnung vom 05.11.2025",
+            "url": "https://www.gesetze-im-internet.de/milog/"
+          }
+        ],
+        "stunde": 1390
+      },
+      "kuenstlersozialabgabe": {
+        "status": "final",
+        "quellen": [
+          {
+            "name": "BGBl. 2025 I Nr. 220"
+          }
+        ],
+        "satz": 4.9,
+        "geringfuegigJahr": 100000
+      },
+      "ausgleichsabgabe": {
+        "status": "final",
+        "quellen": [
+          {
+            "name": "§ 160 SGB IX, BAnz AT 11.12.2024 B2",
+            "url": "https://www.gesetze-im-internet.de/sgb_9_2018/__160.html"
+          }
+        ],
+        "pflichtquote": 5,
+        "abArbeitsplaetzen": 20,
+        "monat": {
+          "ab3Unter5": 15500,
+          "ab2Unter3": 27500,
+          "ueber0Unter2": 40500,
+          "null": 81500
+        },
+        "unter40": {
+          "unterEinem": 15500,
+          "null": 23500
+        },
+        "unter60": {
+          "unterZwei": 15500,
+          "unterEinem": 27500,
+          "null": 46500
+        }
+      },
+      "lohnsteueranmeldung": {
+        "status": "final",
+        "quellen": [
+          {
+            "name": "§ 41a Abs. 2 EStG",
+            "url": "https://www.gesetze-im-internet.de/estg/__41a.html"
+          }
+        ],
+        "monatlichUeber": 500000,
+        "vierteljaehrlichUeber": 108000,
+        "frist": "10th day after the period"
+      },
+      "sachbezug": {
+        "status": "final",
+        "quellen": [
+          {
+            "name": "16. ÄndV SvEV, BGBl. 2025 I Nr. 377",
+            "url": "https://www.gesetze-im-internet.de/svev/__2.html"
+          }
+        ],
+        "verpflegungMonat": 34500,
+        "fruehstueckMonat": 7100,
+        "mittagMonat": 13700,
+        "abendMonat": 13700,
+        "fruehstueckTag": 237,
+        "mittagTag": 457,
+        "abendTag": 457,
+        "unterkunftMonat": 28500,
+        "wohnungQm": 501,
+        "wohnungQmEinfach": 410,
+        "speisenUst": 7,
+        "unterkunftAbschlag": {
+          "haushaltOderGemeinschaft": 15,
+          "jugendlicheUndAzubis": 15,
+          "belegung2": 40,
+          "belegung3": 50,
+          "belegungAb4": 60
+        },
+        "freigrenzeMonat": 5000,
+        "freigrenzeGesetz": "§ 8 Abs. 2 Satz 11 EStG",
+        "rabattfreibetragJahr": 108000,
+        "rabattAbschlag": 4,
+        "aufmerksamkeit": 6000,
+        "essensmarkeZuschussMax": 310
+      },
+      "kfz": {
+        "status": "final",
+        "quellen": [
+          {
+            "name": "§ 6 Abs. 1 Nr. 4, § 8 Abs. 2 EStG",
+            "url": "https://www.gesetze-im-internet.de/estg/__6.html"
+          }
+        ],
+        "privatnutzung": 1,
+        "arbeitswegJeKm": 0.03,
+        "arbeitswegJeFahrt": 0.002,
+        "fahrtenMaxJahr": 180,
+        "rundungListenpreis": 10000,
+        "elektro": [
+          {
+            "angeschafftAb": "2019-01-01",
+            "angeschafftBis": "2023-12-31",
+            "listenpreisMax": 6000000,
+            "anteil": 0.25
+          },
+          {
+            "angeschafftAb": "2024-01-01",
+            "angeschafftBis": "2025-06-30",
+            "listenpreisMax": 7000000,
+            "anteil": 0.25
+          },
+          {
+            "angeschafftAb": "2025-07-01",
+            "angeschafftBis": "2030-12-31",
+            "listenpreisMax": 10000000,
+            "anteil": 0.25
+          }
+        ],
+        "halbeBemessung": [
+          {
+            "angeschafftAb": "2019-01-01",
+            "angeschafftBis": "2021-12-31",
+            "bedingung": "electric, or plug-in hybrid with at most 50 g CO2/km or 40 km electric range"
+          },
+          {
+            "angeschafftAb": "2022-01-01",
+            "angeschafftBis": "2024-12-31",
+            "bedingung": "at most 50 g CO2/km or 60 km electric range"
+          },
+          {
+            "angeschafftAb": "2025-01-01",
+            "angeschafftBis": "2030-12-31",
+            "bedingung": "at most 50 g CO2/km or 80 km electric range"
+          }
+        ],
+        "fahrrad": {
+          "gehaltsumwandlung": "1 percent of a quarter of the list price per month, list price rounded down to 100 EUR",
+          "zusaetzlich": "free of tax and social security (§ 3 Nr. 37 EStG)",
+          "quelle": "Gleich lautende Erlasse vom 09.01.2020, BStBl I S. 174"
+        }
+      },
+      "pauschalsteuer": {
+        "status": "final",
+        "quellen": [
+          {
+            "name": "§ 40, § 40a, § 40b, § 37b EStG",
+            "url": "https://www.gesetze-im-internet.de/estg/__40.html"
+          }
+        ],
+        "sonstigeBezuegeMaxJahr": 100000,
+        "mahlzeiten": 25,
+        "betriebsveranstaltung": 25,
+        "betriebsveranstaltungFreibetrag": 11000,
+        "betriebsveranstaltungenJahr": 2,
+        "erholungsbeihilfe": {
+          "satz": 25,
+          "arbeitnehmer": 15600,
+          "ehegatte": 10400,
+          "kind": 5200
+        },
+        "verpflegungsmehraufwand": 25,
+        "datenverarbeitung": 25,
+        "ladevorrichtung": 25,
+        "fahrradUebereignung": 25,
+        "fahrtkostenzuschuss": 15,
+        "jobticketStattSteuerfrei": 25,
+        "kurzfristig": {
+          "satz": 25,
+          "tageMax": 18,
+          "jeArbeitstagMax": 15000,
+          "jeStundeMax": 1900
+        },
+        "minijobEinheitlich": 2,
+        "minijobOhneRvPauschale": 20,
+        "landwirtschaft": {
+          "satz": 5,
+          "tageMax": 180
+        },
+        "beschraenktSteuerpflichtigKurz": 30,
+        "direktversicherungAlt": {
+          "satz": 20,
+          "max": 175200,
+          "hinweis": "commitments before 2005 (§ 40b EStG old version, § 52 Abs. 40 EStG)"
+        },
+        "gruppenunfall": 20,
+        "sachzuwendungen37b": {
+          "satz": 30,
+          "max": 1000000
+        },
+        "solidaritaetszuschlag": 5.5
+      },
+      "sfn": {
+        "status": "final",
+        "quellen": [
+          {
+            "name": "§ 3b EStG, § 1 Abs. 1 Nr. 1 SvEV",
+            "url": "https://www.gesetze-im-internet.de/estg/__3b.html"
+          }
+        ],
+        "nacht": 25,
+        "nacht0Bis4": 40,
+        "sonntag": 50,
+        "feiertag": 125,
+        "silvesterAb14Uhr": 125,
+        "heiligabendAb14Uhr": 150,
+        "weihnachten": 150,
+        "ersterMai": 150,
+        "nachtVon": "20:00",
+        "nachtBis": "06:00",
+        "grundlohnMaxSteuer": 5000,
+        "grundlohnMaxSv": 2500
+      },
+      "reisekosten": {
+        "status": "final",
+        "quellen": [
+          {
+            "name": "§ 9 EStG",
+            "url": "https://www.gesetze-im-internet.de/estg/__9.html"
+          }
+        ],
+        "ganzerTag": 2800,
+        "anUndAbreise": 1400,
+        "ueber8Stunden": 1400,
+        "dreimonatsfrist": 3,
+        "kuerzungFruehstueck": 560,
+        "kuerzungMittag": 1120,
+        "kuerzungAbend": 1120,
+        "pkwJeKm": 30,
+        "andereKfzJeKm": 20,
+        "uebernachtungPauschale": 2000,
+        "uebernachtungLkw": 900,
+        "doppelteHaushaltsfuehrungMonat": 100000,
+        "entfernungspauschale": [
+          {
+            "abKm": 1,
+            "satz": 38
+          }
+        ],
+        "entfernungspauschaleMaxJahr": 450000
+      },
+      "steuerfrei": {
+        "status": "final",
+        "quellen": [
+          {
+            "name": "§ 3 EStG",
+            "url": "https://www.gesetze-im-internet.de/estg/__3.html"
+          }
+        ],
+        "uebungsleiterJahr": 330000,
+        "ehrenamtJahr": 96000,
+        "gesundheitsfoerderungJahr": 60000,
+        "notbetreuungJahr": 60000,
+        "mitarbeiterbeteiligungJahr": 200000,
+        "bavSteuerfreiJahr": 811200,
+        "bavSvFreiJahr": 405600,
+        "bavPflichtzuschuss": 15,
+        "umlagefinanzierteBavJahr": 405600,
+        "bavFoerderbetrag": {
+          "satz": 30,
+          "arbeitgeberbeitragMin": 24000,
+          "steuerfreiMax": 96000,
+          "foerderbetragMax": 28800,
+          "arbeitslohnMaxMonat": 257500
+        }
+      },
+      "aktivrente": {
+        "status": "final",
+        "inKraft": true,
+        "quellen": [
+          {
+            "name": "§ 3 Nr. 21 EStG (Aktivrentengesetz)",
+            "url": "https://www.gesetze-im-internet.de/estg/__3.html"
+          }
+        ],
+        "steuerfreiMonat": 200000,
+        "steuerfreiJahr": 2400000,
+        "bedingung": "from the month after the Regelaltersgrenze, employer pays pension contributions; not for Minijobs, civil servants, self-employed; class VI only with the employee's confirmation",
+        "sv": "not free of social security (§ 1 Abs. 1 Nr. 1 SvEV)"
+      }
+    },
+    "2027": {
+      "pap": {
+        "status": "transition",
+        "quelle": "BMF-Schreiben vom 04.12.2026 (IV C 5 - S 2361/00025/017/034): the 2026 plan has to be used from January 2027 until the 2027 plans are published; afterwards correction under § 41c EStG",
+        "url": "https://www.bundesfinanzministerium.de/Content/DE/Downloads/Steuern/Steuerarten/Lohnsteuer/Programmablaufplan/2026-12-04-berechnung-ermittlung-LSt-ab-Januar-2027.pdf",
+        "programm": 2026,
+        "GFB": 1234800,
+        "ANP": 123000,
+        "EFA": 426000,
+        "SAP": 3600,
+        "KFB": {
+          "voll": 975600,
+          "halb": 487800
+        },
+        "SOLZFREI": 2035000,
+        "solzSatz": 5.5,
+        "solzMilderung": 11.9,
+        "W1STKL5": 1407100,
+        "W2STKL5": 3493900,
+        "W3STKL5": 22226000,
+        "BBGRVALV": 10140000,
+        "BBGKVPV": 6975000,
+        "tarifzonen": [
+          1779900,
+          6987800,
+          27782500
+        ],
+        "planUrl": "https://www.bundesfinanzministerium.de/Content/DE/Downloads/Steuern/Steuerarten/Lohnsteuer/Programmablaufplan/2025-11-12-PAP-2026-anlage-1.pdf",
+        "entwurf": {
+          "status": "draft",
+          "quelle": "Entwurf PAP 2027 vom 08.10.2026 (removed from the BMF site; the Einkommensteuerreformgesetz 2027 was not passed by 28.12.2026)",
+          "url": "https://web.archive.org/web/20261126160948/https://www.bundesfinanzministerium.de/Content/DE/Downloads/Steuern/Steuerarten/Lohnsteuer/Programmablaufplan/2026-10-08-PAP-2027-anlage-1-Entwurf.pdf?__blob=publicationFile&v=3",
+          "GFB": 1256400,
+          "ANP": 143000,
+          "EFA": 426000,
+          "SAP": 3600,
+          "KFB": {
+            "voll": 1005600,
+            "halb": 502800
+          },
+          "SOLZFREI": 2035000,
+          "solzSatz": 5.5,
+          "solzMilderung": 11.9,
+          "W1STKL5": 1425100,
+          "W2STKL5": 3529900,
+          "W3STKL5": 20000000,
+          "W4STKL5": 22400000,
+          "BBGRVALV": 10620000,
+          "BBGKVPV": 7650000,
+          "tarifzonen": [
+            1779900,
+            7060000,
+            24999900,
+            27999900
+          ],
+          "tarifsaetzeOben": [
+            42,
+            45,
+            47
+          ]
+        }
+      },
+      "sv": {
+        "status": "final",
+        "quellen": [
+          {
+            "name": "Stammdatendatei der Sozialversicherung (GKV-Spitzenverband/ITSG) V3.0.0 vom 28.12.2026",
+            "url": "https://stammdatendatei.gkv-ag.de/V300/Stammdatendatei300.zip"
+          },
+          {
+            "name": "BMAS, Das ändert sich im neuen Jahr, 21.12.2026",
+            "url": "https://www.bmas.de/DE/Service/Presse/Pressemitteilungen/2026/das-aendert-sich-im-neuen-jahr.html"
+          },
+          {
+            "name": "Insolvenzgeldumlage 0.12: BGBl. 2026 I Nr. 411"
+          },
+          {
+            "name": "Zusatzbeitrag: BAnz AT 30.10.2026 B5"
+          }
+        ],
+        "kv": {
+          "allgemein": 14.6,
+          "ermaessigt": 14.0,
+          "zusatzbeitragDurchschnitt": 2.9
+        },
+        "pv": {
+          "satz": 3.6,
+          "zuschlagKinderlos": 0.9,
+          "abschlagJeKind": 0.25,
+          "abschlagAbKind": 2,
+          "abschlagBisKind": 5,
+          "arbeitnehmer": 1.8,
+          "arbeitgeber": 1.8,
+          "sachsen": {
+            "arbeitnehmer": 2.3,
+            "arbeitgeber": 1.3
+          },
+          "zuschlagAb": "after the end of the month in which the 23rd birthday falls; not for persons born before 1940",
+          "abschlagKinderBis": 25,
+          "status": "transition",
+          "quelle": "https://dserver.bundestag.de/brd/2026/0727-26.pdf",
+          "hinweis": "0.9 and the pay ceiling of 6,375 EUR come from the Pflegeneuordnungsgesetz (Bundesrat 18.12.2026, in force 01.01.2027). The official Stammdatendatei already carries them, but the law was not in the Bundesgesetzblatt up to Nr. 431 (28.12.2026). Until then § 55 SGB XI says 0.6 and 6,075 EUR.",
+          "vorherigesRecht": {
+            "zuschlagKinderlos": 0.6,
+            "bbgMonat": 607500
+          }
+        },
+        "rv": {
+          "allgemein": 18.6,
+          "knappschaftlich": 24.7,
+          "knappschaftlichArbeitnehmer": 9.3
+        },
+        "alv": 2.6,
+        "insolvenzgeldumlage": 0.12,
+        "umlagen": {
+          "u1": "per insurer, see kassen.json; only employers with up to 30 employees (§ 1 AAG)",
+          "u2": "per insurer, see kassen.json; all employers",
+          "basis": "pension insurance pay without one-time pay, capped at the pension ceiling (§ 7 Abs. 2 AAG)",
+          "ohneU1": "employment limited to at most 4 weeks (§ 3 EFZG)"
+        }
+      },
+      "grenzen": {
+        "status": "final",
+        "quellen": [
+          {
+            "name": "SVRechGrV 2027 vom 18.12.2026, BGBl. 2026 I Nr. 387",
+            "url": "https://www.buzer.de/gesetz/17861/index.htm"
+          },
+          {
+            "name": "Stammdatendatei der Sozialversicherung (GKV-Spitzenverband/ITSG) V3.0.0 vom 28.12.2026",
+            "url": "https://stammdatendatei.gkv-ag.de/V300/Stammdatendatei300.zip"
+          }
+        ],
+        "kvJahr": 7650000,
+        "kvMonat": 637500,
+        "pvJahr": 7650000,
+        "pvMonat": 637500,
+        "rvAlvJahr": 10620000,
+        "rvAlvMonat": 885000,
+        "knappschaftJahr": 13080000,
+        "knappschaftMonat": 1090000,
+        "bezugsgroesseJahr": 4956000,
+        "bezugsgroesseMonat": 413000,
+        "jaeg": 8415000,
+        "jaegPkvBestand2002": 7290000,
+        "geringverdiener": 32500,
+        "jaegPkvBestand2026": 8055000,
+        "hinweis": "jaegPkvBestand2026: § 6 Abs. 8 SGB V, for employees privately insured on 31.12.2026. pvMonat: see sv.pv.hinweis."
+      },
+      "minijob": {
+        "status": "final",
+        "quellen": [
+          {
+            "name": "Stammdatendatei der Sozialversicherung (GKV-Spitzenverband/ITSG) V3.0.0 vom 28.12.2026",
+            "url": "https://stammdatendatei.gkv-ag.de/V300/Stammdatendatei300.zip"
+          },
+          {
+            "name": "Minijob-Zentrale",
+            "url": "https://magazin.minijob-zentrale.de/minijob-2027-alle-aenderungen/"
+          }
+        ],
+        "grenzeMonat": 63300,
+        "grenzeJahr": 759600,
+        "mindestbemessungRv": 17500,
+        "gewerblich": {
+          "kv": 17.5,
+          "rv": 15,
+          "rvAufstockung": 3.6,
+          "pauschsteuer": 2,
+          "u1": 0.8,
+          "u2": 0.22,
+          "insolvenzgeldumlage": 0.12
+        },
+        "privathaushalt": {
+          "kv": 5,
+          "rv": 5,
+          "rvAufstockung": 13.6,
+          "pauschsteuer": 2,
+          "u1": 0.8,
+          "u2": 0.22,
+          "insolvenzgeldumlage": 0,
+          "unfallversicherung": 1.6
+        },
+        "kurzfristig": {
+          "monate": 3,
+          "arbeitstage": 70,
+          "landwirtschaftWochen": 15,
+          "landwirtschaftTage": 90
+        },
+        "hinweis": "KV 17.5 = 14.6 + average Zusatzbeitrag (§ 249b SGB V in the version of the GKV-Beitragssatzstabilisierungsgesetz, BGBl. 2026 I Nr. 228). A Pauschsteuer of 5 percent is only planned (Einkommensteuerreformgesetz 2027, not passed)."
+      },
+      "midijob": {
+        "status": "final",
+        "quellen": [
+          {
+            "name": "Stammdatendatei der Sozialversicherung (GKV-Spitzenverband/ITSG) V3.0.0 vom 28.12.2026",
+            "url": "https://stammdatendatei.gkv-ag.de/V300/Stammdatendatei300.zip"
+          }
+        ],
+        "untergrenze": 63301,
+        "obergrenze": 200000,
+        "faktorF": 0.7683,
+        "faktorFormel": "(14.6 + average Zusatzbeitrag + 15) / Gesamtsozialversicherungsbeitragssatz = 32.5 / 42.3",
+        "formelGesamt": "F * G + (2000 / (2000 - G) - G / (2000 - G) * F) * (AE - G)",
+        "formelArbeitnehmer": "2000 / (2000 - G) * (AE - G)",
+        "gesetz": "§ 20 Abs. 2a SGB IV",
+        "hinweis": "The notice BAnz AT 21.12.2026 B5 prints 0.6619 (old formula). The law, the BMAS and the Stammdatendatei of 28.12.2026 say 0.7683."
+      },
+      "mindestlohn": {
+        "status": "final",
+        "quellen": [
+          {
+            "name": "Fünfte Mindestlohnanpassungsverordnung vom 05.11.2025",
+            "url": "https://www.gesetze-im-internet.de/milog/"
+          }
+        ],
+        "stunde": 1460
+      },
+      "kuenstlersozialabgabe": {
+        "status": "final",
+        "quellen": [
+          {
+            "name": "BGBl. 2026 I Nr. 262"
+          }
+        ],
+        "satz": 5.0,
+        "geringfuegigJahr": 100000
+      },
+      "ausgleichsabgabe": {
+        "status": "open",
+        "quellen": [
+          {
+            "name": "§ 160 SGB IX, BAnz AT 11.12.2024 B2",
+            "url": "https://www.gesetze-im-internet.de/sgb_9_2018/__160.html"
+          }
+        ],
+        "pflichtquote": 5,
+        "abArbeitsplaetzen": 20,
+        "monat": {
+          "ab3Unter5": 15500,
+          "ab2Unter3": 27500,
+          "ueber0Unter2": 40500,
+          "null": 81500
+        },
+        "unter40": {
+          "unterEinem": 15500,
+          "null": 23500
+        },
+        "unter60": {
+          "unterZwei": 15500,
+          "unterEinem": 27500,
+          "null": 46500
+        },
+        "hinweis": "The amounts must rise when the Bezugsgröße has gone up by at least 10 percent since the last change (§ 160 Abs. 3 SGB IX: 49,560 / 44,940 = +10.28 percent). No notice had been published by 28.12.2026, so these are the amounts of 2026. Calculated new amounts would be 170 / 300 / 445 / 895 EUR. Only relevant for the notice due by 31.03.2028."
+      },
+      "lohnsteueranmeldung": {
+        "status": "final",
+        "quellen": [
+          {
+            "name": "§ 41a Abs. 2 EStG",
+            "url": "https://www.gesetze-im-internet.de/estg/__41a.html"
+          }
+        ],
+        "monatlichUeber": 500000,
+        "vierteljaehrlichUeber": 108000,
+        "frist": "10th day after the period"
+      },
+      "sachbezug": {
+        "status": "final",
+        "quellen": [
+          {
+            "name": "17. ÄndV SvEV, BGBl. 2026 I Nr. 324",
+            "url": "https://www.buzer.de/2_SvEV.htm"
+          }
+        ],
+        "verpflegungMonat": 35500,
+        "fruehstueckMonat": 7300,
+        "mittagMonat": 14100,
+        "abendMonat": 14100,
+        "fruehstueckTag": 243,
+        "mittagTag": 470,
+        "abendTag": 470,
+        "unterkunftMonat": 28900,
+        "wohnungQm": 508,
+        "wohnungQmEinfach": 415,
+        "speisenUst": 7,
+        "unterkunftAbschlag": {
+          "haushaltOderGemeinschaft": 15,
+          "jugendlicheUndAzubis": 15,
+          "belegung2": 40,
+          "belegung3": 50,
+          "belegungAb4": 60
+        },
+        "freigrenzeMonat": 5000,
+        "freigrenzeGesetz": "§ 8 Abs. 2 Satz 11 EStG",
+        "rabattfreibetragJahr": 108000,
+        "rabattAbschlag": 4,
+        "aufmerksamkeit": 6000,
+        "essensmarkeZuschussMax": 310
+      },
+      "kfz": {
+        "status": "final",
+        "quellen": [
+          {
+            "name": "§ 6 Abs. 1 Nr. 4, § 8 Abs. 2 EStG",
+            "url": "https://www.gesetze-im-internet.de/estg/__6.html"
+          }
+        ],
+        "privatnutzung": 1,
+        "arbeitswegJeKm": 0.03,
+        "arbeitswegJeFahrt": 0.002,
+        "fahrtenMaxJahr": 180,
+        "rundungListenpreis": 10000,
+        "elektro": [
+          {
+            "angeschafftAb": "2019-01-01",
+            "angeschafftBis": "2023-12-31",
+            "listenpreisMax": 6000000,
+            "anteil": 0.25
+          },
+          {
+            "angeschafftAb": "2024-01-01",
+            "angeschafftBis": "2025-06-30",
+            "listenpreisMax": 7000000,
+            "anteil": 0.25
+          },
+          {
+            "angeschafftAb": "2025-07-01",
+            "angeschafftBis": "2030-12-31",
+            "listenpreisMax": 10000000,
+            "anteil": 0.25
+          }
+        ],
+        "halbeBemessung": [
+          {
+            "angeschafftAb": "2019-01-01",
+            "angeschafftBis": "2021-12-31",
+            "bedingung": "electric, or plug-in hybrid with at most 50 g CO2/km or 40 km electric range"
+          },
+          {
+            "angeschafftAb": "2022-01-01",
+            "angeschafftBis": "2024-12-31",
+            "bedingung": "at most 50 g CO2/km or 60 km electric range"
+          },
+          {
+            "angeschafftAb": "2025-01-01",
+            "angeschafftBis": "2030-12-31",
+            "bedingung": "at most 50 g CO2/km or 80 km electric range"
+          }
+        ],
+        "fahrrad": {
+          "gehaltsumwandlung": "1 percent of a quarter of the list price per month, list price rounded down to 100 EUR",
+          "zusaetzlich": "free of tax and social security (§ 3 Nr. 37 EStG)",
+          "quelle": "Gleich lautende Erlasse vom 09.01.2020, BStBl I S. 174"
+        }
+      },
+      "pauschalsteuer": {
+        "status": "final",
+        "quellen": [
+          {
+            "name": "§ 40, § 40a, § 40b, § 37b EStG",
+            "url": "https://www.gesetze-im-internet.de/estg/__40.html"
+          }
+        ],
+        "sonstigeBezuegeMaxJahr": 100000,
+        "mahlzeiten": 25,
+        "betriebsveranstaltung": 25,
+        "betriebsveranstaltungFreibetrag": 11000,
+        "betriebsveranstaltungenJahr": 2,
+        "erholungsbeihilfe": {
+          "satz": 25,
+          "arbeitnehmer": 15600,
+          "ehegatte": 10400,
+          "kind": 5200
+        },
+        "verpflegungsmehraufwand": 25,
+        "datenverarbeitung": 25,
+        "ladevorrichtung": 25,
+        "fahrradUebereignung": 25,
+        "fahrtkostenzuschuss": 15,
+        "jobticketStattSteuerfrei": 25,
+        "kurzfristig": {
+          "satz": 25,
+          "tageMax": 18,
+          "jeArbeitstagMax": 15000,
+          "jeStundeMax": 1900
+        },
+        "minijobEinheitlich": 2,
+        "minijobOhneRvPauschale": 20,
+        "landwirtschaft": {
+          "satz": 5,
+          "tageMax": 180
+        },
+        "beschraenktSteuerpflichtigKurz": 30,
+        "direktversicherungAlt": {
+          "satz": 20,
+          "max": 175200,
+          "hinweis": "commitments before 2005 (§ 40b EStG old version, § 52 Abs. 40 EStG)"
+        },
+        "gruppenunfall": 20,
+        "sachzuwendungen37b": {
+          "satz": 30,
+          "max": 1000000
+        },
+        "solidaritaetszuschlag": 5.5
+      },
+      "sfn": {
+        "status": "final",
+        "quellen": [
+          {
+            "name": "§ 3b EStG, § 1 Abs. 1 Nr. 1 SvEV",
+            "url": "https://www.gesetze-im-internet.de/estg/__3b.html"
+          }
+        ],
+        "nacht": 25,
+        "nacht0Bis4": 40,
+        "sonntag": 50,
+        "feiertag": 125,
+        "silvesterAb14Uhr": 125,
+        "heiligabendAb14Uhr": 150,
+        "weihnachten": 150,
+        "ersterMai": 150,
+        "nachtVon": "20:00",
+        "nachtBis": "06:00",
+        "grundlohnMaxSteuer": 5000,
+        "grundlohnMaxSv": 2500,
+        "hinweis": "From 2027 the base is only taxable pay that is not taxed at a flat rate under § 40 EStG, plus tax-free bAV contributions (Jahressteuergesetz 2026, BGBl. 2026 I Nr. 408). A base cap of 75 EUR for Sundays and holidays is only planned."
+      },
+      "reisekosten": {
+        "status": "final",
+        "quellen": [
+          {
+            "name": "§ 9 EStG",
+            "url": "https://www.gesetze-im-internet.de/estg/__9.html"
+          }
+        ],
+        "ganzerTag": 2800,
+        "anUndAbreise": 1400,
+        "ueber8Stunden": 1400,
+        "dreimonatsfrist": 3,
+        "kuerzungFruehstueck": 560,
+        "kuerzungMittag": 1120,
+        "kuerzungAbend": 1120,
+        "pkwJeKm": 30,
+        "andereKfzJeKm": 20,
+        "uebernachtungPauschale": 2000,
+        "uebernachtungLkw": 900,
+        "doppelteHaushaltsfuehrungMonat": 100000,
+        "entfernungspauschale": [
+          {
+            "abKm": 1,
+            "satz": 38
+          }
+        ],
+        "entfernungspauschaleMaxJahr": 450000
+      },
+      "steuerfrei": {
+        "status": "final",
+        "quellen": [
+          {
+            "name": "§ 3 EStG",
+            "url": "https://www.gesetze-im-internet.de/estg/__3.html"
+          },
+          {
+            "name": "§ 100 EStG from 2027: Zweites Betriebsrentenstärkungsgesetz, BGBl. 2026 I Nr. 14, Art. 2; pay limit = 3 percent of the yearly pension ceiling",
+            "url": "https://www.buzer.de/2_BRSG_II.htm"
+          }
+        ],
+        "uebungsleiterJahr": 330000,
+        "ehrenamtJahr": 96000,
+        "gesundheitsfoerderungJahr": 60000,
+        "notbetreuungJahr": 60000,
+        "mitarbeiterbeteiligungJahr": 200000,
+        "bavSteuerfreiJahr": 849600,
+        "bavSvFreiJahr": 424800,
+        "bavPflichtzuschuss": 15,
+        "umlagefinanzierteBavJahr": 424800,
+        "bavFoerderbetrag": {
+          "satz": 30,
+          "arbeitgeberbeitragMin": 24000,
+          "steuerfreiMax": 120000,
+          "foerderbetragMax": 36000,
+          "arbeitslohnMaxMonat": 318600
+        }
+      },
+      "aktivrente": {
+        "status": "final",
+        "inKraft": true,
+        "quellen": [
+          {
+            "name": "§ 3 Nr. 21 EStG (Aktivrentengesetz)",
+            "url": "https://www.gesetze-im-internet.de/estg/__3.html"
+          }
+        ],
+        "steuerfreiMonat": 200000,
+        "steuerfreiJahr": 2400000,
+        "bedingung": "from the month after the Regelaltersgrenze, employer pays pension contributions; not for Minijobs, civil servants, self-employed; class VI only with the employee's confirmation",
+        "sv": "not free of social security (§ 1 Abs. 1 Nr. 1 SvEV)"
+      }
+    }
+  },
+  "kirchensteuer": {
+    "status": "final",
+    "quellen": [
+      {
+        "name": "Overview of the state church tax decisions",
+        "url": "https://lohn-info.de/kirchensteuer.html"
+      },
+      {
+        "name": "Pauschale Kirchensteuer (same flat rates)",
+        "url": "https://www.haufe.de/id/beitrag/pauschale-kirchensteuer-HI2680794.html"
+      },
+      {
+        "name": "Official: Sachsen 2026",
+        "url": "https://www.steuern.sachsen.de/download/KiStB_2026.pdf"
+      },
+      {
+        "name": "Official: Baden-Württemberg 2026",
+        "url": "https://datenbank.nwb.de/Dokument/1097618/"
+      }
+    ],
+    "hinweise": [
+      "satz: percent of the wage tax (basis: BK of the PAP); cents are cut off. The place of the Betriebsstätte decides.",
+      "pauschal: percent of the flat wage tax in the simplified procedure (Erlass 08.08.2016, BStBl I S. 773); with proof (Nachweisverfahren) the normal rate for church members only.",
+      "kappung: cap in percent of taxable income. It applies in the yearly assessment, not to the wage tax deduction; \"antrag\" = only on request, \"amt\" = by the tax office.",
+      "mindest: no Land charges a minimum church tax any more (last ones: Sachsen 2016, Sachsen-Anhalt 2018).",
+      "Baden-Württemberg: flat rate 4.0 from 2028. Bad Wimpfen (74206), r.-k.: 9.",
+      "Only Sachsen and Baden-Württemberg were checked against the official decisions; decisions for 2027 were not all published by 28.12.2026."
+    ],
+    "laender": {
+      "BW": {
+        "name": "Baden-Württemberg",
+        "satz": 8,
+        "pauschal": 4.5,
+        "kappung": "2.75 (ev. Württemberg), 3.5 (ev. Baden, r.-k.)",
+        "kappungVerfahren": "antrag",
+        "mindest": 0
+      },
+      "BY": {
+        "name": "Bayern",
+        "satz": 8,
+        "pauschal": 7,
+        "kappung": null,
+        "kappungVerfahren": null,
+        "mindest": 0
+      },
+      "BE": {
+        "name": "Berlin",
+        "satz": 9,
+        "pauschal": 5,
+        "kappung": "3",
+        "kappungVerfahren": "amt",
+        "mindest": 0
+      },
+      "BB": {
+        "name": "Brandenburg",
+        "satz": 9,
+        "pauschal": 5,
+        "kappung": "3",
+        "kappungVerfahren": "amt",
+        "mindest": 0
+      },
+      "HB": {
+        "name": "Bremen",
+        "satz": 9,
+        "pauschal": 7,
+        "kappung": "3.5",
+        "kappungVerfahren": "amt",
+        "mindest": 0
+      },
+      "HH": {
+        "name": "Hamburg",
+        "satz": 9,
+        "pauschal": 4,
+        "kappung": "3",
+        "kappungVerfahren": "amt",
+        "mindest": 0
+      },
+      "HE": {
+        "name": "Hessen",
+        "satz": 9,
+        "pauschal": 7,
+        "kappung": "3.5 (ev.), 4 (r.-k.)",
+        "kappungVerfahren": "antrag",
+        "mindest": 0
+      },
+      "MV": {
+        "name": "Mecklenburg-Vorpommern",
+        "satz": 9,
+        "pauschal": 5,
+        "kappung": "3",
+        "kappungVerfahren": "amt",
+        "mindest": 0
+      },
+      "NI": {
+        "name": "Niedersachsen",
+        "satz": 9,
+        "pauschal": 6,
+        "kappung": "3.5",
+        "kappungVerfahren": "amt",
+        "mindest": 0
+      },
+      "NW": {
+        "name": "Nordrhein-Westfalen",
+        "satz": 9,
+        "pauschal": 7,
+        "kappung": "3.5 (ev.), 4 (r.-k.)",
+        "kappungVerfahren": "antrag",
+        "mindest": 0
+      },
+      "RP": {
+        "name": "Rheinland-Pfalz",
+        "satz": 9,
+        "pauschal": 7,
+        "kappung": "3.5 (ev.), 4 (r.-k.)",
+        "kappungVerfahren": "antrag",
+        "mindest": 0
+      },
+      "SL": {
+        "name": "Saarland",
+        "satz": 9,
+        "pauschal": 7,
+        "kappung": "3.5 (ev.), 4 (r.-k.)",
+        "kappungVerfahren": "antrag",
+        "mindest": 0
+      },
+      "SN": {
+        "name": "Sachsen",
+        "satz": 9,
+        "pauschal": 5,
+        "kappung": "3.5",
+        "kappungVerfahren": "amt",
+        "mindest": 0
+      },
+      "ST": {
+        "name": "Sachsen-Anhalt",
+        "satz": 9,
+        "pauschal": 5,
+        "kappung": "3.5",
+        "kappungVerfahren": "amt",
+        "mindest": 0
+      },
+      "SH": {
+        "name": "Schleswig-Holstein",
+        "satz": 9,
+        "pauschal": 6,
+        "kappung": "3",
+        "kappungVerfahren": "amt",
+        "mindest": 0
+      },
+      "TH": {
+        "name": "Thüringen",
+        "satz": 9,
+        "pauschal": 5,
+        "kappung": "3.5",
+        "kappungVerfahren": "amt",
+        "mindest": 0
+      }
+    }
+  }
+}

@@ -1,0 +1,2546 @@
+{
+ "$comment": "Money in integer cents, tariff thresholds in whole euro, tariff factors in hundredths. status: final = promulgated law, draft = bill. Research date 2026-12-28.",
+ "lawStatus": {
+  "einkommensteuerreformgesetz2027": {
+   "status": "draft",
+   "source": "BT-Drs. 21/8235 (Regierungsentwurf Einkommensteuerreformgesetz 2027), not enacted as of 2026-12-28",
+   "note": "First reading in the Bundestag 2026-10-08; not on the Bundesrat agenda of 2026-12-18. The 2026 values stay in force for 2027."
+  },
+  "jahressteuergesetz2026": {
+   "status": "final",
+   "source": "BGBl. 2026 I Nr. 408 of 2026-12-22"
+  }
+ },
+ "years": {
+  "2024": {
+   "tariff": {
+    "value": {
+     "basicAllowance": 11784,
+     "zone2": {
+      "to": 17005,
+      "a": 95480,
+      "b": 140000
+     },
+     "zone3": {
+      "to": 66760,
+      "a": 18119,
+      "b": 239700,
+      "c": 99121
+     },
+     "linear": [
+      {
+       "from": 66761,
+       "to": 277825,
+       "rate": 42,
+       "minus": 1063631
+      },
+      {
+       "from": 277826,
+       "to": null,
+       "rate": 45,
+       "minus": 1897106
+      }
+     ]
+    },
+    "source": "§ 32a Abs. 1 EStG, BGBl. 2024 I Nr. 386 (Gesetz zur steuerlichen Freistellung des Existenzminimums 2024)",
+    "status": "final"
+   },
+   "soliExemption": {
+    "value": {
+     "single": 1813000,
+     "joint": 3626000
+    },
+    "source": "§ 3 Abs. 3 SolzG 1995",
+    "status": "final"
+   },
+   "childAllowance": {
+    "value": {
+     "subsistence": 330600,
+     "care": 146400
+    },
+    "source": "§ 32 Abs. 6 Satz 1 EStG (per parent), BGBl. 2024 I Nr. 386 (Gesetz zur steuerlichen Freistellung des Existenzminimums 2024)",
+    "status": "final"
+   },
+   "childBenefitMonthly": {
+    "value": 25000,
+    "source": "§ 66 Abs. 1 EStG",
+    "status": "final"
+   },
+   "employeeLumpSum": {
+    "value": 123000,
+    "source": "§ 9a Satz 1 Nr. 1 Buchst. a EStG",
+    "status": "final"
+   },
+   "unionDuesOnTop": {
+    "value": false,
+    "source": "§ 9a Satz 3 EStG, from 2026: BGBl. 2025 I Nr. 363 (Steueränderungsgesetz 2025)",
+    "status": "final"
+   },
+   "commuting": {
+    "value": {
+     "firstKm": 30,
+     "fromKm21": 38,
+     "capWithoutCar": 450000
+    },
+    "source": "§ 9 Abs. 1 Satz 3 Nr. 4 EStG",
+    "status": "final"
+   },
+   "homeOffice": {
+    "value": {
+     "perDay": 600,
+     "max": 126000
+    },
+    "source": "§ 4 Abs. 5 Satz 1 Nr. 6c, § 9 Abs. 5 EStG",
+    "status": "final"
+   },
+   "pensionContributionMax": {
+    "value": 2756600,
+    "source": "§ 10 Abs. 3 Satz 1 EStG: 24.7 % of 111600 EUR (knappschaftliche RV), rounded up; SV-Rechengrößenverordnung 2024 (general ceiling: East value, BMF letter on § 10 EStG)",
+    "status": "final"
+   },
+   "pensionCeilingGeneral": {
+    "value": 8940000,
+    "source": "§ 10 Abs. 3 Satz 3 EStG, SV-Rechengrößenverordnung 2024 (general ceiling: East value, BMF letter on § 10 EStG)",
+    "status": "final"
+   },
+   "pensionRate": {
+    "value": 1860,
+    "source": "§ 158 SGB VI, 18.6 % (basis points)",
+    "status": "final"
+   },
+   "riester": {
+    "value": {
+     "max": 210000,
+     "allowanceOnTop": false
+    },
+    "source": "§ 10a Abs. 1 EStG",
+    "status": "final"
+   },
+   "childcare": {
+    "value": {
+     "numerator": 2,
+     "denominator": 3,
+     "max": 400000
+    },
+    "source": "§ 10 Abs. 1 Nr. 5 EStG",
+    "status": "final"
+   },
+   "partyCredit": {
+    "value": {
+     "max": 82500
+    },
+    "source": "§ 34g Satz 2 EStG (50 %, doubled for joint assessment)",
+    "status": "final"
+   },
+   "partyDeduction": {
+    "value": {
+     "max": 165000
+    },
+    "source": "§ 10b Abs. 2 EStG (doubled for joint assessment)",
+    "status": "final"
+   },
+   "lossCarryForward": {
+    "value": {
+     "base": 100000000,
+     "percent": 70
+    },
+    "source": "§ 10d Abs. 2 EStG: 70 % for 2024-2027, 60 % from 2028 (Art. 3 and 4 Wachstumschancengesetz, BGBl. 2024 I Nr. 108)",
+    "status": "final"
+   },
+   "lossCarryBackMax": {
+    "value": 100000000,
+    "source": "§ 10d Abs. 1 EStG (doubled for joint assessment)",
+    "status": "final"
+   },
+   "retainedProfitRate": {
+    "value": 2825,
+    "source": "§ 34a Abs. 1 Satz 1 Nr. 1 EStG (basis points): 28.25 % to 2027, 27 % 2028/2029, 26 % 2030/2031, 25 % from 2032",
+    "status": "final"
+   },
+   "craftsmen": {
+    "value": {
+     "percent": 20,
+     "max": 120000
+    },
+    "source": "§ 35a Abs. 3 EStG",
+    "status": "final"
+   },
+   "energy": {
+    "value": {
+     "years": [
+      [
+       7,
+       1400000
+      ],
+      [
+       7,
+       1400000
+      ],
+      [
+       6,
+       1200000
+      ]
+     ]
+    },
+    "source": "§ 35c Abs. 1 EStG",
+    "status": "final"
+   }
+  },
+  "2025": {
+   "tariff": {
+    "value": {
+     "basicAllowance": 12096,
+     "zone2": {
+      "to": 17443,
+      "a": 93230,
+      "b": 140000
+     },
+     "zone3": {
+      "to": 68480,
+      "a": 17664,
+      "b": 239700,
+      "c": 101513
+     },
+     "linear": [
+      {
+       "from": 68481,
+       "to": 277825,
+       "rate": 42,
+       "minus": 1091192
+      },
+      {
+       "from": 277826,
+       "to": null,
+       "rate": 45,
+       "minus": 1924667
+      }
+     ]
+    },
+    "source": "§ 32a Abs. 1 EStG, Art. 1 BGBl. 2024 I Nr. 449 (Steuerfortentwicklungsgesetz)",
+    "status": "final"
+   },
+   "soliExemption": {
+    "value": {
+     "single": 1995000,
+     "joint": 3990000
+    },
+    "source": "§ 3 Abs. 3 SolzG 1995, BGBl. 2024 I Nr. 449 (Steuerfortentwicklungsgesetz)",
+    "status": "final"
+   },
+   "childAllowance": {
+    "value": {
+     "subsistence": 333600,
+     "care": 146400
+    },
+    "source": "§ 32 Abs. 6 Satz 1 EStG (per parent), BGBl. 2024 I Nr. 449 (Steuerfortentwicklungsgesetz)",
+    "status": "final"
+   },
+   "childBenefitMonthly": {
+    "value": 25500,
+    "source": "§ 66 Abs. 1 EStG, BGBl. 2024 I Nr. 449 (Steuerfortentwicklungsgesetz)",
+    "status": "final"
+   },
+   "employeeLumpSum": {
+    "value": 123000,
+    "source": "§ 9a Satz 1 Nr. 1 Buchst. a EStG",
+    "status": "final"
+   },
+   "unionDuesOnTop": {
+    "value": false,
+    "source": "§ 9a Satz 3 EStG, from 2026: BGBl. 2025 I Nr. 363 (Steueränderungsgesetz 2025)",
+    "status": "final"
+   },
+   "commuting": {
+    "value": {
+     "firstKm": 30,
+     "fromKm21": 38,
+     "capWithoutCar": 450000
+    },
+    "source": "§ 9 Abs. 1 Satz 3 Nr. 4 EStG",
+    "status": "final"
+   },
+   "homeOffice": {
+    "value": {
+     "perDay": 600,
+     "max": 126000
+    },
+    "source": "§ 4 Abs. 5 Satz 1 Nr. 6c, § 9 Abs. 5 EStG",
+    "status": "final"
+   },
+   "pensionContributionMax": {
+    "value": 2934400,
+    "source": "§ 10 Abs. 3 Satz 1 EStG: 24.7 % of 118800 EUR (knappschaftliche RV), rounded up; SV-Rechengrößenverordnung 2025",
+    "status": "final"
+   },
+   "pensionCeilingGeneral": {
+    "value": 9660000,
+    "source": "§ 10 Abs. 3 Satz 3 EStG, SV-Rechengrößenverordnung 2025",
+    "status": "final"
+   },
+   "pensionRate": {
+    "value": 1860,
+    "source": "§ 158 SGB VI, 18.6 % (basis points)",
+    "status": "final"
+   },
+   "riester": {
+    "value": {
+     "max": 210000,
+     "allowanceOnTop": false
+    },
+    "source": "§ 10a Abs. 1 EStG",
+    "status": "final"
+   },
+   "childcare": {
+    "value": {
+     "numerator": 4,
+     "denominator": 5,
+     "max": 480000
+    },
+    "source": "§ 10 Abs. 1 Nr. 5 EStG",
+    "status": "final"
+   },
+   "partyCredit": {
+    "value": {
+     "max": 82500
+    },
+    "source": "§ 34g Satz 2 EStG (50 %, doubled for joint assessment)",
+    "status": "final"
+   },
+   "partyDeduction": {
+    "value": {
+     "max": 165000
+    },
+    "source": "§ 10b Abs. 2 EStG (doubled for joint assessment)",
+    "status": "final"
+   },
+   "lossCarryForward": {
+    "value": {
+     "base": 100000000,
+     "percent": 70
+    },
+    "source": "§ 10d Abs. 2 EStG: 70 % for 2024-2027, 60 % from 2028 (Art. 3 and 4 Wachstumschancengesetz, BGBl. 2024 I Nr. 108)",
+    "status": "final"
+   },
+   "lossCarryBackMax": {
+    "value": 100000000,
+    "source": "§ 10d Abs. 1 EStG (doubled for joint assessment)",
+    "status": "final"
+   },
+   "retainedProfitRate": {
+    "value": 2825,
+    "source": "§ 34a Abs. 1 Satz 1 Nr. 1 EStG (basis points): 28.25 % to 2027, 27 % 2028/2029, 26 % 2030/2031, 25 % from 2032",
+    "status": "final"
+   },
+   "craftsmen": {
+    "value": {
+     "percent": 20,
+     "max": 120000
+    },
+    "source": "§ 35a Abs. 3 EStG",
+    "status": "final"
+   },
+   "energy": {
+    "value": {
+     "years": [
+      [
+       7,
+       1400000
+      ],
+      [
+       7,
+       1400000
+      ],
+      [
+       6,
+       1200000
+      ]
+     ]
+    },
+    "source": "§ 35c Abs. 1 EStG",
+    "status": "final"
+   }
+  },
+  "2026": {
+   "tariff": {
+    "value": {
+     "basicAllowance": 12348,
+     "zone2": {
+      "to": 17799,
+      "a": 91451,
+      "b": 140000
+     },
+     "zone3": {
+      "to": 69878,
+      "a": 17310,
+      "b": 239700,
+      "c": 103487
+     },
+     "linear": [
+      {
+       "from": 69879,
+       "to": 277825,
+       "rate": 42,
+       "minus": 1113563
+      },
+      {
+       "from": 277826,
+       "to": null,
+       "rate": 45,
+       "minus": 1947038
+      }
+     ]
+    },
+    "source": "§ 32a Abs. 1 EStG, Art. 2 BGBl. 2024 I Nr. 449 (Steuerfortentwicklungsgesetz)",
+    "status": "final"
+   },
+   "soliExemption": {
+    "value": {
+     "single": 2035000,
+     "joint": 4070000
+    },
+    "source": "§ 3 Abs. 3 SolzG 1995, BGBl. 2024 I Nr. 449 (Steuerfortentwicklungsgesetz)",
+    "status": "final"
+   },
+   "childAllowance": {
+    "value": {
+     "subsistence": 341400,
+     "care": 146400
+    },
+    "source": "§ 32 Abs. 6 Satz 1 EStG (per parent), BGBl. 2024 I Nr. 449 (Steuerfortentwicklungsgesetz)",
+    "status": "final"
+   },
+   "childBenefitMonthly": {
+    "value": 25900,
+    "source": "§ 66 Abs. 1 EStG, BGBl. 2024 I Nr. 449 (Steuerfortentwicklungsgesetz)",
+    "status": "final"
+   },
+   "employeeLumpSum": {
+    "value": 123000,
+    "source": "§ 9a Satz 1 Nr. 1 Buchst. a EStG",
+    "status": "final"
+   },
+   "unionDuesOnTop": {
+    "value": true,
+    "source": "§ 9a Satz 3 EStG, from 2026: BGBl. 2025 I Nr. 363 (Steueränderungsgesetz 2025)",
+    "status": "final"
+   },
+   "commuting": {
+    "value": {
+     "firstKm": 38,
+     "fromKm21": 38,
+     "capWithoutCar": 450000
+    },
+    "source": "§ 9 Abs. 1 Satz 3 Nr. 4 EStG, BGBl. 2025 I Nr. 363 (Steueränderungsgesetz 2025)",
+    "status": "final"
+   },
+   "homeOffice": {
+    "value": {
+     "perDay": 600,
+     "max": 126000
+    },
+    "source": "§ 4 Abs. 5 Satz 1 Nr. 6c, § 9 Abs. 5 EStG",
+    "status": "final"
+   },
+   "pensionContributionMax": {
+    "value": 3082600,
+    "source": "§ 10 Abs. 3 Satz 1 EStG: 24.7 % of 124800 EUR (knappschaftliche RV), rounded up; SV-Rechengrößenverordnung 2026",
+    "status": "final"
+   },
+   "pensionCeilingGeneral": {
+    "value": 10140000,
+    "source": "§ 10 Abs. 3 Satz 3 EStG, SV-Rechengrößenverordnung 2026",
+    "status": "final"
+   },
+   "pensionRate": {
+    "value": 1860,
+    "source": "§ 158 SGB VI, 18.6 % (basis points)",
+    "status": "final"
+   },
+   "riester": {
+    "value": {
+     "max": 210000,
+     "allowanceOnTop": false
+    },
+    "source": "§ 10a Abs. 1 EStG",
+    "status": "final"
+   },
+   "childcare": {
+    "value": {
+     "numerator": 4,
+     "denominator": 5,
+     "max": 480000
+    },
+    "source": "§ 10 Abs. 1 Nr. 5 EStG",
+    "status": "final"
+   },
+   "partyCredit": {
+    "value": {
+     "max": 165000
+    },
+    "source": "§ 34g Satz 2 EStG (50 %, doubled for joint assessment), BGBl. 2025 I Nr. 363 (Steueränderungsgesetz 2025)",
+    "status": "final"
+   },
+   "partyDeduction": {
+    "value": {
+     "max": 330000
+    },
+    "source": "§ 10b Abs. 2 EStG (doubled for joint assessment), BGBl. 2025 I Nr. 363 (Steueränderungsgesetz 2025)",
+    "status": "final"
+   },
+   "lossCarryForward": {
+    "value": {
+     "base": 100000000,
+     "percent": 70
+    },
+    "source": "§ 10d Abs. 2 EStG: 70 % for 2024-2027, 60 % from 2028 (Art. 3 and 4 Wachstumschancengesetz, BGBl. 2024 I Nr. 108)",
+    "status": "final"
+   },
+   "lossCarryBackMax": {
+    "value": 100000000,
+    "source": "§ 10d Abs. 1 EStG (doubled for joint assessment)",
+    "status": "final"
+   },
+   "retainedProfitRate": {
+    "value": 2825,
+    "source": "§ 34a Abs. 1 Satz 1 Nr. 1 EStG (basis points): 28.25 % to 2027, 27 % 2028/2029, 26 % 2030/2031, 25 % from 2032",
+    "status": "final"
+   },
+   "craftsmen": {
+    "value": {
+     "percent": 20,
+     "max": 120000
+    },
+    "source": "§ 35a Abs. 3 EStG",
+    "status": "final"
+   },
+   "energy": {
+    "value": {
+     "years": [
+      [
+       7,
+       1400000
+      ],
+      [
+       7,
+       1400000
+      ],
+      [
+       6,
+       1200000
+      ]
+     ]
+    },
+    "source": "§ 35c Abs. 1 EStG",
+    "status": "final"
+   }
+  },
+  "2027": {
+   "tariff": {
+    "value": {
+     "basicAllowance": 12348,
+     "zone2": {
+      "to": 17799,
+      "a": 91451,
+      "b": 140000
+     },
+     "zone3": {
+      "to": 69878,
+      "a": 17310,
+      "b": 239700,
+      "c": 103487
+     },
+     "linear": [
+      {
+       "from": 69879,
+       "to": 277825,
+       "rate": 42,
+       "minus": 1113563
+      },
+      {
+       "from": 277826,
+       "to": null,
+       "rate": 45,
+       "minus": 1947038
+      }
+     ]
+    },
+    "source": "§ 32a Abs. 1 EStG (\"ab dem Veranlagungszeitraum 2026\"); the 2027 reform is not enacted",
+    "status": "final"
+   },
+   "soliExemption": {
+    "value": {
+     "single": 2035000,
+     "joint": 4070000
+    },
+    "source": "§ 3 Abs. 3 SolzG 1995, BGBl. 2024 I Nr. 449 (Steuerfortentwicklungsgesetz)",
+    "status": "final"
+   },
+   "childAllowance": {
+    "value": {
+     "subsistence": 341400,
+     "care": 146400
+    },
+    "source": "§ 32 Abs. 6 Satz 1 EStG (per parent), BGBl. 2024 I Nr. 449 (Steuerfortentwicklungsgesetz)",
+    "status": "final"
+   },
+   "childBenefitMonthly": {
+    "value": 25900,
+    "source": "§ 66 Abs. 1 EStG, BGBl. 2024 I Nr. 449 (Steuerfortentwicklungsgesetz)",
+    "status": "final"
+   },
+   "employeeLumpSum": {
+    "value": 123000,
+    "source": "§ 9a Satz 1 Nr. 1 Buchst. a EStG",
+    "status": "final"
+   },
+   "unionDuesOnTop": {
+    "value": true,
+    "source": "§ 9a Satz 3 EStG, from 2026: BGBl. 2025 I Nr. 363 (Steueränderungsgesetz 2025)",
+    "status": "final"
+   },
+   "commuting": {
+    "value": {
+     "firstKm": 38,
+     "fromKm21": 38,
+     "capWithoutCar": 450000
+    },
+    "source": "§ 9 Abs. 1 Satz 3 Nr. 4 EStG, BGBl. 2025 I Nr. 363 (Steueränderungsgesetz 2025)",
+    "status": "final"
+   },
+   "homeOffice": {
+    "value": {
+     "perDay": 600,
+     "max": 126000
+    },
+    "source": "§ 4 Abs. 5 Satz 1 Nr. 6c, § 9 Abs. 5 EStG",
+    "status": "final"
+   },
+   "pensionContributionMax": {
+    "value": 3230800,
+    "source": "§ 10 Abs. 3 Satz 1 EStG: 24.7 % of 130800 EUR (knappschaftliche RV), rounded up; SV-Rechengrößenverordnung 2027, BGBl. 2026 I Nr. 387",
+    "status": "final"
+   },
+   "pensionCeilingGeneral": {
+    "value": 10620000,
+    "source": "§ 10 Abs. 3 Satz 3 EStG, SV-Rechengrößenverordnung 2027, BGBl. 2026 I Nr. 387",
+    "status": "final"
+   },
+   "pensionRate": {
+    "value": 1860,
+    "source": "§ 158 SGB VI, 18.6 % (basis points)",
+    "status": "final"
+   },
+   "riester": {
+    "value": {
+     "max": 180000,
+     "allowanceOnTop": true
+    },
+    "source": "§ 10a Abs. 1 EStG, BGBl. 2026 I Nr. 156 (Altersvorsorgereformgesetz)",
+    "status": "final"
+   },
+   "childcare": {
+    "value": {
+     "numerator": 4,
+     "denominator": 5,
+     "max": 480000
+    },
+    "source": "§ 10 Abs. 1 Nr. 5 EStG",
+    "status": "final"
+   },
+   "partyCredit": {
+    "value": {
+     "max": 165000
+    },
+    "source": "§ 34g Satz 2 EStG (50 %, doubled for joint assessment), BGBl. 2025 I Nr. 363 (Steueränderungsgesetz 2025)",
+    "status": "final"
+   },
+   "partyDeduction": {
+    "value": {
+     "max": 330000
+    },
+    "source": "§ 10b Abs. 2 EStG (doubled for joint assessment), BGBl. 2025 I Nr. 363 (Steueränderungsgesetz 2025)",
+    "status": "final"
+   },
+   "lossCarryForward": {
+    "value": {
+     "base": 100000000,
+     "percent": 70
+    },
+    "source": "§ 10d Abs. 2 EStG: 70 % for 2024-2027, 60 % from 2028 (Art. 3 and 4 Wachstumschancengesetz, BGBl. 2024 I Nr. 108)",
+    "status": "final"
+   },
+   "lossCarryBackMax": {
+    "value": 100000000,
+    "source": "§ 10d Abs. 1 EStG (doubled for joint assessment)",
+    "status": "final"
+   },
+   "retainedProfitRate": {
+    "value": 2825,
+    "source": "§ 34a Abs. 1 Satz 1 Nr. 1 EStG (basis points): 28.25 % to 2027, 27 % 2028/2029, 26 % 2030/2031, 25 % from 2032",
+    "status": "final"
+   },
+   "craftsmen": {
+    "value": {
+     "percent": 20,
+     "max": 120000
+    },
+    "source": "§ 35a Abs. 3 EStG",
+    "status": "final"
+   },
+   "energy": {
+    "value": {
+     "years": [
+      [
+       5,
+       1000000
+      ],
+      [
+       5,
+       1000000
+      ],
+      [
+       5,
+       1000000
+      ]
+     ]
+    },
+    "source": "§ 35c Abs. 1 EStG, Art. 4 Nr. 3 BGBl. 2026 I Nr. 408 (Jahressteuergesetz 2026)",
+    "status": "final"
+   }
+  }
+ },
+ "drafts": {
+  "2027": {
+   "tariff": {
+    "value": {
+     "basicAllowance": 12564,
+     "zone2": {
+      "to": 17799,
+      "a": 95224,
+      "b": 140000
+     },
+     "zone3": {
+      "to": 70600,
+      "a": 17074,
+      "b": 239700,
+      "c": 99386
+     },
+     "linear": [
+      {
+       "from": 70601,
+       "to": 249999,
+       "rate": 42,
+       "minus": 1124173
+      },
+      {
+       "from": 250000,
+       "to": 279999,
+       "rate": 45,
+       "minus": 1874170
+      },
+      {
+       "from": 280000,
+       "to": null,
+       "rate": 47,
+       "minus": 2434168
+      }
+     ]
+    },
+    "source": "§ 32a Abs. 1 EStG-E, Art. 1 BT-Drs. 21/8235 (Regierungsentwurf Einkommensteuerreformgesetz 2027), not enacted as of 2026-12-28",
+    "status": "draft"
+   },
+   "childAllowance": {
+    "value": {
+     "subsistence": 356400,
+     "care": 146400
+    },
+    "source": "§ 32 Abs. 6 EStG-E, BT-Drs. 21/8235 (Regierungsentwurf Einkommensteuerreformgesetz 2027), not enacted as of 2026-12-28",
+    "status": "draft"
+   },
+   "childBenefitMonthly": {
+    "value": 26700,
+    "source": "§ 66 Abs. 1 EStG-E, BT-Drs. 21/8235 (Regierungsentwurf Einkommensteuerreformgesetz 2027), not enacted as of 2026-12-28",
+    "status": "draft"
+   },
+   "employeeLumpSum": {
+    "value": 143000,
+    "source": "§ 9a EStG-E, BT-Drs. 21/8235 (Regierungsentwurf Einkommensteuerreformgesetz 2027), not enacted as of 2026-12-28",
+    "status": "draft"
+   },
+   "craftsmen": {
+    "value": {
+     "percent": 15,
+     "max": 90000
+    },
+    "source": "§ 35a Abs. 3 EStG-E, BT-Drs. 21/8235 (Regierungsentwurf Einkommensteuerreformgesetz 2027), not enacted as of 2026-12-28",
+    "status": "draft"
+   }
+  },
+  "2028": {
+   "tariff": {
+    "value": {
+     "basicAllowance": 12900,
+     "zone2": {
+      "to": 17799,
+      "a": 101755,
+      "b": 140000
+     },
+     "zone3": {
+      "to": 70600,
+      "a": 17074,
+      "b": 239700,
+      "c": 93008
+     },
+     "linear": [
+      {
+       "from": 70601,
+       "to": 249999,
+       "rate": 42,
+       "minus": 1130552
+      },
+      {
+       "from": 250000,
+       "to": 279999,
+       "rate": 45,
+       "minus": 1880549
+      },
+      {
+       "from": 280000,
+       "to": null,
+       "rate": 47,
+       "minus": 2440547
+      }
+     ]
+    },
+    "source": "§ 32a Abs. 1 EStG-E, Art. 2 BT-Drs. 21/8235 (Regierungsentwurf Einkommensteuerreformgesetz 2027), not enacted as of 2026-12-28",
+    "status": "draft"
+   },
+   "childAllowance": {
+    "value": {
+     "subsistence": 365400,
+     "care": 146400
+    },
+    "source": "§ 32 Abs. 6 EStG-E, Art. 2 BT-Drs. 21/8235 (Regierungsentwurf Einkommensteuerreformgesetz 2027), not enacted as of 2026-12-28",
+    "status": "draft"
+   },
+   "childBenefitMonthly": {
+    "value": 27200,
+    "source": "§ 66 Abs. 1 EStG-E, Art. 2 BT-Drs. 21/8235 (Regierungsentwurf Einkommensteuerreformgesetz 2027), not enacted as of 2026-12-28",
+    "status": "draft"
+   }
+  }
+ },
+ "common": {
+  "civilPensionLumpSum": {
+   "value": 10200,
+   "source": "§ 9a Satz 1 Nr. 1 Buchst. b EStG",
+   "status": "final"
+  },
+  "otherIncomeLumpSum": {
+   "value": 10200,
+   "source": "§ 9a Satz 1 Nr. 3 EStG",
+   "status": "final"
+  },
+  "saverAllowance": {
+   "value": {
+    "single": 100000,
+    "joint": 200000
+   },
+   "source": "§ 20 Abs. 9 EStG",
+   "status": "final"
+  },
+  "specialExpensesLumpSum": {
+   "value": {
+    "single": 3600,
+    "joint": 7200
+   },
+   "source": "§ 10c EStG",
+   "status": "final"
+  },
+  "singleParentRelief": {
+   "value": {
+    "first": 426000,
+    "further": 24000
+   },
+   "source": "§ 24b Abs. 2 EStG",
+   "status": "final"
+  },
+  "otherInsuranceMax": {
+   "value": {
+    "reduced": 190000,
+    "full": 280000
+   },
+   "source": "§ 10 Abs. 4 EStG",
+   "status": "final"
+  },
+  "sickPayReductionPercent": {
+   "value": 4,
+   "source": "§ 10 Abs. 1 Nr. 3 Buchst. a Satz 4 EStG",
+   "status": "final"
+  },
+  "educationMax": {
+   "value": 600000,
+   "source": "§ 10 Abs. 1 Nr. 7 EStG",
+   "status": "final"
+  },
+  "schoolFees": {
+   "value": {
+    "percent": 30,
+    "max": 500000
+   },
+   "source": "§ 10 Abs. 1 Nr. 9 EStG",
+   "status": "final"
+  },
+  "maintenanceExSpouseMax": {
+   "value": 1380500,
+   "source": "§ 10 Abs. 1a Nr. 1 EStG",
+   "status": "final"
+  },
+  "donations": {
+   "value": {
+    "percentOfIncome": 20,
+    "perMilleOfTurnover": 4
+   },
+   "source": "§ 10b Abs. 1 EStG",
+   "status": "final"
+  },
+  "farmingAllowance": {
+   "value": {
+    "amount": 90000,
+    "limit": 3070000
+   },
+   "source": "§ 13 Abs. 3 EStG (doubled for joint assessment)",
+   "status": "final"
+  },
+  "businessSaleAllowance": {
+   "value": {
+    "amount": 4500000,
+    "reductionFrom": 13600000,
+    "minAge": 55
+   },
+   "source": "§ 16 Abs. 4 EStG",
+   "status": "final"
+  },
+  "shareSaleAllowance": {
+   "value": {
+    "amount": 906000,
+    "reductionFrom": 3610000
+   },
+   "source": "§ 17 Abs. 3 EStG (pro rata to the share sold)",
+   "status": "final"
+  },
+  "partialIncomeTaxablePercent": {
+   "value": 60,
+   "source": "§ 3 Nr. 40, § 3c Abs. 2 EStG",
+   "status": "final"
+  },
+  "privateSalesExemption": {
+   "value": 100000,
+   "source": "§ 23 Abs. 3 Satz 5 EStG (Freigrenze: less than 1,000 EUR)",
+   "status": "final"
+  },
+  "otherServicesExemption": {
+   "value": 25600,
+   "source": "§ 22 Nr. 3 Satz 2 EStG (Freigrenze: less than 256 EUR)",
+   "status": "final"
+  },
+  "reasonableBurden": {
+   "value": {
+    "brackets": [
+     1534000,
+     5113000
+    ],
+    "single": [
+     5,
+     6,
+     7
+    ],
+    "splitting": [
+     4,
+     5,
+     6
+    ],
+    "children1to2": [
+     2,
+     3,
+     4
+    ],
+    "children3plus": [
+     1,
+     1,
+     2
+    ]
+   },
+   "source": "§ 33 Abs. 3 EStG, stepwise per BFH 19.01.2017 VI R 75/14",
+   "status": "final"
+  },
+  "disabilityLumpSum": {
+   "value": {
+    "20": 38400,
+    "30": 62000,
+    "40": 86000,
+    "50": 114000,
+    "60": 144000,
+    "70": 178000,
+    "80": 212000,
+    "90": 246000,
+    "100": 284000
+   },
+   "source": "§ 33b Abs. 3 EStG",
+   "status": "final"
+  },
+  "helplessLumpSum": {
+   "value": 740000,
+   "source": "§ 33b Abs. 3 Satz 3 EStG",
+   "status": "final"
+  },
+  "survivorLumpSum": {
+   "value": 37000,
+   "source": "§ 33b Abs. 4 EStG",
+   "status": "final"
+  },
+  "careLumpSum": {
+   "value": {
+    "2": 60000,
+    "3": 110000,
+    "4": 180000,
+    "5": 180000
+   },
+   "source": "§ 33b Abs. 6 EStG",
+   "status": "final"
+  },
+  "disabilityTravel": {
+   "value": {
+    "level1": 90000,
+    "level2": 450000
+   },
+   "source": "§ 33 Abs. 2a EStG",
+   "status": "final"
+  },
+  "supportOwnIncomeExempt": {
+   "value": 62400,
+   "source": "§ 33a Abs. 1 Satz 5 EStG (maximum equals the basic allowance)",
+   "status": "final"
+  },
+  "trainingAllowance": {
+   "value": 120000,
+   "source": "§ 33a Abs. 2 EStG",
+   "status": "final"
+  },
+  "capitalTaxPercent": {
+   "value": 25,
+   "source": "§ 32d Abs. 1 EStG",
+   "status": "final"
+  },
+  "soli": {
+   "value": {
+    "rate": 550,
+    "mitigation": 1190
+   },
+   "source": "§ 4 SolzG 1995 (basis points)",
+   "status": "final"
+  },
+  "extraordinary": {
+   "value": {
+    "parts": 5,
+    "reducedPercent": 56,
+    "minRatePercent": 14,
+    "max": 500000000,
+    "minAge": 55
+   },
+   "source": "§ 34 Abs. 1 and 3 EStG",
+   "status": "final"
+  },
+  "retainedProfitAfterTaxRate": {
+   "value": 2500,
+   "source": "§ 34a Abs. 4 EStG (basis points)",
+   "status": "final"
+  },
+  "tradeTaxCreditFactor": {
+   "value": 4,
+   "source": "§ 35 Abs. 1 EStG",
+   "status": "final"
+  },
+  "householdMinijob": {
+   "value": {
+    "percent": 20,
+    "max": 51000
+   },
+   "source": "§ 35a Abs. 1 EStG",
+   "status": "final"
+  },
+  "householdServices": {
+   "value": {
+    "percent": 20,
+    "max": 400000
+   },
+   "source": "§ 35a Abs. 2 EStG",
+   "status": "final"
+  },
+  "energyConsultantPercent": {
+   "value": 50,
+   "source": "§ 35c Abs. 1 Satz 4 EStG",
+   "status": "final"
+  },
+  "energyObjectMax": {
+   "value": 4000000,
+   "source": "§ 35c Abs. 1 Satz 5 EStG",
+   "status": "final"
+  }
+ },
+ "church": {
+  "value": {
+   "BW": {
+    "rate": 8,
+    "cap": {
+     "ev": 275,
+     "rk": 350
+    },
+    "automatic": {
+     "ev": false,
+     "rk": false
+    },
+    "note": "ev: Wuerttemberg 2.75 %; Baden 3.5 %"
+   },
+   "BY": {
+    "rate": 8,
+    "cap": {
+     "ev": null,
+     "rk": null
+    },
+    "automatic": {
+     "ev": false,
+     "rk": false
+    },
+    "note": "no cap"
+   },
+   "BE": {
+    "rate": 9,
+    "cap": {
+     "ev": 300,
+     "rk": 300
+    },
+    "automatic": {
+     "ev": true,
+     "rk": true
+    }
+   },
+   "BB": {
+    "rate": 9,
+    "cap": {
+     "ev": 300,
+     "rk": 300
+    },
+    "automatic": {
+     "ev": true,
+     "rk": true
+    }
+   },
+   "HB": {
+    "rate": 9,
+    "cap": {
+     "ev": 350,
+     "rk": 350
+    },
+    "automatic": {
+     "ev": true,
+     "rk": true
+    }
+   },
+   "HH": {
+    "rate": 9,
+    "cap": {
+     "ev": 300,
+     "rk": 300
+    },
+    "automatic": {
+     "ev": true,
+     "rk": true
+    },
+    "note": "former Hannover territory 3.5 %"
+   },
+   "HE": {
+    "rate": 9,
+    "cap": {
+     "ev": 350,
+     "rk": 400
+    },
+    "automatic": {
+     "ev": false,
+     "rk": false
+    }
+   },
+   "MV": {
+    "rate": 9,
+    "cap": {
+     "ev": 350,
+     "rk": 300
+    },
+    "automatic": {
+     "ev": false,
+     "rk": true
+    }
+   },
+   "NI": {
+    "rate": 9,
+    "cap": {
+     "ev": 350,
+     "rk": 350
+    },
+    "automatic": {
+     "ev": true,
+     "rk": true
+    }
+   },
+   "NW": {
+    "rate": 9,
+    "cap": {
+     "ev": 350,
+     "rk": 400
+    },
+    "automatic": {
+     "ev": false,
+     "rk": false
+    }
+   },
+   "RP": {
+    "rate": 9,
+    "cap": {
+     "ev": 350,
+     "rk": 400
+    },
+    "automatic": {
+     "ev": false,
+     "rk": false
+    }
+   },
+   "SL": {
+    "rate": 9,
+    "cap": {
+     "ev": 350,
+     "rk": 400
+    },
+    "automatic": {
+     "ev": false,
+     "rk": false
+    }
+   },
+   "SN": {
+    "rate": 9,
+    "cap": {
+     "ev": 350,
+     "rk": 350
+    },
+    "automatic": {
+     "ev": true,
+     "rk": true
+    }
+   },
+   "ST": {
+    "rate": 9,
+    "cap": {
+     "ev": 350,
+     "rk": 350
+    },
+    "automatic": {
+     "ev": true,
+     "rk": true
+    }
+   },
+   "SH": {
+    "rate": 9,
+    "cap": {
+     "ev": 300,
+     "rk": 300
+    },
+    "automatic": {
+     "ev": true,
+     "rk": true
+    }
+   },
+   "TH": {
+    "rate": 9,
+    "cap": {
+     "ev": 350,
+     "rk": 350
+    },
+    "automatic": {
+     "ev": true,
+     "rk": true
+    }
+   }
+  },
+  "source": "State church tax acts; cap rates: overview lohnsteuer-kompakt.de text 107 (own research of that site, as of 2022-11-01), secondary source, not verified against the church tax resolutions",
+  "status": "final",
+  "verified": {
+   "rate": true,
+   "cap": false
+  }
+ },
+ "tables": {
+  "oldAgeRelief": {
+   "value": {
+    "2005": [
+     400,
+     190000
+    ],
+    "2006": [
+     384,
+     182400
+    ],
+    "2007": [
+     368,
+     174800
+    ],
+    "2008": [
+     352,
+     167200
+    ],
+    "2009": [
+     336,
+     159600
+    ],
+    "2010": [
+     320,
+     152000
+    ],
+    "2011": [
+     304,
+     144400
+    ],
+    "2012": [
+     288,
+     136800
+    ],
+    "2013": [
+     272,
+     129200
+    ],
+    "2014": [
+     256,
+     121600
+    ],
+    "2015": [
+     240,
+     114000
+    ],
+    "2016": [
+     224,
+     106400
+    ],
+    "2017": [
+     208,
+     98800
+    ],
+    "2018": [
+     192,
+     91200
+    ],
+    "2019": [
+     176,
+     83600
+    ],
+    "2020": [
+     160,
+     76000
+    ],
+    "2021": [
+     152,
+     72200
+    ],
+    "2022": [
+     144,
+     68400
+    ],
+    "2023": [
+     140,
+     66500
+    ],
+    "2024": [
+     136,
+     64600
+    ],
+    "2025": [
+     132,
+     62700
+    ],
+    "2026": [
+     128,
+     60800
+    ],
+    "2027": [
+     124,
+     58900
+    ],
+    "2028": [
+     120,
+     57000
+    ],
+    "2029": [
+     116,
+     55100
+    ],
+    "2030": [
+     112,
+     53200
+    ],
+    "2031": [
+     108,
+     51300
+    ],
+    "2032": [
+     104,
+     49400
+    ],
+    "2033": [
+     100,
+     47500
+    ],
+    "2034": [
+     96,
+     45600
+    ],
+    "2035": [
+     92,
+     43700
+    ],
+    "2036": [
+     88,
+     41800
+    ],
+    "2037": [
+     84,
+     39900
+    ],
+    "2038": [
+     80,
+     38000
+    ],
+    "2039": [
+     76,
+     36100
+    ],
+    "2040": [
+     72,
+     34200
+    ],
+    "2041": [
+     68,
+     32300
+    ],
+    "2042": [
+     64,
+     30400
+    ],
+    "2043": [
+     60,
+     28500
+    ],
+    "2044": [
+     56,
+     26600
+    ],
+    "2045": [
+     52,
+     24700
+    ],
+    "2046": [
+     48,
+     22800
+    ],
+    "2047": [
+     44,
+     20900
+    ],
+    "2048": [
+     40,
+     19000
+    ],
+    "2049": [
+     36,
+     17100
+    ],
+    "2050": [
+     32,
+     15200
+    ],
+    "2051": [
+     28,
+     13300
+    ],
+    "2052": [
+     24,
+     11400
+    ],
+    "2053": [
+     20,
+     9500
+    ],
+    "2054": [
+     16,
+     7600
+    ],
+    "2055": [
+     12,
+     5700
+    ],
+    "2056": [
+     8,
+     3800
+    ],
+    "2057": [
+     4,
+     1900
+    ],
+    "2058": [
+     0,
+     0
+    ]
+   },
+   "source": "§ 24a EStG: first year after the 64th birthday -> [per mille of income, maximum]",
+   "status": "final"
+  },
+  "civilPensionAllowance": {
+   "value": {
+    "2005": [
+     400,
+     300000,
+     90000
+    ],
+    "2006": [
+     384,
+     288000,
+     86400
+    ],
+    "2007": [
+     368,
+     276000,
+     82800
+    ],
+    "2008": [
+     352,
+     264000,
+     79200
+    ],
+    "2009": [
+     336,
+     252000,
+     75600
+    ],
+    "2010": [
+     320,
+     240000,
+     72000
+    ],
+    "2011": [
+     304,
+     228000,
+     68400
+    ],
+    "2012": [
+     288,
+     216000,
+     64800
+    ],
+    "2013": [
+     272,
+     204000,
+     61200
+    ],
+    "2014": [
+     256,
+     192000,
+     57600
+    ],
+    "2015": [
+     240,
+     180000,
+     54000
+    ],
+    "2016": [
+     224,
+     168000,
+     50400
+    ],
+    "2017": [
+     208,
+     156000,
+     46800
+    ],
+    "2018": [
+     192,
+     144000,
+     43200
+    ],
+    "2019": [
+     176,
+     132000,
+     39600
+    ],
+    "2020": [
+     160,
+     120000,
+     36000
+    ],
+    "2021": [
+     152,
+     114000,
+     34200
+    ],
+    "2022": [
+     144,
+     108000,
+     32400
+    ],
+    "2023": [
+     140,
+     105000,
+     31500
+    ],
+    "2024": [
+     136,
+     102000,
+     30600
+    ],
+    "2025": [
+     132,
+     99000,
+     29700
+    ],
+    "2026": [
+     128,
+     96000,
+     28800
+    ],
+    "2027": [
+     124,
+     93000,
+     27900
+    ],
+    "2028": [
+     120,
+     90000,
+     27000
+    ],
+    "2029": [
+     116,
+     87000,
+     26100
+    ],
+    "2030": [
+     112,
+     84000,
+     25200
+    ],
+    "2031": [
+     108,
+     81000,
+     24300
+    ],
+    "2032": [
+     104,
+     78000,
+     23400
+    ],
+    "2033": [
+     100,
+     75000,
+     22500
+    ],
+    "2034": [
+     96,
+     72000,
+     21600
+    ],
+    "2035": [
+     92,
+     69000,
+     20700
+    ],
+    "2036": [
+     88,
+     66000,
+     19800
+    ],
+    "2037": [
+     84,
+     63000,
+     18900
+    ],
+    "2038": [
+     80,
+     60000,
+     18000
+    ],
+    "2039": [
+     76,
+     57000,
+     17100
+    ],
+    "2040": [
+     72,
+     54000,
+     16200
+    ],
+    "2041": [
+     68,
+     51000,
+     15300
+    ],
+    "2042": [
+     64,
+     48000,
+     14400
+    ],
+    "2043": [
+     60,
+     45000,
+     13500
+    ],
+    "2044": [
+     56,
+     42000,
+     12600
+    ],
+    "2045": [
+     52,
+     39000,
+     11700
+    ],
+    "2046": [
+     48,
+     36000,
+     10800
+    ],
+    "2047": [
+     44,
+     33000,
+     9900
+    ],
+    "2048": [
+     40,
+     30000,
+     9000
+    ],
+    "2049": [
+     36,
+     27000,
+     8100
+    ],
+    "2050": [
+     32,
+     24000,
+     7200
+    ],
+    "2051": [
+     28,
+     21000,
+     6300
+    ],
+    "2052": [
+     24,
+     18000,
+     5400
+    ],
+    "2053": [
+     20,
+     15000,
+     4500
+    ],
+    "2054": [
+     16,
+     12000,
+     3600
+    ],
+    "2055": [
+     12,
+     9000,
+     2700
+    ],
+    "2056": [
+     8,
+     6000,
+     1800
+    ],
+    "2057": [
+     4,
+     3000,
+     900
+    ],
+    "2058": [
+     0,
+     0,
+     0
+    ]
+   },
+   "source": "§ 19 Abs. 2 EStG: year the pension started -> [per mille, maximum, supplement]",
+   "status": "final"
+  },
+  "pensionTaxableShare": {
+   "value": {
+    "2005": 500,
+    "2032": 870,
+    "2006": 520,
+    "2033": 875,
+    "2007": 540,
+    "2034": 880,
+    "2008": 560,
+    "2035": 885,
+    "2009": 580,
+    "2036": 890,
+    "2010": 600,
+    "2037": 895,
+    "2011": 620,
+    "2038": 900,
+    "2012": 640,
+    "2039": 905,
+    "2013": 660,
+    "2040": 910,
+    "2014": 680,
+    "2041": 915,
+    "2015": 700,
+    "2042": 920,
+    "2016": 720,
+    "2043": 925,
+    "2017": 740,
+    "2044": 930,
+    "2018": 760,
+    "2045": 935,
+    "2019": 780,
+    "2046": 940,
+    "2020": 800,
+    "2047": 945,
+    "2021": 810,
+    "2048": 950,
+    "2022": 820,
+    "2049": 955,
+    "2023": 825,
+    "2050": 960,
+    "2024": 830,
+    "2051": 965,
+    "2025": 835,
+    "2052": 970,
+    "2026": 840,
+    "2053": 975,
+    "2027": 845,
+    "2054": 980,
+    "2028": 850,
+    "2055": 985,
+    "2029": 855,
+    "2056": 990,
+    "2030": 860,
+    "2057": 995,
+    "2031": 865,
+    "2058": 1000
+   },
+   "source": "§ 22 Nr. 1 Satz 3 Buchst. a Doppelbuchst. aa EStG: year the pension started -> per mille",
+   "status": "final"
+  },
+  "annuityYieldShare": {
+   "value": [
+    [
+     0,
+     59
+    ],
+    [
+     2,
+     58
+    ],
+    [
+     4,
+     57
+    ],
+    [
+     6,
+     56
+    ],
+    [
+     9,
+     55
+    ],
+    [
+     11,
+     54
+    ],
+    [
+     13,
+     53
+    ],
+    [
+     15,
+     52
+    ],
+    [
+     17,
+     51
+    ],
+    [
+     19,
+     50
+    ],
+    [
+     21,
+     49
+    ],
+    [
+     23,
+     48
+    ],
+    [
+     25,
+     47
+    ],
+    [
+     27,
+     46
+    ],
+    [
+     28,
+     45
+    ],
+    [
+     30,
+     44
+    ],
+    [
+     32,
+     43
+    ],
+    [
+     33,
+     42
+    ],
+    [
+     35,
+     41
+    ],
+    [
+     36,
+     40
+    ],
+    [
+     38,
+     39
+    ],
+    [
+     39,
+     38
+    ],
+    [
+     41,
+     37
+    ],
+    [
+     42,
+     36
+    ],
+    [
+     43,
+     35
+    ],
+    [
+     45,
+     34
+    ],
+    [
+     46,
+     33
+    ],
+    [
+     48,
+     32
+    ],
+    [
+     49,
+     31
+    ],
+    [
+     50,
+     30
+    ],
+    [
+     51,
+     29
+    ],
+    [
+     53,
+     28
+    ],
+    [
+     54,
+     27
+    ],
+    [
+     55,
+     26
+    ],
+    [
+     57,
+     25
+    ],
+    [
+     58,
+     24
+    ],
+    [
+     59,
+     23
+    ],
+    [
+     60,
+     22
+    ],
+    [
+     62,
+     21
+    ],
+    [
+     63,
+     20
+    ],
+    [
+     64,
+     19
+    ],
+    [
+     65,
+     18
+    ],
+    [
+     67,
+     17
+    ],
+    [
+     68,
+     16
+    ],
+    [
+     69,
+     15
+    ],
+    [
+     71,
+     14
+    ],
+    [
+     72,
+     13
+    ],
+    [
+     74,
+     12
+    ],
+    [
+     75,
+     11
+    ],
+    [
+     76,
+     10
+    ],
+    [
+     78,
+     9
+    ],
+    [
+     80,
+     8
+    ],
+    [
+     81,
+     7
+    ],
+    [
+     83,
+     6
+    ],
+    [
+     85,
+     5
+    ],
+    [
+     88,
+     4
+    ],
+    [
+     92,
+     3
+    ],
+    [
+     94,
+     2
+    ],
+    [
+     97,
+     1
+    ]
+   ],
+   "source": "§ 22 Nr. 1 Satz 3 Buchst. a Doppelbuchst. bb EStG: [age at start from, percent]",
+   "status": "final"
+  }
+ },
+ "annexes": {
+  "abridgedAnnuity": {
+   "value": [
+    [
+     1,
+     0,
+     null
+    ],
+    [
+     2,
+     1,
+     null
+    ],
+    [
+     3,
+     2,
+     97
+    ],
+    [
+     4,
+     4,
+     92
+    ],
+    [
+     5,
+     5,
+     88
+    ],
+    [
+     6,
+     7,
+     83
+    ],
+    [
+     7,
+     8,
+     81
+    ],
+    [
+     8,
+     9,
+     80
+    ],
+    [
+     9,
+     10,
+     78
+    ],
+    [
+     10,
+     12,
+     75
+    ],
+    [
+     11,
+     13,
+     74
+    ],
+    [
+     12,
+     14,
+     72
+    ],
+    [
+     13,
+     15,
+     71
+    ],
+    [
+     14,
+     16,
+     69
+    ],
+    [
+     16,
+     18,
+     67
+    ],
+    [
+     18,
+     19,
+     65
+    ],
+    [
+     19,
+     20,
+     64
+    ],
+    [
+     20,
+     21,
+     63
+    ],
+    [
+     21,
+     22,
+     62
+    ],
+    [
+     22,
+     23,
+     60
+    ],
+    [
+     23,
+     24,
+     59
+    ],
+    [
+     24,
+     25,
+     58
+    ],
+    [
+     25,
+     26,
+     57
+    ],
+    [
+     26,
+     27,
+     55
+    ],
+    [
+     27,
+     28,
+     54
+    ],
+    [
+     28,
+     29,
+     53
+    ],
+    [
+     29,
+     30,
+     51
+    ],
+    [
+     31,
+     31,
+     50
+    ],
+    [
+     32,
+     32,
+     49
+    ],
+    [
+     33,
+     33,
+     48
+    ],
+    [
+     34,
+     34,
+     46
+    ],
+    [
+     35,
+     35,
+     45
+    ],
+    [
+     37,
+     36,
+     43
+    ],
+    [
+     38,
+     37,
+     42
+    ],
+    [
+     39,
+     38,
+     41
+    ],
+    [
+     40,
+     39,
+     39
+    ],
+    [
+     42,
+     40,
+     38
+    ],
+    [
+     43,
+     41,
+     36
+    ],
+    [
+     45,
+     42,
+     35
+    ],
+    [
+     46,
+     43,
+     33
+    ],
+    [
+     48,
+     44,
+     32
+    ],
+    [
+     49,
+     45,
+     30
+    ],
+    [
+     51,
+     46,
+     28
+    ],
+    [
+     53,
+     47,
+     27
+    ],
+    [
+     54,
+     48,
+     25
+    ],
+    [
+     56,
+     49,
+     23
+    ],
+    [
+     58,
+     50,
+     21
+    ],
+    [
+     60,
+     51,
+     19
+    ],
+    [
+     62,
+     52,
+     17
+    ],
+    [
+     64,
+     53,
+     15
+    ],
+    [
+     66,
+     54,
+     13
+    ],
+    [
+     68,
+     55,
+     11
+    ],
+    [
+     70,
+     56,
+     9
+    ],
+    [
+     72,
+     57,
+     6
+    ],
+    [
+     75,
+     58,
+     4
+    ],
+    [
+     77,
+     59,
+     2
+    ]
+   ],
+   "source": "§ 55 Abs. 2 EStDV: [years of the term from, percent, age at the start from which the table for life annuities applies]; from 80 years always that table",
+   "status": "final"
+  },
+  "baseInterest": {
+   "value": {
+    "2023": 255,
+    "2024": 229,
+    "2025": 253,
+    "2026": 320
+   },
+   "source": "§ 18 Abs. 4 InvStG, basis points: BMF 2023-01-04, 2024-01-05 (BStBl I 2024 S. 154), 2025-01-10 (BStBl I 2025 S. 273), 2026-01-13",
+   "status": "final"
+  },
+  "advanceFactorPercent": {
+   "value": 70,
+   "source": "§ 18 Abs. 1 Satz 2 InvStG",
+   "status": "final"
+  },
+  "fundExemption": {
+   "value": {
+    "equity": 30,
+    "mixed": 15,
+    "property": 60,
+    "foreignProperty": 80,
+    "other": 0
+   },
+   "source": "§ 20 Abs. 1 bis 3 InvStG, private investors, percent",
+   "status": "final"
+  },
+  "protectedFundAllowance": {
+   "value": 10000000,
+   "source": "§ 56 Abs. 6 Satz 1 Nr. 2 InvStG",
+   "status": "final"
+  },
+  "swissTaxPerMille": {
+   "value": 45,
+   "source": "Art. 15a Abs. 1 Satz 3 DBA Schweiz, form N-Gre 2025 line 25",
+   "status": "final"
+  },
+  "swissFranc": {
+   "value": {
+    "2024": 10450,
+    "2025": 10650
+   },
+   "source": "Yearly average for 100 CHF in cents, Finanzaemter Baden-Wuerttemberg; form N-Gre 2025. 2026 is not published yet",
+   "status": "final"
+  },
+  "mobility": {
+   "value": {
+    "percent": 14,
+    "minimum": 1000
+   },
+   "source": "§ 101 Satz 4, § 105 Abs. 1 Satz 2 EStG",
+   "status": "final"
+  },
+  "monument": {
+   "value": {
+    "percent": 9,
+    "percentBefore2004": 10,
+    "years": 10
+   },
+   "source": "§ 10f Abs. 1, 2 EStG; form FW lines 11 and 12 (building application before 2004: 10 percent)",
+   "status": "final"
+  },
+  "housingAccount": {
+   "value": {
+    "lumpPercent": 70,
+    "endAge": 85,
+    "fullUntilYear": 10,
+    "singleUntilYear": 20
+   },
+   "source": "§ 22 Nr. 5 Satz 5, 6, § 92a Abs. 2 Satz 5 EStG",
+   "status": "final"
+  },
+  "timber": {
+   "value": {
+    "flatCostPercent": 55,
+    "standingCostPercent": 20,
+    "flatMaxHectares": 50,
+    "simpleCubicMetresPerHectare": 5
+   },
+   "source": "§ 51 EStDV; R 34b.6 Abs. 3 EStR",
+   "status": "final"
+  },
+  "tariff2023": {
+   "value": {
+    "basicAllowance": 10908,
+    "zone2": { "to": 15999, "a": 97918, "b": 140000 },
+    "zone3": { "to": 62809, "a": 19259, "b": 239700, "c": 96653 },
+    "linear": [
+     { "from": 62810, "to": 277825, "rate": 42, "minus": 997298 },
+     { "from": 277826, "to": null, "rate": 45, "minus": 1830773 }
+    ]
+   },
+   "source": "§ 32a Abs. 1 EStG for 2023, Lohnsteuer-Handbuch 2023 of the BMF, read on 2026-12-29; only for § 32c EStG",
+   "status": "final"
+  },
+  "requestSharePercent": {
+   "value": 90,
+   "source": "§ 1 Abs. 3 Satz 2 EStG",
+   "status": "final"
+  },
+  "flatFarming": {
+   "value": {
+    "perHectare": 35000,
+    "maxHectares": 20,
+    "maxForest": 50,
+    "freeLivestock": 25,
+    "maxLivestock": 50,
+    "perLivestock": 30000,
+    "perSpecialUse": 100000,
+    "commercialCostPercent": 60,
+    "assetSale": 1500000,
+    "specialUses": {
+     "wine": [
+      0.66,
+      0.16
+     ],
+     "fruit": [
+      1.37,
+      0.34
+     ],
+     "vegetables": [
+      0.67,
+      0.17
+     ],
+     "vegetablesGlass": [
+      0.06,
+      0.015
+     ],
+     "flowers": [
+      0.23,
+      0.05
+     ],
+     "flowersGlass": [
+      0.04,
+      0.01
+     ],
+     "nursery": [
+      0.15,
+      0.04
+     ],
+     "asparagus": [
+      0.42,
+      0.1
+     ],
+     "hops": [
+      0.78,
+      0.19
+     ],
+     "fishing": [
+      2000,
+      500
+     ],
+     "ponds": [
+      1.6,
+      0.4
+     ],
+     "fishFarm": [
+      0.2,
+      0.05
+     ],
+     "bees": [
+      70,
+      30
+     ],
+     "sheep": [
+      120,
+      30
+     ],
+     "christmasTrees": [
+      0.4,
+      0.1
+     ]
+    }
+   },
+   "source": "Anlage 1a zu § 13a EStG (BGBl. I 2014 S. 2426), § 13a Abs. 1, 6, 7 EStG; special uses: [limit of column 2, limit of column 3]",
+   "status": "final"
+  }
+ }
+}

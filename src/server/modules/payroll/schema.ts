@@ -1,0 +1,143 @@
+export const payrollSchema = [
+  `CREATE TABLE employees (
+     id INTEGER PRIMARY KEY, clientId INTEGER NOT NULL REFERENCES clients(id), number INTEGER NOT NULL,
+     state TEXT NOT NULL DEFAULT 'active' CHECK (state IN ('draft','active')),
+     firstName TEXT NOT NULL, lastName TEXT NOT NULL, email TEXT, start TEXT NOT NULL, "end" TEXT,
+     userId INTEGER REFERENCES users(id) ON DELETE SET NULL, createdAt TEXT NOT NULL, createdBy INTEGER, UNIQUE (clientId, number));
+   CREATE INDEX employeesByUser ON employees(userId) WHERE userId IS NOT NULL;
+   CREATE TABLE employeeChanges (
+     id INTEGER PRIMARY KEY, employeeId INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE, clientId INTEGER NOT NULL,
+     validFrom TEXT NOT NULL, patch TEXT NOT NULL, note TEXT, createdAt TEXT NOT NULL, createdBy INTEGER);
+   CREATE INDEX employeeChangesByEmployee ON employeeChanges(employeeId, validFrom, id);
+   CREATE TABLE employeeDocuments (
+     id INTEGER PRIMARY KEY, employeeId INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE, clientId INTEGER NOT NULL,
+     documentId INTEGER NOT NULL REFERENCES documents(id), folder TEXT NOT NULL, visible INTEGER NOT NULL DEFAULT 0, expires TEXT);
+   CREATE INDEX employeeDocumentsByEmployee ON employeeDocuments(employeeId);
+
+   CREATE TABLE wageTypes (
+     clientId INTEGER NOT NULL REFERENCES clients(id), nr TEXT NOT NULL, data TEXT NOT NULL, hidden INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (clientId, nr));
+   CREATE TABLE payRecurring (
+     id INTEGER PRIMARY KEY, employeeId INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE, clientId INTEGER NOT NULL,
+     nr TEXT NOT NULL, quantity REAL, rate INTEGER, amount INTEGER, months TEXT, start TEXT NOT NULL, "end" TEXT, cost TEXT, text TEXT);
+   CREATE INDEX payRecurringByEmployee ON payRecurring(employeeId);
+   CREATE TABLE payPlans (
+     id INTEGER PRIMARY KEY, employeeId INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE, clientId INTEGER NOT NULL,
+     kind TEXT NOT NULL, provider TEXT NOT NULL, contract TEXT, employee INTEGER NOT NULL DEFAULT 0, employer INTEGER NOT NULL DEFAULT 0,
+     start TEXT NOT NULL, "end" TEXT, iban TEXT, bic TEXT);
+   CREATE INDEX payPlansByEmployee ON payPlans(employeeId);
+   CREATE TABLE payClaims (
+     id INTEGER PRIMARY KEY, employeeId INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE, clientId INTEGER NOT NULL,
+     kind TEXT NOT NULL, creditor TEXT NOT NULL, reference TEXT, served TEXT NOT NULL, total INTEGER, monthly INTEGER, exempt INTEGER,
+     dependants INTEGER NOT NULL DEFAULT 0, paidBefore INTEGER NOT NULL DEFAULT 0, start TEXT NOT NULL, "end" TEXT, iban TEXT, bic TEXT, notes TEXT);
+   CREATE INDEX payClaimsByEmployee ON payClaims(employeeId);
+   CREATE TABLE payLoans (
+     id INTEGER PRIMARY KEY, employeeId INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE, clientId INTEGER NOT NULL,
+     text TEXT NOT NULL, amount INTEGER NOT NULL, rate INTEGER NOT NULL, paidBefore INTEGER NOT NULL DEFAULT 0, start TEXT NOT NULL);
+   CREATE INDEX payLoansByEmployee ON payLoans(employeeId);
+   CREATE TABLE payMovements (
+     id INTEGER PRIMARY KEY, employeeId INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE, clientId INTEGER NOT NULL,
+     month TEXT NOT NULL, nr TEXT NOT NULL, quantity REAL, rate INTEGER, amount INTEGER, cost TEXT, text TEXT,
+     source TEXT NOT NULL DEFAULT 'manual', ref TEXT, createdAt TEXT NOT NULL, createdBy INTEGER);
+   CREATE INDEX payMovementsByMonth ON payMovements(clientId, month, employeeId);
+   CREATE UNIQUE INDEX payMovementsByRef ON payMovements(clientId, ref) WHERE ref IS NOT NULL;
+   CREATE TABLE payAbsences (
+     id INTEGER PRIMARY KEY, employeeId INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE, clientId INTEGER NOT NULL,
+     kind TEXT NOT NULL, start TEXT NOT NULL, "end" TEXT NOT NULL, days REAL, note TEXT, data TEXT NOT NULL DEFAULT '{}',
+     ref TEXT, createdAt TEXT NOT NULL, createdBy INTEGER);
+   CREATE INDEX payAbsencesByEmployee ON payAbsences(employeeId, start);
+   CREATE UNIQUE INDEX payAbsencesByRef ON payAbsences(clientId, ref) WHERE ref IS NOT NULL;
+
+   CREATE TABLE payRuns (
+     id INTEGER PRIMARY KEY, clientId INTEGER NOT NULL REFERENCES clients(id), month TEXT NOT NULL, no INTEGER NOT NULL DEFAULT 1,
+     status TEXT NOT NULL CHECK (status IN ('approved','locked')), payDate TEXT NOT NULL,
+     approvedAt TEXT NOT NULL, approvedBy INTEGER, lockedAt TEXT, lockedBy INTEGER, bookedAt TEXT, paidAt TEXT,
+     UNIQUE (clientId, month, no));
+   CREATE TABLE payslips (
+     id INTEGER PRIMARY KEY, runId INTEGER NOT NULL REFERENCES payRuns(id) ON DELETE CASCADE, clientId INTEGER NOT NULL,
+     employeeId INTEGER NOT NULL REFERENCES employees(id), month TEXT NOT NULL, payMonth TEXT NOT NULL,
+     gross INTEGER NOT NULL, tax INTEGER NOT NULL, social INTEGER NOT NULL, net INTEGER NOT NULL, payout INTEGER NOT NULL, cost INTEGER NOT NULL,
+     data TEXT NOT NULL, replaces INTEGER REFERENCES payslips(id), UNIQUE (runId, employeeId, month));
+   CREATE INDEX payslipsByEmployee ON payslips(employeeId, month);
+   CREATE INDEX payslipsByMonth ON payslips(clientId, payMonth);
+   CREATE TABLE payRecalc (
+     clientId INTEGER NOT NULL, employeeId INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE, month TEXT NOT NULL, reason TEXT NOT NULL,
+     PRIMARY KEY (employeeId, month));
+
+   CREATE TABLE payCarry (
+     employeeId INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE, clientId INTEGER NOT NULL, year INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (employeeId, year));
+
+   CREATE TABLE payStatements (
+     id INTEGER PRIMARY KEY, clientId INTEGER NOT NULL REFERENCES clients(id), insurer TEXT NOT NULL, month TEXT NOT NULL,
+     estimated INTEGER NOT NULL DEFAULT 0, groups TEXT NOT NULL, total INTEGER NOT NULL, carried INTEGER NOT NULL DEFAULT 0,
+     submittedAt TEXT, submittedBy INTEGER, ticket TEXT, createdAt TEXT NOT NULL, UNIQUE (clientId, insurer, month));
+   CREATE TABLE payNotices (
+     id INTEGER PRIMARY KEY, clientId INTEGER NOT NULL REFERENCES clients(id), employeeId INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
+     key TEXT NOT NULL, reason TEXT NOT NULL, start TEXT NOT NULL, due TEXT NOT NULL, data TEXT NOT NULL,
+     state TEXT NOT NULL DEFAULT 'open' CHECK (state IN ('open','submitted','replaced')), cancels INTEGER REFERENCES payNotices(id),
+     submittedAt TEXT, submittedBy INTEGER, ticket TEXT, createdAt TEXT NOT NULL);
+   CREATE INDEX payNoticesByKey ON payNotices(employeeId, key);
+
+   CREATE TRIGGER payslipsLocked BEFORE UPDATE OF data, gross, tax, social, net, payout, cost, month, payMonth, employeeId ON payslips
+     WHEN (SELECT status FROM payRuns WHERE id = OLD.runId) = 'locked' BEGIN SELECT RAISE(ABORT, 'Diese Abrechnung ist festgeschrieben.'); END;
+   CREATE TRIGGER payslipsLockedDelete BEFORE DELETE ON payslips
+     WHEN (SELECT status FROM payRuns WHERE id = OLD.runId) = 'locked' BEGIN SELECT RAISE(ABORT, 'Diese Abrechnung ist festgeschrieben.'); END;
+   CREATE TRIGGER payRunsLocked BEFORE UPDATE OF status, month, no ON payRuns WHEN OLD.status = 'locked'
+     BEGIN SELECT RAISE(ABORT, 'Diese Abrechnung ist festgeschrieben.'); END;
+   CREATE TRIGGER payRunsLockedDelete BEFORE DELETE ON payRuns WHEN OLD.status = 'locked'
+     BEGIN SELECT RAISE(ABORT, 'Diese Abrechnung ist festgeschrieben.'); END;`,
+  // What the client paid without the payment list, by the references of payments.ts.
+  `CREATE TABLE payPaid (
+     clientId INTEGER NOT NULL REFERENCES clients(id), ref TEXT NOT NULL, date TEXT NOT NULL, userId INTEGER, PRIMARY KEY (clientId, ref)) WITHOUT ROWID;`,
+  // Funds of the building trades: start values of the holiday accounts, and the months reported.
+  `CREATE TABLE payHolidayCarry (
+     employeeId INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE, clientId INTEGER NOT NULL, year INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (employeeId, year)) WITHOUT ROWID;
+   CREATE TABLE payFundReports (
+     clientId INTEGER NOT NULL REFERENCES clients(id), month TEXT NOT NULL, submittedAt TEXT NOT NULL, submittedBy INTEGER, ticket TEXT, PRIMARY KEY (clientId, month)) WITHOUT ROWID;`,
+  // Short-time work: what the Agentur für Arbeit approved, and the claims of each month.
+  `CREATE TABLE payShortTime (
+     id INTEGER PRIMARY KEY, clientId INTEGER NOT NULL REFERENCES clients(id), kind TEXT NOT NULL CHECK (kind IN ('normal','seasonal')),
+     department TEXT, companyNumber TEXT NOT NULL, kugNumber TEXT, caseNumber TEXT, agency TEXT, council INTEGER NOT NULL DEFAULT 0,
+     start TEXT NOT NULL, "end" TEXT, note TEXT, createdAt TEXT NOT NULL, createdBy INTEGER);
+   CREATE INDEX payShortTimeByClient ON payShortTime(clientId, start);
+   CREATE TABLE payShortTimeClaims (
+     id INTEGER PRIMARY KEY, caseId INTEGER NOT NULL REFERENCES payShortTime(id), clientId INTEGER NOT NULL, month TEXT NOT NULL,
+     state TEXT NOT NULL CHECK (state IN ('submitted','paid')), amount INTEGER NOT NULL, corrected INTEGER NOT NULL DEFAULT 0,
+     submittedAt TEXT NOT NULL, submittedBy INTEGER, paidAt TEXT, paidAmount INTEGER, UNIQUE (caseId, month));`,
+  // Pay tables of a client, and the yearly pool of the Leistungsentgelt.
+  `CREATE TABLE payTariffs (
+     id INTEGER PRIMARY KEY, clientId INTEGER NOT NULL REFERENCES clients(id), data TEXT NOT NULL, createdAt TEXT NOT NULL, createdBy INTEGER);
+   CREATE INDEX payTariffsByClient ON payTariffs(clientId);
+   CREATE TABLE payBonusPools (
+     clientId INTEGER NOT NULL REFERENCES clients(id), year INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (clientId, year)) WITHOUT ROWID;`,
+  // Notices of the payer of company pensions to the health insurers (§ 202 SGB V).
+  `CREATE TABLE payPensionNotices (
+     id INTEGER PRIMARY KEY, clientId INTEGER NOT NULL REFERENCES clients(id), employeeId INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
+     key TEXT NOT NULL, reason TEXT NOT NULL, day TEXT NOT NULL, data TEXT NOT NULL,
+     state TEXT NOT NULL DEFAULT 'open' CHECK (state IN ('open','submitted','replaced')), cancels INTEGER REFERENCES payPensionNotices(id),
+     submittedAt TEXT, submittedBy INTEGER, ticket TEXT, createdAt TEXT NOT NULL);
+   CREATE INDEX payPensionNoticesByEmployee ON payPensionNotices(employeeId, key);`,
+  // Several jobs: what the health insurer reported back for a month (§ 26 Abs. 4 SGB IV).
+  `CREATE TABLE payInsurerAnswers (
+     employeeId INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE, clientId INTEGER NOT NULL, month TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY (employeeId, month)) WITHOUT ROWID;`,
+  // Certificates for insurers and offices in single cases; `sheet` keeps what was submitted.
+  `CREATE TABLE payRequests (
+     id INTEGER PRIMARY KEY, clientId INTEGER NOT NULL REFERENCES clients(id), employeeId INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
+     kind TEXT NOT NULL, start TEXT NOT NULL, "end" TEXT NOT NULL, data TEXT NOT NULL DEFAULT '{}', sheet TEXT,
+     state TEXT NOT NULL DEFAULT 'open' CHECK (state IN ('open','submitted')), submittedAt TEXT, submittedBy INTEGER, ticket TEXT, createdAt TEXT NOT NULL, createdBy INTEGER);
+   CREATE INDEX payRequestsByClient ON payRequests(clientId, employeeId);`,
+  // Answer to a garnishment within two weeks (§ 840 ZPO); `documentId`: the letter as it was sent.
+  `CREATE TABLE payDebtorStatements (
+     claimId INTEGER PRIMARY KEY REFERENCES payClaims(id) ON DELETE CASCADE, clientId INTEGER NOT NULL, state TEXT NOT NULL DEFAULT 'open' CHECK (state IN ('open','sent','waived')),
+     data TEXT NOT NULL DEFAULT '{}', sentAt TEXT, sentBy INTEGER, documentId INTEGER REFERENCES documents(id) ON DELETE SET NULL);`,
+  // Yearly notice on disabled employees (§ 163 SGB IX): proofs of a person, and figures of months without payroll.
+  `CREATE TABLE payDisabilityProofs (
+     employeeId INTEGER PRIMARY KEY REFERENCES employees(id) ON DELETE CASCADE, clientId INTEGER NOT NULL, data TEXT NOT NULL);
+   CREATE TABLE payDisabilityYears (
+     clientId INTEGER NOT NULL REFERENCES clients(id), year INTEGER NOT NULL, data TEXT NOT NULL DEFAULT '{}', submittedAt TEXT, submittedBy INTEGER, ticket TEXT, PRIMARY KEY (clientId, year)) WITHOUT ROWID;`,
+  // Verdiensterhebung of the statistical offices: what the business answers for a month.
+  `CREATE TABLE paySurveyMonths (
+     clientId INTEGER NOT NULL REFERENCES clients(id), month TEXT NOT NULL, data TEXT NOT NULL DEFAULT '{}', submittedAt TEXT, submittedBy INTEGER, PRIMARY KEY (clientId, month)) WITHOUT ROWID;`,
+  // Payments of a municipality wait at its cash office; `reference` is the Kassenzeichen of their items there.
+  `CREATE TABLE payCashLines (
+     clientId INTEGER NOT NULL REFERENCES clients(id), ref TEXT NOT NULL, reference TEXT NOT NULL, name TEXT NOT NULL, iban TEXT NOT NULL, amount INTEGER NOT NULL, text TEXT NOT NULL, PRIMARY KEY (clientId, ref)) WITHOUT ROWID;`,
+]

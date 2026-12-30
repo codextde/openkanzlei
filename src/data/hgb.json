@@ -1,0 +1,193 @@
+{
+"aktiva": [
+ {"id": "aktiva.A", "no": "A.", "label": "Anlagevermögen", "sizes": ["kleinst", "klein", "mittel", "gross"], "children": [
+  {"id": "aktiva.A.I", "no": "I.", "label": "Immaterielle Vermögensgegenstände", "sizes": ["klein", "mittel", "gross"], "children": [
+   {"id": "aktiva.A.I.1", "no": "1.", "label": "Selbst geschaffene gewerbliche Schutzrechte und ähnliche Rechte und Werte", "sizes": ["mittel", "gross"]},
+   {"id": "aktiva.A.I.2", "no": "2.", "label": "Entgeltlich erworbene Konzessionen, gewerbliche Schutzrechte und ähnliche Rechte und Werte sowie Lizenzen an solchen Rechten und Werten", "sizes": ["mittel", "gross"]},
+   {"id": "aktiva.A.I.3", "no": "3.", "label": "Geschäfts- oder Firmenwert", "sizes": ["mittel", "gross"]},
+   {"id": "aktiva.A.I.4", "no": "4.", "label": "Geleistete Anzahlungen", "sizes": ["mittel", "gross"]}
+  ]},
+  {"id": "aktiva.A.II", "no": "II.", "label": "Sachanlagen", "sizes": ["klein", "mittel", "gross"], "children": [
+   {"id": "aktiva.A.II.1", "no": "1.", "label": "Grundstücke, grundstücksgleiche Rechte und Bauten einschließlich der Bauten auf fremden Grundstücken", "sizes": ["mittel", "gross"]},
+   {"id": "aktiva.A.II.2", "no": "2.", "label": "Technische Anlagen und Maschinen", "sizes": ["mittel", "gross"]},
+   {"id": "aktiva.A.II.3", "no": "3.", "label": "Andere Anlagen, Betriebs- und Geschäftsausstattung", "sizes": ["mittel", "gross"]},
+   {"id": "aktiva.A.II.4", "no": "4.", "label": "Geleistete Anzahlungen und Anlagen im Bau", "sizes": ["mittel", "gross"]}
+  ]},
+  {"id": "aktiva.A.III", "no": "III.", "label": "Finanzanlagen", "sizes": ["klein", "mittel", "gross"], "children": [
+   {"id": "aktiva.A.III.1", "no": "1.", "label": "Anteile an verbundenen Unternehmen", "sizes": ["mittel", "gross"]},
+   {"id": "aktiva.A.III.2", "no": "2.", "label": "Ausleihungen an verbundene Unternehmen", "sizes": ["mittel", "gross"]},
+   {"id": "aktiva.A.III.3", "no": "3.", "label": "Beteiligungen", "sizes": ["mittel", "gross"]},
+   {"id": "aktiva.A.III.4", "no": "4.", "label": "Ausleihungen an Unternehmen, mit denen ein Beteiligungsverhältnis besteht", "sizes": ["mittel", "gross"]},
+   {"id": "aktiva.A.III.5", "no": "5.", "label": "Wertpapiere des Anlagevermögens", "sizes": ["mittel", "gross"]},
+   {"id": "aktiva.A.III.6", "no": "6.", "label": "Sonstige Ausleihungen", "sizes": ["mittel", "gross"]}
+  ]}
+ ]},
+ {"id": "aktiva.B", "no": "B.", "label": "Umlaufvermögen", "sizes": ["kleinst", "klein", "mittel", "gross"], "children": [
+  {"id": "aktiva.B.I", "no": "I.", "label": "Vorräte", "sizes": ["klein", "mittel", "gross"], "children": [
+   {"id": "aktiva.B.I.1", "no": "1.", "label": "Roh-, Hilfs- und Betriebsstoffe", "sizes": ["mittel", "gross"]},
+   {"id": "aktiva.B.I.2", "no": "2.", "label": "Unfertige Erzeugnisse, unfertige Leistungen", "sizes": ["mittel", "gross"]},
+   {"id": "aktiva.B.I.3", "no": "3.", "label": "Fertige Erzeugnisse und Waren", "sizes": ["mittel", "gross"]},
+   {"id": "aktiva.B.I.4", "no": "4.", "label": "Geleistete Anzahlungen", "sizes": ["mittel", "gross"]},
+   {"id": "aktiva.B.I.5", "no": "5.", "label": "Erhaltene Anzahlungen auf Bestellungen (offen abgesetzt)", "sizes": ["mittel", "gross"], "basis": "§ 268 Abs. 5 Satz 2 HGB", "optional": true}
+  ]},
+  {"id": "aktiva.B.II", "no": "II.", "label": "Forderungen und sonstige Vermögensgegenstände", "sizes": ["klein", "mittel", "gross"], "children": [
+   {"id": "aktiva.B.II.1", "no": "1.", "label": "Forderungen aus Lieferungen und Leistungen", "sizes": ["mittel", "gross"]},
+   {"id": "aktiva.B.II.2", "no": "2.", "label": "Forderungen gegen verbundene Unternehmen", "sizes": ["mittel", "gross"]},
+   {"id": "aktiva.B.II.3", "no": "3.", "label": "Forderungen gegen Unternehmen, mit denen ein Beteiligungsverhältnis besteht", "sizes": ["mittel", "gross"]},
+   {"id": "aktiva.B.II.4", "no": "4.", "label": "Sonstige Vermögensgegenstände", "sizes": ["mittel", "gross"]},
+   {"id": "aktiva.B.II.einlagen", "no": "", "label": "Eingeforderte ausstehende Einlagen", "sizes": ["klein", "mittel", "gross"], "basis": "§ 272 Abs. 1 Satz 3, § 264c Abs. 2 Satz 4 HGB", "optional": true},
+   {"id": "aktiva.B.II.nachschuss", "no": "", "label": "Eingeforderte Nachschüsse", "sizes": ["klein", "mittel", "gross"], "basis": "§ 42 Abs. 2 GmbHG", "optional": true, "legal": ["kapges"]}
+  ]},
+  {"id": "aktiva.B.III", "no": "III.", "label": "Wertpapiere", "sizes": ["klein", "mittel", "gross"], "children": [
+   {"id": "aktiva.B.III.1", "no": "1.", "label": "Anteile an verbundenen Unternehmen", "sizes": ["mittel", "gross"]},
+   {"id": "aktiva.B.III.2", "no": "2.", "label": "Sonstige Wertpapiere", "sizes": ["mittel", "gross"]}
+  ]},
+  {"id": "aktiva.B.IV", "no": "IV.", "label": "Kassenbestand, Bundesbankguthaben, Guthaben bei Kreditinstituten und Schecks", "sizes": ["klein", "mittel", "gross"]}
+ ]},
+ {"id": "aktiva.C", "no": "C.", "label": "Rechnungsabgrenzungsposten", "sizes": ["kleinst", "klein", "mittel", "gross"]},
+ {"id": "aktiva.D", "no": "D.", "label": "Aktive latente Steuern", "sizes": ["kleinst", "klein", "mittel", "gross"], "basis": "§ 274 HGB; kleine Gesellschaften befreit (§ 274a Nr. 4 HGB)"},
+ {"id": "aktiva.E", "no": "E.", "label": "Aktiver Unterschiedsbetrag aus der Vermögensverrechnung", "sizes": ["kleinst", "klein", "mittel", "gross"]},
+ {"id": "aktiva.F", "no": "F.", "label": "Nicht durch Eigenkapital gedeckter Fehlbetrag", "sizes": ["kleinst", "klein", "mittel", "gross"], "basis": "§ 268 Abs. 3 HGB", "optional": true, "legal": ["kapges"]},
+ {"id": "aktiva.G", "no": "F.", "label": "Nicht durch Vermögenseinlagen gedeckte Verlustanteile und Entnahmen", "sizes": ["kleinst", "klein", "mittel", "gross"], "basis": "§ 264c Abs. 2 Satz 5 und 6 HGB", "optional": true, "legal": ["persges", "einzel"]}
+],
+"passiva": [
+ {"id": "passiva.A", "no": "A.", "label": "Eigenkapital", "sizes": ["kleinst", "klein", "mittel", "gross"], "children": [
+  {"id": "passiva.A.I", "no": "I.", "label": "Gezeichnetes Kapital", "sizes": ["klein", "mittel", "gross"], "legal": ["kapges"]},
+  {"id": "passiva.A.II", "no": "II.", "label": "Kapitalrücklage", "sizes": ["klein", "mittel", "gross"], "legal": ["kapges"]},
+  {"id": "passiva.A.III", "no": "III.", "label": "Gewinnrücklagen", "sizes": ["klein", "mittel", "gross"], "legal": ["kapges"], "children": [
+   {"id": "passiva.A.III.1", "no": "1.", "label": "Gesetzliche Rücklage", "sizes": ["mittel", "gross"]},
+   {"id": "passiva.A.III.2", "no": "2.", "label": "Rücklage für Anteile an einem herrschenden oder mehrheitlich beteiligten Unternehmen", "sizes": ["mittel", "gross"]},
+   {"id": "passiva.A.III.3", "no": "3.", "label": "Satzungsmäßige Rücklagen", "sizes": ["mittel", "gross"]},
+   {"id": "passiva.A.III.4", "no": "4.", "label": "Andere Gewinnrücklagen", "sizes": ["mittel", "gross"]}
+  ]},
+  {"id": "passiva.A.KA", "no": "I.", "label": "Kapitalanteile", "sizes": ["klein", "mittel", "gross"], "legal": ["persges"], "basis": "§ 264c Abs. 2 Satz 1 Nr. I und Satz 2, 6 HGB", "children": [
+   {"id": "passiva.A.KA.1", "no": "1.", "label": "Kapitalanteile der persönlich haftenden Gesellschafter", "sizes": ["klein", "mittel", "gross"]},
+   {"id": "passiva.A.KA.2", "no": "2.", "label": "Kapitalanteile der Kommanditisten", "sizes": ["klein", "mittel", "gross"]}
+  ]},
+  {"id": "passiva.A.RL", "no": "II.", "label": "Rücklagen", "sizes": ["klein", "mittel", "gross"], "legal": ["persges"], "basis": "§ 264c Abs. 2 Satz 1 Nr. II HGB"},
+  {"id": "passiva.A.EK", "no": "I.", "label": "Kapital des Einzelunternehmers", "sizes": ["klein", "mittel", "gross"], "legal": ["einzel"], "basis": "§ 247 Abs. 1 HGB", "children": [
+   {"id": "passiva.A.EK.1", "no": "1.", "label": "Anfangskapital", "sizes": ["klein", "mittel", "gross"]},
+   {"id": "passiva.A.EK.2", "no": "2.", "label": "Einlagen", "sizes": ["klein", "mittel", "gross"]},
+   {"id": "passiva.A.EK.3", "no": "3.", "label": "Entnahmen", "sizes": ["klein", "mittel", "gross"]}
+  ]},
+  {"id": "passiva.A.IV", "no": "IV.", "label": "Gewinnvortrag/Verlustvortrag", "sizes": ["klein", "mittel", "gross"], "legal": ["kapges", "persges"], "noByLegal": {"persges": "III."}},
+  {"id": "passiva.A.V", "no": "V.", "label": "Jahresüberschuss/Jahresfehlbetrag", "sizes": ["klein", "mittel", "gross"], "legal": ["kapges", "persges", "einzel"], "noByLegal": {"persges": "IV.", "einzel": "II."}, "source": "guv.17"},
+  {"id": "passiva.A.BG", "no": "IV.", "label": "Bilanzgewinn/Bilanzverlust", "sizes": ["klein", "mittel", "gross"], "legal": ["kapges"], "optional": true, "replaces": ["passiva.A.IV", "passiva.A.V"], "basis": "§ 268 Abs. 1 HGB"}
+ ]},
+ {"id": "passiva.ST", "no": "", "label": "Einlagen stiller Gesellschafter", "sizes": ["kleinst", "klein", "mittel", "gross"], "optional": true, "basis": "§ 265 Abs. 5 HGB"},
+ {"id": "passiva.AP", "no": "", "label": "Ausgleichsposten für aktivierte eigene Anteile", "sizes": ["kleinst", "klein", "mittel", "gross"], "optional": true, "legal": ["persges"], "basis": "§ 264c Abs. 4 Satz 2 HGB"},
+ {"id": "passiva.SP", "no": "", "label": "Sonderposten", "sizes": ["kleinst", "klein", "mittel", "gross"], "optional": true, "children": [
+  {"id": "passiva.SP.1", "no": "1.", "label": "Sonderposten mit Rücklageanteil", "sizes": ["kleinst", "klein", "mittel", "gross"], "basis": "Art. 67 Abs. 3 EGHGB, Steuerbilanz"},
+  {"id": "passiva.SP.2", "no": "2.", "label": "Sonderposten für Zuschüsse und Zulagen", "sizes": ["kleinst", "klein", "mittel", "gross"], "basis": "§ 265 Abs. 5 HGB"}
+ ]},
+ {"id": "passiva.B", "no": "B.", "label": "Rückstellungen", "sizes": ["kleinst", "klein", "mittel", "gross"], "children": [
+  {"id": "passiva.B.1", "no": "1.", "label": "Rückstellungen für Pensionen und ähnliche Verpflichtungen", "sizes": ["mittel", "gross"]},
+  {"id": "passiva.B.2", "no": "2.", "label": "Steuerrückstellungen", "sizes": ["mittel", "gross"]},
+  {"id": "passiva.B.3", "no": "3.", "label": "Sonstige Rückstellungen", "sizes": ["mittel", "gross"]}
+ ]},
+ {"id": "passiva.C", "no": "C.", "label": "Verbindlichkeiten", "sizes": ["kleinst", "klein", "mittel", "gross"], "children": [
+  {"id": "passiva.C.1", "no": "1.", "label": "Anleihen", "sizes": ["mittel", "gross"], "children": [
+   {"id": "passiva.C.1.kv", "no": "", "label": "davon konvertibel", "sizes": ["mittel", "gross"], "davon": true}
+  ]},
+  {"id": "passiva.C.2", "no": "2.", "label": "Verbindlichkeiten gegenüber Kreditinstituten", "sizes": ["mittel", "gross"]},
+  {"id": "passiva.C.3", "no": "3.", "label": "Erhaltene Anzahlungen auf Bestellungen", "sizes": ["mittel", "gross"]},
+  {"id": "passiva.C.4", "no": "4.", "label": "Verbindlichkeiten aus Lieferungen und Leistungen", "sizes": ["mittel", "gross"]},
+  {"id": "passiva.C.5", "no": "5.", "label": "Verbindlichkeiten aus der Annahme gezogener Wechsel und der Ausstellung eigener Wechsel", "sizes": ["mittel", "gross"]},
+  {"id": "passiva.C.6", "no": "6.", "label": "Verbindlichkeiten gegenüber verbundenen Unternehmen", "sizes": ["mittel", "gross"]},
+  {"id": "passiva.C.7", "no": "7.", "label": "Verbindlichkeiten gegenüber Unternehmen, mit denen ein Beteiligungsverhältnis besteht", "sizes": ["mittel", "gross"]},
+  {"id": "passiva.C.8", "no": "8.", "label": "Sonstige Verbindlichkeiten", "sizes": ["mittel", "gross"], "children": [
+   {"id": "passiva.C.8.st", "no": "", "label": "davon aus Steuern", "sizes": ["mittel", "gross"], "davon": true},
+   {"id": "passiva.C.8.sv", "no": "", "label": "davon im Rahmen der sozialen Sicherheit", "sizes": ["mittel", "gross"], "davon": true}
+  ]}
+ ]},
+ {"id": "passiva.D", "no": "D.", "label": "Rechnungsabgrenzungsposten", "sizes": ["kleinst", "klein", "mittel", "gross"]},
+ {"id": "passiva.E", "no": "E.", "label": "Passive latente Steuern", "sizes": ["kleinst", "klein", "mittel", "gross"], "basis": "§ 274 HGB; kleine Gesellschaften befreit (§ 274a Nr. 4 HGB)"}
+],
+"guvGkv": [
+ {"id": "guv.1", "no": "1.", "label": "Umsatzerlöse", "sign": 1, "sizes": ["kleinst", "klein", "mittel", "gross"]},
+ {"id": "guv.2", "no": "2.", "label": "Erhöhung oder Verminderung des Bestands an fertigen und unfertigen Erzeugnissen", "sign": 1, "sizes": ["klein", "mittel", "gross"]},
+ {"id": "guv.3", "no": "3.", "label": "Andere aktivierte Eigenleistungen", "sign": 1, "sizes": ["klein", "mittel", "gross"]},
+ {"id": "guv.4", "no": "4.", "label": "Sonstige betriebliche Erträge", "sign": 1, "sizes": ["kleinst", "klein", "mittel", "gross"], "children": [
+  {"id": "guv.4.wu", "no": "", "label": "davon aus Währungsumrechnung", "sign": 1, "sizes": ["mittel", "gross"], "davon": true}
+ ]},
+ {"id": "guv.5", "no": "5.", "label": "Materialaufwand", "sign": -1, "sizes": ["kleinst", "klein", "mittel", "gross"], "children": [
+  {"id": "guv.5a", "no": "a)", "label": "Aufwendungen für Roh-, Hilfs- und Betriebsstoffe und für bezogene Waren", "sign": -1, "sizes": ["klein", "mittel", "gross"]},
+  {"id": "guv.5b", "no": "b)", "label": "Aufwendungen für bezogene Leistungen", "sign": -1, "sizes": ["klein", "mittel", "gross"]}
+ ]},
+ {"id": "guv.6", "no": "6.", "label": "Personalaufwand", "sign": -1, "sizes": ["kleinst", "klein", "mittel", "gross"], "children": [
+  {"id": "guv.6a", "no": "a)", "label": "Löhne und Gehälter", "sign": -1, "sizes": ["klein", "mittel", "gross"]},
+  {"id": "guv.6b", "no": "b)", "label": "Soziale Abgaben und Aufwendungen für Altersversorgung und für Unterstützung", "sign": -1, "sizes": ["klein", "mittel", "gross"], "children": [
+   {"id": "guv.6b.av", "no": "", "label": "davon für Altersversorgung", "sign": -1, "sizes": ["klein", "mittel", "gross"], "davon": true}
+  ]}
+ ]},
+ {"id": "guv.7", "no": "7.", "label": "Abschreibungen", "sign": -1, "sizes": ["kleinst", "klein", "mittel", "gross"], "children": [
+  {"id": "guv.7a", "no": "a)", "label": "auf immaterielle Vermögensgegenstände des Anlagevermögens und Sachanlagen", "sign": -1, "sizes": ["klein", "mittel", "gross"]},
+  {"id": "guv.7b", "no": "b)", "label": "auf Vermögensgegenstände des Umlaufvermögens, soweit diese die in der Kapitalgesellschaft üblichen Abschreibungen überschreiten", "sign": -1, "sizes": ["klein", "mittel", "gross"]}
+ ]},
+ {"id": "guv.8", "no": "8.", "label": "Sonstige betriebliche Aufwendungen", "sign": -1, "sizes": ["kleinst", "klein", "mittel", "gross"], "children": [
+  {"id": "guv.8.wu", "no": "", "label": "davon aus Währungsumrechnung", "sign": -1, "sizes": ["mittel", "gross"], "davon": true}
+ ]},
+ {"id": "guv.9", "no": "9.", "label": "Erträge aus Beteiligungen", "sign": 1, "sizes": ["klein", "mittel", "gross"], "children": [
+  {"id": "guv.9.vu", "no": "", "label": "davon aus verbundenen Unternehmen", "sign": 1, "sizes": ["klein", "mittel", "gross"], "davon": true}
+ ]},
+ {"id": "guv.9a", "no": "", "label": "Auf Grund einer Gewinngemeinschaft, eines Gewinnabführungs- oder Teilgewinnabführungsvertrags erhaltene Gewinne", "sign": 1, "sizes": ["klein", "mittel", "gross"], "optional": true, "basis": "§ 277 Abs. 3 Satz 2 HGB"},
+ {"id": "guv.10", "no": "10.", "label": "Erträge aus anderen Wertpapieren und Ausleihungen des Finanzanlagevermögens", "sign": 1, "sizes": ["klein", "mittel", "gross"], "children": [
+  {"id": "guv.10.vu", "no": "", "label": "davon aus verbundenen Unternehmen", "sign": 1, "sizes": ["klein", "mittel", "gross"], "davon": true}
+ ]},
+ {"id": "guv.11", "no": "11.", "label": "Sonstige Zinsen und ähnliche Erträge", "sign": 1, "sizes": ["klein", "mittel", "gross"], "children": [
+  {"id": "guv.11.vu", "no": "", "label": "davon aus verbundenen Unternehmen", "sign": 1, "sizes": ["klein", "mittel", "gross"], "davon": true},
+  {"id": "guv.11.az", "no": "", "label": "davon aus der Abzinsung", "sign": 1, "sizes": ["mittel", "gross"], "davon": true}
+ ]},
+ {"id": "guv.12", "no": "12.", "label": "Abschreibungen auf Finanzanlagen und auf Wertpapiere des Umlaufvermögens", "sign": -1, "sizes": ["klein", "mittel", "gross"]},
+ {"id": "guv.13a", "no": "", "label": "Aufwendungen aus Verlustübernahme", "sign": -1, "sizes": ["klein", "mittel", "gross"], "optional": true, "basis": "§ 277 Abs. 3 Satz 2 HGB"},
+ {"id": "guv.13", "no": "13.", "label": "Zinsen und ähnliche Aufwendungen", "sign": -1, "sizes": ["klein", "mittel", "gross"], "children": [
+  {"id": "guv.13.vu", "no": "", "label": "davon an verbundene Unternehmen", "sign": -1, "sizes": ["klein", "mittel", "gross"], "davon": true},
+  {"id": "guv.13.az", "no": "", "label": "davon aus der Aufzinsung", "sign": -1, "sizes": ["mittel", "gross"], "davon": true}
+ ]},
+ {"id": "guv.14", "no": "14.", "label": "Steuern vom Einkommen und vom Ertrag", "sign": -1, "sizes": ["kleinst", "klein", "mittel", "gross"]},
+ {"id": "guv.15", "no": "15.", "label": "Ergebnis nach Steuern", "sign": 1, "sizes": ["klein", "mittel", "gross"], "sum": ["guv.1", "guv.2", "guv.3", "guv.4", "guv.5", "guv.6", "guv.7", "guv.8", "guv.9", "guv.9a", "guv.10", "guv.11", "guv.12", "guv.13a", "guv.13", "guv.14"]},
+ {"id": "guv.16", "no": "16.", "label": "Sonstige Steuern", "sign": -1, "sizes": ["kleinst", "klein", "mittel", "gross"]},
+ {"id": "guv.16a", "no": "", "label": "Erträge aus Verlustübernahme", "sign": 1, "sizes": ["klein", "mittel", "gross"], "optional": true, "basis": "§ 277 Abs. 3 Satz 2 HGB"},
+ {"id": "guv.16b", "no": "", "label": "Auf Grund einer Gewinngemeinschaft, eines Gewinnabführungs- oder Teilgewinnabführungsvertrags abgeführte Gewinne", "sign": -1, "sizes": ["klein", "mittel", "gross"], "optional": true, "basis": "§ 277 Abs. 3 Satz 2 HGB"},
+ {"id": "guv.17", "no": "17.", "label": "Jahresüberschuss/Jahresfehlbetrag", "sign": 1, "sizes": ["kleinst", "klein", "mittel", "gross"], "sum": ["guv.15", "guv.16", "guv.16a", "guv.16b"]},
+ {"id": "guv.verwendung", "no": "", "label": "Ergebnisverwendung", "sign": 1, "sizes": ["klein", "mittel", "gross"], "optional": true, "basis": "§ 268 Abs. 1 HGB, § 158 Abs. 1 AktG", "children": [
+  {"id": "guv.verwendung.1", "no": "", "label": "Gewinnvortrag/Verlustvortrag aus dem Vorjahr", "sign": 1, "sizes": ["klein", "mittel", "gross"]},
+  {"id": "guv.verwendung.2", "no": "", "label": "Entnahmen aus der Kapitalrücklage", "sign": 1, "sizes": ["klein", "mittel", "gross"]},
+  {"id": "guv.verwendung.3", "no": "", "label": "Entnahmen aus Gewinnrücklagen", "sign": 1, "sizes": ["klein", "mittel", "gross"]},
+  {"id": "guv.verwendung.4", "no": "", "label": "Einstellungen in Gewinnrücklagen und in die Kapitalrücklage", "sign": -1, "sizes": ["klein", "mittel", "gross"]},
+  {"id": "guv.verwendung.5", "no": "", "label": "Erträge aus der Kapitalherabsetzung", "sign": 1, "sizes": ["klein", "mittel", "gross"]},
+  {"id": "guv.verwendung.6", "no": "", "label": "Vorabausschüttung", "sign": -1, "sizes": ["klein", "mittel", "gross"]},
+  {"id": "guv.verwendung.7", "no": "", "label": "Vortrag auf neue Rechnung", "sign": -1, "sizes": ["klein", "mittel", "gross"]}
+ ]},
+ {"id": "guv.bilanzgewinn", "no": "", "label": "Bilanzgewinn/Bilanzverlust", "sign": 1, "sizes": ["klein", "mittel", "gross"], "optional": true, "sum": ["guv.17", "guv.verwendung"]}
+],
+"guvUkv": [
+ {"id": "ukv.1", "no": "1.", "label": "Umsatzerlöse", "sign": 1, "sizes": ["klein", "mittel", "gross"], "fromGkv": ["guv.1"]},
+ {"id": "ukv.2", "no": "2.", "label": "Herstellungskosten der zur Erzielung der Umsatzerlöse erbrachten Leistungen", "sign": -1, "sizes": ["klein", "mittel", "gross"]},
+ {"id": "ukv.3", "no": "3.", "label": "Bruttoergebnis vom Umsatz", "sign": 1, "sizes": ["klein", "mittel", "gross"], "sum": ["ukv.1", "ukv.2"]},
+ {"id": "ukv.4", "no": "4.", "label": "Vertriebskosten", "sign": -1, "sizes": ["klein", "mittel", "gross"]},
+ {"id": "ukv.5", "no": "5.", "label": "Allgemeine Verwaltungskosten", "sign": -1, "sizes": ["klein", "mittel", "gross"]},
+ {"id": "ukv.6", "no": "6.", "label": "Sonstige betriebliche Erträge", "sign": 1, "sizes": ["klein", "mittel", "gross"], "fromGkv": ["guv.4"]},
+ {"id": "ukv.7", "no": "7.", "label": "Sonstige betriebliche Aufwendungen", "sign": -1, "sizes": ["klein", "mittel", "gross"], "residual": ["guv.2", "guv.3", "guv.5", "guv.6", "guv.7", "guv.8"]},
+ {"id": "ukv.8", "no": "8.", "label": "Erträge aus Beteiligungen", "sign": 1, "sizes": ["klein", "mittel", "gross"], "fromGkv": ["guv.9", "guv.9a"]},
+ {"id": "ukv.9", "no": "9.", "label": "Erträge aus anderen Wertpapieren und Ausleihungen des Finanzanlagevermögens", "sign": 1, "sizes": ["klein", "mittel", "gross"], "fromGkv": ["guv.10"]},
+ {"id": "ukv.10", "no": "10.", "label": "Sonstige Zinsen und ähnliche Erträge", "sign": 1, "sizes": ["klein", "mittel", "gross"], "fromGkv": ["guv.11"]},
+ {"id": "ukv.11", "no": "11.", "label": "Abschreibungen auf Finanzanlagen und auf Wertpapiere des Umlaufvermögens", "sign": -1, "sizes": ["klein", "mittel", "gross"], "fromGkv": ["guv.12"]},
+ {"id": "ukv.12", "no": "12.", "label": "Zinsen und ähnliche Aufwendungen", "sign": -1, "sizes": ["klein", "mittel", "gross"], "fromGkv": ["guv.13", "guv.13a"]},
+ {"id": "ukv.13", "no": "13.", "label": "Steuern vom Einkommen und vom Ertrag", "sign": -1, "sizes": ["klein", "mittel", "gross"], "fromGkv": ["guv.14"]},
+ {"id": "ukv.14", "no": "14.", "label": "Ergebnis nach Steuern", "sign": 1, "sizes": ["klein", "mittel", "gross"], "sum": ["ukv.3", "ukv.4", "ukv.5", "ukv.6", "ukv.7", "ukv.8", "ukv.9", "ukv.10", "ukv.11", "ukv.12", "ukv.13"]},
+ {"id": "ukv.15", "no": "15.", "label": "Sonstige Steuern", "sign": -1, "sizes": ["klein", "mittel", "gross"], "fromGkv": ["guv.16", "guv.16a", "guv.16b"]},
+ {"id": "ukv.16", "no": "16.", "label": "Jahresüberschuss/Jahresfehlbetrag", "sign": 1, "sizes": ["klein", "mittel", "gross"], "sum": ["ukv.14", "ukv.15"]}
+],
+"guvKleinst": [
+ {"id": "kst.1", "no": "1.", "label": "Umsatzerlöse", "sign": 1, "sizes": ["kleinst"], "fromGkv": ["guv.1"]},
+ {"id": "kst.2", "no": "2.", "label": "Sonstige Erträge", "sign": 1, "sizes": ["kleinst"], "fromGkv": ["guv.2", "guv.3", "guv.4", "guv.9", "guv.9a", "guv.10", "guv.11", "guv.16a"]},
+ {"id": "kst.3", "no": "3.", "label": "Materialaufwand", "sign": -1, "sizes": ["kleinst"], "fromGkv": ["guv.5"]},
+ {"id": "kst.4", "no": "4.", "label": "Personalaufwand", "sign": -1, "sizes": ["kleinst"], "fromGkv": ["guv.6"]},
+ {"id": "kst.5", "no": "5.", "label": "Abschreibungen", "sign": -1, "sizes": ["kleinst"], "fromGkv": ["guv.7"]},
+ {"id": "kst.6", "no": "6.", "label": "Sonstige Aufwendungen", "sign": -1, "sizes": ["kleinst"], "fromGkv": ["guv.8", "guv.12", "guv.13", "guv.13a", "guv.16b"]},
+ {"id": "kst.7", "no": "7.", "label": "Steuern", "sign": -1, "sizes": ["kleinst"], "fromGkv": ["guv.14", "guv.16"]},
+ {"id": "kst.8", "no": "8.", "label": "Jahresüberschuss/Jahresfehlbetrag", "sign": 1, "sizes": ["kleinst"], "sum": ["kst.1", "kst.2", "kst.3", "kst.4", "kst.5", "kst.6", "kst.7"]}
+],
+"guvRohergebnis": {"id": "guv.rohergebnis", "no": "1.", "label": "Rohergebnis", "sign": 1, "sizes": ["klein", "mittel"], "optional": true, "sum": ["guv.1", "guv.2", "guv.3", "guv.4", "guv.5"], "basis": "§ 276 Satz 1 HGB"}
+}

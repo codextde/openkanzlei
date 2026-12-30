@@ -1,0 +1,518 @@
+{
+ "$comment": "Gelesen am 29.12.2026 auf gesetze-im-internet.de. units: § 241 Abs. 1 BewG und § 13 Abs. 1 Nr. 1 EStG. specialUses: Anlage 1a Nr. 2 EStG, limit = Spalte 2, small = Spalte 3. uses.factor: Anteil an der Fläche für die Vieheinheiten nach R 13.2 Abs. 3 EStR; Hopfen und Spargel sind im Siebenten Abschnitt des BewG keine landwirtschaftliche Nutzung und zählen hier nicht mit.",
+ "rates": [
+  {
+   "key": "flatOther",
+   "label": "Durchschnittssatz für die meisten Erzeugnisse und Dienste",
+   "unit": "percent",
+   "values": [
+    {
+     "from": "2023-01-01",
+     "value": 9
+    },
+    {
+     "from": "2024-12-06",
+     "value": 8.4
+    },
+    {
+     "from": "2025-01-01",
+     "value": 7.8
+    }
+   ],
+   "law": "§ 24 Abs. 1 Satz 1 Nr. 3 UStG",
+   "source": "gesetze-im-internet.de/ustg_1980/__24.html, frühere Sätze: Jahressteuergesetz 2024, Artikel 24 und 25 (BGBl. 2024 I Nr. 387)",
+   "checked": "2026-12-29"
+  },
+  {
+   "key": "flatForest",
+   "label": "Durchschnittssatz für Forsterzeugnisse",
+   "unit": "percent",
+   "values": [
+    {
+     "from": "2007-01-01",
+     "value": 5.5
+    }
+   ],
+   "law": "§ 24 Abs. 1 Satz 1 Nr. 1 UStG",
+   "source": "gesetze-im-internet.de/ustg_1980/__24.html",
+   "checked": "2026-12-29"
+  },
+  {
+   "key": "flatDrinks",
+   "label": "Satz für Getränke, Alkohol und Sägewerkserzeugnisse",
+   "unit": "percent",
+   "values": [
+    {
+     "from": "2007-01-01",
+     "value": 19
+    }
+   ],
+   "law": "§ 24 Abs. 1 Satz 1 Nr. 2 UStG",
+   "source": "gesetze-im-internet.de/ustg_1980/__24.html",
+   "checked": "2026-12-29"
+  },
+  {
+   "key": "flatLimit",
+   "label": "Umsatz im Vorjahr, bis zu dem Durchschnittssätze gelten",
+   "unit": "money",
+   "values": [
+    {
+     "from": "2022-01-01",
+     "value": 60000000
+    }
+   ],
+   "law": "§ 24 Abs. 1 Satz 1 UStG, § 27 Abs. 32 UStG",
+   "source": "gesetze-im-internet.de/ustg_1980/__24.html",
+   "checked": "2026-12-29"
+  },
+  {
+   "key": "optionYears",
+   "label": "Bindung an die Regelbesteuerung in Jahren",
+   "unit": "number",
+   "values": [
+    {
+     "from": "2007-01-01",
+     "value": 5
+    }
+   ],
+   "law": "§ 24 Abs. 4 Satz 2 UStG",
+   "source": "gesetze-im-internet.de/ustg_1980/__24.html",
+   "checked": "2026-12-29"
+  },
+  {
+   "key": "booksTurnover",
+   "label": "Umsatz, ab dem das Finanzamt zur Buchführung auffordert",
+   "unit": "money",
+   "values": [
+    {
+     "from": "2024-01-01",
+     "value": 80000000
+    }
+   ],
+   "law": "§ 141 Abs. 1 Nr. 1 AO, Art. 97 § 19 Abs. 3 EGAO",
+   "source": "gesetze-im-internet.de/ao_1977/__141.html",
+   "checked": "2026-12-29"
+  },
+  {
+   "key": "booksProfit",
+   "label": "Gewinn, ab dem das Finanzamt zur Buchführung auffordert",
+   "unit": "money",
+   "values": [
+    {
+     "from": "2024-01-01",
+     "value": 8000000
+    }
+   ],
+   "law": "§ 141 Abs. 1 Nr. 5 AO, Art. 97 § 19 Abs. 4 EGAO",
+   "source": "gesetze-im-internet.de/ao_1977/__141.html",
+   "checked": "2026-12-29"
+  },
+  {
+   "key": "averageArea",
+   "label": "Durchschnittssatzgewinn: höchstens Hektar Landwirtschaft",
+   "unit": "number",
+   "values": [
+    {
+     "from": "2015-12-31",
+     "value": 20
+    }
+   ],
+   "law": "§ 13a Abs. 1 Nr. 2 EStG",
+   "source": "gesetze-im-internet.de/estg/__13a.html und anlage_1a.html, Anwendung § 52 Abs. 22a EStG",
+   "checked": "2026-12-29"
+  },
+  {
+   "key": "averageUnits",
+   "label": "Durchschnittssatzgewinn: höchstens Vieheinheiten",
+   "unit": "number",
+   "values": [
+    {
+     "from": "2015-12-31",
+     "value": 50
+    }
+   ],
+   "law": "§ 13a Abs. 1 Nr. 3 EStG",
+   "source": "gesetze-im-internet.de/estg/__13a.html und anlage_1a.html, Anwendung § 52 Abs. 22a EStG",
+   "checked": "2026-12-29"
+  },
+  {
+   "key": "averageForest",
+   "label": "Durchschnittssatzgewinn: höchstens Hektar Forst",
+   "unit": "number",
+   "values": [
+    {
+     "from": "2015-12-31",
+     "value": 50
+    }
+   ],
+   "law": "§ 13a Abs. 1 Nr. 4 EStG",
+   "source": "gesetze-im-internet.de/estg/__13a.html und anlage_1a.html, Anwendung § 52 Abs. 22a EStG",
+   "checked": "2026-12-29"
+  },
+  {
+   "key": "perHectare",
+   "label": "Grundbetrag je Hektar",
+   "unit": "money",
+   "values": [
+    {
+     "from": "2015-12-31",
+     "value": 35000
+    }
+   ],
+   "law": "§ 13a Abs. 4, Anlage 1a Nr. 1 EStG",
+   "source": "gesetze-im-internet.de/estg/__13a.html und anlage_1a.html, Anwendung § 52 Abs. 22a EStG",
+   "checked": "2026-12-29"
+  },
+  {
+   "key": "freeUnits",
+   "label": "Vieheinheiten ohne Zuschlag",
+   "unit": "number",
+   "values": [
+    {
+     "from": "2015-12-31",
+     "value": 25
+    }
+   ],
+   "law": "§ 13a Abs. 4, Anlage 1a Nr. 1 EStG",
+   "source": "gesetze-im-internet.de/estg/__13a.html und anlage_1a.html, Anwendung § 52 Abs. 22a EStG",
+   "checked": "2026-12-29"
+  },
+  {
+   "key": "perUnit",
+   "label": "Zuschlag je weitere Vieheinheit",
+   "unit": "money",
+   "values": [
+    {
+     "from": "2015-12-31",
+     "value": 30000
+    }
+   ],
+   "law": "§ 13a Abs. 4, Anlage 1a Nr. 1 EStG",
+   "source": "gesetze-im-internet.de/estg/__13a.html und anlage_1a.html, Anwendung § 52 Abs. 22a EStG",
+   "checked": "2026-12-29"
+  },
+  {
+   "key": "perSpecialUse",
+   "label": "Gewinn je Sondernutzung über der kleinen Grenze",
+   "unit": "money",
+   "values": [
+    {
+     "from": "2015-12-31",
+     "value": 100000
+    }
+   ],
+   "law": "§ 13a Abs. 6 Satz 2 EStG",
+   "source": "gesetze-im-internet.de/estg/__13a.html und anlage_1a.html, Anwendung § 52 Abs. 22a EStG",
+   "checked": "2026-12-29"
+  },
+  {
+   "key": "serviceCosts",
+   "label": "Pauschale Ausgaben bei Diensten und anderen gewerblichen Tätigkeiten",
+   "unit": "percent",
+   "values": [
+    {
+     "from": "2015-12-31",
+     "value": 60
+    }
+   ],
+   "law": "§ 13a Abs. 7 Nr. 3, Anlage 1a Nr. 3 EStG",
+   "source": "gesetze-im-internet.de/estg/__13a.html und anlage_1a.html, Anwendung § 52 Abs. 22a EStG",
+   "checked": "2026-12-29"
+  },
+  {
+   "key": "woodCut",
+   "label": "Pauschale Ausgaben bei eingeschlagenem Holz",
+   "unit": "percent",
+   "values": [
+    {
+     "from": "2012-01-01",
+     "value": 55
+    }
+   ],
+   "law": "§ 51 Abs. 2 EStDV",
+   "source": "gesetze-im-internet.de/estdv_1955/__51.html",
+   "checked": "2026-12-29"
+  },
+  {
+   "key": "woodStanding",
+   "label": "Pauschale Ausgaben bei Holz auf dem Stamm",
+   "unit": "percent",
+   "values": [
+    {
+     "from": "2012-01-01",
+     "value": 20
+    }
+   ],
+   "law": "§ 51 Abs. 3 EStDV",
+   "source": "gesetze-im-internet.de/estdv_1955/__51.html",
+   "checked": "2026-12-29"
+  }
+ ],
+ "units": {
+  "law": "§ 241 Abs. 1 BewG, § 13 Abs. 1 Nr. 1 EStG",
+  "steps": [
+   {
+    "hectares": 20,
+    "units": 10
+   },
+   {
+    "hectares": 10,
+    "units": 7
+   },
+   {
+    "hectares": 20,
+    "units": 6
+   },
+   {
+    "hectares": 50,
+    "units": 3
+   },
+   {
+    "hectares": null,
+    "units": 1.5
+   }
+  ]
+ },
+ "uses": [
+  {
+   "key": "arable",
+   "label": "Acker",
+   "kind": "farm",
+   "factor": 1
+  },
+  {
+   "key": "grass",
+   "label": "Grünland",
+   "kind": "farm",
+   "factor": 1
+  },
+  {
+   "key": "fallow",
+   "label": "Stillgelegt (gefördert)",
+   "kind": "farm",
+   "factor": 1
+  },
+  {
+   "key": "rough",
+   "label": "Hutung, Alm",
+   "kind": "farm",
+   "factor": 0.25
+  },
+  {
+   "key": "orchardMeadow",
+   "label": "Obst mit Nutzung als Grünland",
+   "kind": "special",
+   "special": "orchard",
+   "factor": 0.5
+  },
+  {
+   "key": "orchard",
+   "label": "Obstbau",
+   "kind": "special",
+   "special": "orchard",
+   "factor": 0
+  },
+  {
+   "key": "vine",
+   "label": "Weinbau",
+   "kind": "special",
+   "special": "vine",
+   "factor": 0
+  },
+  {
+   "key": "vegetables",
+   "label": "Gemüse im Freiland",
+   "kind": "special",
+   "special": "vegetables",
+   "factor": 0
+  },
+  {
+   "key": "vegetablesGlass",
+   "label": "Gemüse unter Glas",
+   "kind": "special",
+   "special": "vegetablesGlass",
+   "factor": 0
+  },
+  {
+   "key": "flowers",
+   "label": "Zierpflanzen im Freiland",
+   "kind": "special",
+   "special": "flowers",
+   "factor": 0
+  },
+  {
+   "key": "flowersGlass",
+   "label": "Zierpflanzen unter Glas",
+   "kind": "special",
+   "special": "flowersGlass",
+   "factor": 0
+  },
+  {
+   "key": "nursery",
+   "label": "Baumschule",
+   "kind": "special",
+   "special": "nursery",
+   "factor": 0
+  },
+  {
+   "key": "asparagus",
+   "label": "Spargel",
+   "kind": "special",
+   "special": "asparagus",
+   "factor": 0
+  },
+  {
+   "key": "hops",
+   "label": "Hopfen",
+   "kind": "special",
+   "special": "hops",
+   "factor": 0
+  },
+  {
+   "key": "christmas",
+   "label": "Weihnachtsbäume",
+   "kind": "special",
+   "special": "christmas",
+   "factor": 0
+  },
+  {
+   "key": "ponds",
+   "label": "Teiche",
+   "kind": "special",
+   "special": "ponds",
+   "factor": 0
+  },
+  {
+   "key": "fishFarm",
+   "label": "Fischzucht",
+   "kind": "special",
+   "special": "fishFarm",
+   "factor": 0
+  },
+  {
+   "key": "forest",
+   "label": "Forst",
+   "kind": "forest",
+   "factor": 0
+  },
+  {
+   "key": "yard",
+   "label": "Hof und Gebäude",
+   "kind": "none",
+   "factor": 0
+  },
+  {
+   "key": "waste",
+   "label": "Unland, Abbauland",
+   "kind": "none",
+   "factor": 0
+  }
+ ],
+ "specialUses": [
+  {
+   "key": "vine",
+   "label": "Weinbau",
+   "limit": 0.66,
+   "small": 0.16,
+   "unit": "ha"
+  },
+  {
+   "key": "orchard",
+   "label": "Obstbau",
+   "limit": 1.37,
+   "small": 0.34,
+   "unit": "ha"
+  },
+  {
+   "key": "vegetables",
+   "label": "Freilandgemüse",
+   "limit": 0.67,
+   "small": 0.17,
+   "unit": "ha"
+  },
+  {
+   "key": "vegetablesGlass",
+   "label": "Gemüse unter Glas",
+   "limit": 0.06,
+   "small": 0.015,
+   "unit": "ha"
+  },
+  {
+   "key": "flowers",
+   "label": "Zierpflanzen im Freiland",
+   "limit": 0.23,
+   "small": 0.05,
+   "unit": "ha"
+  },
+  {
+   "key": "flowersGlass",
+   "label": "Zierpflanzen unter Glas",
+   "limit": 0.04,
+   "small": 0.01,
+   "unit": "ha"
+  },
+  {
+   "key": "nursery",
+   "label": "Baumschulen",
+   "limit": 0.15,
+   "small": 0.04,
+   "unit": "ha"
+  },
+  {
+   "key": "asparagus",
+   "label": "Spargel",
+   "limit": 0.42,
+   "small": 0.1,
+   "unit": "ha"
+  },
+  {
+   "key": "hops",
+   "label": "Hopfen",
+   "limit": 0.78,
+   "small": 0.19,
+   "unit": "ha"
+  },
+  {
+   "key": "fishing",
+   "label": "Binnenfischerei",
+   "limit": 2000,
+   "small": 500,
+   "unit": "kg Jahresfang"
+  },
+  {
+   "key": "ponds",
+   "label": "Teichwirtschaft",
+   "limit": 1.6,
+   "small": 0.4,
+   "unit": "ha"
+  },
+  {
+   "key": "fishFarm",
+   "label": "Fischzucht",
+   "limit": 0.2,
+   "small": 0.05,
+   "unit": "ha"
+  },
+  {
+   "key": "bees",
+   "label": "Imkerei",
+   "limit": 70,
+   "small": 30,
+   "unit": "Völker"
+  },
+  {
+   "key": "sheep",
+   "label": "Wanderschäferei",
+   "limit": 120,
+   "small": 30,
+   "unit": "Mutterschafe"
+  },
+  {
+   "key": "christmas",
+   "label": "Weihnachtsbäume",
+   "limit": 0.4,
+   "small": 0.1,
+   "unit": "ha"
+  }
+ ]
+}

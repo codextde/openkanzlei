@@ -1,0 +1,501 @@
+{
+ "$comment": "units: Anlage 34 BewG, per stock = nach dem Durchschnittsbestand, produced = nach der Erzeugung (BGBl. I 2019, 1824). dependence: Anlage 35 BewG, more = mehr flächenabhängig; null = dort nicht genannt. values: BMF-Schreiben vom 14.11.2001, IV A 6 - S 2170 - 36/01, BStBl I 2001, 864, Anlage Spalte 7 (Gruppenwert je Tier, Cent). Gelesen am 29.12.2026.",
+ "species": [
+  {
+   "key": "cattle",
+   "label": "Rinder",
+   "dependence": "more"
+  },
+  {
+   "key": "pigs",
+   "label": "Schweine",
+   "dependence": "less"
+  },
+  {
+   "key": "poultry",
+   "label": "Geflügel",
+   "dependence": "less"
+  },
+  {
+   "key": "sheep",
+   "label": "Schafe",
+   "dependence": "more"
+  },
+  {
+   "key": "horses",
+   "label": "Pferde",
+   "dependence": "more"
+  },
+  {
+   "key": "goats",
+   "label": "Ziegen",
+   "dependence": null
+  },
+  {
+   "key": "rabbits",
+   "label": "Kaninchen",
+   "dependence": null
+  },
+  {
+   "key": "deer",
+   "label": "Damtiere",
+   "dependence": null
+  },
+  {
+   "key": "alpacas",
+   "label": "Alpakas",
+   "dependence": null
+  },
+  {
+   "key": "llamas",
+   "label": "Lamas",
+   "dependence": null
+  },
+  {
+   "key": "ostriches",
+   "label": "Strauße",
+   "dependence": null
+  }
+ ],
+ "animals": [
+  {
+   "key": "cow",
+   "species": "cattle",
+   "label": "Kühe, auch Mutter- und Ammenkühe mit Saugkälbern",
+   "per": "stock",
+   "units": 1
+  },
+  {
+   "key": "calf",
+   "species": "cattle",
+   "label": "Kälber und Jungvieh unter 1 Jahr",
+   "per": "stock",
+   "units": 0.3
+  },
+  {
+   "key": "young",
+   "species": "cattle",
+   "label": "Jungvieh 1 bis 2 Jahre",
+   "per": "stock",
+   "units": 0.7
+  },
+  {
+   "key": "heifer",
+   "species": "cattle",
+   "label": "Färsen über 2 Jahre",
+   "per": "stock",
+   "units": 1
+  },
+  {
+   "key": "beefShort",
+   "species": "cattle",
+   "label": "Masttiere, Mast unter 1 Jahr",
+   "per": "stock",
+   "units": 1
+  },
+  {
+   "key": "beefLong",
+   "species": "cattle",
+   "label": "Masttiere, Mast 1 Jahr und mehr",
+   "per": "produced",
+   "units": 1
+  },
+  {
+   "key": "bull",
+   "species": "cattle",
+   "label": "Zuchtbullen, Zugochsen",
+   "per": "stock",
+   "units": 1.2
+  },
+  {
+   "key": "sow",
+   "species": "pigs",
+   "label": "Zuchtschweine, auch Jungzuchtschweine über 90 kg",
+   "per": "stock",
+   "units": 0.33
+  },
+  {
+   "key": "pig",
+   "species": "pigs",
+   "label": "Mastschweine",
+   "per": "produced",
+   "units": 0.16
+  },
+  {
+   "key": "piglet12",
+   "species": "pigs",
+   "label": "Leichte Ferkel bis 12 kg",
+   "per": "produced",
+   "units": 0.01
+  },
+  {
+   "key": "piglet20",
+   "species": "pigs",
+   "label": "Ferkel über 12 bis 20 kg",
+   "per": "produced",
+   "units": 0.02
+  },
+  {
+   "key": "piglet30",
+   "species": "pigs",
+   "label": "Schwere Ferkel, leichte Läufer über 20 bis 30 kg",
+   "per": "produced",
+   "units": 0.04
+  },
+  {
+   "key": "runner45",
+   "species": "pigs",
+   "label": "Läufer über 30 bis 45 kg",
+   "per": "produced",
+   "units": 0.06
+  },
+  {
+   "key": "runner60",
+   "species": "pigs",
+   "label": "Schwere Läufer über 45 bis 60 kg",
+   "per": "produced",
+   "units": 0.08
+  },
+  {
+   "key": "youngSow",
+   "species": "pigs",
+   "label": "Jungzuchtschweine bis 90 kg",
+   "per": "produced",
+   "units": 0.12
+  },
+  {
+   "key": "hen",
+   "species": "poultry",
+   "label": "Legehennen mit eigener Aufzucht",
+   "per": "stock",
+   "units": 0.02
+  },
+  {
+   "key": "henBought",
+   "species": "poultry",
+   "label": "Legehennen aus zugekauften Junghennen",
+   "per": "stock",
+   "units": 0.0183
+  },
+  {
+   "key": "breedingPoultry",
+   "species": "poultry",
+   "label": "Zuchtputen, -enten, -gänse",
+   "per": "stock",
+   "units": 0.04
+  },
+  {
+   "key": "broilerHeavy",
+   "species": "poultry",
+   "label": "Masthühner, bis 6 Durchgänge im Jahr",
+   "per": "produced",
+   "units": 0.0017
+  },
+  {
+   "key": "broilerLight",
+   "species": "poultry",
+   "label": "Masthühner, mehr als 6 Durchgänge im Jahr",
+   "per": "produced",
+   "units": 0.0013
+  },
+  {
+   "key": "pullet",
+   "species": "poultry",
+   "label": "Junghennen",
+   "per": "produced",
+   "units": 0.0017
+  },
+  {
+   "key": "duck",
+   "species": "poultry",
+   "label": "Mastenten",
+   "per": "produced",
+   "units": 0.0033
+  },
+  {
+   "key": "duckRearing",
+   "species": "poultry",
+   "label": "Mastenten, nur Aufzucht",
+   "per": "produced",
+   "units": 0.0011
+  },
+  {
+   "key": "duckFattening",
+   "species": "poultry",
+   "label": "Mastenten, nur Mast",
+   "per": "produced",
+   "units": 0.0022
+  },
+  {
+   "key": "turkeyOwn",
+   "species": "poultry",
+   "label": "Mastputen aus eigenen Jungputen",
+   "per": "produced",
+   "units": 0.0067
+  },
+  {
+   "key": "turkeyBought",
+   "species": "poultry",
+   "label": "Mastputen aus zugekauften Jungputen",
+   "per": "produced",
+   "units": 0.005
+  },
+  {
+   "key": "turkeyYoung",
+   "species": "poultry",
+   "label": "Jungputen bis etwa 8 Wochen",
+   "per": "produced",
+   "units": 0.0017
+  },
+  {
+   "key": "goose",
+   "species": "poultry",
+   "label": "Mastgänse",
+   "per": "produced",
+   "units": 0.0067
+  },
+  {
+   "key": "lamb",
+   "species": "sheep",
+   "label": "Schafe unter 1 Jahr, auch Mastlämmer",
+   "per": "stock",
+   "units": 0.05
+  },
+  {
+   "key": "ewe",
+   "species": "sheep",
+   "label": "Schafe 1 Jahr und älter",
+   "per": "stock",
+   "units": 0.1
+  },
+  {
+   "key": "foal",
+   "species": "horses",
+   "label": "Pferde unter 3 Jahren, Kleinpferde",
+   "per": "stock",
+   "units": 0.7
+  },
+  {
+   "key": "horse",
+   "species": "horses",
+   "label": "Pferde 3 Jahre und älter",
+   "per": "stock",
+   "units": 1.1
+  },
+  {
+   "key": "goat",
+   "species": "goats",
+   "label": "Ziegen",
+   "per": "stock",
+   "units": 0.08
+  },
+  {
+   "key": "rabbitBreeding",
+   "species": "rabbits",
+   "label": "Zucht- und Angorakaninchen",
+   "per": "stock",
+   "units": 0.025
+  },
+  {
+   "key": "rabbit",
+   "species": "rabbits",
+   "label": "Mastkaninchen",
+   "per": "produced",
+   "units": 0.0025
+  },
+  {
+   "key": "deerYoung",
+   "species": "deer",
+   "label": "Damtiere unter 1 Jahr",
+   "per": "stock",
+   "units": 0.04
+  },
+  {
+   "key": "deer",
+   "species": "deer",
+   "label": "Damtiere 1 Jahr und älter",
+   "per": "stock",
+   "units": 0.08
+  },
+  {
+   "key": "alpaca",
+   "species": "alpacas",
+   "label": "Alpakas",
+   "per": "stock",
+   "units": 0.08
+  },
+  {
+   "key": "llama",
+   "species": "llamas",
+   "label": "Lamas",
+   "per": "stock",
+   "units": 0.1
+  },
+  {
+   "key": "ostrich",
+   "species": "ostriches",
+   "label": "Zuchttiere 14 Monate und älter",
+   "per": "stock",
+   "units": 0.32
+  },
+  {
+   "key": "ostrichYoung",
+   "species": "ostriches",
+   "label": "Jung- und Masttiere unter 14 Monate",
+   "per": "stock",
+   "units": 0.25
+  }
+ ],
+ "values": [
+  {
+   "key": "horse1",
+   "label": "Pferde bis 1 Jahr",
+   "value": 80000
+  },
+  {
+   "key": "horse2",
+   "label": "Pferde über 1 bis 2 Jahre",
+   "value": 140000
+  },
+  {
+   "key": "horse3",
+   "label": "Pferde über 2 bis 3 Jahre",
+   "value": 200000
+  },
+  {
+   "key": "horse",
+   "label": "Pferde über 3 Jahre",
+   "value": 150000
+  },
+  {
+   "key": "vealCalf",
+   "label": "Mastkälber",
+   "value": 27500
+  },
+  {
+   "key": "male6",
+   "label": "Rinder männlich bis 1/2 Jahr",
+   "value": 20000
+  },
+  {
+   "key": "male12",
+   "label": "Rinder männlich über 1/2 bis 1 Jahr",
+   "value": 33500
+  },
+  {
+   "key": "male18",
+   "label": "Rinder männlich über 1 bis 1 1/2 Jahre",
+   "value": 50000
+  },
+  {
+   "key": "male",
+   "label": "Rinder männlich über 1 1/2 Jahre",
+   "value": 70000
+  },
+  {
+   "key": "female6",
+   "label": "Rinder weiblich bis 1/2 Jahr",
+   "value": 18000
+  },
+  {
+   "key": "female12",
+   "label": "Rinder weiblich über 1/2 bis 1 Jahr",
+   "value": 30000
+  },
+  {
+   "key": "female24",
+   "label": "Rinder weiblich über 1 bis 2 Jahre",
+   "value": 50000
+  },
+  {
+   "key": "heifer",
+   "label": "Färsen",
+   "value": 75000
+  },
+  {
+   "key": "cow",
+   "label": "Kühe",
+   "value": 67500
+  },
+  {
+   "key": "piglet25",
+   "label": "Ferkel bis 25 kg",
+   "value": 3000
+  },
+  {
+   "key": "piglet50",
+   "label": "Ferkel bis 50 kg",
+   "value": 5000
+  },
+  {
+   "key": "pig",
+   "label": "Mastschweine über 50 kg",
+   "value": 8000
+  },
+  {
+   "key": "youngSow",
+   "label": "Jungsauen",
+   "value": 20000
+  },
+  {
+   "key": "sow",
+   "label": "Zuchtsauen",
+   "value": 18000
+  },
+  {
+   "key": "lamb",
+   "label": "Lämmer bis 1/2 Jahr",
+   "value": 3000
+  },
+  {
+   "key": "sheep12",
+   "label": "Schafe über 1/2 bis 1 Jahr",
+   "value": 5000
+  },
+  {
+   "key": "sheep20",
+   "label": "Jungschafe bis 20 Monate",
+   "value": 7000
+  },
+  {
+   "key": "ewe",
+   "label": "Mutterschafe über 20 Monate",
+   "value": 5000
+  },
+  {
+   "key": "chick",
+   "label": "Aufzuchtküken",
+   "value": 100
+  },
+  {
+   "key": "pullet",
+   "label": "Junghennen",
+   "value": 295
+  },
+  {
+   "key": "hen",
+   "label": "Legehennen",
+   "value": 245
+  },
+  {
+   "key": "broiler",
+   "label": "Masthähnchen",
+   "value": 65
+  },
+  {
+   "key": "turkey",
+   "label": "Schwere Mastputen",
+   "value": 725
+  },
+  {
+   "key": "duck",
+   "label": "Enten",
+   "value": 225
+  },
+  {
+   "key": "goose",
+   "label": "Gänse",
+   "value": 530
+  }
+ ]
+}

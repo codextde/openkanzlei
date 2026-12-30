@@ -1,0 +1,119 @@
+{
+  "meta": {
+    "gesetz": "§ 850c ZPO, https://www.gesetze-im-internet.de/zpo/__850c.html",
+    "einheit": "Cent; shares in tenths",
+    "geprueft": "2026-12-28: the rule below reproduces every row of both official tables (month, week, day; 0 to 5 dependants; lower and upper end of each row: 22,092 of 22,092 values)"
+  },
+  "regel": {
+    "eingang": "netto = pfändbares Nettoeinkommen nach § 850e ZPO (after tax, social security and unpfändbare parts of § 850a ZPO)",
+    "schritte": [
+      "mehrbetrag = max(0, netto - hoechstbetrag): fully attachable (§ 850c Abs. 3 Satz 3)",
+      "x = min(netto, hoechstbetrag), rounded down to a multiple of rundung (§ 850c Abs. 5: 10 EUR month, 2.50 EUR week, 0.50 EUR day)",
+      "n = min(unterhaltspflichten, 5)",
+      "freibetrag = grundbetrag + (n >= 1 ? ersteperson : 0) + max(0, n - 1) * weitereperson",
+      "zehntel = 7 - (n >= 1 ? 2 : 0) - max(0, n - 1)",
+      "pfaendbar = kaufmaennisch gerundet(max(0, x - freibetrag) * zehntel / 10) + mehrbetrag"
+    ],
+    "unpfaendbareZehntel": {
+      "ohneUnterhalt": 3,
+      "erstePerson": 2,
+      "jeWeiterePerson": 1,
+      "maxPersonen": 5
+    },
+    "stichtag": "The amounts change every 1 July (§ 850c Abs. 4); the pay period of the payment decides. Until the notice for 1 July 2027 is published, use the last period."
+  },
+  "perioden": [
+    {
+      "ab": "2025-07-01",
+      "bis": "2026-06-30",
+      "status": "final",
+      "quelle": "Pfändungsfreigrenzenbekanntmachung 2025 vom 02.04.2025, BGBl. 2025 I Nr. 110",
+      "url": "https://www.gesetze-im-internet.de/pf_ndfreigrbek_2025/BJNR06E0A0025.html",
+      "monat": {
+        "grundbetrag": 155500,
+        "ersteperson": 58523,
+        "weitereperson": 32604,
+        "hoechstbetrag": 476699,
+        "rundung": 1000
+      },
+      "woche": {
+        "grundbetrag": 35787,
+        "ersteperson": 13469,
+        "weitereperson": 7504,
+        "hoechstbetrag": 109705,
+        "rundung": 250
+      },
+      "tag": {
+        "grundbetrag": 7157,
+        "ersteperson": 2694,
+        "weitereperson": 1501,
+        "hoechstbetrag": 21942,
+        "rundung": 50
+      },
+      "weihnachtsgeldMax": 78000
+    },
+    {
+      "ab": "2026-07-01",
+      "bis": "2027-06-30",
+      "status": "final",
+      "quelle": "Pfändungsfreigrenzenbekanntmachung 2026 vom 19.03.2026, BGBl. 2026 I Nr. 80",
+      "url": "https://www.gesetze-im-internet.de/pf_ndfreigrbek_2026/BJNR0500A0026.html",
+      "monat": {
+        "grundbetrag": 158740,
+        "ersteperson": 59742,
+        "weitereperson": 33283,
+        "hoechstbetrag": 486630,
+        "rundung": 1000
+      },
+      "woche": {
+        "grundbetrag": 36533,
+        "ersteperson": 13750,
+        "weitereperson": 7660,
+        "hoechstbetrag": 111990,
+        "rundung": 250
+      },
+      "tag": {
+        "grundbetrag": 7306,
+        "ersteperson": 2750,
+        "weitereperson": 1532,
+        "hoechstbetrag": 22399,
+        "rundung": 50
+      },
+      "weihnachtsgeldMax": 79500
+    }
+  ],
+  "beispiele": [
+    {
+      "ab": "2026-07-01",
+      "zeitraum": "monat",
+      "netto": 159000,
+      "unterhalt": 0,
+      "pfaendbar": 182
+    },
+    {
+      "ab": "2026-07-01",
+      "zeitraum": "monat",
+      "netto": 176999,
+      "unterhalt": 0,
+      "pfaendbar": 12082
+    },
+    {
+      "ab": "2026-07-01",
+      "zeitraum": "tag",
+      "netto": 22399,
+      "unterhalt": 5,
+      "pfaendbar": 617
+    }
+  ],
+  "unpfaendbar": {
+    "quelle": "https://www.gesetze-im-internet.de/zpo/__850a.html",
+    "weihnachtsgeldMax": "§ 850a Nr. 4: monthly grundbetrag rounded up to the next full 10 EUR, then half of it; see weihnachtsgeldMax in each period",
+    "liste": [
+      "half of the pay for overtime (§ 850a Nr. 1)",
+      "holiday pay above normal pay, jubilee pay, loyalty pay, within the usual limits (Nr. 2)",
+      "expense allowances, hardship, dirt and danger pay, within the usual limits (Nr. 3)",
+      "Christmas bonus up to weihnachtsgeldMax (Nr. 4)",
+      "marriage and birth allowances (Nr. 5), education money and study grants (Nr. 6), death and mercy payments (Nr. 7), blind persons' allowance (Nr. 8)"
+    ]
+  }
+}

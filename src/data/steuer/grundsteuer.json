@@ -1,0 +1,534 @@
+{
+ "$comment": "Grundsteuer ab 2025. Messzahlen in 1/100 Promille (31 = 0,31 ‰), Mieten in Cent je m² und Monat, Umrechnungskoeffizienten und Wertzahlen in 1/100, Bewertungsfaktoren der Land- und Forstwirtschaft in 1/1000 Euro, Vieheinheiten in 1/10000. Stand der Gesetze: 29.12.2026.",
+ "rates": [
+  { "states": ["BE"], "from": 2025, "to": null, "vacant": 45, "housing": 31, "other": 45, "source": "§ 1 BlnGrStMG v. 27.6.2024 (GVBl. S. 422)" },
+  { "states": ["HB"], "from": 2025, "to": null, "vacant": 75, "housing": 31, "other": 75, "source": "BremGrStMG v. 18.9.2024 (Brem.GBl. Nr. 102)" },
+  { "states": ["SL"], "from": 2025, "to": null, "vacant": 64, "housing": 34, "other": 64, "source": "§ 1 GrStG-Saar v. 15.9.2021" },
+  { "states": ["SN"], "from": 2025, "to": null, "vacant": 36, "housing": 36, "other": 72, "source": "§ 1 SächsGrStMG v. 21.12.2021" },
+  { "states": ["TH"], "from": 2025, "to": 2026, "vacant": 34, "housing": 31, "other": 34, "source": "§ 15 Abs. 1 GrStG" },
+  { "states": ["TH"], "from": 2027, "to": null, "vacant": 34, "housing": 23, "other": 59, "source": "ThürGAnGrStR v. 19.11.2025 (GVBl. S. 243)" },
+  { "states": ["BB", "MV", "NW", "RP", "SH", "ST"], "from": 2025, "to": null, "vacant": 34, "housing": 31, "other": 34, "source": "§ 15 Abs. 1 GrStG" }
+ ],
+ "farmRate": { "value": 55, "source": "§ 14 GrStG, § 40 Abs. 1 LGrStG BW" },
+ "bw": { "value": 130, "housing": 30, "social": 25, "company": 25, "monument": 10, "source": "§ 40 LGrStG" },
+ "reductions": { "social": 25, "company": 25, "monument": 10, "source": "§ 15 Abs. 2 bis 5 GrStG" },
+ "area": {
+  "land": 4,
+  "building": 50,
+  "housing": 70,
+  "useful": { "HH": [ { "from": 2025, "to": null, "value": 87 } ], "other": 100 },
+  "source": "Art. 3, 4 BayGrStG; §§ 3, 4 HmbGrStG; §§ 5, 6 HGrStG; §§ 4, 6 NGrStG"
+ },
+ "hamburg": [
+  { "from": 2025, "to": null, "A": 100, "B": 975, "C": 8000, "source": "Finanzbehörde Hamburg, Hebesätze ab 2025" }
+ ],
+ "constructionIndex": { "2022": 1486, "source": "§ 259 Abs. 3 BewG, BMF v. 11.2.2022 (BStBl I S. 182): Bauindex 148,6 für das 4. Quartal 2021 (2010 = 100)" },
+ "rents": {
+  "BW": {
+   "single": [
+    [713, 688, 701, 873, 940],
+    [624, 641, 662, 758, 751],
+    [553, 610, 637, 661, 778]
+   ],
+   "double": [
+    [763, 816, 815, 856, 889],
+    [560, 606, 611, 655, 760],
+    [510, 538, 545, 620, 731]
+   ],
+   "rental": [
+    [860, 917, 911, 1010, 1244],
+    [678, 709, 733, 782, 897],
+    [684, 642, 682, 727, 897]
+   ]
+  },
+  "BY": {
+   "single": [
+    [786, 754, 776, 928, 1064],
+    [689, 704, 734, 807, 850],
+    [609, 669, 706, 703, 880]
+   ],
+   "double": [
+    [691, 735, 741, 748, 825],
+    [506, 545, 557, 572, 707],
+    [461, 485, 496, 542, 679]
+   ],
+   "rental": [
+    [982, 1041, 1044, 1112, 1456],
+    [774, 804, 840, 861, 1050],
+    [780, 729, 781, 800, 1050]
+   ]
+  },
+  "BE": {
+   "single": [
+    [904, 779, 728, 1070, 1445],
+    [792, 725, 689, 928, 1156],
+    [701, 691, 663, 809, 1196]
+   ],
+   "double": [
+    [895, 855, 783, 970, 1262],
+    [656, 633, 587, 743, 1079],
+    [597, 564, 523, 702, 1037]
+   ],
+   "rental": [
+    [847, 807, 734, 960, 1483],
+    [668, 623, 591, 744, 1070],
+    [673, 565, 550, 691, 1070]
+   ]
+  },
+  "BB": {
+   "single": [
+    [834, 720, 728, 1066, 1220],
+    [731, 671, 688, 926, 975],
+    [647, 639, 662, 807, 1009]
+   ],
+   "double": [
+    [750, 717, 710, 879, 968],
+    [550, 531, 532, 672, 828],
+    [500, 473, 475, 636, 796]
+   ],
+   "rental": [
+    [745, 711, 700, 913, 1194],
+    [588, 549, 563, 707, 861],
+    [592, 498, 524, 658, 861]
+   ]
+  },
+  "HB": {
+   "single": [
+    [703, 649, 673, 762, 900],
+    [616, 606, 636, 662, 719],
+    [545, 577, 611, 577, 744]
+   ],
+   "double": [
+    [788, 809, 819, 784, 891],
+    [578, 600, 615, 600, 762],
+    [526, 533, 548, 567, 733]
+   ],
+   "rental": [
+    [808, 826, 833, 838, 1133],
+    [638, 638, 671, 649, 817],
+    [642, 579, 624, 604, 817]
+   ]
+  },
+  "HH": {
+   "single": [
+    [869, 701, 752, 956, 1026],
+    [762, 653, 711, 831, 820],
+    [674, 622, 684, 724, 849]
+   ],
+   "double": [
+    [1045, 934, 982, 1055, 1089],
+    [767, 692, 737, 807, 931],
+    [697, 616, 657, 764, 896]
+   ],
+   "rental": [
+    [918, 819, 857, 970, 1189],
+    [723, 632, 689, 751, 858],
+    [730, 573, 642, 698, 858]
+   ]
+  },
+  "HE": {
+   "single": [
+    [796, 697, 691, 783, 1002],
+    [697, 650, 654, 680, 800],
+    [617, 618, 629, 593, 829]
+   ],
+   "double": [
+    [745, 723, 702, 672, 827],
+    [546, 536, 526, 515, 708],
+    [497, 477, 470, 487, 681]
+   ],
+   "rental": [
+    [944, 913, 881, 890, 1301],
+    [745, 705, 710, 689, 939],
+    [750, 639, 660, 640, 939]
+   ]
+  },
+  "MV": {
+   "single": [
+    [702, 575, 550, 812, 877],
+    [615, 537, 520, 705, 701],
+    [544, 511, 501, 614, 726]
+   ],
+   "double": [
+    [748, 680, 635, 792, 824],
+    [548, 505, 477, 607, 705],
+    [499, 449, 425, 574, 678]
+   ],
+   "rental": [
+    [820, 744, 692, 909, 1122],
+    [648, 574, 557, 704, 810],
+    [652, 521, 518, 655, 810]
+   ]
+  },
+  "NI": {
+   "single": [
+    [662, 636, 631, 772, 840],
+    [580, 593, 597, 670, 671],
+    [513, 564, 574, 584, 695]
+   ],
+   "double": [
+    [678, 721, 700, 723, 758],
+    [498, 534, 525, 553, 648],
+    [452, 476, 468, 524, 624]
+   ],
+   "rental": [
+    [807, 857, 828, 900, 1122],
+    [636, 662, 667, 698, 810],
+    [642, 601, 620, 648, 810]
+   ]
+  },
+  "NW": {
+   "single": [
+    [697, 656, 682, 830, 832],
+    [610, 611, 644, 720, 665],
+    [540, 582, 619, 628, 688]
+   ],
+   "double": [
+    [707, 738, 750, 770, 744],
+    [519, 547, 562, 589, 637],
+    [471, 487, 502, 557, 612]
+   ],
+   "rental": [
+    [783, 813, 823, 890, 1022],
+    [617, 629, 662, 690, 738],
+    [622, 569, 615, 641, 738]
+   ]
+  },
+  "RP": {
+   "single": [
+    [712, 681, 688, 813, 932],
+    [623, 636, 650, 706, 745],
+    [552, 605, 625, 615, 772]
+   ],
+   "double": [
+    [730, 777, 766, 764, 844],
+    [535, 576, 575, 585, 722],
+    [487, 513, 513, 553, 694]
+   ],
+   "rental": [
+    [833, 882, 867, 911, 1195],
+    [657, 681, 698, 706, 862],
+    [662, 618, 649, 657, 862]
+   ]
+  },
+  "SL": {
+   "single": [
+    [607, 618, 613, 839, 903],
+    [532, 576, 579, 729, 721],
+    [471, 548, 557, 635, 747]
+   ],
+   "double": [
+    [633, 713, 693, 800, 830],
+    [463, 528, 519, 613, 709],
+    [422, 471, 463, 580, 682]
+   ],
+   "rental": [
+    [774, 870, 841, 1024, 1262],
+    [610, 673, 677, 794, 910],
+    [615, 610, 630, 737, 910]
+   ]
+  },
+  "SN": {
+   "single": [
+    [670, 621, 571, 823, 897],
+    [587, 579, 539, 715, 717],
+    [519, 552, 519, 623, 743]
+   ],
+   "double": [
+    [592, 609, 547, 667, 700],
+    [434, 451, 411, 511, 599],
+    [394, 401, 367, 483, 575]
+   ],
+   "rental": [
+    [757, 777, 695, 893, 1112],
+    [598, 601, 560, 692, 802],
+    [602, 544, 520, 642, 802]
+   ]
+  },
+  "ST": {
+   "single": [
+    [623, 578, 553, 743, 779],
+    [545, 539, 522, 645, 623],
+    [483, 514, 502, 562, 645]
+   ],
+   "double": [
+    [619, 637, 596, 675, 683],
+    [454, 472, 447, 517, 585],
+    [413, 420, 398, 489, 562]
+   ],
+   "rental": [
+    [722, 741, 690, 824, 990],
+    [569, 572, 555, 638, 714],
+    [574, 519, 516, 593, 714]
+   ]
+  },
+  "SH": {
+   "single": [
+    [716, 692, 687, 847, 924],
+    [628, 645, 649, 735, 737],
+    [555, 614, 624, 641, 764]
+   ],
+   "double": [
+    [755, 810, 786, 818, 858],
+    [554, 601, 590, 627, 734],
+    [503, 534, 526, 592, 706]
+   ],
+   "rental": [
+    [785, 839, 810, 889, 1109],
+    [619, 647, 652, 689, 799],
+    [624, 587, 606, 640, 799]
+   ]
+  },
+  "TH": {
+   "single": [
+    [736, 658, 641, 831, 959],
+    [645, 613, 605, 722, 766],
+    [571, 583, 582, 629, 794]
+   ],
+   "double": [
+    [707, 700, 667, 730, 812],
+    [519, 519, 500, 559, 695],
+    [471, 462, 445, 529, 668]
+   ],
+   "rental": [
+    [770, 761, 722, 833, 1100],
+    [608, 588, 581, 645, 794],
+    [612, 533, 540, 600, 794]
+   ]
+  }
+ },
+ "garageRent": 3500,
+ "levels": [-20, -10, 0, 10, 20, 30, 40],
+ "costs": { "source": "Anlage 40 BewG, Restnutzungsdauer ab 60, 40, 20 und unter 20 Jahren", "house": [18, 21, 25, 27], "flat": [23, 25, 29, 31], "rental": [21, 23, 27, 29] },
+ "landSize": [
+  [0, 124],
+  [250, 119],
+  [300, 114],
+  [350, 110],
+  [400, 106],
+  [450, 103],
+  [500, 100],
+  [550, 98],
+  [600, 95],
+  [650, 94],
+  [700, 92],
+  [750, 90],
+  [800, 89],
+  [850, 87],
+  [900, 86],
+  [950, 85],
+  [1000, 84],
+  [1050, 83],
+  [1100, 82],
+  [1150, 81],
+  [1200, 80],
+  [1250, 79],
+  [1300, 78],
+  [1350, 77],
+  [1400, 76],
+  [1450, 75],
+  [1500, 74],
+  [1550, 73],
+  [1600, 72],
+  [1650, 71],
+  [1700, 70],
+  [1750, 69],
+  [1800, 68],
+  [1850, 67],
+  [1900, 66],
+  [1950, 65],
+  [2000, 64]
+ ],
+ "buildings": [
+  { "key": "1", "name": "Gemischt genutzte Grundstücke (Wohnhäuser mit Mischnutzung)", "span": 80, "cost": [695, 886, 1118] },
+  { "key": "2", "name": "Banken und ähnliche Geschäftshäuser", "span": 60, "cost": [736, 937, 1494] },
+  { "key": "3", "name": "Bürogebäude, Verwaltungsgebäude", "span": 60, "cost": [839, 1071, 1736] },
+  { "key": "4", "name": "Gemeindezentren, Vereinsheime, Saalbauten, Veranstaltungsgebäude", "span": 40, "cost": [1004, 1282, 1555] },
+  { "key": "5", "name": "Kindergärten, Schulen, Hochschulen", "span": 50, "cost": [1164, 1488, 1710] },
+  { "key": "6", "name": "Wohnheime, Internate, Alten- und Pflegeheime", "span": 50, "cost": [876, 1118, 1370] },
+  { "key": "7", "name": "Krankenhäuser, Kliniken, Tageskliniken, Ärztehäuser", "span": 40, "cost": [1334, 1705, 2075] },
+  { "key": "8", "name": "Beherbergungsstätten, Hotels, Verpflegungseinrichtungen", "span": 40, "cost": [1118, 1427, 1859] },
+  { "key": "9.1", "name": "Sporthallen", "span": 40, "cost": [1133, 1447, 1777] },
+  { "key": "9.2", "name": "Tennishallen", "span": 40, "cost": [814, 1040, 1226] },
+  { "key": "9.3", "name": "Freizeitbäder, Kur- und Heilbäder", "span": 40, "cost": [1978, 2524, 3075] },
+  { "key": "10.1", "name": "Verbrauchermärkte", "span": 30, "cost": [582, 742, 896] },
+  { "key": "10.2", "name": "Kauf- und Warenhäuser", "span": 50, "cost": [1066, 1360, 1633] },
+  { "key": "10.3", "name": "Autohäuser ohne Werkstatt", "span": 30, "cost": [757, 968, 1277] },
+  { "key": "11.1", "name": "Betriebs- und Werkstätten, Produktion ohne Hallenanteil (Massivbau)", "span": 40, "cost": [762, 973, 1200] },
+  { "key": "11.2", "name": "Betriebs- und Werkstätten, Produktion mit hohem Hallenanteil (Skelettbau)", "span": 40, "cost": [536, 680, 942] },
+  { "key": "12.1", "name": "Lagergebäude ohne Mischnutzung, Kaltlager", "span": 40, "cost": [283, 361, 505] },
+  { "key": "12.2", "name": "Lagergebäude mit bis zu 25 Prozent Mischnutzung", "span": 40, "cost": [443, 567, 711] },
+  { "key": "12.3", "name": "Lagergebäude mit mehr als 25 Prozent Mischnutzung", "span": 40, "cost": [716, 917, 1128] },
+  { "key": "13", "name": "Museen, Theater, Sakralbauten", "span": 70, "cost": [1514, 1875, 2395] },
+  { "key": "14", "name": "Reithallen, Mehrzweckhallen, Scheunen", "span": 30, "cost": [263] },
+  { "key": "15", "name": "Stallbauten", "span": 30, "cost": [422] },
+  { "key": "16", "name": "Hochgaragen, Tiefgaragen und Nutzfahrzeuggaragen", "span": 40, "cost": [623] },
+  { "key": "17", "name": "Einzelgaragen, Mehrfachgaragen", "span": 60, "cost": [500] },
+  { "key": "18", "name": "Carports und Ähnliches", "span": 40, "cost": [196] }
+ ],
+ "valueFactors": {
+  "source": "Anlage 43 BewG, Spalten: Bodenrichtwert bis 100, bis 300, über 300 €/m²",
+  "rows": [
+   [500000, 80, 90, 100],
+   [750000, 75, 85, 95],
+   [1000000, 70, 80, 90],
+   [1500000, 65, 75, 85],
+   [2000000, 60, 70, 80],
+   [3000000, 55, 65, 75],
+   [null, 50, 60, 70]
+  ]
+ },
+ "farm": [
+  { "key": "land", "name": "Landwirtschaftliche Nutzung", "unit": "a", "factor": 2520, "source": "Anlage 27" },
+  { "key": "wood", "name": "Forstwirtschaftliche Nutzung", "unit": "ha", "factor": 0, "source": "Anlage 28" },
+  { "key": "vines", "name": "Weinbauliche Nutzung", "unit": "a", "factor": 11700, "source": "Anlage 29" },
+  { "key": "vegetables", "name": "Gemüsebau im Freiland, Kleingärten", "unit": "a", "factor": 12350, "source": "Anlage 30" },
+  { "key": "vegetablesGlass", "name": "Gemüsebau unter Glas und Kunststoff", "unit": "a", "factor": 57350, "source": "Anlage 30" },
+  { "key": "flowers", "name": "Blumen und Zierpflanzen im Freiland", "unit": "a", "factor": 27600, "source": "Anlage 30" },
+  { "key": "flowersGlass", "name": "Blumen und Zierpflanzen unter Glas und Kunststoff", "unit": "a", "factor": 92750, "source": "Anlage 30" },
+  { "key": "fruit", "name": "Obstbau im Freiland", "unit": "a", "factor": 9530, "source": "Anlage 30" },
+  { "key": "fruitGlass", "name": "Obstbau unter Glas und Kunststoff", "unit": "a", "factor": 54530, "source": "Anlage 30" },
+  { "key": "nursery", "name": "Baumschulen im Freiland", "unit": "a", "factor": 22290, "source": "Anlage 30" },
+  { "key": "nurseryGlass", "name": "Baumschulen unter Glas und Kunststoff", "unit": "a", "factor": 87440, "source": "Anlage 30" },
+  { "key": "hops", "name": "Hopfen", "unit": "a", "factor": 13750, "source": "Anlage 31" },
+  { "key": "asparagus", "name": "Spargel", "unit": "a", "factor": 12690, "source": "Anlage 31" },
+  { "key": "water", "name": "Wasserflächen ohne oder mit geringer Nutzung", "unit": "a", "factor": 1000, "source": "Anlage 31" },
+  { "key": "fish", "name": "Teichwirtschaft, Fischertrag 1 bis 4 kg je Ar", "unit": "a", "factor": 3000, "source": "Anlage 31, 1,00 € und Zuschlag 2,00 €" },
+  { "key": "fishHigh", "name": "Teichwirtschaft, Fischertrag über 4 kg je Ar", "unit": "a", "factor": 3500, "source": "Anlage 31, 1,00 € und Zuschlag 2,50 €" },
+  { "key": "trees", "name": "Weihnachtsbaumkulturen", "unit": "a", "factor": 19400, "source": "Anlage 31" },
+  { "key": "shortRotation", "name": "Kurzumtriebsplantagen", "unit": "a", "factor": 2520, "source": "Anlage 31" },
+  { "key": "seed", "name": "Saatzucht", "unit": "a", "factor": 2520, "source": "Anlage 31" },
+  { "key": "quarry", "name": "Abbauland", "unit": "a", "factor": 1000, "source": "Anlage 31" },
+  { "key": "poor", "name": "Geringstland", "unit": "a", "factor": 380, "source": "Anlage 31" },
+  { "key": "waste", "name": "Unland", "unit": "a", "factor": 0, "source": "Anlage 31" },
+  { "key": "yard", "name": "Hofstelle", "unit": "a", "factor": 19860, "source": "Anlage 32" }
+ ],
+ "farmExtras": { "yield": 41, "livestock": 79000, "buildings": 1230, "wind": 59580, "multiplier": 186, "source": "Anlagen 27, 31, 32 und 33 BewG, § 239 Abs. 1 BewG (18,6)" },
+ "forest": [
+  { "name": "Schleswig-Holstein Nordwest", "factor": 86170 },
+  { "name": "Jungmoränenlandschaft Schleswig-Holstein Ost/Nordwest-Mecklenburg", "factor": 80530 },
+  { "name": "Schleswig-Holstein Südwest", "factor": 90240 },
+  { "name": "Mecklenburg-Westvorpommersches Küstenland", "factor": 64570 },
+  { "name": "Ostholsteinisch-Westmecklenburger Jungmoränenland", "factor": 73130 },
+  { "name": "(Mittel-)Mecklenburger Jungmoränenland", "factor": 62380 },
+  { "name": "Ostmecklenburg-Vorpommersches Jungmoränenland", "factor": 78030 },
+  { "name": "Ostvorpommersches Küstenland", "factor": 56360 },
+  { "name": "Nordostbrandenburger Jungmoränenland (Mittelbrandenburger Jungmoränenland)", "factor": 53830 },
+  { "name": "Ostmecklenburg-Nordbrandenburger Jungmoränenland (Nordbrandenburger Jungmoränenland)", "factor": 55090 },
+  { "name": "Ostniedersächsisch-Altmärkisches Altmoränenland (Westprignitz-Altmärkisches Altmoränenland)", "factor": 46030 },
+  { "name": "Südost-Holsteinisch-Südwestmecklenburger Altmoränenland", "factor": 57310 },
+  { "name": "Ostniedersächsisches Tiefland", "factor": 66340 },
+  { "name": "Niedersächsischer Küstenraum", "factor": 79050 },
+  { "name": "Mittelwestniedersächsisches Tiefland", "factor": 67410 },
+  { "name": "Westfälische Bucht", "factor": 70030 },
+  { "name": "Weserbergland", "factor": 101930 },
+  { "name": "Nordwestdeutsche Berglandschwelle", "factor": 73100 },
+  { "name": "Nordwestliches Harzvorland", "factor": 65700 },
+  { "name": "Nordöstliche Harzvorländer", "factor": 43240 },
+  { "name": "Sachsen-Anhaltinische Löss-Ebene", "factor": 51090 },
+  { "name": "Mittleres nordostdeutsches Altmoränenland", "factor": 38390 },
+  { "name": "Hoher Fläming", "factor": 47690 },
+  { "name": "Mittelbrandenburger Talsand- und Moränenland", "factor": 37530 },
+  { "name": "Düben-Niederlausitzer Altmoränenland", "factor": 37650 },
+  { "name": "Lausitzer Löss-Hügelland", "factor": 84730 },
+  { "name": "Zittauer Gebirge", "factor": 163920 },
+  { "name": "Oberlausitzer Bergland", "factor": 155560 },
+  { "name": "Elbsandsteingebirge", "factor": 123190 },
+  { "name": "Westlausitzer Platte und Elbtalzone", "factor": 68560 },
+  { "name": "Sächsisch-Thüringisches Löss-Hügelland", "factor": 63800 },
+  { "name": "Leipziger Sandlöss-Ebene", "factor": 50580 },
+  { "name": "Ostthüringisches Trias-Hügelland", "factor": 72240 },
+  { "name": "Thüringer Becken", "factor": 64120 },
+  { "name": "Nordthüringisches Trias-Hügelland", "factor": 60060 },
+  { "name": "Harz", "factor": 142700 },
+  { "name": "Mitteldeutsches Trias-Berg- und Hügelland", "factor": 98770 },
+  { "name": "Nordwesthessisches Bergland", "factor": 88550 },
+  { "name": "Nördliches hessisches Schiefergebirge", "factor": 99860 },
+  { "name": "Sauerland", "factor": 145620 },
+  { "name": "Bergisches Land", "factor": 113510 },
+  { "name": "Niederrheinisches Tiefland", "factor": 68330 },
+  { "name": "Niederrheinische Bucht", "factor": 68270 },
+  { "name": "Nordwesteifel", "factor": 135510 },
+  { "name": "Osteifel", "factor": 99150 },
+  { "name": "Mittelrheintal", "factor": 62520 },
+  { "name": "Westerwald", "factor": 112730 },
+  { "name": "Taunus", "factor": 94940 },
+  { "name": "Wetterau und Gießener Becken", "factor": 73660 },
+  { "name": "Vogelsberg und östlich angrenzende Sandsteingebiete", "factor": 102750 },
+  { "name": "Rhön", "factor": 97180 },
+  { "name": "Südthüringisches-Oberfränkisches Trias-Hügelland", "factor": 106950 },
+  { "name": "Thüringer Gebirge", "factor": 162510 },
+  { "name": "Vogtland", "factor": 140470 },
+  { "name": "Erzgebirgsvorland", "factor": 93220 },
+  { "name": "Erzgebirge", "factor": 171750 },
+  { "name": "Frankenwald, Fichtelgebirge und Steinwald", "factor": 183510 },
+  { "name": "Oberpfälzer Wald", "factor": 147300 },
+  { "name": "Oberpfälzer Becken- und Hügelland", "factor": 78210 },
+  { "name": "Frankenalb und Oberpfälzer Jura", "factor": 106820 },
+  { "name": "Fränkischer Keuper und Albvorland", "factor": 73440 },
+  { "name": "Fränkische Platte", "factor": 67760 },
+  { "name": "Spessart", "factor": 105470 },
+  { "name": "Odenwald", "factor": 124930 },
+  { "name": "Oberrheinisches Tiefland und Rhein-Main-Ebene", "factor": 64130 },
+  { "name": "Hunsrück", "factor": 116750 },
+  { "name": "Moseltal", "factor": 87420 },
+  { "name": "Gutland", "factor": 97810 },
+  { "name": "Saarländisch-Pfälzisches Muschelkalkgebiet", "factor": 78640 },
+  { "name": "Saar-Nahe-Bergland", "factor": 75520 },
+  { "name": "Westricher Moorniederung", "factor": 79490 },
+  { "name": "Pfälzerwald", "factor": 78670 },
+  { "name": "Schwarzwald", "factor": 181380 },
+  { "name": "Baar-Wutach", "factor": 172510 },
+  { "name": "Neckarland", "factor": 117230 },
+  { "name": "Schwäbische Alb", "factor": 123630 },
+  { "name": "Südwestdeutsches Alpenvorland", "factor": 177560 },
+  { "name": "Tertiäres Hügelland", "factor": 166590 },
+  { "name": "Bayerischer Wald", "factor": 160790 },
+  { "name": "Schwäbisch-Bayerische Schotterplatten- und Altmoränenlandschaft", "factor": 165450 },
+  { "name": "Schwäbisch-Bayerische Jungmoräne und Molassevorberge", "factor": 157930 },
+  { "name": "Bayerische Alpen", "factor": 135610 }
+ ],
+ "animals": [
+  { "group": "Andere", "name": "Alpakas", "units": 800, "basis": "stock" },
+  { "group": "Andere", "name": "Damtiere unter 1 Jahr", "units": 400, "basis": "stock" },
+  { "group": "Andere", "name": "Damtiere 1 Jahr und älter", "units": 800, "basis": "stock" },
+  { "group": "Geflügel", "name": "Legehennen (einschließlich einer normalen Aufzucht zur Ergänzung des Bestandes)", "units": 200, "basis": "stock" },
+  { "group": "Geflügel", "name": "Legehennen aus zugekauften Junghennen", "units": 183, "basis": "stock" },
+  { "group": "Geflügel", "name": "Zuchtputen, -enten, -gänse", "units": 400, "basis": "stock" },
+  { "group": "Kaninchen", "name": "Zucht- und Angorakaninchen", "units": 250, "basis": "stock" },
+  { "group": "Andere", "name": "Lamas", "units": 1000, "basis": "stock" },
+  { "group": "Pferde", "name": "Pferde unter 3 Jahren und Kleinpferde", "units": 7000, "basis": "stock" },
+  { "group": "Pferde", "name": "Pferde 3 Jahre und älter", "units": 11000, "basis": "stock" },
+  { "group": "Rindvieh", "name": "Kälber und Jungvieh unter 1 Jahr (einschließlich Mastkälber, Starterkälber und Fresser)", "units": 3000, "basis": "stock" },
+  { "group": "Rindvieh", "name": "Jungvieh 1 bis 2 Jahre alt", "units": 7000, "basis": "stock" },
+  { "group": "Rindvieh", "name": "Färsen (älter als 2 Jahre)", "units": 10000, "basis": "stock" },
+  { "group": "Rindvieh", "name": "Masttiere (Mastdauer weniger als 1 Jahr)", "units": 10000, "basis": "stock" },
+  { "group": "Rindvieh", "name": "Kühe (einschließlich Mutter- und Ammenkühe mit den dazugehörigen Saugkälbern)", "units": 10000, "basis": "stock" },
+  { "group": "Rindvieh", "name": "Zuchtbullen, Zugochsen", "units": 12000, "basis": "stock" },
+  { "group": "Schafe", "name": "Schafe unter 1 Jahr (einschließlich Mastlämmer)", "units": 500, "basis": "stock" },
+  { "group": "Schafe", "name": "Schafe 1 Jahr und älter", "units": 1000, "basis": "stock" },
+  { "group": "Schweine", "name": "Zuchtschweine (einschließlich Jungzuchtschweine über etwa 90 kg)", "units": 3300, "basis": "stock" },
+  { "group": "Strauße", "name": "Zuchttiere 14 Monate und älter", "units": 3200, "basis": "stock" },
+  { "group": "Strauße", "name": "Jungtiere/Masttiere unter 14 Monate", "units": 2500, "basis": "stock" },
+  { "group": "Andere", "name": "Ziegen", "units": 800, "basis": "stock" },
+  { "group": "Geflügel", "name": "Jungmasthühner (bis zu 6 Durchgänge je Jahr – schwere Tiere)", "units": 17, "basis": "produced" },
+  { "group": "Geflügel", "name": "Jungmasthühner (mehr als 6 Durchgänge je Jahr – leichte Tiere)", "units": 13, "basis": "produced" },
+  { "group": "Geflügel", "name": "Junghennen", "units": 17, "basis": "produced" },
+  { "group": "Geflügel", "name": "Mastenten", "units": 33, "basis": "produced" },
+  { "group": "Geflügel", "name": "Mastenten in der Aufzuchtphase", "units": 11, "basis": "produced" },
+  { "group": "Geflügel", "name": "Mastenten in der Mastphase", "units": 22, "basis": "produced" },
+  { "group": "Geflügel", "name": "Mastputen aus selbst erzeugten Jungputen", "units": 67, "basis": "produced" },
+  { "group": "Geflügel", "name": "Mastputen aus zugekauften Jungputen", "units": 50, "basis": "produced" },
+  { "group": "Geflügel", "name": "Jungputen (bis etwa 8 Wochen)", "units": 17, "basis": "produced" },
+  { "group": "Geflügel", "name": "Mastgänse", "units": 67, "basis": "produced" },
+  { "group": "Kaninchen", "name": "Mastkaninchen", "units": 25, "basis": "produced" },
+  { "group": "Rindvieh", "name": "Masttiere (Mastdauer 1 Jahr und mehr)", "units": 10000, "basis": "produced" },
+  { "group": "Schweine", "name": "Leichte Ferkel (bis etwa 12 kg)", "units": 100, "basis": "produced" },
+  { "group": "Schweine", "name": "Ferkel (über etwa 12 bis etwa 20 kg)", "units": 200, "basis": "produced" },
+  { "group": "Schweine", "name": "Schwere Ferkel und leichte Läufer (über etwa 20 bis etwa 30 kg)", "units": 400, "basis": "produced" },
+  { "group": "Schweine", "name": "Läufer (über etwa 30 bis etwa 45 kg)", "units": 600, "basis": "produced" },
+  { "group": "Schweine", "name": "Schwere Läufer (über etwa 45 bis etwa 60 kg)", "units": 800, "basis": "produced" },
+  { "group": "Schweine", "name": "Mastschweine", "units": 1600, "basis": "produced" },
+  { "group": "Schweine", "name": "Jungzuchtschweine bis etwa 90 kg", "units": 1200, "basis": "produced" }
+ ]
+}

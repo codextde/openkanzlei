@@ -1,0 +1,518 @@
+{
+ "$comment": "Money in integer cents, value steps in whole euro. status: final = promulgated law. Research date 2026-12-28.",
+ "rvg": {
+  "fees": {
+   "value": {
+    "first": {
+     "to": 500,
+     "fee": 5150
+    },
+    "steps": [
+     {
+      "to": 2000,
+      "per": 500,
+      "fee": 4150
+     },
+     {
+      "to": 10000,
+      "per": 1000,
+      "fee": 5950
+     },
+     {
+      "to": 25000,
+      "per": 3000,
+      "fee": 5500
+     },
+     {
+      "to": 50000,
+      "per": 5000,
+      "fee": 8600
+     },
+     {
+      "to": 200000,
+      "per": 15000,
+      "fee": 9950
+     },
+     {
+      "to": 500000,
+      "per": 30000,
+      "fee": 14000
+     }
+    ],
+    "above": {
+     "per": 50000,
+     "fee": 17500
+    }
+   },
+   "source": "§ 13 Abs. 1 RVG, BGBl. 2025 I Nr. 109 (KostBRÄG 2025), in force since 2025-06-01; every step checked against Anlage 2",
+   "status": "final"
+  },
+  "minimum": {
+   "value": 1500,
+   "source": "§ 13 Abs. 3 RVG",
+   "status": "final"
+  },
+  "paymentPlan": {
+   "value": {
+    "rate": 0.7,
+    "valuePercent": 50
+   },
+   "source": "Nr. 1000 Nr. 2 VV RVG, § 31b RVG",
+   "status": "final"
+  },
+  "positions": {
+   "value": [
+    {
+     "no": 1000,
+     "label": "Einigungsgebühr",
+     "rate": 1.5,
+     "group": "common"
+    },
+    {
+     "no": 1002,
+     "label": "Erledigungsgebühr",
+     "rate": 1.5,
+     "group": "common"
+    },
+    {
+     "no": 1003,
+     "label": "Einigungs- oder Erledigungsgebühr, gerichtlich anhängig",
+     "rate": 1.0,
+     "group": "common"
+    },
+    {
+     "no": 1004,
+     "label": "Einigungs- oder Erledigungsgebühr im Rechtsmittelverfahren",
+     "rate": 1.3,
+     "group": "common"
+    },
+    {
+     "no": 2100,
+     "label": "Prüfung der Erfolgsaussicht eines Rechtsmittels",
+     "min": 0.5,
+     "max": 1.0,
+     "group": "outOfCourt"
+    },
+    {
+     "no": 2101,
+     "label": "Prüfung der Erfolgsaussicht mit schriftlichem Gutachten",
+     "rate": 1.3,
+     "group": "outOfCourt"
+    },
+    {
+     "no": 2300,
+     "label": "Geschäftsgebühr",
+     "rate": 1.3,
+     "min": 0.5,
+     "max": 2.5,
+     "threshold": 1.3,
+     "group": "outOfCourt",
+     "raise": true
+    },
+    {
+     "no": 2301,
+     "label": "Geschäftsgebühr, Schreiben einfacher Art",
+     "rate": 0.3,
+     "group": "outOfCourt",
+     "raise": true
+    },
+    {
+     "no": 2303,
+     "label": "Geschäftsgebühr im Güteverfahren",
+     "rate": 1.5,
+     "group": "outOfCourt",
+     "raise": true
+    },
+    {
+     "no": 3100,
+     "label": "Verfahrensgebühr",
+     "rate": 1.3,
+     "group": "court",
+     "raise": true
+    },
+    {
+     "no": 3101,
+     "label": "Verfahrensgebühr, vorzeitige Beendigung",
+     "rate": 0.8,
+     "group": "court",
+     "raise": true
+    },
+    {
+     "no": 3104,
+     "label": "Terminsgebühr",
+     "rate": 1.2,
+     "group": "court"
+    },
+    {
+     "no": 3105,
+     "label": "Terminsgebühr, Versäumnisurteil",
+     "rate": 0.5,
+     "group": "court"
+    },
+    {
+     "no": 3200,
+     "label": "Verfahrensgebühr im Berufungsverfahren und vor dem Finanzgericht",
+     "rate": 1.6,
+     "group": "appeal",
+     "raise": true
+    },
+    {
+     "no": 3201,
+     "label": "Verfahrensgebühr nach Nr. 3200, vorzeitige Beendigung",
+     "rate": 1.1,
+     "group": "appeal",
+     "raise": true
+    },
+    {
+     "no": 3202,
+     "label": "Terminsgebühr im Berufungsverfahren und vor dem Finanzgericht",
+     "rate": 1.2,
+     "group": "appeal"
+    },
+    {
+     "no": 3203,
+     "label": "Terminsgebühr nach Nr. 3202, Versäumnisurteil",
+     "rate": 0.5,
+     "group": "appeal"
+    },
+    {
+     "no": 3206,
+     "label": "Verfahrensgebühr im Revisionsverfahren",
+     "rate": 1.6,
+     "group": "revision",
+     "raise": true
+    },
+    {
+     "no": 3207,
+     "label": "Verfahrensgebühr nach Nr. 3206, vorzeitige Beendigung",
+     "rate": 1.1,
+     "group": "revision",
+     "raise": true
+    },
+    {
+     "no": 3210,
+     "label": "Terminsgebühr im Revisionsverfahren",
+     "rate": 1.5,
+     "group": "revision"
+    },
+    {
+     "no": 3305,
+     "label": "Verfahrensgebühr im Mahnverfahren, Antragsteller",
+     "rate": 1.0,
+     "group": "order",
+     "raise": true
+    },
+    {
+     "no": 3307,
+     "label": "Verfahrensgebühr im Mahnverfahren, Antragsgegner",
+     "rate": 0.5,
+     "group": "order",
+     "raise": true
+    },
+    {
+     "no": 3308,
+     "label": "Verfahrensgebühr, Antrag auf Vollstreckungsbescheid",
+     "rate": 0.5,
+     "group": "order"
+    },
+    {
+     "no": 3309,
+     "label": "Verfahrensgebühr in der Zwangsvollstreckung",
+     "rate": 0.3,
+     "group": "enforcement",
+     "raise": true
+    },
+    {
+     "no": 3310,
+     "label": "Terminsgebühr in der Zwangsvollstreckung",
+     "rate": 0.3,
+     "group": "enforcement"
+    },
+    {
+     "no": 3500,
+     "label": "Verfahrensgebühr für Beschwerde und Erinnerung",
+     "rate": 0.5,
+     "group": "complaint",
+     "raise": true
+    },
+    {
+     "no": 3506,
+     "label": "Verfahrensgebühr, Beschwerde gegen die Nichtzulassung der Revision",
+     "rate": 1.6,
+     "group": "leave",
+     "raise": true
+    },
+    {
+     "no": 3513,
+     "label": "Terminsgebühr im Beschwerdeverfahren",
+     "rate": 0.5,
+     "group": "complaint"
+    },
+    {
+     "no": 3516,
+     "label": "Terminsgebühr im Verfahren über die Nichtzulassungsbeschwerde",
+     "rate": 1.2,
+     "group": "leave"
+    }
+   ],
+   "source": "Anlage 1 RVG (Vergütungsverzeichnis), BGBl. 2025 I Nr. 109 (KostBRÄG 2025), in force since 2025-06-01",
+   "status": "final"
+  },
+  "raise": {
+   "value": {
+    "perClient": 0.3,
+    "max": 2.0
+   },
+   "source": "VV Nr. 1008 RVG",
+   "status": "final"
+  },
+  "credit": {
+   "value": {
+    "share": 0.5,
+    "max": 0.75
+   },
+   "source": "VV Vorbemerkung 3 Abs. 4 RVG",
+   "status": "final"
+  },
+  "documents": {
+   "value": {
+    "firstPages": 50,
+    "black": [
+     50,
+     15
+    ],
+    "colour": [
+     100,
+     30
+    ],
+    "file": 150,
+    "filesMax": 500
+   },
+   "source": "VV Nr. 7000 RVG",
+   "status": "final"
+  },
+  "flatExpenses": {
+   "value": {
+    "percent": 20,
+    "max": 2000
+   },
+   "source": "VV Nr. 7002 RVG",
+   "status": "final"
+  },
+  "perKm": {
+   "value": 42,
+   "source": "VV Nr. 7003 RVG",
+   "status": "final"
+  },
+  "absence": {
+   "value": {
+    "steps": [
+     {
+      "hours": 4,
+      "amount": 3000
+     },
+     {
+      "hours": 8,
+      "amount": 5000
+     },
+     {
+      "hours": null,
+      "amount": 8000
+     }
+    ],
+    "abroadPercent": 50
+   },
+   "source": "VV Nr. 7005 RVG",
+   "status": "final"
+  },
+  "liabilityFrom": {
+   "value": 3000000000,
+   "source": "VV Nr. 7007 RVG",
+   "status": "final"
+  }
+ },
+ "gkg": {
+  "fees": {
+   "value": {
+    "first": {
+     "to": 500,
+     "fee": 4000
+    },
+    "steps": [
+     {
+      "to": 2000,
+      "per": 500,
+      "fee": 2100
+     },
+     {
+      "to": 10000,
+      "per": 1000,
+      "fee": 2250
+     },
+     {
+      "to": 25000,
+      "per": 3000,
+      "fee": 3050
+     },
+     {
+      "to": 50000,
+      "per": 5000,
+      "fee": 4050
+     },
+     {
+      "to": 200000,
+      "per": 15000,
+      "fee": 14000
+     },
+     {
+      "to": 500000,
+      "per": 30000,
+      "fee": 21000
+     }
+    ],
+    "above": {
+     "per": 50000,
+     "fee": 21000
+    }
+   },
+   "source": "§ 34 Abs. 1 GKG, BGBl. 2025 I Nr. 109 (KostBRÄG 2025), in force since 2025-06-01; every step checked against Anlage 2",
+   "status": "final"
+  },
+  "minimum": {
+   "value": 1500,
+   "source": "§ 34 Abs. 2 GKG",
+   "status": "final"
+  },
+  "orderForPaymentMinimum": {
+   "value": 3800,
+   "source": "KV Nr. 1100 GKG",
+   "status": "final"
+  },
+  "financeCourtMinimumValue": {
+   "value": 150000,
+   "source": "§ 52 Abs. 4 Nr. 1 GKG (not for child benefit cases)",
+   "status": "final"
+  },
+  "positions": {
+   "value": [
+    {
+     "no": 1100,
+     "label": "Mahnverfahren",
+     "rate": 0.5
+    },
+    {
+     "no": 1210,
+     "label": "Klageverfahren erster Instanz",
+     "rate": 3.0
+    },
+    {
+     "no": 1211,
+     "label": "Klageverfahren erster Instanz, vorzeitige Beendigung",
+     "rate": 1.0
+    },
+    {
+     "no": 1220,
+     "label": "Berufungsverfahren",
+     "rate": 4.0
+    },
+    {
+     "no": 1221,
+     "label": "Berufungsverfahren, Rücknahme vor Begründung",
+     "rate": 1.0
+    },
+    {
+     "no": 1222,
+     "label": "Berufungsverfahren, vorzeitige Beendigung",
+     "rate": 2.0
+    },
+    {
+     "no": 1223,
+     "label": "Berufungsverfahren, Urteil ohne Begründung",
+     "rate": 3.0
+    },
+    {
+     "no": 1230,
+     "label": "Revisionsverfahren",
+     "rate": 5.0
+    },
+    {
+     "no": 1231,
+     "label": "Revisionsverfahren, Rücknahme vor Begründung",
+     "rate": 1.0
+    },
+    {
+     "no": 1232,
+     "label": "Revisionsverfahren, vorzeitige Beendigung",
+     "rate": 3.0
+    },
+    {
+     "no": 1410,
+     "label": "Arrest und einstweilige Verfügung",
+     "rate": 1.5
+    },
+    {
+     "no": 1411,
+     "label": "Arrest und einstweilige Verfügung, vorzeitige Beendigung",
+     "rate": 1.0
+    },
+    {
+     "no": 6110,
+     "label": "Klageverfahren vor dem Finanzgericht",
+     "rate": 4.0
+    },
+    {
+     "no": 6111,
+     "label": "Klageverfahren vor dem Finanzgericht, vorzeitige Beendigung",
+     "rate": 2.0
+    },
+    {
+     "no": 6120,
+     "label": "Revisionsverfahren vor dem Bundesfinanzhof",
+     "rate": 5.0
+    },
+    {
+     "no": 6121,
+     "label": "Revisionsverfahren vor dem Bundesfinanzhof, Rücknahme vor Begründung",
+     "rate": 1.0
+    },
+    {
+     "no": 6122,
+     "label": "Revisionsverfahren vor dem Bundesfinanzhof, vorzeitige Beendigung",
+     "rate": 3.0
+    },
+    {
+     "no": 6210,
+     "label": "Vorläufiger Rechtsschutz vor dem Finanzgericht (Aussetzung der Vollziehung)",
+     "rate": 2.0
+    },
+    {
+     "no": 6211,
+     "label": "Vorläufiger Rechtsschutz vor dem Finanzgericht, vorzeitige Beendigung",
+     "rate": 0.75
+    },
+    {
+     "no": 6220,
+     "label": "Beschwerde im vorläufigen Rechtsschutz",
+     "rate": 2.0
+    },
+    {
+     "no": 6221,
+     "label": "Beschwerde im vorläufigen Rechtsschutz, Rücknahme",
+     "rate": 1.0
+    },
+    {
+     "no": 6500,
+     "label": "Beschwerde gegen die Nichtzulassung der Revision, erfolglos",
+     "rate": 2.0
+    },
+    {
+     "no": 6501,
+     "label": "Beschwerde gegen die Nichtzulassung der Revision, Rücknahme",
+     "rate": 1.0
+    }
+   ],
+   "source": "Anlage 1 GKG (Kostenverzeichnis)",
+   "status": "final"
+  }
+ }
+}

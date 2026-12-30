@@ -1,0 +1,2321 @@
+{
+ "state": "MV",
+ "name": "Mecklenburg-Vorpommern",
+ "system": "Kommunale Doppik",
+ "law": "GemHVO-Doppik und der KV M-V, Verwaltungsvorschrift GemHVO-GemKVO-DoppVV M-V",
+ "asOf": "2026-12-29",
+ "sources": [
+  {
+   "name": "Landeseinheitlicher Kontenrahmenplan, Produktrahmenplan, Muster und Abschreibungstabelle (Anlagen 1, 2, 3 und 5 zur GemHVO-GemKVO-DoppVV M-V, Lesefassungen)",
+   "url": "https://www.regierung-mv.de/Landesregierung/im/Kommunales/Doppik/"
+  },
+  {
+   "name": "Schreiben des Innenministeriums vom 14. Juni 2024 über die Änderungen der GemHVO-Doppik und der GemKVO-Doppik",
+   "url": "https://land-mv.de/sites/default/files/documents/Schreiben%2520vom%252014.%2520Juni%25202024%2520%25E2%2580%259EKommunales%2520Haushaltsrecht%2520-%2520Unterrichtung%2520%25C3%25BCber%2520abgeschlossene%2520Rechtsetzungsverfahren%25E2%2580%259C.pdf"
+  }
+ ],
+ "missing": [
+  "Rechtsbehelfsbelehrung, Mahngebühr, Stundungszinsen auf örtliche Abgaben, Fristen für Haushaltssatzung und Jahresabschluss sowie Kalkulationszeitraum bei Gebühren: Das Landesrecht dazu liegt dem Programm nicht vor. Belehrung und Mahngebühr tragen Sie unter Einstellungen selbst ein. Ohne Belehrung lassen sich keine Bescheide freigeben.",
+  "Haushaltssatzung: Umlagen, Stellen nach dem Stellenplan und die nachrichtlichen Angaben (§§ 6 bis 8 des Musters) ergänzen Sie selbst.",
+  "Finanzrechnung: Die Vorträge (Nummern 38 und 39) fehlen, ebenso der Ergebnisvortrag unter der Ergebnisrechnung (Nummern 26 und 27). Tilgung steht ganz in Nummer 32, außerplanmäßige trennt das Programm nicht ab. Kassenkredite zeigt es zusätzlich in Zeile 36a.",
+  "Konten ohne Platz in den Mustern: 216 und 221 (Städtebauliches Sondervermögen), 698 und 798 (Zahlungen innerhalb der Gemeinde).",
+  "Unterkonten mit fünf und mehr Stellen: Das Programm führt vierstellige Sachkonten. Freie vierstellige Nummern legen Sie unter Konten an."
+ ],
+ "ownAccounts": [
+  "2129",
+  "8010",
+  "8040"
+ ],
+ "deadlines": [],
+ "classes": {
+  "asset": [
+   "0",
+   "1",
+   "211",
+   "212",
+   "213"
+  ],
+  "liability": [
+   "20",
+   "214",
+   "215",
+   "23",
+   "24",
+   "25",
+   "26",
+   "27",
+   "28",
+   "29",
+   "3"
+  ],
+  "income": [
+   "4"
+  ],
+  "expense": [
+   "5"
+  ],
+  "receipt": [
+   "6"
+  ],
+  "payment": [
+   "7"
+  ]
+ },
+ "liquid": [
+  "184",
+  "185",
+  "186",
+  "187"
+ ],
+ "register": [
+  "0"
+ ],
+ "building": [
+  "092",
+  "093",
+  "094",
+  "095",
+  "096"
+ ],
+ "invested": [
+  "0",
+  "10",
+  "11",
+  "12",
+  "13"
+ ],
+ "invest": {
+  "in": [
+   "68"
+  ],
+  "out": [
+   "78"
+  ]
+ },
+ "loans": [
+  "30",
+  "31",
+  "32",
+  "33"
+ ],
+ "owed": [
+  "3"
+ ],
+ "counters": [
+  "14",
+  "15",
+  "16",
+  "17",
+  "18",
+  "19",
+  "20",
+  "35",
+  "36"
+ ],
+ "penalised": [
+  "40",
+  "43"
+ ],
+ "rows": {
+  "income": [
+   "10"
+  ],
+  "expenses": [
+   "19"
+  ],
+  "runningIncome": [
+   "10"
+  ],
+  "runningExpenses": [
+   "19"
+  ],
+  "ordinaryExpenses": "19",
+  "result": "25",
+  "ordinary": null,
+  "extraordinary": null,
+  "direct": null,
+  "currentIn": "9",
+  "currentOut": "17",
+  "investIn": "24",
+  "investOut": "28",
+  "loansIn": [
+   "31",
+   "36a"
+  ],
+  "loansOut": [
+   "32",
+   "33"
+  ],
+  "loans": [
+   "31"
+  ],
+  "change": [
+   "36",
+   "36a"
+  ]
+ },
+ "places": {
+  "equity": "1",
+  "fixed": [
+   "1"
+  ],
+  "claims": [
+   "2.2"
+  ],
+  "debts": "4",
+  "deficit": "5"
+ },
+ "resultRule": {
+  "kind": "waits"
+ },
+ "reserves": {
+  "equalisation": null,
+  "general": "Ergebnisvortrag",
+  "lossCarried": null
+ },
+ "statuteForm": {
+  "intro": "Aufgrund des § 45 i. V. m. § 47 der Kommunalverfassung (KV M-V) wird nach Beschluss der Gemeindevertretung {{gemeinde}} vom {{tag}} folgende Haushaltssatzung erlassen:",
+  "supplementIntro": "Aufgrund des § 45 i. V. m. §§ 47, 48 der Kommunalverfassung (KV M-V) wird nach Beschluss der Gemeindevertretung {{gemeinde}} vom {{tag}} folgende Nachtragshaushaltssatzung erlassen:",
+  "plan": "Der Haushaltsplan für das Haushaltsjahr {{jahr}} wird festgesetzt",
+  "supplement": "Mit dem Nachtragshaushaltsplan für das Haushaltsjahr {{jahr}} werden festgesetzt",
+  "resultHead": "1. im Ergebnishaushalt auf",
+  "financeHead": "2. im Finanzhaushalt auf",
+  "result": [
+   [
+    "einen Gesamtbetrag der Erträge von",
+    [
+     "10"
+    ]
+   ],
+   [
+    "einen Gesamtbetrag der Aufwendungen von",
+    [
+     "19"
+    ]
+   ],
+   [
+    "ein Jahresergebnis nach Veränderung der Rücklagen von",
+    [
+     "25"
+    ]
+   ]
+  ],
+  "finance": [
+   [
+    "a) einen Gesamtbetrag der laufenden Einzahlungen von",
+    [
+     "9"
+    ]
+   ],
+   [
+    "einen Gesamtbetrag der laufenden Auszahlungen einschließlich planmäßiger Tilgung von",
+    [
+     "17",
+     "32"
+    ]
+   ],
+   [
+    "einen jahresbezogenen Saldo der laufenden Ein- und Auszahlungen von",
+    [
+     "37"
+    ]
+   ],
+   [
+    "b) einen Gesamtbetrag der Einzahlungen aus der Investitionstätigkeit von",
+    [
+     "24"
+    ]
+   ],
+   [
+    "einen Gesamtbetrag der Auszahlungen aus der Investitionstätigkeit von",
+    [
+     "28"
+    ]
+   ],
+   [
+    "einen Saldo der Ein- und Auszahlungen aus der Investitionstätigkeit von",
+    [
+     "29"
+    ]
+   ]
+  ],
+  "articles": [
+   {
+    "kind": "loans",
+    "what": "Der Gesamtbetrag der vorgesehenen Kreditaufnahmen ohne Umschuldungen",
+    "none": "Kredite zur Finanzierung von Investitionen und Investitionsförderungsmaßnahmen werden nicht veranschlagt."
+   },
+   {
+    "kind": "commitments",
+    "what": "Der Gesamtbetrag der Verpflichtungsermächtigungen",
+    "none": "Verpflichtungsermächtigungen werden nicht veranschlagt."
+   },
+   {
+    "kind": "liquidity",
+    "what": "Der Höchstbetrag der Kassenkredite",
+    "none": "Kassenkredite werden nicht beansprucht."
+   },
+   {
+    "kind": "rates",
+    "what": "Die Hebesätze für die Realsteuern werden wie folgt festgesetzt:"
+   }
+  ],
+  "signatures": [
+   "mayor"
+  ],
+  "publication": "Die {{satzung}} ist gemäß § 47 Absatz 2 KV M-V der Rechtsaufsichtsbehörde mit Schreiben vom {{anzeige}} angezeigt worden. Die vorstehende {{satzung}} für das Haushaltsjahr {{jahr}} wird hiermit öffentlich bekannt gemacht. Ort und Zeit der Einsichtnahme oder die Internetseite gibt die Gemeinde mit dieser Bekanntmachung an."
+ },
+ "texts": {
+  "statute": "Haushaltssatzung",
+  "supplement": "Nachtragshaushaltssatzung",
+  "supplementLaw": "§ 48 KV M-V",
+  "council": "Gemeindevertretung",
+  "councilOf": "der Gemeindevertretung",
+  "resultPlan": "Ergebnishaushalt",
+  "financePlan": "Finanzhaushalt",
+  "resultSheet": "Ergebnisrechnung",
+  "financeSheet": "Finanzrechnung",
+  "balance": "Bilanz",
+  "report": "Rechenschaftsbericht",
+  "treasury": "Kämmerei",
+  "provisional": "KV M-V",
+  "carryLaw": "§ 15 GemHVO-Doppik",
+  "overLaw": "KV M-V",
+  "lockLaw": "GemHVO-Doppik",
+  "poolLaw": "GemHVO-Doppik",
+  "commitmentLaw": "KV M-V",
+  "separationLaw": "GemKVO-Doppik",
+  "dailyLaw": "§ 24 GemKVO-Doppik",
+  "reliefLaw": "GemHVO-Doppik",
+  "feeLaw": "KAG M-V",
+  "livesLaw": "§ 34 GemHVO-Doppik"
+ },
+ "result": [
+  {
+   "nr": "1",
+   "label": "Steuern und ähnliche Abgaben",
+   "kind": "in",
+   "accounts": [
+    "40"
+   ]
+  },
+  {
+   "nr": "2",
+   "label": "Zuwendungen, allgemeine Umlagen und sonstige Transfererträge",
+   "kind": "in",
+   "accounts": [
+    "41"
+   ]
+  },
+  {
+   "nr": "3",
+   "label": "Erträge der sozialen Sicherung",
+   "kind": "in",
+   "accounts": [
+    "42"
+   ]
+  },
+  {
+   "nr": "4",
+   "label": "Öffentlich-rechtliche Leistungsentgelte",
+   "kind": "in",
+   "accounts": [
+    "43"
+   ]
+  },
+  {
+   "nr": "5",
+   "label": "Privatrechtliche Leistungsentgelte",
+   "kind": "in",
+   "accounts": [
+    "441",
+    "443",
+    "444",
+    "445"
+   ]
+  },
+  {
+   "nr": "6",
+   "label": "Kostenerstattungen und Kostenumlagen",
+   "kind": "in",
+   "accounts": [
+    "442",
+    "447",
+    "448"
+   ]
+  },
+  {
+   "nr": "7",
+   "label": "Andere aktivierte Eigenleistungen",
+   "kind": "in",
+   "accounts": [
+    "452"
+   ]
+  },
+  {
+   "nr": "8",
+   "label": "Zinserträge und sonstige Finanzerträge",
+   "kind": "in",
+   "accounts": [
+    "47"
+   ]
+  },
+  {
+   "nr": "9",
+   "label": "Sonstige Erträge",
+   "kind": "in",
+   "accounts": [
+    "451",
+    "46"
+   ]
+  },
+  {
+   "nr": "10",
+   "label": "Summe der Erträge",
+   "kind": "sum",
+   "of": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ]
+  },
+  {
+   "nr": "11",
+   "label": "Personalaufwendungen",
+   "kind": "out",
+   "accounts": [
+    "50"
+   ]
+  },
+  {
+   "nr": "12",
+   "label": "Versorgungsaufwendungen",
+   "kind": "out",
+   "accounts": [
+    "51"
+   ]
+  },
+  {
+   "nr": "13",
+   "label": "Aufwendungen für Sach- und Dienstleistungen",
+   "kind": "out",
+   "accounts": [
+    "52"
+   ]
+  },
+  {
+   "nr": "14",
+   "label": "Abschreibungen",
+   "kind": "out",
+   "accounts": [
+    "53"
+   ]
+  },
+  {
+   "nr": "15",
+   "label": "Zuwendungen, Umlagen und sonstige Transferaufwendungen",
+   "kind": "out",
+   "accounts": [
+    "54"
+   ]
+  },
+  {
+   "nr": "16",
+   "label": "Aufwendungen der sozialen Sicherung",
+   "kind": "out",
+   "accounts": [
+    "55"
+   ]
+  },
+  {
+   "nr": "17",
+   "label": "Zinsaufwendungen und sonstige Finanzaufwendungen",
+   "kind": "out",
+   "accounts": [
+    "57"
+   ]
+  },
+  {
+   "nr": "18",
+   "label": "Sonstige Aufwendungen",
+   "kind": "out",
+   "accounts": [
+    "56"
+   ]
+  },
+  {
+   "nr": "19",
+   "label": "Summe der Aufwendungen",
+   "kind": "sum",
+   "of": [
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "16",
+    "17",
+    "18"
+   ]
+  },
+  {
+   "nr": "20",
+   "label": "Jahresergebnis (Jahresüberschuss/Jahresfehlbetrag) vor Veränderung der Rücklagen",
+   "kind": "sum",
+   "of": [
+    "10",
+    "-19"
+   ]
+  },
+  {
+   "nr": "21",
+   "label": "Einstellung in die Kapitalrücklage",
+   "kind": "out",
+   "accounts": [
+    "592"
+   ]
+  },
+  {
+   "nr": "22",
+   "label": "Entnahme aus der Kapitalrücklage",
+   "kind": "in",
+   "accounts": [
+    "492"
+   ]
+  },
+  {
+   "nr": "23",
+   "label": "Einstellung in die Rücklage für Belastungen aus dem kommunalen Finanzausgleich",
+   "kind": "out",
+   "accounts": [
+    "593"
+   ]
+  },
+  {
+   "nr": "24",
+   "label": "Entnahme aus der Rücklage für Belastungen aus dem kommunalen Finanzausgleich",
+   "kind": "in",
+   "accounts": [
+    "493"
+   ]
+  },
+  {
+   "nr": "25",
+   "label": "Jahresergebnis (Jahresüberschuss/Jahresfehlbetrag)",
+   "kind": "sum",
+   "of": [
+    "20",
+    "-21",
+    "22",
+    "-23",
+    "24"
+   ]
+  }
+ ],
+ "resultNotes": [],
+ "internal": [
+  {
+   "nr": "26",
+   "label": "Erträge aus internen Leistungsbeziehungen und Umlagen",
+   "kind": "in",
+   "accounts": [
+    "48"
+   ]
+  },
+  {
+   "nr": "27",
+   "label": "Aufwendungen aus internen Leistungsbeziehungen und Umlagen",
+   "kind": "out",
+   "accounts": [
+    "58"
+   ]
+  }
+ ],
+ "finance": [
+  {
+   "nr": "1",
+   "label": "Steuern und ähnliche Abgaben",
+   "kind": "in",
+   "accounts": [
+    "60"
+   ]
+  },
+  {
+   "nr": "2",
+   "label": "Zuwendungen, allgemeine Umlagen und sonstige Transfereinzahlungen",
+   "kind": "in",
+   "accounts": [
+    "61"
+   ]
+  },
+  {
+   "nr": "3",
+   "label": "Einzahlungen der sozialen Sicherung",
+   "kind": "in",
+   "accounts": [
+    "62"
+   ]
+  },
+  {
+   "nr": "4",
+   "label": "Öffentlich-rechtliche Leistungsentgelte",
+   "kind": "in",
+   "accounts": [
+    "63"
+   ]
+  },
+  {
+   "nr": "5",
+   "label": "Privatrechtliche Leistungsentgelte",
+   "kind": "in",
+   "accounts": [
+    "641"
+   ]
+  },
+  {
+   "nr": "6",
+   "label": "Kostenerstattungen und Kostenumlagen",
+   "kind": "in",
+   "accounts": [
+    "642",
+    "647",
+    "648"
+   ]
+  },
+  {
+   "nr": "7",
+   "label": "Zinseinzahlungen und sonstige Finanzeinzahlungen",
+   "kind": "in",
+   "accounts": [
+    "67"
+   ]
+  },
+  {
+   "nr": "8",
+   "label": "Sonstige laufende Einzahlungen",
+   "kind": "in",
+   "accounts": [
+    "65",
+    "66"
+   ]
+  },
+  {
+   "nr": "9",
+   "label": "Summe der laufenden Einzahlungen",
+   "kind": "sum",
+   "of": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8"
+   ]
+  },
+  {
+   "nr": "10",
+   "label": "Personalauszahlungen",
+   "kind": "out",
+   "accounts": [
+    "70"
+   ]
+  },
+  {
+   "nr": "11",
+   "label": "Versorgungsauszahlungen",
+   "kind": "out",
+   "accounts": [
+    "71"
+   ]
+  },
+  {
+   "nr": "12",
+   "label": "Auszahlungen für Sach- und Dienstleistungen",
+   "kind": "out",
+   "accounts": [
+    "72"
+   ]
+  },
+  {
+   "nr": "13",
+   "label": "Zuwendungen, Umlagen und sonstige Transferauszahlungen",
+   "kind": "out",
+   "accounts": [
+    "74"
+   ]
+  },
+  {
+   "nr": "14",
+   "label": "Auszahlungen der sozialen Sicherung",
+   "kind": "out",
+   "accounts": [
+    "75"
+   ]
+  },
+  {
+   "nr": "15",
+   "label": "Zinsauszahlungen und sonstige Finanzauszahlungen",
+   "kind": "out",
+   "accounts": [
+    "77"
+   ]
+  },
+  {
+   "nr": "16",
+   "label": "Sonstige laufende Auszahlungen",
+   "kind": "out",
+   "accounts": [
+    "76"
+   ]
+  },
+  {
+   "nr": "17",
+   "label": "Summe der laufenden Auszahlungen",
+   "kind": "sum",
+   "of": [
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "16"
+   ]
+  },
+  {
+   "nr": "18",
+   "label": "Jahresbezogener Saldo der laufenden Ein- und Auszahlungen vor planmäßiger Tilgung",
+   "kind": "sum",
+   "of": [
+    "9",
+    "-17"
+   ]
+  },
+  {
+   "nr": "19",
+   "label": "Einzahlungen aus Investitionszuwendungen",
+   "kind": "in",
+   "accounts": [
+    "681",
+    "6833"
+   ]
+  },
+  {
+   "nr": "20",
+   "label": "Einzahlungen aus Beiträgen und ähnlichen Entgelten",
+   "kind": "in",
+   "accounts": [
+    "682",
+    "6831",
+    "6832",
+    "6839"
+   ]
+  },
+  {
+   "nr": "21",
+   "label": "Einzahlungen aus Anlagevermögen",
+   "kind": "in",
+   "accounts": [
+    "684",
+    "685",
+    "686"
+   ]
+  },
+  {
+   "nr": "22",
+   "label": "Einzahlungen aus sonstigen Ausleihungen und Kreditgewährungen",
+   "kind": "in",
+   "accounts": [
+    "687"
+   ]
+  },
+  {
+   "nr": "23",
+   "label": "Sonstige Investitionseinzahlungen",
+   "kind": "in",
+   "accounts": [
+    "688",
+    "689"
+   ]
+  },
+  {
+   "nr": "24",
+   "label": "Summe der Einzahlungen aus Investitionstätigkeit",
+   "kind": "sum",
+   "of": [
+    "19",
+    "20",
+    "21",
+    "22",
+    "23"
+   ]
+  },
+  {
+   "nr": "25",
+   "label": "Auszahlungen für Anlagevermögen",
+   "kind": "out",
+   "accounts": [
+    "781",
+    "784",
+    "785",
+    "786"
+   ]
+  },
+  {
+   "nr": "26",
+   "label": "Auszahlungen für sonstige Ausleihungen und Kreditgewährungen",
+   "kind": "out",
+   "accounts": [
+    "787"
+   ]
+  },
+  {
+   "nr": "27",
+   "label": "Sonstige Investitionsauszahlungen",
+   "kind": "out",
+   "accounts": [
+    "788",
+    "789"
+   ]
+  },
+  {
+   "nr": "28",
+   "label": "Summe der Auszahlungen aus Investitionstätigkeit",
+   "kind": "sum",
+   "of": [
+    "25",
+    "26",
+    "27"
+   ]
+  },
+  {
+   "nr": "29",
+   "label": "Saldo der Ein- und Auszahlungen aus Investitionstätigkeit",
+   "kind": "sum",
+   "of": [
+    "24",
+    "-28"
+   ]
+  },
+  {
+   "nr": "30",
+   "label": "Finanzmittelüberschuss/Finanzmittelfehlbetrag",
+   "kind": "sum",
+   "of": [
+    "18",
+    "29"
+   ]
+  },
+  {
+   "nr": "31",
+   "label": "Einzahlungen aus der Aufnahme von Krediten für Investitionen und Investitionsförderungsmaßnahmen",
+   "kind": "in",
+   "accounts": [
+    "691",
+    "692"
+   ]
+  },
+  {
+   "nr": "32",
+   "label": "Auszahlungen für planmäßige Tilgung von Krediten für Investitionen und Investitionsförderungsmaßnahmen",
+   "kind": "out",
+   "accounts": [
+    "791",
+    "792"
+   ]
+  },
+  {
+   "nr": "33",
+   "label": "Sonstige Auszahlungen zur Tilgung von Krediten für Investitionen und Investitionsförderungsmaßnahmen",
+   "kind": "out",
+   "accounts": []
+  },
+  {
+   "nr": "34",
+   "label": "Saldo der Ein- und Auszahlungen aus Krediten für Investitionen und Investitionsförderungsmaßnahmen",
+   "kind": "sum",
+   "of": [
+    "31",
+    "-32",
+    "-33"
+   ]
+  },
+  {
+   "nr": "35",
+   "label": "Saldo der durchlaufenden Gelder und ungeklärten Zahlungsvorgänge",
+   "kind": "in",
+   "accounts": [
+    "696",
+    "699",
+    "796",
+    "799"
+   ]
+  },
+  {
+   "nr": "36",
+   "label": "Veränderung der liquiden Mittel und der Kassenkredite",
+   "kind": "sum",
+   "of": [
+    "30",
+    "34",
+    "35"
+   ]
+  },
+  {
+   "nr": "36a",
+   "label": "Saldo der Kassenkredite (Aufnahme abzüglich Tilgung)",
+   "kind": "in",
+   "accounts": [
+    "694",
+    "794"
+   ]
+  },
+  {
+   "nr": "37",
+   "label": "Jahresbezogener Saldo der laufenden Ein- und Auszahlungen",
+   "kind": "sum",
+   "of": [
+    "18",
+    "-32"
+   ]
+  }
+ ],
+ "foreign": {
+  "in": [
+   "6991",
+   "6992"
+  ],
+  "out": [
+   "7991",
+   "7992"
+  ]
+ },
+ "unclear": {
+  "in": [
+   "6993"
+  ],
+  "out": [
+   "7993"
+  ]
+ },
+ "balance": {
+  "assets": [
+   {
+    "id": "1",
+    "label": "Anlagevermögen"
+   },
+   {
+    "id": "1.1",
+    "label": "Immaterielle Vermögensgegenstände"
+   },
+   {
+    "id": "1.1.1",
+    "label": "Gewerbliche Schutzrechte und ähnliche Rechte und Werte sowie Lizenzen an solchen Rechten und Werten",
+    "accounts": [
+     "011"
+    ]
+   },
+   {
+    "id": "1.1.2",
+    "label": "Geleistete Zuwendungen",
+    "accounts": [
+     "012"
+    ]
+   },
+   {
+    "id": "1.1.3",
+    "label": "Geleistete Investitionszuschüsse",
+    "accounts": [
+     "013"
+    ]
+   },
+   {
+    "id": "1.1.4",
+    "label": "Geschäfts- oder Firmenwert",
+    "accounts": [
+     "014"
+    ]
+   },
+   {
+    "id": "1.1.5",
+    "label": "Geleistete Anzahlungen auf immaterielle Vermögensgegenstände",
+    "accounts": [
+     "019"
+    ]
+   },
+   {
+    "id": "1.2",
+    "label": "Sachanlagen"
+   },
+   {
+    "id": "1.2.1",
+    "label": "Wald, Forsten",
+    "accounts": [
+     "021"
+    ]
+   },
+   {
+    "id": "1.2.2",
+    "label": "Sonstige unbebaute Grundstücke und grundstücksgleiche Rechte",
+    "accounts": [
+     "022",
+     "023",
+     "024",
+     "025",
+     "026",
+     "027",
+     "029"
+    ]
+   },
+   {
+    "id": "1.2.3",
+    "label": "Bebaute Grundstücke und grundstücksgleiche Rechte",
+    "accounts": [
+     "03"
+    ]
+   },
+   {
+    "id": "1.2.4",
+    "label": "Infrastrukturvermögen",
+    "accounts": [
+     "04"
+    ]
+   },
+   {
+    "id": "1.2.5",
+    "label": "Bauten auf fremdem Grund und Boden",
+    "accounts": [
+     "05"
+    ]
+   },
+   {
+    "id": "1.2.6",
+    "label": "Kunstgegenstände, Denkmäler",
+    "accounts": [
+     "06"
+    ]
+   },
+   {
+    "id": "1.2.7",
+    "label": "Maschinen, technische Anlagen, Fahrzeuge",
+    "accounts": [
+     "07"
+    ]
+   },
+   {
+    "id": "1.2.8",
+    "label": "Betriebs- und Geschäftsausstattung",
+    "accounts": [
+     "082"
+    ]
+   },
+   {
+    "id": "1.2.9",
+    "label": "Pflanzen und Tiere",
+    "accounts": [
+     "083",
+     "084",
+     "085"
+    ]
+   },
+   {
+    "id": "1.2.10",
+    "label": "Geleistete Anzahlungen auf Sachanlagen, Anlagen im Bau",
+    "accounts": [
+     "09"
+    ]
+   },
+   {
+    "id": "1.3",
+    "label": "Finanzanlagen"
+   },
+   {
+    "id": "1.3.1",
+    "label": "Anteile an verbundenen Unternehmen",
+    "accounts": [
+     "101"
+    ]
+   },
+   {
+    "id": "1.3.2",
+    "label": "Ausleihungen an verbundene Unternehmen",
+    "accounts": [
+     "102"
+    ]
+   },
+   {
+    "id": "1.3.3",
+    "label": "Beteiligungen",
+    "accounts": [
+     "111"
+    ]
+   },
+   {
+    "id": "1.3.4",
+    "label": "Ausleihungen an Unternehmen, mit denen ein Beteiligungsverhältnis besteht",
+    "accounts": [
+     "112"
+    ]
+   },
+   {
+    "id": "1.3.5",
+    "label": "Sondervermögen mit Sonderrechnung, Zweckverbände, Anstalten des öffentlichen Rechts, rechtsfähige kommunale Stiftungen",
+    "accounts": [
+     "121",
+     "1231",
+     "1241",
+     "1251",
+     "1261"
+    ]
+   },
+   {
+    "id": "1.3.6",
+    "label": "Ausleihungen an Sondervermögen mit Sonderrechnung, Zweckverbände, Anstalten des öffentlichen Rechts, rechtsfähige kommunale Stiftungen",
+    "accounts": [
+     "122",
+     "1232",
+     "1242",
+     "1252",
+     "1262"
+    ]
+   },
+   {
+    "id": "1.3.7",
+    "label": "Sonstige Wertpapiere des Anlagevermögens",
+    "accounts": [
+     "131",
+     "133"
+    ]
+   },
+   {
+    "id": "1.3.8",
+    "label": "Anteilige Rücklagen des Kommunalen Versorgungsverbandes zur Abdeckung von Pensionsverpflichtungen",
+    "accounts": [
+     "134",
+     "135"
+    ]
+   },
+   {
+    "id": "1.3.9",
+    "label": "Sonstige Ausleihungen",
+    "accounts": [
+     "132",
+     "136",
+     "137",
+     "138"
+    ]
+   },
+   {
+    "id": "2",
+    "label": "Umlaufvermögen"
+   },
+   {
+    "id": "2.1",
+    "label": "Vorräte"
+   },
+   {
+    "id": "2.1.1",
+    "label": "Roh-, Hilfs- und Betriebsstoffe",
+    "accounts": [
+     "141"
+    ]
+   },
+   {
+    "id": "2.1.2",
+    "label": "Unfertige Erzeugnisse, unfertige Leistungen",
+    "accounts": [
+     "142"
+    ]
+   },
+   {
+    "id": "2.1.3",
+    "label": "Fertige Erzeugnisse, fertige Leistungen und Waren",
+    "accounts": [
+     "143"
+    ]
+   },
+   {
+    "id": "2.1.4",
+    "label": "Geleistete Anzahlungen auf Vorräte",
+    "accounts": [
+     "144"
+    ]
+   },
+   {
+    "id": "2.2",
+    "label": "Forderungen und sonstige Vermögensgegenstände",
+    "accounts": [
+     "156"
+    ]
+   },
+   {
+    "id": "2.2.1",
+    "label": "Öffentlich-rechtliche Forderungen, Forderungen aus Transferleistungen",
+    "accounts": [
+     "1515",
+     "1519",
+     "1525",
+     "1529",
+     "1535",
+     "1539",
+     "1545",
+     "1549",
+     "1555",
+     "1559",
+     "211",
+     "212",
+     "213"
+    ]
+   },
+   {
+    "id": "2.2.2",
+    "label": "Privatrechtliche Forderungen aus Lieferungen und Leistungen",
+    "accounts": [
+     "165",
+     "169",
+     "2129"
+    ]
+   },
+   {
+    "id": "2.2.3",
+    "label": "Forderungen gegen verbundene Unternehmen",
+    "accounts": [
+     "1511",
+     "1521",
+     "1531",
+     "1541",
+     "1551",
+     "161",
+     "171"
+    ]
+   },
+   {
+    "id": "2.2.4",
+    "label": "Forderungen gegen Unternehmen, mit denen ein Beteiligungsverhältnis besteht",
+    "accounts": [
+     "1512",
+     "1522",
+     "1532",
+     "1542",
+     "1552",
+     "162",
+     "172"
+    ]
+   },
+   {
+    "id": "2.2.5",
+    "label": "Forderungen gegen Sondervermögen mit Sonderrechnung, Zweckverbände, Anstalten des öffentlichen Rechts, rechtsfähige kommunale Stiftungen",
+    "accounts": [
+     "1513",
+     "1523",
+     "1533",
+     "1543",
+     "1553",
+     "163",
+     "1644",
+     "1645",
+     "1646",
+     "1647",
+     "173",
+     "1744",
+     "1745",
+     "1747"
+    ]
+   },
+   {
+    "id": "2.2.6",
+    "label": "Forderungen gegen den sonstigen öffentlichen Bereich"
+   },
+   {
+    "id": "2.2.6.1",
+    "label": "Forderungen aus dem gemeinsamen Zahlungsmittelbestand"
+   },
+   {
+    "id": "2.2.6.2",
+    "label": "Sonstige Forderungen gegen den sonstigen öffentlichen Bereich",
+    "accounts": [
+     "1514",
+     "1524",
+     "1534",
+     "1544",
+     "1554",
+     "1640",
+     "1641",
+     "1642",
+     "1643",
+     "1648",
+     "1649",
+     "1740",
+     "1741",
+     "1742",
+     "1743",
+     "1748",
+     "1749"
+    ]
+   },
+   {
+    "id": "2.2.7",
+    "label": "Sonstige Vermögensgegenstände",
+    "accounts": [
+     "175",
+     "176",
+     "177",
+     "178",
+     "179"
+    ]
+   },
+   {
+    "id": "2.3",
+    "label": "Wertpapiere des Umlaufvermögens"
+   },
+   {
+    "id": "2.3.1",
+    "label": "Anteile an verbundenen Unternehmen",
+    "accounts": [
+     "181"
+    ]
+   },
+   {
+    "id": "2.3.2",
+    "label": "Anteile an Unternehmen, mit denen ein Beteiligungsverhältnis besteht",
+    "accounts": [
+     "182"
+    ]
+   },
+   {
+    "id": "2.3.3",
+    "label": "Sonstige Wertpapiere des Umlaufvermögens",
+    "accounts": [
+     "183"
+    ]
+   },
+   {
+    "id": "2.4",
+    "label": "Liquide Mittel",
+    "accounts": [
+     "184",
+     "185",
+     "186",
+     "187"
+    ]
+   },
+   {
+    "id": "3",
+    "label": "Rechnungsabgrenzungsposten",
+    "accounts": [
+     "191",
+     "192",
+     "193",
+     "194",
+     "195"
+    ]
+   },
+   {
+    "id": "4",
+    "label": "Aktive latente Steuern",
+    "accounts": [
+     "199"
+    ]
+   }
+  ],
+  "liabilities": [
+   {
+    "id": "1",
+    "label": "Eigenkapital"
+   },
+   {
+    "id": "1.1",
+    "label": "Kapitalrücklage"
+   },
+   {
+    "id": "1.1.1",
+    "label": "Allgemeine Kapitalrücklage",
+    "accounts": [
+     "2011"
+    ]
+   },
+   {
+    "id": "1.1.2",
+    "label": "Zweckgebundene Kapitalrücklagen",
+    "accounts": [
+     "2012",
+     "2013",
+     "2018",
+     "2019"
+    ]
+   },
+   {
+    "id": "1.2",
+    "label": "Ergebnisrücklage für Belastungen aus dem kommunalen Finanzausgleich",
+    "accounts": [
+     "203"
+    ]
+   },
+   {
+    "id": "1.3",
+    "label": "Ergebnisvortrag",
+    "accounts": [
+     "204"
+    ]
+   },
+   {
+    "id": "1.4",
+    "label": "Jahresüberschuss/Jahresfehlbetrag",
+    "accounts": [
+     "205"
+    ]
+   },
+   {
+    "id": "1.5",
+    "label": "Nicht durch Eigenkapital gedeckter Fehlbetrag"
+   },
+   {
+    "id": "2",
+    "label": "Sonderposten",
+    "accounts": [
+     "236"
+    ]
+   },
+   {
+    "id": "2.1",
+    "label": "Sonderposten zum Anlagevermögen"
+   },
+   {
+    "id": "2.1.1",
+    "label": "Sonderposten aus Zuwendungen",
+    "accounts": [
+     "231"
+    ]
+   },
+   {
+    "id": "2.1.2",
+    "label": "Sonderposten aus Beiträgen und ähnlichen Entgelten",
+    "accounts": [
+     "232"
+    ]
+   },
+   {
+    "id": "2.1.3",
+    "label": "Sonderposten aus Anzahlungen",
+    "accounts": [
+     "233"
+    ]
+   },
+   {
+    "id": "2.2",
+    "label": "Sonderposten für den Gebührenausgleich",
+    "accounts": [
+     "234"
+    ]
+   },
+   {
+    "id": "2.3",
+    "label": "Sonderposten mit Rücklageanteil",
+    "accounts": [
+     "235"
+    ]
+   },
+   {
+    "id": "2.4",
+    "label": "Sonstige Sonderposten",
+    "accounts": [
+     "239"
+    ]
+   },
+   {
+    "id": "3",
+    "label": "Rückstellungen"
+   },
+   {
+    "id": "3.1",
+    "label": "Rückstellungen für Pensionen und ähnliche Verpflichtungen",
+    "accounts": [
+     "24"
+    ]
+   },
+   {
+    "id": "3.2",
+    "label": "Steuerrückstellungen",
+    "accounts": [
+     "25"
+    ]
+   },
+   {
+    "id": "3.3",
+    "label": "Sonstige Rückstellungen",
+    "accounts": [
+     "214",
+     "27",
+     "28",
+     "291",
+     "292",
+     "293",
+     "294",
+     "299",
+     "295"
+    ]
+   },
+   {
+    "id": "4",
+    "label": "Verbindlichkeiten",
+    "accounts": [
+     "346"
+    ]
+   },
+   {
+    "id": "4.1",
+    "label": "Anleihen",
+    "accounts": [
+     "30"
+    ]
+   },
+   {
+    "id": "4.2",
+    "label": "Verbindlichkeiten aus Kreditaufnahmen"
+   },
+   {
+    "id": "4.2.1",
+    "label": "Verbindlichkeiten aus Kreditaufnahmen für Investitionen und Investitionsförderungsmaßnahmen",
+    "accounts": [
+     "315",
+     "316",
+     "317",
+     "318"
+    ]
+   },
+   {
+    "id": "4.2.2",
+    "label": "Verbindlichkeiten aus Kassenkrediten",
+    "accounts": [
+     "325",
+     "326",
+     "327",
+     "328"
+    ]
+   },
+   {
+    "id": "4.3",
+    "label": "Verbindlichkeiten aus Vorgängen, die Kreditaufnahmen wirtschaftlich gleichkommen",
+    "accounts": [
+     "33"
+    ]
+   },
+   {
+    "id": "4.4",
+    "label": "Erhaltene Anzahlungen auf Bestellungen",
+    "accounts": [
+     "345",
+     "349"
+    ]
+   },
+   {
+    "id": "4.5",
+    "label": "Verbindlichkeiten aus Lieferungen und Leistungen",
+    "accounts": [
+     "355",
+     "359"
+    ]
+   },
+   {
+    "id": "4.6",
+    "label": "Verbindlichkeiten aus Transferleistungen",
+    "accounts": [
+     "365",
+     "369"
+    ]
+   },
+   {
+    "id": "4.7",
+    "label": "Verbindlichkeiten gegenüber verbundenen Unternehmen",
+    "accounts": [
+     "311",
+     "321",
+     "341",
+     "351",
+     "361",
+     "371"
+    ]
+   },
+   {
+    "id": "4.8",
+    "label": "Verbindlichkeiten gegenüber Unternehmen, mit denen ein Beteiligungsverhältnis besteht",
+    "accounts": [
+     "312",
+     "322",
+     "342",
+     "352",
+     "362",
+     "372"
+    ]
+   },
+   {
+    "id": "4.9",
+    "label": "Verbindlichkeiten gegenüber Sondervermögen mit Sonderrechnung, Zweckverbänden, Anstalten des öffentlichen Rechts, rechtsfähigen kommunalen Stiftungen",
+    "accounts": [
+     "313",
+     "3144",
+     "3145",
+     "3146",
+     "323",
+     "3244",
+     "3245",
+     "3246",
+     "343",
+     "353",
+     "3544",
+     "3545",
+     "3546",
+     "3547",
+     "363",
+     "3644",
+     "3645",
+     "3646",
+     "3647",
+     "373",
+     "3744",
+     "3745",
+     "3746",
+     "3747"
+    ]
+   },
+   {
+    "id": "4.10",
+    "label": "Verbindlichkeiten gegenüber dem sonstigen öffentlichen Bereich"
+   },
+   {
+    "id": "4.10.1",
+    "label": "Verbindlichkeiten aus dem gemeinsamen Zahlungsmittelbestand"
+   },
+   {
+    "id": "4.10.2",
+    "label": "Sonstige Verbindlichkeiten gegenüber dem sonstigen öffentlichen Bereich",
+    "accounts": [
+     "3140",
+     "3141",
+     "3142",
+     "3143",
+     "3149",
+     "319",
+     "3240",
+     "3241",
+     "3242",
+     "3243",
+     "3249",
+     "329",
+     "344",
+     "3540",
+     "3541",
+     "3542",
+     "3543",
+     "3548",
+     "3549",
+     "3640",
+     "3641",
+     "3642",
+     "3643",
+     "3648",
+     "3649",
+     "3740",
+     "3741",
+     "3742",
+     "3743",
+     "3748",
+     "3749",
+     "3798"
+    ]
+   },
+   {
+    "id": "4.11",
+    "label": "Sonstige Verbindlichkeiten",
+    "accounts": [
+     "215",
+     "376",
+     "377",
+     "378",
+     "3791",
+     "3792",
+     "3793",
+     "3794",
+     "3795",
+     "3796",
+     "3797",
+     "3799"
+    ]
+   },
+   {
+    "id": "5",
+    "label": "Rechnungsabgrenzungsposten"
+   },
+   {
+    "id": "5.1",
+    "label": "Grabnutzungsentgelte",
+    "accounts": [
+     "393"
+    ]
+   },
+   {
+    "id": "5.2",
+    "label": "Anzahlungen auf Grabnutzungsentgelte",
+    "accounts": [
+     "394"
+    ]
+   },
+   {
+    "id": "5.3",
+    "label": "Sonstige",
+    "accounts": [
+     "391",
+     "392",
+     "399"
+    ]
+   },
+   {
+    "id": "6",
+    "label": "Passive latente Steuern",
+    "accounts": [
+     "26"
+    ]
+   }
+  ]
+ },
+ "deficit": "Nicht durch Eigenkapital gedeckter Fehlbetrag",
+ "flows": {
+  "011": [
+   "6846",
+   "7841"
+  ],
+  "012": [
+   "6846",
+   "7819"
+  ],
+  "013": [
+   "6843",
+   "7843"
+  ],
+  "014": [
+   "6846",
+   "7843"
+  ],
+  "019": [
+   "6845",
+   "7844"
+  ],
+  "02": [
+   "6851",
+   "7851"
+  ],
+  "03": [
+   "6852",
+   "7852"
+  ],
+  "04": [
+   "6853",
+   "7853"
+  ],
+  "05": [
+   "6854",
+   "7854"
+  ],
+  "06": [
+   "6855",
+   "7855"
+  ],
+  "07": [
+   "6856",
+   "7856"
+  ],
+  "08": [
+   "6857",
+   "7857"
+  ],
+  "09": [
+   "6853",
+   "7853"
+  ],
+  "101": [
+   "6861",
+   "7861"
+  ],
+  "102": [
+   "6871",
+   "7871"
+  ],
+  "111": [
+   "6862",
+   "7862"
+  ],
+  "112": [
+   "6872",
+   "7872"
+  ],
+  "121": [
+   "6863",
+   "7863"
+  ],
+  "122": [
+   "6873",
+   "7873"
+  ],
+  "131": [
+   "6869",
+   "7869"
+  ],
+  "132": [
+   "6874",
+   "7874"
+  ],
+  "135": [
+   "6875",
+   "7875"
+  ],
+  "136": [
+   "6876",
+   "7876"
+  ],
+  "137": [
+   "6878",
+   "7878"
+  ],
+  "141": [
+   "6881",
+   "7881"
+  ],
+  "142": [
+   "6882",
+   "7882"
+  ],
+  "143": [
+   "6883",
+   "7883"
+  ],
+  "144": [
+   "6881",
+   "7884"
+  ],
+  "2326": [
+   "6829",
+   "6829"
+  ],
+  "2331": [
+   "6816",
+   "6816"
+  ],
+  "2332": [
+   "6826",
+   "6826"
+  ],
+  "2319": [
+   "6819",
+   "6819"
+  ],
+  "2391": [
+   "6831",
+   "6831"
+  ],
+  "2392": [
+   "6832",
+   "6832"
+  ],
+  "2399": [
+   "6839",
+   "6839"
+  ],
+  "4611": [
+   "6857",
+   "6857"
+  ],
+  "4612": [
+   "6869",
+   "6869"
+  ],
+  "2311": [
+   "6811",
+   "6811"
+  ],
+  "2321": [
+   "6821",
+   "6821"
+  ],
+  "2312": [
+   "6812",
+   "6812"
+  ],
+  "2322": [
+   "6822",
+   "6822"
+  ],
+  "2313": [
+   "6813",
+   "6813"
+  ],
+  "2323": [
+   "6823",
+   "6823"
+  ],
+  "2314": [
+   "6814",
+   "6814"
+  ],
+  "2324": [
+   "6824",
+   "6824"
+  ],
+  "2315": [
+   "6815",
+   "6815"
+  ],
+  "2325": [
+   "6825",
+   "6825"
+  ],
+  "311": [
+   "6921",
+   "7921"
+  ],
+  "321": [
+   "6941",
+   "7941"
+  ],
+  "312": [
+   "6922",
+   "7922"
+  ],
+  "322": [
+   "6942",
+   "7942"
+  ],
+  "313": [
+   "6923",
+   "7923"
+  ],
+  "323": [
+   "6943",
+   "7943"
+  ],
+  "314": [
+   "6924",
+   "7924"
+  ],
+  "324": [
+   "6944",
+   "7944"
+  ],
+  "315": [
+   "6925",
+   "7925"
+  ],
+  "325": [
+   "6945",
+   "7945"
+  ],
+  "316": [
+   "6926",
+   "7926"
+  ],
+  "326": [
+   "6946",
+   "7946"
+  ],
+  "317": [
+   "6927",
+   "7927"
+  ],
+  "327": [
+   "6947",
+   "7947"
+  ],
+  "318": [
+   "6928",
+   "7928"
+  ],
+  "328": [
+   "6948",
+   "7948"
+  ],
+  "3791": [
+   "6991",
+   "7991"
+  ]
+ },
+ "twins": [
+  "40",
+  "411",
+  "412",
+  "413",
+  "414",
+  "416",
+  "418",
+  "419",
+  "42",
+  "431",
+  "432",
+  "433",
+  "434",
+  "435",
+  "436",
+  "441",
+  "442",
+  "462",
+  "463",
+  "464",
+  "47",
+  "501",
+  "502",
+  "503",
+  "504",
+  "505",
+  "506",
+  "509",
+  "511",
+  "513",
+  "514",
+  "52",
+  "54",
+  "55",
+  "561",
+  "562",
+  "563",
+  "564",
+  "566",
+  "567",
+  "568",
+  "569",
+  "57",
+  "447",
+  "448"
+ ],
+ "accounts": {
+  "opening": "8010",
+  "flowContra": "8040",
+  "unclearIn": "6993",
+  "unclearOut": "7993",
+  "result": "2050",
+  "generalReserve": "2040",
+  "equalisation": "2040",
+  "lossCarried": "2040",
+  "bank": "1841",
+  "cash": "1870",
+  "surcharge": "4622",
+  "allowance": "5655",
+  "allowancePublic": "2120",
+  "allowancePrivate": "2129",
+  "payable": "3551",
+  "transferPayable": "3650",
+  "depreciation": "5399",
+  "retirement": "5651",
+  "disposalIncome": "4611",
+  "feeReserve": "2340",
+  "feeReserveIncome": "4380",
+  "feeReserveCost": "5656",
+  "receivableTax": "1539",
+  "receivableFee": "1519",
+  "receivableContribution": "1529",
+  "receivableTransfer": "1549",
+  "receivablePublic": "1559",
+  "receivablePrivate": "1659",
+  "grantIncome": "4151",
+  "contributionIncome": "4371",
+  "otherGrantIncome": "4159",
+  "foreign": "3791",
+  "foreignIn": "6991",
+  "foreignOut": "7991"
+ },
+ "claims": {
+  "40": "1539",
+  "41": "1549",
+  "42": "1549",
+  "43": "1519",
+  "46": "1559",
+  "47": "1559",
+  "48": "1559",
+  "49": "1559",
+  "231": "1549",
+  "232": "1529",
+  "44": "1659",
+  "02": "1659",
+  "03": "1659",
+  "04": "1659"
+ },
+ "debts": {
+  "54": "3650",
+  "55": "3650"
+ },
+ "grantIncome": {
+  "231": "4151",
+  "232": "4371",
+  "234": "4380",
+  "239": "4159"
+ },
+ "reclassNegative": {
+  "184": "4.2.2"
+ },
+ "budget": {
+  "checked": [
+   "50",
+   "51",
+   "52",
+   "54",
+   "55",
+   "56",
+   "57",
+   "78"
+  ],
+  "exempt": [
+   "565"
+  ],
+  "cutPercent": 0,
+  "years": 3,
+  "materiality": null
+ },
+ "levies": {
+  "grundsteuer.a": "4011",
+  "grundsteuer.b": "4012",
+  "grundsteuer.b.wohn": "4012",
+  "grundsteuer.b.nichtwohn": "4012",
+  "grundsteuer.c": "4012",
+  "gewerbesteuer": "4013",
+  "hundesteuer": "4032",
+  "wasser": "4323",
+  "abwasser": "4329",
+  "abfall": "4329",
+  "strassenreinigung": "4329",
+  "zinsen": "4792"
+ },
+ "noticeLaws": {
+  "grundsteuer": "§§ 25, 27 und 28 GrStG",
+  "gewerbesteuer": "§§ 4, 16 und 19 GewStG",
+  "hundesteuer": "Kommunalabgabengesetz (KAG M-V)",
+  "wasser": "Kommunalabgabengesetz (KAG M-V)",
+  "abwasser": "Kommunalabgabengesetz (KAG M-V)",
+  "abfall": "Kommunalabgabengesetz (KAG M-V)",
+  "strassenreinigung": "Kommunalabgabengesetz (KAG M-V)",
+  "zinsen": "§§ 233a und 238 AO"
+ },
+ "dunning": {
+  "fee": {
+   "kind": "own",
+   "min": null,
+   "max": null
+  },
+  "deadlineDays": 7,
+  "law": "§ 259 AO, Betrag nach Landesrecht",
+  "small": 0
+ },
+ "remedy": {
+  "title": "Rechtsbehelfsbelehrung",
+  "text": "",
+  "law": ""
+ },
+ "feePeriod": null,
+ "deferral": null,
+ "byAsset": {
+  "011": {
+   "depreciation": "5321",
+   "disposalIncome": "4611",
+   "retirement": "5651"
+  },
+  "012": {
+   "depreciation": "5322",
+   "disposalIncome": "4611",
+   "retirement": "5651"
+  },
+  "013": {
+   "depreciation": "5323",
+   "disposalIncome": "4611",
+   "retirement": "5651"
+  },
+  "014": {
+   "depreciation": "5324",
+   "disposalIncome": "4611",
+   "retirement": "5651"
+  },
+  "02": {
+   "depreciation": "5330",
+   "disposalIncome": "4611",
+   "retirement": "5651"
+  },
+  "031": {
+   "depreciation": "5341",
+   "disposalIncome": "4611",
+   "retirement": "5651"
+  },
+  "032": {
+   "depreciation": "5342",
+   "disposalIncome": "4611",
+   "retirement": "5651"
+  },
+  "033": {
+   "depreciation": "5343",
+   "disposalIncome": "4611",
+   "retirement": "5651"
+  },
+  "034": {
+   "depreciation": "5344",
+   "disposalIncome": "4611",
+   "retirement": "5651"
+  },
+  "035": {
+   "depreciation": "5345",
+   "disposalIncome": "4611",
+   "retirement": "5651"
+  },
+  "036": {
+   "depreciation": "5346",
+   "disposalIncome": "4611",
+   "retirement": "5651"
+  },
+  "037": {
+   "depreciation": "5347",
+   "disposalIncome": "4611",
+   "retirement": "5651"
+  },
+  "039": {
+   "depreciation": "5349",
+   "disposalIncome": "4611",
+   "retirement": "5651"
+  },
+  "041": {
+   "depreciation": "5351",
+   "disposalIncome": "4611",
+   "retirement": "5651"
+  },
+  "042": {
+   "depreciation": "5352",
+   "disposalIncome": "4611",
+   "retirement": "5651"
+  },
+  "043": {
+   "depreciation": "5353",
+   "disposalIncome": "4611",
+   "retirement": "5651"
+  },
+  "044": {
+   "depreciation": "5354",
+   "disposalIncome": "4611",
+   "retirement": "5651"
+  },
+  "045": {
+   "depreciation": "5355",
+   "disposalIncome": "4611",
+   "retirement": "5651"
+  },
+  "046": {
+   "depreciation": "5356",
+   "disposalIncome": "4611",
+   "retirement": "5651"
+  },
+  "047": {
+   "depreciation": "5357",
+   "disposalIncome": "4611",
+   "retirement": "5651"
+  },
+  "048": {
+   "depreciation": "5358",
+   "disposalIncome": "4611",
+   "retirement": "5651"
+  },
+  "049": {
+   "depreciation": "5359",
+   "disposalIncome": "4611",
+   "retirement": "5651"
+  },
+  "051": {
+   "depreciation": "5361",
+   "disposalIncome": "4611",
+   "retirement": "5651"
+  },
+  "052": {
+   "depreciation": "5362",
+   "disposalIncome": "4611",
+   "retirement": "5651"
+  },
+  "053": {
+   "depreciation": "5363",
+   "disposalIncome": "4611",
+   "retirement": "5651"
+  },
+  "054": {
+   "depreciation": "5364",
+   "disposalIncome": "4611",
+   "retirement": "5651"
+  },
+  "055": {
+   "depreciation": "5365",
+   "disposalIncome": "4611",
+   "retirement": "5651"
+  },
+  "056": {
+   "depreciation": "5366",
+   "disposalIncome": "4611",
+   "retirement": "5651"
+  },
+  "057": {
+   "depreciation": "5367",
+   "disposalIncome": "4611",
+   "retirement": "5651"
+  },
+  "058": {
+   "depreciation": "5368",
+   "disposalIncome": "4611",
+   "retirement": "5651"
+  },
+  "059": {
+   "depreciation": "5369",
+   "disposalIncome": "4611",
+   "retirement": "5651"
+  },
+  "061": {
+   "depreciation": "5371",
+   "disposalIncome": "4611",
+   "retirement": "5651"
+  },
+  "065": {
+   "depreciation": "5372",
+   "disposalIncome": "4611",
+   "retirement": "5651"
+  },
+  "066": {
+   "depreciation": "5373",
+   "disposalIncome": "4611",
+   "retirement": "5651"
+  },
+  "071": {
+   "depreciation": "5381",
+   "disposalIncome": "4611",
+   "retirement": "5651"
+  },
+  "072": {
+   "depreciation": "5382",
+   "disposalIncome": "4611",
+   "retirement": "5651"
+  },
+  "073": {
+   "depreciation": "5383",
+   "disposalIncome": "4611",
+   "retirement": "5651"
+  },
+  "074": {
+   "depreciation": "5384",
+   "disposalIncome": "4611",
+   "retirement": "5651"
+  },
+  "082": {
+   "depreciation": "5385",
+   "disposalIncome": "4611",
+   "retirement": "5651"
+  },
+  "083": {
+   "depreciation": "5386",
+   "disposalIncome": "4611",
+   "retirement": "5651"
+  }
+ }
+}

@@ -1,0 +1,98 @@
+{
+  "gelesen": "2026-12-29",
+  "verglichen": "2026-12-29: every rate against the pages and texts below; Winterbeschäftigungs-Verordnung in the version of 10.09.2026 (BGBl. 2026 I Nr. 263), monthly amounts for trainees from § 18 VTV. No difference.",
+  "einheiten": "Rates in percent of the gross pay, monthly amounts in cents.",
+  "quellen": [
+    {"name": "SOKA-BAU, Beiträge", "url": "https://www.soka-bau.de/soka-bau-a-z/beitraege"},
+    {"name": "VTV, Fassung vom 22.05.2026, §§ 15 bis 18", "url": "https://api.soka-bau.de/fileadmin/Dokumente/tarifvertrag_vtv.pdf"},
+    {"name": "BRTV § 8", "url": "https://api.soka-bau.de/fileadmin/Dokumente/tarifvertrag_brtv.pdf"}, {"name": "BBTV § 19", "url": "https://api.soka-bau.de/fileadmin/Dokumente/tarifvertrag_bbtv.pdf"}, {"name": "Urlaubskasse Bayern", "url": "https://www.urlaubskasse-bayern.de"},
+    {"name": "SOKA-BAU, Bruttolohn", "url": "https://www.soka-bau.de/soka-bau-a-z/bruttolohn"},
+    {"name": "Winterbeschäftigungs-Verordnung", "url": "https://www.gesetze-im-internet.de/winterbeschv/"},
+    {"name": "§§ 101, 102 SGB III", "url": "https://www.gesetze-im-internet.de/sgb_3/__102.html"},
+    {"name": "SOKA-DACH, Beitrag", "url": "https://soka-dach.de/service-hilfe/soka-dach-beitrag/"},
+    {"name": "SOKA-DACH, Bruttolohn (April 2025)", "url": "https://soka-dach.de/fileadmin/user_upload/downloads/Service/Merkblatt_Was_gehoert_zum_beitragspflichtigen_Bruttolohn_April2025.pdf"},
+    {"name": "Malerkasse, Beitragshöhe", "url": "https://www.malerkasse.de/arbeitgeber/beitragsmeldung/beitragshoehe"},
+    {"name": "SOKA Gerüstbau, Beitrag", "url": "https://www.sokageruest.de/arbeitgeber/beitrag/"}
+  ],
+  "kassen": {
+    "bau": {
+      "name": "SOKA-BAU",
+      "ohne": ["2000", "2020", "2060", "2100", "2120"],
+      "umlageOhne": ["2000", "2020", "2060", "2100"],
+      "umgewandelt": false,
+      "faellig": 28,
+      "saetze": {
+        "west": [
+          {"ab": "2024-01", "arbeiter": {"5200": 15.1, "5201": 2.2, "5202": 3.2}, "angestellte": {"5201": 1800, "5202": 6700}, "azubi": {"5202": 2000}},
+          {"ab": "2025-07", "arbeiter": {"5200": 15.1, "5201": 1.9, "5202": 3.2}, "angestellte": {"5201": 1800, "5202": 6700}, "azubi": {"5202": 2000}},
+          {"ab": "2026-07", "arbeiter": {"5200": 14.7, "5201": 1.9, "5202": 3.2}, "angestellte": {"5201": 1800, "5202": 6700}, "azubi": {"5202": 2000}},
+          {"ab": "2027-01", "arbeiter": {"5200": 14.7, "5201": 1.9, "5202": 3.2}, "angestellte": {"5201": 1800, "5202": 6700}, "azubi": {"5202": 2500}},
+          {"ab": "2028-01", "arbeiter": {"5200": 14.7, "5201": 1.9, "5202": 3.2}, "angestellte": {"5201": 1800, "5202": 6700}, "azubi": {"5202": 3000}}
+        ],
+        "ost": [
+          {"ab": "2024-01", "arbeiter": {"5200": 15.1, "5201": 2.2, "5202": 1.4}, "angestellte": {"5201": 1800, "5202": 3500}, "azubi": {"5202": 2000}},
+          {"ab": "2025-07", "arbeiter": {"5200": 15.1, "5201": 1.9, "5202": 1.7}, "angestellte": {"5201": 1800, "5202": 4250}, "azubi": {"5202": 2000}},
+          {"ab": "2026-07", "arbeiter": {"5200": 14.7, "5201": 1.9, "5202": 1.7}, "angestellte": {"5201": 1800, "5202": 4250}, "azubi": {"5202": 2000}},
+          {"ab": "2027-01", "arbeiter": {"5200": 14.7, "5201": 1.9, "5202": 2.7}, "angestellte": {"5201": 1800, "5202": 5900}, "azubi": {"5202": 2500}},
+          {"ab": "2028-01", "arbeiter": {"5200": 14.7, "5201": 1.9, "5202": 3.2}, "angestellte": {"5201": 1800, "5202": 6700}, "azubi": {"5202": 3000}}
+        ],
+        "berlinWest": [
+          {"ab": "2024-01", "arbeiter": {"5200": 15.1, "5201": 1.65, "5202": 3.2, "5203": 5.7}, "angestellte": {"5201": 1800, "5202": 6700}, "azubi": {"5202": 2000}},
+          {"ab": "2026-07", "arbeiter": {"5200": 14.7, "5201": 1.65, "5202": 3.2, "5203": 5.7}, "angestellte": {"5201": 1800, "5202": 6700}, "azubi": {"5202": 2000}},
+          {"ab": "2027-01", "arbeiter": {"5200": 14.7, "5201": 1.65, "5202": 3.2, "5203": 5.7}, "angestellte": {"5201": 1800, "5202": 6700}, "azubi": {"5202": 2500}},
+          {"ab": "2028-01", "arbeiter": {"5200": 14.7, "5201": 1.65, "5202": 3.2, "5203": 5.7}, "angestellte": {"5201": 1800, "5202": 6700}, "azubi": {"5202": 3000}}
+        ],
+        "berlinOst": [
+          {"ab": "2024-01", "arbeiter": {"5200": 15.1, "5201": 1.65, "5202": 1.4, "5203": 5.7}, "angestellte": {"5201": 1800, "5202": 3500}, "azubi": {"5202": 2000}},
+          {"ab": "2025-07", "arbeiter": {"5200": 15.1, "5201": 1.65, "5202": 1.7, "5203": 5.7}, "angestellte": {"5201": 1800, "5202": 4250}, "azubi": {"5202": 2000}},
+          {"ab": "2026-07", "arbeiter": {"5200": 14.7, "5201": 1.65, "5202": 1.7, "5203": 5.7}, "angestellte": {"5201": 1800, "5202": 4250}, "azubi": {"5202": 2000}},
+          {"ab": "2027-01", "arbeiter": {"5200": 14.7, "5201": 1.65, "5202": 2.7, "5203": 5.7}, "angestellte": {"5201": 1800, "5202": 5900}, "azubi": {"5202": 2500}},
+          {"ab": "2028-01", "arbeiter": {"5200": 14.7, "5201": 1.65, "5202": 3.2, "5203": 5.7}, "angestellte": {"5201": 1800, "5202": 6700}, "azubi": {"5202": 3000}}
+        ]
+      },
+      "iban": "DE15500500000015000003",
+      "umlageIban": "DE17500500000016900003"
+    },
+    "dach": {
+      "name": "SOKA-DACH",
+      "ohne": ["2100"],
+      "umlageOhne": [],
+      "umgewandelt": false,
+      "faellig": 15,
+      "saetze": {
+        "west": [{"ab": "2024-01", "arbeiter": {"5201": 2, "5202": 3.2, "5204": 6.2, "5205": 1}, "angestellte": {}, "azubi": {}}],
+        "ost": [
+          {"ab": "2024-01", "arbeiter": {"5201": 2, "5202": 3.2, "5204": 5.85, "5205": 1}, "angestellte": {}, "azubi": {}},
+          {"ab": "2025-03", "arbeiter": {"5201": 2, "5202": 3.2, "5204": 6.2, "5205": 1}, "angestellte": {}, "azubi": {}}
+        ]
+      }
+    },
+    "maler": {
+      "name": "Malerkasse",
+      "ohne": [],
+      "umlageOhne": [],
+      "umgewandelt": true,
+      "faellig": 15,
+      "saetze": {"west": [{"ab": "2016-01", "arbeiter": {"5200": 12.3, "5202": 2}, "angestellte": {}, "angestellteProzent": {"5202": 2}, "azubi": {}}]}
+    },
+    "geruest": {
+      "name": "SOKA Gerüstbau",
+      "ohne": ["2000", "2020", "2060", "2100", "2120"],
+      "umlageOhne": ["2000", "2020"],
+      "umgewandelt": false,
+      "faellig": 15,
+      "saetze": {"west": [{"ab": "2026-01", "arbeiter": {"5206": 24.1}, "angestellte": {"5206": 2000}, "azubi": {}}]}
+    },
+    "galabau": {"name": "Garten- und Landschaftsbau, nur Winterumlage", "ohne": [], "umlageOhne": [], "umgewandelt": false, "faellig": 15, "saetze": {}}
+  },
+  "umlage": {
+    "bau": [{"ab": "2024-01", "arbeitgeber": 1.2, "arbeitnehmer": 0.8}, {"ab": "2026-01", "arbeitgeber": 0.6, "arbeitnehmer": 0.4}, {"ab": "2028-01", "arbeitgeber": 1.2, "arbeitnehmer": 0.8}],
+    "dach": [{"ab": "2024-01", "arbeitgeber": 1, "arbeitnehmer": 0.6}],
+    "geruest": [{"ab": "2024-01", "arbeitgeber": 1.9, "arbeitnehmer": 0}],
+    "galabau": [{"ab": "2024-01", "arbeitgeber": 1.05, "arbeitnehmer": 0.8}]
+  },
+  "wintergeld": {"mehraufwand": 100, "zuschuss": 250, "stunden": {"12": 90, "01": 180, "02": 180}},
+  "urlaub": {"tage": 30, "jeTag": 12, "satz": 14.25, "entgelt": 11.4, "mindest": 12.5, "abgeltung": 12.5, "schwer": {"jeTag": 10.3, "satz": 16.63, "entgelt": 13.3, "mindest": 14.6, "abgeltung": 14.6}},
+  "bayern": {"name": "Urlaubskasse des Bayerischen Baugewerbes (UKB)", "quelle": "https://www.urlaubskasse-bayern.de"},
+  "ausbildung": {"gewerblich": [10, 6, 1], "angestellt": [10, 4], "zuschlag": 20}
+}

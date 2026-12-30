@@ -1,0 +1,10 @@
+{
+  "$comment": "Beträge in Cent. Grenzen, unter denen Rechnungen gern gehalten werden; Vorgabe der Datenanalyse, je Mandant änderbar.",
+  "limits": [
+    { "amount": 25000, "label": "Kleinbetragsrechnung bis 250 € (§ 33 UStDV)", "since": "2017-01-01" },
+    { "amount": 95200, "label": "Geringwertiges Wirtschaftsgut bis 800 € netto (§ 6 Abs. 2 EStG)", "since": "2018-01-01" },
+    { "amount": 100000, "label": "Übliche Grenze für die Freigabe" },
+    { "amount": 500000, "label": "Übliche Grenze für die Freigabe" }
+  ],
+  "cashIdentification": { "amount": 1000000, "source": "§ 10 Abs. 6a Nr. 1 Buchst. b GwG", "since": "2020-01-01" }
+}

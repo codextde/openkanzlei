@@ -1,0 +1,117 @@
+{
+ "NW": {
+  "sources": [
+   { "name": "Verwaltungsvollstreckungsgesetz NRW (VwVG NRW), Fassung ab 1. April 2025", "url": "https://recht.nrw.de/lrgv/gesetz/01042025-verwaltungsvollstreckungsgesetz-fuer-das-land-nordrhein-westfalen/" },
+   { "name": "Ausführungsverordnung VwVG (VO VwVG NRW), Fassung ab 1. Januar 2026", "url": "https://recht.nrw.de/lrgv/rechtsverordnung/01012026-ausfuehrungsverordnung-vwvg-vo-vwvg-nrw/" }
+  ],
+  "laws": {"seize": "§§ 21, 40 und 44 VwVG NRW", "wages": "§§ 43 und 48 VwVG NRW, §§ 850 bis 850i der Zivilprozessordnung", "account": "§ 40 Abs. 2 und § 48 VwVG NRW, §§ 833a und 899 bis 909 der Zivilprozessordnung", "wait": null, "declare": "§ 45 VwVG NRW", "lift": "§ 6a VwVG NRW", "order": "§§ 11 und 12 VwVG NRW", "report": "§ 17 VwVG NRW", "night": "§ 16 VwVG NRW", "plan": "§ 5 Abs. 2 VwVG NRW", "assist": "§ 2 Abs. 2 und § 20 VwVG NRW, §§ 4 bis 8 des Verwaltungsverfahrensgesetzes", "costs": "§ 20 VwVG NRW, §§ 10, 11, 17, 20 und 21 VO VwVG NRW", "disclose": "§ 5a VwVG NRW, § 284 der Abgabenordnung", "enter": "§ 5a Abs. 6 VwVG NRW, § 284 Abs. 9 und 10 der Abgabenordnung", "goods": "§§ 21 und 28 VwVG NRW", "sale": "§§ 30 bis 33 und 37 VwVG NRW", "land": "§ 51 VwVG NRW, §§ 866 und 867 der Zivilprozessordnung"},
+  "clause": null,
+  "fee": {"kind": "share", "upTo": 5000, "fee": 2500, "percent": 1, "step": 100, "round": "down", "max": null, "withPenalty": null},
+  "feeBase": "main",
+  "start": null,
+  "visit": {"seized": 1, "nothing": 1, "paid": 1, "proof": 0.5, "before": 0.5},
+  "travel": [{"upTo": 10, "fee": 325}, {"upTo": 20, "fee": 650}, {"upTo": 30, "fee": 975}, {"upTo": null, "fee": 1300}],
+  "planFee": null,
+  "planGrace": null,
+  "assist": {"amount": 3875, "law": "§ 5 Abs. 1 VO VwVG NRW", "who": "Gläubiger, die selbst keine Vollstreckungsbehörde sind (§ 4 VO VwVG NRW)"},
+  "disclosure": {"wait": "month", "enter": "month", "fee": 3630, "feeLaw": "§ 16 VO VwVG NRW", "officer": "§ 5a Abs. 1 Satz 2 Nr. 2 VwVG NRW"},
+  "sale": {"onSite": {"kind": "base", "base": 2500, "percent": 2}, "online": {"kind": "base", "base": 2000, "percent": 1.5}, "perThing": true, "hour": 1600, "averted": 0.5, "avertedMax": null, "least": null, "feeLaw": "§§ 12 und 17 VO VwVG NRW"},
+  "land": {"fee": {"kind": "base", "base": 3000, "percent": 2}, "feeLaw": "§ 12 VO VwVG NRW"}
+ },
+ "BB": {
+  "sources": [
+   { "name": "Verwaltungsvollstreckungsgesetz für das Land Brandenburg (VwVGBbg)", "url": "https://bravors.brandenburg.de/gesetze/vwvgbbg" },
+   { "name": "Brandenburgische Kostenordnung (BbgKostO)", "url": "https://bravors.brandenburg.de/verordnungen/bbgkosto" }
+  ],
+  "laws": {"seize": "§§ 22 und 24 VwVGBbg, §§ 309, 314 und 315 der Abgabenordnung", "wages": "§§ 313 und 319 der Abgabenordnung, §§ 850 bis 850i der Zivilprozessordnung", "account": "§ 309 Abs. 3 und § 319 der Abgabenordnung, §§ 833a und 899 bis 909 der Zivilprozessordnung", "wait": "§ 314 Abs. 3 der Abgabenordnung, § 835 Abs. 3 Satz 2 der Zivilprozessordnung", "declare": "§ 22 VwVGBbg, § 316 der Abgabenordnung", "lift": "§ 13 VwVGBbg", "order": "§§ 8 und 19 VwVGBbg", "report": "§ 22 VwVGBbg, § 291 der Abgabenordnung", "night": "§ 12 VwVGBbg", "plan": "§ 14 VwVGBbg", "assist": "§ 4 VwVGBbg", "costs": "§ 37 VwVGBbg, §§ 5, 6 und 15 BbgKostO", "disclose": "§ 22 Abs. 1 VwVGBbg, § 284 der Abgabenordnung", "enter": "§ 22 Abs. 1 VwVGBbg, § 284 Abs. 9 und 10 der Abgabenordnung", "goods": "§ 22 VwVGBbg, §§ 281 und 286 der Abgabenordnung", "sale": "§ 22 VwVGBbg, §§ 296 bis 305 der Abgabenordnung", "land": "§ 22 VwVGBbg, § 322 der Abgabenordnung, §§ 866 und 867 der Zivilprozessordnung"},
+  "clause": null,
+  "fee": {"kind": "steps", "steps": [{"upTo": 50000, "fee": 2200}, {"upTo": 100000, "fee": 3000}], "each": 100000, "more": 1000, "max": 16000},
+  "feeBase": "claims",
+  "start": {"kind": "steps", "steps": [{"upTo": 50000, "fee": 5000}, {"upTo": 100000, "fee": 7500}], "each": 100000, "more": 1000, "max": 14000},
+  "visit": {"seized": 1, "nothing": 1, "paid": 1, "proof": 1, "before": 0},
+  "travel": [{"upTo": 10, "fee": 600}, {"upTo": 20, "fee": 1200}, {"upTo": 30, "fee": 1800}, {"upTo": 40, "fee": 2400}, {"upTo": null, "fee": 3000}],
+  "planFee": null,
+  "planGrace": null,
+  "assist": null,
+  "disclosure": {"wait": "month", "enter": "month", "fee": 3700, "feeLaw": "§ 8 BbgKostO", "officer": null},
+  "sale": {"onSite": {"kind": "steps", "steps": [{"upTo": 50000, "fee": 4000}, {"upTo": 100000, "fee": 5500}], "each": 100000, "more": 1500, "max": 1000000}, "online": {"kind": "steps", "steps": [{"upTo": 50000, "fee": 4000}, {"upTo": 100000, "fee": 5500}], "each": 100000, "more": 1500, "max": 1000000}, "perThing": false, "hour": null, "averted": null, "avertedMax": null, "least": 50, "none": 4000, "feeLaw": "§ 7 BbgKostO"},
+  "land": {"fee": null, "feeLaw": ""}
+ },
+ "SN": {
+  "sources": [
+   { "name": "Verwaltungsvollstreckungsgesetz für den Freistaat Sachsen (SächsVwVG)", "url": "https://www.revosax.sachsen.de/vorschrift/2655-SaechsVwVG" },
+   { "name": "Zehntes Sächsisches Kostenverzeichnis, Nr. 8", "url": "https://www.revosax.sachsen.de/vorschrift/19330" }
+  ],
+  "laws": {"seize": "§ 15 SächsVwVG, §§ 309, 314 und 315 der Abgabenordnung", "wages": "§ 15 SächsVwVG, §§ 313 und 319 der Abgabenordnung, §§ 850 bis 850i der Zivilprozessordnung", "account": "§ 309 Abs. 3 und § 319 der Abgabenordnung, §§ 833a und 899 bis 909 der Zivilprozessordnung", "wait": "§ 314 Abs. 3 der Abgabenordnung, § 835 Abs. 3 Satz 2 der Zivilprozessordnung", "declare": "§ 15 SächsVwVG, § 316 der Abgabenordnung", "lift": "§ 2a SächsVwVG", "order": "§ 5 SächsVwVG", "report": "§ 10 SächsVwVG", "night": "§ 9 SächsVwVG", "plan": "§ 16 SächsVwVG, § 258 der Abgabenordnung", "assist": "§ 4 SächsVwVG", "costs": "§ 4 Abs. 1 SächsVwVG, Zehntes Sächsisches Kostenverzeichnis Nr. 8.3", "disclose": "§ 17 Abs. 5 SächsVwVG, § 284 der Abgabenordnung", "enter": "§ 17 Abs. 5 SächsVwVG, § 284 Abs. 9 und 10 der Abgabenordnung", "goods": "§ 14 SächsVwVG, §§ 281 und 286 der Abgabenordnung", "sale": "§ 14 SächsVwVG, §§ 296 bis 305 der Abgabenordnung", "land": "§ 15 Abs. 1 SächsVwVG, § 322 der Abgabenordnung, §§ 866 und 867 der Zivilprozessordnung"},
+  "clause": null,
+  "fee": {"kind": "steps", "steps": [{"upTo": null, "fee": 5000}], "each": 0, "more": 0, "max": null},
+  "feeBase": "claims",
+  "start": null,
+  "visit": {"seized": 1, "nothing": 0, "paid": 0, "proof": 0, "before": 0},
+  "travel": null,
+  "planFee": null,
+  "planGrace": null,
+  "assist": null,
+  "disclosure": {"wait": "month", "enter": "month", "fee": 0, "feeLaw": "", "officer": "§ 17 Abs. 1 SächsVwVG"},
+  "sale": {"onSite": {"kind": "steps", "steps": [{"upTo": null, "fee": 9500}], "each": 0, "more": 0, "max": null}, "online": {"kind": "steps", "steps": [{"upTo": null, "fee": 9500}], "each": 0, "more": 0, "max": null}, "perThing": false, "hour": null, "averted": null, "avertedMax": null, "least": 50, "feeLaw": "Zehntes Sächsisches Kostenverzeichnis Nr. 8.4"},
+  "land": {"fee": null, "feeLaw": ""}
+ },
+ "NI": {
+  "sources": [
+   { "name": "Niedersächsisches Verwaltungsvollstreckungsgesetz (NVwVG)", "url": "https://voris.wolterskluwer-online.de/browse/document/1b3a1fff-c038-3e93-8a9c-9f55026325ab" },
+   { "name": "Verwaltungsvollstreckungskostenverordnung (VwVKostVO)", "url": "https://voris.wolterskluwer-online.de/browse/document/996cbb65-1310-381d-a575-8447efe0a404" },
+   { "name": "§ 3 DVO-NVwVG, Kostenbeitrag für Vollstreckungshilfe", "url": "https://voris.wolterskluwer-online.de/browse/document/8a5ea42f-3387-3a7f-88ce-9ea0853a3671" }
+  ],
+  "laws": {"seize": "§§ 45, 50 und 51 NVwVG", "wages": "§ 49 NVwVG, §§ 850 bis 850i der Zivilprozessordnung", "account": "§ 45 Abs. 3 NVwVG, §§ 833a und 899 bis 909 der Zivilprozessordnung", "wait": "§ 50 Abs. 3 NVwVG", "declare": "§ 52 NVwVG", "lift": "NVwVG", "order": "NVwVG", "report": "NVwVG", "night": "NVwVG", "plan": "§ 24 Abs. 2 NVwVG", "assist": "§ 7 NVwVG", "costs": "§ 67 NVwVG, §§ 2a, 3 und 8 VwVKostVO", "disclose": "§ 22 NVwVG", "enter": "§ 22c NVwVG", "goods": "§§ 27 und 31 NVwVG", "sale": "§§ 34 bis 38 und 42 NVwVG", "land": "§ 58 NVwVG, §§ 866 und 867 der Zivilprozessordnung"},
+  "clause": null,
+  "fee": {"kind": "steps", "steps": [{"upTo": 5000, "fee": 1400}, {"upTo": 10000, "fee": 2800}, {"upTo": 50000, "fee": 4750}, {"upTo": 100000, "fee": 7500}, {"upTo": null, "fee": 11000}], "each": 0, "more": 0, "max": null},
+  "feeBase": "claims",
+  "start": null,
+  "visit": {"seized": 1, "nothing": 1, "paid": 1, "proof": 0, "before": 0},
+  "travel": [{"upTo": null, "fee": 0}],
+  "planFee": {"percent": 10, "min": 1000, "max": 10000},
+  "planGrace": 14,
+  "assist": {"amount": 3100, "law": "§ 3 DVO-NVwVG", "who": "Körperschaften, Anstalten und Stiftungen unter Aufsicht des Landes, die nicht selbst vollstrecken"},
+  "disclosure": {"wait": "month", "enter": "month", "fee": 3600, "feeLaw": "§ 6 VwVKostVO", "officer": null},
+  "sale": {"onSite": {"kind": "steps", "steps": [{"upTo": 5000, "fee": 2500}, {"upTo": 10000, "fee": 5000}, {"upTo": 50000, "fee": 8000}, {"upTo": 100000, "fee": 13500}, {"upTo": null, "fee": 21500}], "each": 0, "more": 0, "max": null}, "online": {"kind": "steps", "steps": [{"upTo": 5000, "fee": 2500}, {"upTo": 10000, "fee": 5000}, {"upTo": 50000, "fee": 8000}, {"upTo": 100000, "fee": 13500}, {"upTo": null, "fee": 21500}], "each": 0, "more": 0, "max": null}, "perThing": false, "hour": null, "averted": 0.5, "avertedMax": null, "least": 50, "feeLaw": "§ 5 VwVKostVO"},
+  "land": {"fee": {"kind": "base", "base": 4000, "percent": 0}, "feeLaw": "§ 5a VwVKostVO"}
+ },
+ "BW": {
+  "sources": [
+   { "name": "Landesverwaltungsvollstreckungsgesetz (LVwVG), Stand 11. März 2017, Vorschriftensammlung der Gewerbeaufsicht Baden-Württemberg", "url": "https://gewerbeaufsicht.baden-wuerttemberg.de/documents/20121/67096/1_2_05.pdf" },
+   { "name": "Vollstreckungskostenordnung (LVwVGKO), Stand 1. Januar 2013, dieselbe Sammlung", "url": "https://gewerbeaufsicht.baden-wuerttemberg.de/documents/20121/67096/2_2_2.pdf" }
+  ],
+  "laws": {"seize": "§ 15 LVwVG, §§ 309, 314 und 315 der Abgabenordnung", "wages": "§ 15 LVwVG, §§ 313 und 319 der Abgabenordnung, §§ 850 bis 850i der Zivilprozessordnung", "account": "§ 309 Abs. 3 und § 319 der Abgabenordnung, §§ 833a und 899 bis 909 der Zivilprozessordnung", "wait": "§ 314 Abs. 3 der Abgabenordnung, § 835 Abs. 3 Satz 2 der Zivilprozessordnung", "declare": "§ 15 LVwVG, § 316 der Abgabenordnung", "lift": "§ 11 LVwVG", "order": "§ 5 LVwVG", "report": "§ 10 LVwVG", "night": "§ 9 LVwVG", "plan": "§ 15 LVwVG, § 258 der Abgabenordnung", "assist": "§ 4 Abs. 3 LVwVG", "costs": "§ 31 LVwVG, §§ 2 und 8 LVwVGKO", "disclose": "§ 16 LVwVG, § 284 der Abgabenordnung", "enter": "§ 16 LVwVG, § 284 Abs. 9 und 10 der Abgabenordnung", "goods": "§ 15 LVwVG, §§ 281 und 286 der Abgabenordnung", "sale": "§ 15 LVwVG, §§ 296 bis 305 der Abgabenordnung", "land": "§ 15 LVwVG, § 322 der Abgabenordnung, §§ 866 und 867 der Zivilprozessordnung"},
+  "clause": null,
+  "fee": {"kind": "steps", "steps": [{"upTo": 50000, "fee": 1500}, {"upTo": 100000, "fee": 2000}, {"upTo": 150000, "fee": 2500}, {"upTo": 200000, "fee": 3000}, {"upTo": 250000, "fee": 3500}, {"upTo": 300000, "fee": 4000}, {"upTo": 350000, "fee": 4500}, {"upTo": 400000, "fee": 5000}, {"upTo": 450000, "fee": 5500}, {"upTo": 500000, "fee": 6000}], "each": 100000, "more": 500, "max": null},
+  "feeBase": "claims",
+  "oneSeizure": true,
+  "start": null,
+  "visit": {"seized": 1, "nothing": 0.5, "paid": 1, "proof": 0, "before": 0},
+  "travel": [{"upTo": null, "fee": 400}],
+  "planFee": null,
+  "planGrace": null,
+  "assist": null,
+  "disclosure": {"wait": "month", "enter": "month", "fee": 2500, "feeLaw": "§ 7a LVwVGKO", "officer": "§ 16 Abs. 3 LVwVG"},
+  "sale": {"onSite": {"kind": "steps", "steps": [{"upTo": 30000, "fee": 2500}, {"upTo": 50000, "fee": 3750}, {"upTo": 100000, "fee": 5000}, {"upTo": 150000, "fee": 6250}, {"upTo": 200000, "fee": 7500}, {"upTo": 250000, "fee": 8750}, {"upTo": 300000, "fee": 10000}, {"upTo": 350000, "fee": 11250}, {"upTo": 400000, "fee": 12500}, {"upTo": 450000, "fee": 13750}, {"upTo": 500000, "fee": 15000}], "each": 100000, "more": 1250, "max": null}, "online": {"kind": "steps", "steps": [{"upTo": 30000, "fee": 2500}, {"upTo": 50000, "fee": 3750}, {"upTo": 100000, "fee": 5000}, {"upTo": 150000, "fee": 6250}, {"upTo": 200000, "fee": 7500}, {"upTo": 250000, "fee": 8750}, {"upTo": 300000, "fee": 10000}, {"upTo": 350000, "fee": 11250}, {"upTo": 400000, "fee": 12500}, {"upTo": 450000, "fee": 13750}, {"upTo": 500000, "fee": 15000}], "each": 100000, "more": 1250, "max": null}, "perThing": false, "hour": null, "averted": 0.25, "avertedMax": 3000, "least": 50, "feeLaw": "§ 4 LVwVGKO"},
+  "land": {"fee": null, "feeLaw": ""}
+ },
+ "BY": {
+  "sources": [
+   { "name": "Bayerisches Verwaltungszustellungs- und Vollstreckungsgesetz (VwZVG)", "url": "https://www.gesetze-bayern.de/Content/Document/BayVwZVG/true" }
+  ],
+  "laws": {"seize": "Art. 26 Abs. 5 und 7 VwZVG, §§ 829, 835 und 836 der Zivilprozessordnung", "wages": "Art. 26 Abs. 7 VwZVG, §§ 832, 833 und 850 bis 850i der Zivilprozessordnung", "account": "Art. 26 Abs. 7 VwZVG, §§ 833a und 899 bis 909 der Zivilprozessordnung", "wait": "Art. 26 Abs. 7 VwZVG, § 835 Abs. 3 Satz 2 der Zivilprozessordnung", "declare": "Art. 26 Abs. 7 VwZVG, § 840 der Zivilprozessordnung", "lift": "Art. 22 VwZVG", "order": "Art. 24 und 26 Abs. 3 VwZVG", "report": "Art. 26 Abs. 7 VwZVG, § 762 der Zivilprozessordnung", "night": "Art. 26 Abs. 7 VwZVG, § 758a Abs. 4 der Zivilprozessordnung", "plan": "Art. 26 Abs. 7 VwZVG, § 802b der Zivilprozessordnung", "assist": "Art. 24 VwZVG", "costs": "", "disclose": "Art. 26 Abs. 2a VwZVG, §§ 802c bis 802f der Zivilprozessordnung", "enter": "Art. 26 Abs. 2a VwZVG, §§ 882c und 882d der Zivilprozessordnung", "goods": "Art. 26 Abs. 3 und 7 VwZVG, §§ 803 bis 812 der Zivilprozessordnung", "sale": "Art. 26 Abs. 3 und 7 VwZVG, §§ 814 bis 825 der Zivilprozessordnung", "land": "Art. 26 Abs. 7 VwZVG, §§ 866 und 867 der Zivilprozessordnung"},
+  "clause": "Diese Ausfertigung ist vollstreckbar.",
+  "fee": null,
+  "feeBase": "claims",
+  "start": null,
+  "visit": {"seized": 1, "nothing": 1, "paid": 1, "proof": 0, "before": 0},
+  "travel": null,
+  "planFee": null,
+  "planGrace": null,
+  "assist": null,
+  "disclosure": {"wait": "demand", "enter": "demand", "fee": null, "feeLaw": "", "officer": "Art. 26 Abs. 2 VwZVG", "limited": "In Bayern nehmen nur Große Kreisstädte, kreisfreie Städte, Landkreise und Bezirke die Auskunft selbst ab. Andere Gemeinden beauftragen den Gerichtsvollzieher."},
+  "sale": {"onSite": null, "online": null, "perThing": false, "hour": null, "averted": null, "avertedMax": null, "least": 50, "feeLaw": ""},
+  "land": {"fee": null, "feeLaw": ""}
+ }
+}

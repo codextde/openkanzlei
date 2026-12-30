@@ -1,0 +1,7 @@
+{
+  "law": "Anlage zu § 5 Abs. 1 CO2KostAufG", "source": "gesetze-im-internet.de/co2kostaufg/anlage.html", "checked": "2026-12-29", "from": "2023-01-01",
+  "steps": [
+    { "below": 12, "landlord": 0 }, { "below": 17, "landlord": 10 }, { "below": 22, "landlord": 20 }, { "below": 27, "landlord": 30 }, { "below": 32, "landlord": 40 },
+    { "below": 37, "landlord": 50 }, { "below": 42, "landlord": 60 }, { "below": 47, "landlord": 70 }, { "below": 52, "landlord": 80 }, { "below": null, "landlord": 95 }
+  ]
+}

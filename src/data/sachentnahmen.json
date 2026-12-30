@@ -1,0 +1,14 @@
+{
+  "_source": "BMF 12.02.2024 (IV D 3 - S 1547/19/10001 :005), 21.01.2025 (IV D 3 - S 1547/00006/006/024) and 23.12.2025 (IV D 3 - S 1547/00006/007/021): Pauschbeträge für unentgeltliche Wertabgaben. Euro per person and year without VAT: [reduced rate, full rate]. Read in the letters on 29.12.2026.",
+  "trades": {
+    "bakery": { "label": "Bäckerei", "2024": [1605, 206], "2025": [1633, 209], "2026": [1671, 214] },
+    "butcher": { "label": "Fleischerei, Metzgerei", "2024": [1429, 545], "2025": [1453, 555], "2026": [1487, 567] },
+    "cold": { "label": "Gaststätte mit kalten Speisen", "2024": [1399, 1016], "2025": [1423, 1034], "2026": [1824, 629] },
+    "warm": { "label": "Gaststätte mit kalten und warmen Speisen", "2024": [2253, 1723], "2025": [2292, 1753], "2026": [3173, 828] },
+    "drinks": { "label": "Getränkeeinzelhandel", "2024": [118, 266], "2025": [120, 270], "2026": [123, 276] },
+    "cafe": { "label": "Café und Konditorei", "2024": [1547, 575], "2025": [1573, 585], "2026": [1610, 598] },
+    "dairy": { "label": "Milch, Milcherzeugnisse, Fettwaren und Eier (Einzelhandel)", "2024": [693, 0], "2025": [704, 0], "2026": [721, 0] },
+    "food": { "label": "Nahrungs- und Genussmittel (Einzelhandel)", "2024": [1340, 354], "2025": [1363, 360], "2026": [1395, 368] },
+    "fruit": { "label": "Obst, Gemüse, Südfrüchte und Kartoffeln (Einzelhandel)", "2024": [369, 162], "2025": [375, 165], "2026": [384, 169] }
+  }
+}

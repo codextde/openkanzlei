@@ -1,0 +1,8 @@
+﻿"Datum","Uhrzeit","Zeitzone","Name","Typ","Status","Währung","Brutto","Gebühr","Netto","Absender E-Mail-Adresse","Empfänger E-Mail-Adresse","Transaktionscode","Umsatzsteuer","Zugehöriger Transaktionscode","Rechnungsnummer","Ländervorwahl","Guthaben","Auswirkung auf Guthaben"
+"02.03.2026","10:00:00","Europe/Berlin","Testkunde","PayPal Express-Zahlung","Abgeschlossen","EUR","53,50","-1,98","51,52","kunde@shop.example","laden@shop.example","T000000000001","3,50","","","DE","","Haben"
+"09.03.2026","10:00:00","Europe/Berlin","Testkunde","PayPal Express-Zahlung","Abgeschlossen","EUR","119,00","-3,35","115,65","kunde@shop.example","laden@shop.example","T000000000002","19,00","","","DE","","Haben"
+"10.03.2026","10:00:00","Europe/Berlin","Testkunde","PayPal Express-Zahlung","Abgeschlossen","EUR","1.070,00","-26,99","1.043,01","kunde@shop.example","laden@shop.example","T000000000003","70,00","","","DE","","Haben"
+"11.03.2026","10:00:00","Europe/Berlin","Testkunde","PayPal Express-Zahlung","Ausstehend","EUR","40,00","0,00","40,00","kunde@shop.example","laden@shop.example","T000000000004","","","","DE","","Haben"
+"12.03.2026","10:00:00","Europe/Berlin","Testkunde","Rückzahlung","Abgeschlossen","EUR","-53,50","0,00","-53,50","kunde@shop.example","laden@shop.example","T000000000005","-3,50","T000000000001","","DE","","Soll"
+"20.03.2026","10:00:00","Europe/Berlin","Testkunde","Von Nutzer eingeleitete Abbuchung","Abgeschlossen","EUR","-1.000,00","0,00","-1.000,00","kunde@shop.example","laden@shop.example","T000000000006","","","","","","Soll"
+"02.04.2026","10:00:00","Europe/Berlin","Testkunde","PayPal Express-Zahlung","Abgeschlossen","EUR","60,00","-2,14","57,86","kunde@shop.example","laden@shop.example","T000000000007","","","","AT","","Haben"

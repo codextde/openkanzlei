@@ -1,0 +1,475 @@
+{
+  "$meta": {
+    "title": "Zusammenfassende Meldung (§ 18a UStG) und Prüfung von USt-IdNrn.",
+    "checked": "2026-12-28",
+    "status": "Recht, CSV-Format, ELMA-XML, eVatR und VIES aus amtlichen Quellen. Live geprüft: eVatR (Beispielabfrage des BZSt, Status evatr-0000) und VIES (check-status, Testdienst). Das Datenformat ELSTER ZMDO stammt aus der ERiC-Dokumentation 44.1.6.0.",
+    "unverified": ["ELMA-XML: Schemadateien (ELMA_ZMDO_8.0.0.xsd, ZMDO_000008.xsd) nicht gelesen, Aufbau nur nach der Schnittstellenbeschreibung 1.0.2"],
+    "sources": [
+      {"what": "§ 18a UStG", "url": "https://www.gesetze-im-internet.de/ustg_1980/__18a.html"},
+      {"what": "Anleitung zur Zusammenfassenden Meldung (BZSt)", "url": "https://www.bzst.de/SharedDocs/Downloads/DE/ZM/zm_ausfuellanleitung.pdf"},
+      {"what": "CSV-Import in Mein ELSTER und BOP, Version 3.0", "url": "https://www.elster.de/eportal/helpGlobal?themaGlobal=zmdo_import_eop"},
+      {
+        "what": "Massendatenschnittstelle ELMA, Schnittstellenbeschreibung 1.0.2 vom 11.12.2025",
+        "url": "https://www.bzst.de/SharedDocs/Downloads/DE/ZM/techn_doku_elma5_zm_ab20251201.pdf?__blob=publicationFile"
+      },
+      {"what": "Konsignationslagerregelung (BZSt)", "url": "https://www.bzst.de/SharedDocs/Downloads/DE/ZM/konsignationslagerregelung.pdf?__blob=publicationFile&v=16"},
+      {"what": "Aufbau der USt-IdNrn. (BZSt)", "url": "https://www.bzst.de/SharedDocs/Downloads/DE/Merkblaetter/ust_idnr_aufbau.pdf?__blob=publicationFile&v=8"}
+    ]
+  },
+  "lineTypes": [
+    {
+      "code": "L",
+      "label": "Innergemeinschaftliche Warenlieferung (auch Verbringen in ein anderes Land)",
+      "law": "§ 18a Abs. 6 Nr. 1 und 2 UStG",
+      "ustvaKz": "41",
+      "period": "Monat der Rechnung, spätestens der auf die Lieferung folgende Monat (§ 18a Abs. 8 Satz 1)",
+      "paperCode": ""
+    },
+    {
+      "code": "S",
+      "label": "Sonstige Leistung nach § 3a Abs. 2 UStG, für die der Empfänger im anderen Mitgliedstaat die Steuer schuldet",
+      "law": "§ 18a Abs. 7 Nr. 3 UStG",
+      "ustvaKz": "21",
+      "period": "Zeitraum der Ausführung (§ 18a Abs. 8 Satz 2)",
+      "paperCode": "1",
+      "excludedCountries": ["XI"]
+    },
+    {
+      "code": "D",
+      "label": "Lieferung des ersten Abnehmers im Dreiecksgeschäft (§ 25b Abs. 2 UStG)",
+      "law": "§ 18a Abs. 7 Nr. 4 UStG",
+      "ustvaKz": "42",
+      "period": "Zeitraum der Ausführung (§ 18a Abs. 8 Satz 2)",
+      "paperCode": "2"
+    }
+  ],
+  "callOffStock": {
+    "law": "§ 6b, § 18a Abs. 6 Nr. 3 und Abs. 7 Nr. 2a UStG",
+    "facts": [
+      {"code": "1", "label": "Beförderung oder Versendung in das Lager"},
+      {"code": "2", "label": "Rückbeförderung oder Rückversendung; auch Storno einer falschen Angabe"},
+      {"code": "3", "label": "Erwerberwechsel, zusätzlich USt-IdNr. des ursprünglichen Erwerbers"}
+    ],
+    "fields": ["USt-IdNr. des vorgesehenen Erwerbers", "Tatbestand 1, 2 oder 3", "bei 3: USt-IdNr. des ursprünglichen Erwerbers"],
+    "amounts": "keine Beträge",
+    "channel": "Nur Online-Formular https://www.formulare-bfinv.de (invoke.do?id=010168); nicht über ELSTER, ERiC, CSV oder ELMA",
+    "deadline": "wie die ZM, 25. Tag nach Ablauf des Meldezeitraums",
+    "automation": "keine Schnittstelle bekannt: Software erzeugt nur eine Ausfüllliste"
+  },
+  "periods": {
+    "default": "Kalendermonat für L und D; Kalendervierteljahr für S",
+    "rules": [
+      {
+        "who": "L und D",
+        "period": "month",
+        "when": "Summe L + D im laufenden oder einem der vier vorangegangenen Kalendervierteljahre über 50.000 Euro",
+        "threshold": 50000
+      },
+      {
+        "who": "L und D",
+        "period": "quarter",
+        "when": "Summe in keinem dieser Vierteljahre über 50.000 Euro (Wahlrecht; wer trotzdem monatlich meldet, zeigt das an)",
+        "threshold": 50000
+      },
+      {
+        "who": "L und D",
+        "period": "exceeded",
+        "when": "50.000 Euro werden im Vierteljahr überschritten: bis zum 25. Tag nach dem Überschreitungsmonat eine ZM für diesen und die schon abgelaufenen Monate des Vierteljahres; bei Überschreiten im zweiten Monat Codes 11 bis 14"
+      },
+      {
+        "who": "S",
+        "period": "quarter",
+        "when": "immer vierteljährlich; Monatsmelder melden S in der ZM des letzten Quartalsmonats oder nach Anzeige monatlich (§ 18a Abs. 3)"
+      },
+      {
+        "who": "alle",
+        "period": "year",
+        "when": "vom Finanzamt von Voranmeldungen befreit, Gesamtumsatz bis 200.000 Euro, innergemeinschaftliche Umsätze bis 15.000 Euro (Vorjahr und laufendes Jahr) und keine neuen Fahrzeuge",
+        "threshold": [200000, 15000]
+      },
+      {"who": "Kleinunternehmer (§ 19 Abs. 1 UStG)", "period": "none", "when": "keine ZM (§ 18a Abs. 4)"}
+    ],
+    "codes": {
+      "1": "1. Quartal",
+      "2": "2. Quartal",
+      "3": "3. Quartal",
+      "4": "4. Quartal",
+      "5": "Kalenderjahr",
+      "11": "Januar und Februar",
+      "12": "April und Mai",
+      "13": "Juli und August",
+      "14": "Oktober und November",
+      "21": "Januar",
+      "22": "Februar",
+      "23": "März",
+      "24": "April",
+      "25": "Mai",
+      "26": "Juni",
+      "27": "Juli",
+      "28": "August",
+      "29": "September",
+      "30": "Oktober",
+      "31": "November",
+      "32": "Dezember"
+    },
+    "deadline": "25. Tag nach Ablauf des Meldezeitraums; keine Dauerfristverlängerung",
+    "noNilReturn": "Nur für Zeiträume mit meldepflichtigen Umsätzen"
+  },
+  "amounts": {
+    "rule": "volle Euro ohne Cent, je USt-IdNr. und Umsatzart eine Summe; Minderungen im Zeitraum der Änderung verrechnen, negative Summen mit Minuszeichen",
+    "rounding": "Cent abschneiden wie in der Voranmeldung (Auslegung von \"volle EUR\"; nicht ausdrücklich geregelt)"
+  },
+  "corrections": {
+    "deadline": "innerhalb eines Monats nach Erkennen (§ 18a Abs. 10 UStG)",
+    "how": [
+      "Berichtigte Meldung (meldeart 11) je ursprünglichem Zeitraum, nur mit den geänderten Zeilen",
+      "Falsche Zeile: gleiche USt-IdNr. und Umsatzart mit Betrag 0 melden, richtige Zeile mit vollem Betrag",
+      "Falscher Betrag: den richtigen Gesamtbetrag melden, nicht die Differenz",
+      "Nachträgliche Entgeltminderung ist keine Berichtigung, sondern gehört in den Zeitraum der Änderung"
+    ],
+    "penalties": "Verspätungszuschlag bis 1 % der Bemessungsgrundlagen, höchstens 2.500 Euro; Geldbuße bis 5.000 Euro (laut BZSt-Anleitung, Stand 2021)"
+  },
+  "exports": {
+    "elsterCsv": {
+      "use": "Import in das Formular ZM in Mein ELSTER oder BOP",
+      "version": "3.0",
+      "formVersion": "3.2.1",
+      "verified": true,
+      "encoding": "UTF-8",
+      "separator": ",",
+      "maxRows": 1500,
+      "header": ["#v3.0", "#ve3.2.1", "Umsatzsteuer-Identifikationsnummer (USt-IdNr.),Summe (Euro),Art der Leistung"],
+      "columns": [
+        {"name": "USt-IdNr. mit Länderkennzeichen", "format": "7 bis 14 Zeichen, A-Z, 0-9, + und *"},
+        {"name": "Betrag", "format": "ganze Zahl, höchstens 11 Ziffern, Minus erlaubt"},
+        {"name": "Art der Leistung", "format": "L, S oder D"}
+      ],
+      "example": "FRWL247100014,12345678911,L",
+      "note": "Die Kopfzeile ist aus der HTML-Hilfe übernommen; ob das Portal den Wortlaut der dritten Zeile prüft, ist nicht belegt. Beim ersten Import testen.",
+      "superseded": "Version 1.x mit eigener Spalte Länderkennzeichen und ISO-8859-15 wird nicht mehr unterstützt."
+    },
+    "elsterEric": {
+      "use": "Versand über ERiC",
+      "datenartVersion": "ZMDO",
+      "verfahren": "ElsterExtern",
+      "datenart": "ZMDO",
+      "vorgang": "send-Auth",
+      "empfaenger": {"id": "L", "value": "BF"},
+      "root": "zm",
+      "namespace": "http://www.elster.de/elsterxml/schema/v11",
+      "version": "000005",
+      "maxPerMessage": 1,
+      "header": [
+        "knri (eigene USt-IdNr.)",
+        "zulassNr (zulnr1 = N, zulnr2 = 1111111)",
+        "anschrift (name, adresszusatz?, strasse, hausnr?, hausnrzusatz?, plz?, ort, staat, telefon?)"
+      ],
+      "lines": "zm-zeilen waehrung=\"1\" meldeart=\"10|11\": anzeige, widerruf, mzr (quart, jahr), zeile umsatzart=\"L|S|D\" (knre, betrag)",
+      "verified": true,
+      "note": "Stand ERiC 44.1.6.0; Beispiel in docs/research/elster.md"
+    },
+    "elmaXml": {
+      "use": "Massendaten: mehr als 1.500 Zeilen oder viele Mandanten in einer Datei; BOP-Konto und Freischaltung nötig",
+      "validFrom": "2025-12-01",
+      "specVersion": "1.0.2",
+      "encoding": "UTF-8",
+      "verified": "spec",
+      "xsd": ["ELMA_ZMDO_8.0.0.xsd", "ZMDO_000008.xsd", "ELMA_ZMDORM_1.0.0.xsd", "ZMDORM_000001.xsd"],
+      "namespaces": {"n1": "http://www.itzbund.de/elan", "elan": "http://www.itzbund.de/elan/elemente", "zm": "http://www.itzbund.de/ZM/01"},
+      "envelope": "n1:ELMA verfVersion=\"8.0.0\" elmaVersion=\"2\" > elan:ELMAHeader (BenutzerkontoID; Transportweg: Datenart ZMDO, Umgebung PRODUKTION; Identifizierung: EingangsID; Zeitpunkte: Erstellung) > zm:zms version=\"000008\"",
+      "structure": "zms > unternehmer (1..n): deUStIdNr, zulassNr (zulnr1 = L, zulnr2 = 1111111), anschrift, zm (1..n) uuid meldeart=\"10|11\": mzr (quart, jahr), anzeige oder widerruf (true/false), zmZeile (1..n) uuid: lkz, auslUStIdNrOhneLKZ, umsatzart, betrag",
+      "address": {
+        "required": ["name (100)", "strasse (30)", "hausnr (10)", "plz (12)", "ort (30)", "staat (ISO 3166-1 alpha-2)"],
+        "optional": ["adresszusatz (40)", "hausnrzusatz (10)", "telefon (20)"]
+      },
+      "grouping": "Alle Zeilen eines Unternehmers und Zeitraums in genau ein zm-Element",
+      "feedback": {
+        "rmCode": {"0": "fehlerfrei", "1": "enthält Fehler", "2": "nur Fehler, gilt als nicht abgegeben"},
+        "fehlercode": {
+          "05": "Meldezeitraum liegt in der Zukunft",
+          "16": "S für XI unzulässig",
+          "17": "Anzeige im Meldezeitraum unzulässig",
+          "18": "Widerruf im Meldezeitraum unzulässig",
+          "36": "Länderkennzeichen im Meldezeitraum unzulässig"
+        }
+      },
+      "superseded": "Festformat ELMA5 mit 120 Zeichen je Satz, gültig nur bis 30.11.2025"
+    }
+  },
+  "vatIdPatterns": {
+    "source": "BZSt, Aufbau der USt-IdNr. in den EU-Mitgliedstaaten; als reguläre Ausdrücke gefasst, ohne Länderkennzeichen",
+    "normalize": "Großschreibung; Leerzeichen, Punkte und Bindestriche entfernen; GR in EL umsetzen",
+    "countries": [
+      {"code": "AT", "country": "Österreich", "pattern": "^U\\d{8}$", "format": "U + 8 Ziffern"},
+      {
+        "code": "BE",
+        "country": "Belgien",
+        "pattern": "^[01]\\d{9}$",
+        "format": "10 Ziffern",
+        "note": "alte neunstellige Nummern mit führender 0 ergänzen; BZSt nennt nur \"zehn Ziffern\", 0 oder 1 an erster Stelle nach EU-Angabe"
+      },
+      {"code": "BG", "country": "Bulgarien", "pattern": "^\\d{9,10}$", "format": "9 oder 10 Ziffern"},
+      {"code": "CY", "country": "Zypern", "pattern": "^\\d{8}[A-Z]$", "format": "8 Ziffern + Buchstabe"},
+      {"code": "CZ", "country": "Tschechien", "pattern": "^\\d{8,10}$", "format": "8 bis 10 Ziffern"},
+      {"code": "DE", "country": "Deutschland", "pattern": "^\\d{9}$", "format": "9 Ziffern, letzte ist Prüfziffer", "note": "nicht als Empfänger in der ZM zulässig"},
+      {"code": "DK", "country": "Dänemark", "pattern": "^\\d{8}$", "format": "8 Ziffern"},
+      {"code": "EE", "country": "Estland", "pattern": "^\\d{9}$", "format": "9 Ziffern"},
+      {"code": "EL", "country": "Griechenland", "pattern": "^\\d{9}$", "format": "9 Ziffern", "note": "Länderkennzeichen EL, nicht GR"},
+      {"code": "ES", "country": "Spanien", "pattern": "^(?:[A-Z]\\d{7}[A-Z0-9]|\\d{8}[A-Z])$", "format": "9 Stellen, erste und/oder letzte Stelle Buchstabe"},
+      {"code": "FI", "country": "Finnland", "pattern": "^\\d{8}$", "format": "8 Ziffern"},
+      {"code": "FR", "country": "Frankreich", "pattern": "^[A-Z0-9]{2}\\d{9}$", "format": "11 Stellen, die ersten beiden Ziffern oder Buchstaben"},
+      {"code": "HR", "country": "Kroatien", "pattern": "^\\d{11}$", "format": "11 Ziffern"},
+      {"code": "HU", "country": "Ungarn", "pattern": "^\\d{8}$", "format": "8 Ziffern"},
+      {"code": "IE", "country": "Irland", "pattern": "^(?:\\d[A-Z0-9+*]\\d{5}[A-Z]|\\d{7}[A-W][A-I])$", "format": "8 oder 9 Stellen"},
+      {"code": "IT", "country": "Italien", "pattern": "^\\d{11}$", "format": "11 Ziffern"},
+      {"code": "LT", "country": "Litauen", "pattern": "^(?:\\d{9}|\\d{12})$", "format": "9 oder 12 Ziffern"},
+      {"code": "LU", "country": "Luxemburg", "pattern": "^\\d{8}$", "format": "8 Ziffern"},
+      {"code": "LV", "country": "Lettland", "pattern": "^\\d{11}$", "format": "11 Ziffern"},
+      {"code": "MT", "country": "Malta", "pattern": "^\\d{8}$", "format": "8 Ziffern"},
+      {
+        "code": "NL",
+        "country": "Niederlande",
+        "pattern": "^[A-Z0-9+*]{12}$",
+        "format": "12 Stellen: Ziffern, Buchstaben, + und *",
+        "note": "Übliche Form 9 Ziffern + B + 2 Ziffern, aber nicht zwingend"
+      },
+      {"code": "PL", "country": "Polen", "pattern": "^\\d{10}$", "format": "10 Ziffern"},
+      {"code": "PT", "country": "Portugal", "pattern": "^\\d{9}$", "format": "9 Ziffern"},
+      {
+        "code": "RO",
+        "country": "Rumänien",
+        "pattern": "^[1-9]\\d{1,9}$",
+        "format": "2 bis 10 Ziffern, keine führende 0",
+        "note": "Der CSV-Import verlangt mindestens 7 Zeichen einschließlich Länderkennzeichen"
+      },
+      {"code": "SE", "country": "Schweden", "pattern": "^\\d{10}01$", "format": "12 Ziffern, Ende 01"},
+      {"code": "SI", "country": "Slowenien", "pattern": "^\\d{8}$", "format": "8 Ziffern"},
+      {"code": "SK", "country": "Slowakei", "pattern": "^\\d{10}$", "format": "10 Ziffern"},
+      {
+        "code": "XI",
+        "country": "Nordirland",
+        "pattern": "^(?:\\d{9}|\\d{12}|GD\\d{3}|HA\\d{3})$",
+        "format": "9 oder 12 Ziffern oder GD/HA + 3 Ziffern",
+        "note": "nur für Warenlieferungen (L) und Dreiecksgeschäfte (D), nicht für S"
+      }
+    ],
+    "germanCheckDigit": "siehe steuernummer.json, ustIdNr"
+  },
+  "evatr": {
+    "service": "Bestätigungsverfahren des BZSt für ausländische USt-IdNrn. (§ 18e UStG)",
+    "verified": true,
+    "baseUrl": "https://api.evatr.vies.bzst.de",
+    "docs": "https://api.evatr.vies.bzst.de/api-docs",
+    "replaces": "XML-RPC-Schnittstelle evatr.bff-online.de, abgeschaltet zum 30.11.2025",
+    "auth": "keine",
+    "endpoints": [
+      {"method": "POST", "path": "/app/v1/abfrage", "purpose": "einfache oder qualifizierte Bestätigung"},
+      {"method": "GET", "path": "/app/v1/info/statusmeldungen", "purpose": "alle Statuscodes mit Text"},
+      {"method": "GET", "path": "/app/v1/info/eu_mitgliedstaaten", "purpose": "Liste der Länder mit Verfügbarkeit"}
+    ],
+    "request": {
+      "required": ["anfragendeUstid", "angefragteUstid"],
+      "qualified": ["firmenname", "ort"],
+      "optional": ["strasse", "plz"],
+      "example": {
+        "anfragendeUstid": "DE123456789",
+        "angefragteUstid": "ATU12345678",
+        "firmenname": "Musterhaus GmbH & Co KG",
+        "strasse": "Musterstrasse 22",
+        "plz": "12345",
+        "ort": "musterort"
+      }
+    },
+    "response": {
+      "fields": ["id", "anfrageZeitpunkt", "gueltigAb", "gueltigBis", "status", "ergFirmenname", "ergStrasse", "ergPlz", "ergOrt"],
+      "match": {"A": "stimmt überein", "B": "stimmt nicht überein", "C": "nicht angefragt", "D": "vom Mitgliedstaat nicht mitgeteilt"}
+    },
+    "statusSource": "GET /app/v1/info/statusmeldungen, abgerufen 28.12.2026; result ist eigene Einordnung: own = die eigene Nummer ist falsch, session = erst wieder einfach abfragen",
+    "status": [
+      {"code": "evatr-0000", "http": 200, "result": "valid", "meaning": "Die angefragte USt-IdNr. ist zum Anfragezeitpunkt gültig."},
+      {"code": "evatr-0001", "http": null, "result": "client", "meaning": "Bitte bestätigen Sie den Datenschutzhinweis."},
+      {"code": "evatr-0002", "http": 400, "result": "client", "meaning": "Mindestens eins der Pflichtfelder ist nicht besetzt."},
+      {
+        "code": "evatr-0003",
+        "http": 400,
+        "result": "validWithRemark",
+        "meaning": "Die angefragte USt-IdNr. ist zum Anfragezeitpunkt gültig. Mindestens eines der Pflichtfelder für eine qualifizierte Bestätigungsanfrage ist nicht besetzt."
+      },
+      {
+        "code": "evatr-0004",
+        "http": 400,
+        "result": "own",
+        "meaning": "Die anfragende DE USt-IdNr. ist syntaktisch falsch. Sie passt nicht in das deutsche Erzeugungsschema."
+      },
+      {"code": "evatr-0005", "http": 400, "result": "invalid", "meaning": "Die angegebene angefragte USt-IdNr. ist syntaktisch falsch."},
+      {"code": "evatr-0006", "http": 403, "result": "client", "meaning": "Die anfragende DE USt-IdNr. ist nicht berechtigt eine DE USt-IdNr. anzufragen."},
+      {"code": "evatr-0007", "http": 403, "result": "client", "meaning": "Fehlerhafter Aufruf."},
+      {
+        "code": "evatr-0008",
+        "http": 403,
+        "result": "session",
+        "meaning": "Die maximale Anzahl von qualifizierten Bestätigungsabfragen für diese Session wurde erreicht. Bitte starten Sie erneut mit einer einfachen Bestätigungsabfrage."
+      },
+      {
+        "code": "evatr-0011",
+        "http": 503,
+        "result": "retryLater",
+        "meaning": "Eine Bearbeitung Ihrer Anfrage ist zurzeit nicht möglich. Bitte versuchen Sie es später noch einmal."
+      },
+      {"code": "evatr-0012", "http": 400, "result": "invalid", "meaning": "Die angefragte USt-IdNr. ist syntaktisch falsch. Sie passt nicht in das Erzeugungsschema."},
+      {
+        "code": "evatr-0013",
+        "http": 503,
+        "result": "retryLater",
+        "meaning": "Eine Bearbeitung Ihrer Anfrage ist zurzeit nicht möglich. Bitte versuchen Sie es später noch einmal."
+      },
+      {
+        "code": "evatr-1001",
+        "http": 503,
+        "result": "retryLater",
+        "meaning": "Eine Bearbeitung Ihrer Anfrage ist zurzeit nicht möglich. Bitte versuchen Sie es später noch einmal."
+      },
+      {
+        "code": "evatr-1002",
+        "http": 500,
+        "result": "retryLater",
+        "meaning": "Eine Bearbeitung Ihrer Anfrage ist zurzeit nicht möglich. Bitte versuchen Sie es später noch einmal."
+      },
+      {
+        "code": "evatr-1003",
+        "http": 500,
+        "result": "retryLater",
+        "meaning": "Eine Bearbeitung Ihrer Anfrage ist zurzeit nicht möglich. Bitte versuchen Sie es später noch einmal."
+      },
+      {
+        "code": "evatr-1004",
+        "http": 500,
+        "result": "retryLater",
+        "meaning": "Eine Bearbeitung Ihrer Anfrage ist zurzeit nicht möglich. Bitte versuchen Sie es später noch einmal."
+      },
+      {"code": "evatr-2001", "http": 404, "result": "invalid", "meaning": "Die angefragte USt-IdNr. ist zum Anfragezeitpunkt nicht vergeben."},
+      {
+        "code": "evatr-2002",
+        "http": 200,
+        "result": "invalid",
+        "meaning": "Die angefragte USt-IdNr. ist zum Anfragezeitpunkt nicht gültig. Sie ist erst gültig ab dem Datum im Feld gueltigAb."
+      },
+      {"code": "evatr-2003", "http": 400, "result": "invalid", "meaning": "Das angegebene Länderkennzeichen der angefragten USt-IdNr. ist nicht gültig."},
+      {
+        "code": "evatr-2004",
+        "http": 500,
+        "result": "retryLater",
+        "meaning": "Eine Bearbeitung Ihrer Anfrage ist zurzeit nicht möglich. Bitte versuchen Sie es später noch einmal."
+      },
+      {"code": "evatr-2005", "http": 404, "result": "own", "meaning": "Die angegebene eigene DE USt-IdNr. ist zum Anfragezeitpunkt nicht gültig."},
+      {
+        "code": "evatr-2006",
+        "http": 200,
+        "result": "invalid",
+        "meaning": "Die angefragte USt-IdNr. ist zum Anfragezeitpunkt nicht gültig. Sie war gültig im Zeitraum, der durch die Werte in den Feldern gueltigAb und gueltigBis beschrieben ist."
+      },
+      {
+        "code": "evatr-2007",
+        "http": 500,
+        "result": "retryLater",
+        "meaning": "Bei der Verarbeitung der Daten aus dem angefragten EU-Mitgliedstaat ist ein Fehler aufgetreten. Ihre Anfrage kann deshalb nicht bearbeitet werden."
+      },
+      {
+        "code": "evatr-2008",
+        "http": 200,
+        "result": "validWithRemark",
+        "meaning": "Die angefragte USt-IdNr. ist zum Anfragezeitpunkt gültig. Für die qualifizierte Bestätigungsanfrage liegt einer Besonderheit vor. Für Rückfragen wenden Sie sich an das BZSt."
+      },
+      {
+        "code": "evatr-2011",
+        "http": 500,
+        "result": "retryLater",
+        "meaning": "Eine Bearbeitung Ihrer Anfrage ist zurzeit nicht möglich. Bitte versuchen Sie es später noch einmal."
+      },
+      {
+        "code": "evatr-3011",
+        "http": 500,
+        "result": "retryLater",
+        "meaning": "Eine Bearbeitung Ihrer Anfrage ist zurzeit nicht möglich. Bitte versuchen Sie es später noch einmal."
+      }
+    ],
+    "rules": [
+      "Die anfragende Nummer muss eine gültige deutsche USt-IdNr. sein",
+      "Antwort mit id, Zeitpunkt und Status als Beleg aufbewahren (Nachweis nach § 6a, § 18e UStG)",
+      "2xx heißt nicht gültig: immer status auswerten (2002 und 2006 kommen mit HTTP 200)"
+    ],
+    "use": {
+      "source": "https://www.bzst.de/DE/Unternehmen/Identifikationsnummern/Umsatzsteuer-Identifikationsnummer/AuslaendischeUSt-IdNr/auslaendische_ust_idnr_node.html, gelesen 29.12.2026",
+      "rules": [
+        "Es werden nur Einzelabfragen verarbeitet, eine nach der anderen",
+        "Rund um die Uhr; zwischen 23 und 5 Uhr sind Wartungsarbeiten möglich",
+        "Bei Verzögerung oder Zeitüberschreitung nicht sofort wiederholen, sondern zu einer anderen Tageszeit",
+        "Nachweis der qualifizierten Abfrage ist der empfangene Datensatz (Abschnitt 18e.1 Abs. 2 Satz 4 UStAE)",
+        "Bestätigungen für zurückliegende Zeitpunkte gibt es nicht"
+      ],
+      "limit": "Eine Höchstzahl nennt das BZSt nicht; zehn Abfragen je Minute sind die eigene Grenze"
+    }
+  },
+  "vies": {
+    "service": "VIES der Europäischen Kommission",
+    "verified": true,
+    "baseUrl": "https://ec.europa.eu/taxation_customs/vies/rest-api",
+    "docs": "https://ec.europa.eu/assets/taxud/vow-information/swagger_publicVAT.yaml",
+    "auth": "keine",
+    "endpoints": [
+      {"method": "POST", "path": "/check-vat-number", "purpose": "Prüfung"},
+      {"method": "POST", "path": "/check-vat-test-service", "purpose": "Testdienst, vatNumber = Testcode"},
+      {"method": "GET", "path": "/check-status", "purpose": "Verfügbarkeit je Mitgliedstaat"}
+    ],
+    "request": {
+      "required": ["countryCode", "vatNumber"],
+      "optional": ["requesterMemberStateCode", "requesterNumber", "traderName", "traderStreet", "traderPostalCode", "traderCity", "traderCompanyType"]
+    },
+    "response": {
+      "fields": [
+        "countryCode",
+        "vatNumber",
+        "requestDate",
+        "valid",
+        "requestIdentifier",
+        "name",
+        "address",
+        "traderName",
+        "traderStreet",
+        "traderPostalCode",
+        "traderCity",
+        "traderNameMatch",
+        "traderStreetMatch",
+        "traderPostalCodeMatch",
+        "traderCityMatch"
+      ],
+      "match": ["VALID", "INVALID", "NOT_PROCESSED"],
+      "note": "requestIdentifier nur mit requester-Angaben; Fehler: {actionSucceed: false, errorWrappers: [{error, message}]}"
+    },
+    "testNumbers": {
+      "100": "valid",
+      "200": "invalid",
+      "201": "INVALID_INPUT",
+      "202": "INVALID_REQUESTER_INFO",
+      "300": "SERVICE_UNAVAILABLE",
+      "301": "MS_UNAVAILABLE",
+      "302": "TIMEOUT",
+      "400": "VAT_BLOCKED",
+      "401": "IP_BLOCKED",
+      "500": "GLOBAL_MAX_CONCURRENT_REQ",
+      "501": "GLOBAL_MAX_CONCURRENT_REQ_TIME",
+      "600": "MS_MAX_CONCURRENT_REQ",
+      "601": "MS_MAX_CONCURRENT_REQ_TIME"
+    },
+    "retry": [
+      "SERVICE_UNAVAILABLE",
+      "MS_UNAVAILABLE",
+      "TIMEOUT",
+      "GLOBAL_MAX_CONCURRENT_REQ",
+      "GLOBAL_MAX_CONCURRENT_REQ_TIME",
+      "MS_MAX_CONCURRENT_REQ",
+      "MS_MAX_CONCURRENT_REQ_TIME"
+    ],
+    "legalNote": "Für deutsche Unternehmer ist die qualifizierte Bestätigung des BZSt (§ 18e UStG) der übliche Nachweis; VIES als Ergänzung oder Ersatz bei Ausfall. DE-Nummern prüft nur VIES, eVatR nur für berechtigte Anfragende."
+  }
+}

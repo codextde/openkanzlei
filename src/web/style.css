@@ -1,0 +1,295 @@
+@import 'tailwindcss';
+@source './';
+
+@theme inline {
+  --color-*: initial;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-hover: var(--hover);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --color-c1: var(--c1);
+  --color-c2: var(--c2);
+  --color-c3: var(--c3);
+  --color-c4: var(--c4);
+  --color-transparent: transparent;
+  --font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Text', 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
+  --text-xs: 11.5px;
+  --text-sm: 13px;
+  --text-base: 14px;
+  --text-lg: 16px;
+  --text-xl: 20px;
+  --text-2xl: 26px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+}
+
+:root {
+  color-scheme: light;
+  --bg: #f7f7f5;
+  --surface: #ffffff;
+  --sunken: #f0f0ed;
+  --hover: #f1f1ee;
+  --line: #e6e6e1;
+  --line-strong: #d3d3cc;
+  --text: #1b1c1f;
+  --muted: #62646b;
+  --faint: #8c8e95;
+  --accent: #2a4bb5;
+  --accent-soft: #e9edfa;
+  --on-accent: #ffffff;
+  --good: #1c7148;
+  --good-soft: #e4f2ea;
+  --warn: #8a5a00;
+  --warn-soft: #fbf0d9;
+  --bad: #b0302a;
+  --bad-soft: #fbe9e7;
+  --c1: #2a4bb5;
+  --c2: #d08a2e;
+  --c3: #3b8f7b;
+  --c4: #a34f73;
+  --shadow: 0 1px 2px rgb(20 22 30 / 0.05);
+  --shadow-pop: 0 12px 40px rgb(20 22 30 / 0.16), 0 2px 8px rgb(20 22 30 / 0.08);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #131417;
+  --surface: #1b1c20;
+  --sunken: #17181b;
+  --hover: #25262b;
+  --line: #2b2d33;
+  --line-strong: #3c3e46;
+  --text: #ececee;
+  --muted: #a2a4ac;
+  --faint: #7d7f88;
+  --accent: #8ba5ff;
+  --accent-soft: #232b47;
+  --on-accent: #101528;
+  --good: #6fcf9d;
+  --good-soft: #183226;
+  --warn: #e8b862;
+  --warn-soft: #362a13;
+  --bad: #f2938b;
+  --bad-soft: #3b1f1d;
+  --c1: #8ba5ff;
+  --c2: #e5a95a;
+  --c3: #6cc2ac;
+  --c4: #d98aac;
+  --shadow: none;
+  --shadow-pop: 0 16px 48px rgb(0 0 0 / 0.55);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    font-variant-numeric: tabular-nums;
+  }
+  * {
+    border-color: var(--line);
+  }
+  /* Otherwise the longest line of text makes the column wider than the card, and amounts leave a phone on the right. */
+  .grid > * {
+    min-width: 0;
+  }
+  /* Long German words take a hyphen on a phone instead of pushing the amount beside them away. */
+  @media (width < 768px) {
+    body {
+      hyphens: auto;
+      hyphenate-limit-chars: 12 4 4;
+      overflow-wrap: break-word;
+    }
+  }
+  button,
+  [role='button'],
+  a {
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:disabled {
+    cursor: default;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--accent) 24%, transparent);
+  }
+  dialog {
+    color: inherit;
+  }
+  dialog::backdrop {
+    background: rgb(15 16 20 / 0.32);
+  }
+}
+
+@layer components {
+  .control {
+    width: 100%;
+    height: 34px;
+    padding: 0 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    transition: border-color 0.12s;
+  }
+  textarea.control {
+    height: auto;
+    padding: 8px 10px;
+    line-height: 1.45;
+  }
+  .control::placeholder {
+    color: var(--faint);
+  }
+  .control:focus {
+    outline: 2px solid color-mix(in srgb, var(--accent) 35%, transparent);
+    outline-offset: 0;
+    border-color: var(--accent);
+  }
+  .control[aria-invalid='true'] {
+    border-color: var(--bad);
+  }
+  .control:disabled {
+    background: var(--sunken);
+    color: var(--muted);
+  }
+  select.control {
+    appearance: none;
+    padding-right: 28px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23888' stroke-width='1.6'%3E%3Cpath d='m4.5 6.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+    background-size: 14px;
+  }
+  .pop {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-pop);
+  }
+  .sheet[open] {
+    animation: sheet 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .modal[open] {
+    animation: modal 0.16s ease-out;
+  }
+  .grid-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+  .grid-table th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+    color: var(--muted);
+    font-weight: 500;
+    font-size: 12px;
+    text-align: left;
+    white-space: nowrap;
+  }
+  .grid-table td {
+    border-bottom: 1px solid var(--line);
+  }
+  .grid-table tr:last-child td {
+    border-bottom: 0;
+  }
+  .grid-table th,
+  .grid-table td {
+    padding: 0 12px;
+    height: 36px;
+  }
+  .grid-table tbody td {
+    padding-block: 6px;
+  }
+  .grid-table tfoot td {
+    position: sticky;
+    bottom: 0;
+    background: var(--surface);
+    border-top: 1px solid var(--line-strong);
+    font-weight: 600;
+  }
+  .grid-table .is-row:hover td {
+    background: var(--hover);
+  }
+  .grid-table .is-current td {
+    background: var(--accent-soft);
+  }
+}
+
+@keyframes sheet {
+  from {
+    transform: translateX(28px);
+    opacity: 0;
+  }
+}
+@keyframes modal {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+@media (pointer: coarse) {
+  .control {
+    height: 42px;
+    font-size: 16px;
+  }
+  textarea.control {
+    height: auto;
+  }
+}
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  /* The frame is as high as the screen and scrolls inside; on paper it has to grow, or only one page comes out. */
+  .h-dvh {
+    display: block;
+    height: auto;
+  }
+  .h-dvh .overflow-y-auto {
+    overflow: visible;
+  }
+}

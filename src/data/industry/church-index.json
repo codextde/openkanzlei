@@ -1,0 +1,6 @@
+{
+  "name": "Verbraucherpreisindex für Deutschland, Jahresdurchschnitt, 2020 = 100",
+  "source": "destatis.de, Verbraucherpreisindex insgesamt, Stand 10. Dezember 2026",
+  "checked": "2026-12-29",
+  "values": { "2020": 100, "2021": 103.1, "2022": 110.2, "2023": 116.7, "2024": 119.3, "2025": 121.9 }
+}

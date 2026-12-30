@@ -1,0 +1,523 @@
+{
+ "source": "Landeseinheitlicher Produktrahmen, Anlage 2 zur GemHVO-GemKVO-DoppVV M-V (Lesefassung)",
+ "areas": [
+  {
+   "nr": "11",
+   "name": "Innere Verwaltung",
+   "groups": [
+    {
+     "nr": "111",
+     "name": "Verwaltungssteuerung"
+    },
+    {
+     "nr": "112",
+     "name": "Personal"
+    },
+    {
+     "nr": "113",
+     "name": "Organisation"
+    },
+    {
+     "nr": "114",
+     "name": "Zentrale Dienste"
+    },
+    {
+     "nr": "116",
+     "name": "Finanzen"
+    },
+    {
+     "nr": "118",
+     "name": "Prüfung und Kommunalaufsicht"
+    },
+    {
+     "nr": "119",
+     "name": "Recht"
+    }
+   ]
+  },
+  {
+   "nr": "12",
+   "name": "Sicherheit und Ordnung",
+   "groups": [
+    {
+     "nr": "121",
+     "name": "Statistik und Wahlen"
+    },
+    {
+     "nr": "122",
+     "name": "Ordnungsangelegenheiten"
+    },
+    {
+     "nr": "123",
+     "name": "Verkehrsangelegenheiten"
+    },
+    {
+     "nr": "124",
+     "name": "Veterinärwesen, Lebensmittelüberwachung"
+    },
+    {
+     "nr": "126",
+     "name": "Brandschutz"
+    },
+    {
+     "nr": "127",
+     "name": "Rettungsdienst"
+    },
+    {
+     "nr": "128",
+     "name": "Zivil- und Katastrophenschutz"
+    }
+   ]
+  },
+  {
+   "nr": "20",
+   "name": "Schulträgeraufgaben",
+   "groups": [
+    {
+     "nr": "211",
+     "name": "Grundschulen"
+    },
+    {
+     "nr": "214",
+     "name": "Schulartunabhängige Orientierungstufe"
+    },
+    {
+     "nr": "215",
+     "name": "Regionale Schulen"
+    },
+    {
+     "nr": "217",
+     "name": "Gymnasien, Abendgymnasien"
+    },
+    {
+     "nr": "218",
+     "name": "Gesamtschulen"
+    },
+    {
+     "nr": "221",
+     "name": "Förderschulen"
+    },
+    {
+     "nr": "231",
+     "name": "Berufliche Schulen"
+    },
+    {
+     "nr": "241",
+     "name": "Schülerbeförderung"
+    },
+    {
+     "nr": "242",
+     "name": "Fördermaßnahmen für Schüler (ohne Schülerwohnheime als Einrichtungen der Jugendhilfe)"
+    },
+    {
+     "nr": "243",
+     "name": "Sonstige schulische Aufgaben"
+    },
+    {
+     "nr": "244",
+     "name": "Förderung Schulbaumaßnahmen anderer Träger"
+    }
+   ]
+  },
+  {
+   "nr": "25",
+   "name": "Kultur und Wissenschaft",
+   "groups": [
+    {
+     "nr": "251",
+     "name": "Wissenschaft und Forschung"
+    },
+    {
+     "nr": "252",
+     "name": "Nichtwissenschaftliche Museen, Sammlungen"
+    },
+    {
+     "nr": "253",
+     "name": "Zoologische und Botanische Gärten, Aquarien"
+    },
+    {
+     "nr": "261",
+     "name": "Theater"
+    },
+    {
+     "nr": "262",
+     "name": "Musikpflege"
+    },
+    {
+     "nr": "263",
+     "name": "Musikschulen"
+    },
+    {
+     "nr": "271",
+     "name": "Volkshochschulen"
+    },
+    {
+     "nr": "272",
+     "name": "Büchereien, Bibliotheken"
+    },
+    {
+     "nr": "273",
+     "name": "Sonstige Volksbildung"
+    },
+    {
+     "nr": "281",
+     "name": "Heimat- und sonstige Kulturpflege"
+    },
+    {
+     "nr": "291",
+     "name": "Förderung von Kirchengemeinden und sonstigen Religionsgemeinschaften"
+    }
+   ]
+  },
+  {
+   "nr": "31",
+   "name": "Soziale Hilfen",
+   "groups": [
+    {
+     "nr": "311",
+     "name": "Grundversorgung und Hilfen nach dem Zwölften Buch Sozialgesetzbuch (SGB XII)"
+    },
+    {
+     "nr": "312",
+     "name": "Grundsicherung für Arbeitsuchende nach dem Zweiten Buch Sozialgesetzbuch (SGB II)"
+    },
+    {
+     "nr": "313",
+     "name": "Hilfen für Asylbewerber"
+    },
+    {
+     "nr": "314",
+     "name": "Eingliederungshilfe nach dem SGB IX"
+    },
+    {
+     "nr": "315",
+     "name": "Soziale Einrichtungen (ohne Einrichtungen der Jugendarbeit)"
+    },
+    {
+     "nr": "321",
+     "name": "Leistungen nach dem Bundesversorgungsgesetz"
+    },
+    {
+     "nr": "331",
+     "name": "Förderung von Trägern der Wohlfahrtspflege"
+    },
+    {
+     "nr": "341",
+     "name": "Unterhaltsvorschussleistungen"
+    },
+    {
+     "nr": "343",
+     "name": "Betreuungsleistungen"
+    },
+    {
+     "nr": "344",
+     "name": "Hilfen für Heimkehrer und politische Häftlinge"
+    },
+    {
+     "nr": "345",
+     "name": "Bildung und Teilhabe nach § 6b Bundeskindergeldgesetz 4"
+    },
+    {
+     "nr": "351",
+     "name": "Sonstige soziale Hilfen und Leistungen"
+    }
+   ]
+  },
+  {
+   "nr": "36",
+   "name": "Kinder-, Jugend- und Familienhilfe",
+   "groups": [
+    {
+     "nr": "361",
+     "name": "Förderung von Kindern in Kindertageseinrichtungen und in"
+    },
+    {
+     "nr": "362",
+     "name": "Jugendarbeit"
+    },
+    {
+     "nr": "363",
+     "name": "Sonstige Leistungen der Kinder-, Jugend- und Familienhilfe"
+    },
+    {
+     "nr": "364",
+     "name": "Jugendhilfeplanung"
+    },
+    {
+     "nr": "365",
+     "name": "Tageseinrichtungen für Kinder"
+    },
+    {
+     "nr": "366",
+     "name": "Einrichtungen der Jugendarbeit"
+    },
+    {
+     "nr": "367",
+     "name": "Sonstige Einrichtungen der Kinder-, Jugend- und Familienhilfe"
+    }
+   ]
+  },
+  {
+   "nr": "41",
+   "name": "Gesundheitsdienste",
+   "groups": [
+    {
+     "nr": "411",
+     "name": "Krankenhäuser"
+    },
+    {
+     "nr": "412",
+     "name": "Gesundheitseinrichtungen"
+    },
+    {
+     "nr": "414",
+     "name": "Maßnahmen der Gesundheitspflege"
+    },
+    {
+     "nr": "418",
+     "name": "Kur- und Badeeinrichtungen"
+    }
+   ]
+  },
+  {
+   "nr": "42",
+   "name": "Sportförderung",
+   "groups": [
+    {
+     "nr": "421",
+     "name": "Förderung des Sports"
+    },
+    {
+     "nr": "424",
+     "name": "Sportstätten und Bäder (ohne Sporteinrichtungen der Schulen und der Einrichtungen, die Teile eines Kurbetriebes sind)"
+    }
+   ]
+  },
+  {
+   "nr": "51",
+   "name": "Räumliche Planung und Entwicklung",
+   "groups": [
+    {
+     "nr": "511",
+     "name": "Räumliche Planungs- und Entwicklungsmaßnahmen"
+    }
+   ]
+  },
+  {
+   "nr": "52",
+   "name": "Bauen und Wohnen",
+   "groups": [
+    {
+     "nr": "521",
+     "name": "Bau- und Grundstücksordnung"
+    },
+    {
+     "nr": "522",
+     "name": "Wohnbauförderung"
+    },
+    {
+     "nr": "523",
+     "name": "Denkmalschutz und -pflege"
+    }
+   ]
+  },
+  {
+   "nr": "53",
+   "name": "Ver- und Entsorgung",
+   "groups": [
+    {
+     "nr": "531",
+     "name": "Elektrizitätsversorgung"
+    },
+    {
+     "nr": "532",
+     "name": "Gasversorgung"
+    },
+    {
+     "nr": "533",
+     "name": "Wasserversorgung"
+    },
+    {
+     "nr": "534",
+     "name": "Fernwärmeversorgung"
+    },
+    {
+     "nr": "535",
+     "name": "Kombinierte Versorgung"
+    },
+    {
+     "nr": "536",
+     "name": "Versorgung mit technischer Informations- und Telekommunikationsinfrastruktur"
+    },
+    {
+     "nr": "537",
+     "name": "Abfallwirtschaft"
+    },
+    {
+     "nr": "538",
+     "name": "Abwasserbeseitigung"
+    }
+   ]
+  },
+  {
+   "nr": "54",
+   "name": "Verkehrsflächen und -anlagen, ÖPNV",
+   "groups": [
+    {
+     "nr": "540",
+     "name": "Konzessionsabgaben"
+    },
+    {
+     "nr": "541",
+     "name": "Gemeindestraßen"
+    },
+    {
+     "nr": "542",
+     "name": "Kreisstraßen"
+    },
+    {
+     "nr": "543",
+     "name": "Landesstraßen"
+    },
+    {
+     "nr": "544",
+     "name": "Bundesstraßen"
+    },
+    {
+     "nr": "545",
+     "name": "Straßenreinigung, Winterdienst"
+    },
+    {
+     "nr": "546",
+     "name": "Parkeinrichtungen"
+    },
+    {
+     "nr": "547",
+     "name": "Personen- und Güterverkehr"
+    },
+    {
+     "nr": "548",
+     "name": "Häfen"
+    },
+    {
+     "nr": "549",
+     "name": "Straßenrechtsangelegenheiten, Straßenaufsichtsbehörde 5"
+    }
+   ]
+  },
+  {
+   "nr": "55",
+   "name": "Natur- und Landschaftspflege",
+   "groups": [
+    {
+     "nr": "551",
+     "name": "Öffentliches Grün, Landschaftsbau (soweit keinem anderen Produkt zugeordnet)"
+    },
+    {
+     "nr": "552",
+     "name": "Öffentliche Gewässer, Wasserbauliche Anlagen, Gewässerschutz"
+    },
+    {
+     "nr": "553",
+     "name": "Friedhofs- und Bestattungswesen"
+    },
+    {
+     "nr": "554",
+     "name": "Naturschutz und Landschaftspflege"
+    },
+    {
+     "nr": "555",
+     "name": "Land- und Forstwirtschaft"
+    },
+    {
+     "nr": "556",
+     "name": "Gewässer II. Ordnung, Wasserbauliche Anlagen, Gewässerschutz (Gewässerunterhaltungsverbände)"
+    }
+   ]
+  },
+  {
+   "nr": "56",
+   "name": "Umweltschutz",
+   "groups": [
+    {
+     "nr": "561",
+     "name": "Umweltschutzmaßnahmen"
+    }
+   ]
+  },
+  {
+   "nr": "57",
+   "name": "Wirtschaft und Tourismus",
+   "groups": [
+    {
+     "nr": "571",
+     "name": "Wirtschaftsförderung"
+    },
+    {
+     "nr": "573",
+     "name": "Allgemeine Einrichtungen und Unternehmen"
+    },
+    {
+     "nr": "575",
+     "name": "Tourismus"
+    }
+   ]
+  },
+  {
+   "nr": "61",
+   "name": "Allgemeine Finanzwirtschaft",
+   "groups": [
+    {
+     "nr": "611",
+     "name": "Steuern, allgemeine Zuweisungen, allgemeine Umlagen"
+    },
+    {
+     "nr": "612",
+     "name": "Sonstige allgemeine Finanzwirtschaft (soweit nicht einem anderen Produkt direkt zugeordnet)"
+    },
+    {
+     "nr": "613",
+     "name": "Versorgungsleistungen"
+    },
+    {
+     "nr": "614",
+     "name": "Beihilfeleistungen"
+    }
+   ]
+  },
+  {
+   "nr": "62",
+   "name": "Beteiligungen, Sondervermögen",
+   "groups": [
+    {
+     "nr": "621",
+     "name": "Gemeindegliedervermögen"
+    },
+    {
+     "nr": "622",
+     "name": "Stiftungen"
+    },
+    {
+     "nr": "623",
+     "name": "Wirtschaftliche Unternehmen ohne Rechtsfähigkeit und öffentliche Einrichtungen, für die auf Grund gesetzlicher Vorschriften oder einer Satzung Sonderrechnungen geführt werden"
+    },
+    {
+     "nr": "624",
+     "name": "Rechtlich unselbständige Versorgungs- und Versicherungseinrichtungen für die Bediensteten der Gemeinde"
+    },
+    {
+     "nr": "625",
+     "name": "Rechtlich unselbständige Sondervermögen"
+    },
+    {
+     "nr": "626",
+     "name": "Beteiligungen, Anteile, Wertpapiere des Sondervermögens"
+    },
+    {
+     "nr": "627",
+     "name": "Wertpapiere des Umlaufvermögens"
+    }
+   ]
+  }
+ ]
+}

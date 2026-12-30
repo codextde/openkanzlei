@@ -1,0 +1,4 @@
+{
+  "law": "§ 9b Abs. 2 HeizkostenV", "source": "Gradtagszahlen nach VDI 2067, ista.com/de/kontakt-service/fachwissen/gradtagszahlentabelle", "checked": "2026-12-29",
+  "months": [{ "months": [1], "value": 170 }, { "months": [2], "value": 150 }, { "months": [3], "value": 130 }, { "months": [4], "value": 80 }, { "months": [5], "value": 40 }, { "months": [6, 7, 8], "value": 40 }, { "months": [9], "value": 30 }, { "months": [10], "value": 80 }, { "months": [11], "value": 120 }, { "months": [12], "value": 160 }]
+}

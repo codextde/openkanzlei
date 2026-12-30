@@ -1,0 +1,4 @@
+"Date","Time","TimeZone","Name","Type","Status","Currency","Gross","Fee","Net","From Email Address","To Email Address","Transaction ID","Shipping and Handling Amount","Sales Tax","Reference Txn ID","Invoice Number","Balance","Country Code","Balance Impact"
+"03/02/2026","10:00:00","CET","Test Buyer","Express Checkout Payment","Completed","EUR","1,190.00","-29.98","1,160.02","buyer@shop.example","shop@shop.example","E000000000001","","","","","","DE","Credit"
+"03/05/2026","10:00:00","CET","Test Buyer","Express Checkout Payment","Completed","EUR","35.00","-1.40","33.60","buyer@shop.example","shop@shop.example","E000000000002","","","","","","US","Credit"
+"03/09/2026","10:00:00","CET","Test Buyer","General Withdrawal","Completed","EUR","-1,193.62","0.00","-1,193.62","buyer@shop.example","shop@shop.example","E000000000003","","","","","","","Debit"

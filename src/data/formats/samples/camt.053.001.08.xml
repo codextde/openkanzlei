@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.08">
+  <BkToCstmrStmt>
+    <GrpHdr>
+      <MsgId>TEST-053-20261116-1</MsgId>
+      <CreDtTm>2026-11-16T20:15:00+01:00</CreDtTm>
+    </GrpHdr>
+    <Stmt>
+      <Id>TEST-053-1001-219</Id>
+      <StmtPgntn><PgNb>1</PgNb><LastPgInd>true</LastPgInd></StmtPgntn>
+      <ElctrncSeqNb>219</ElctrncSeqNb>
+      <CreDtTm>2026-11-16T20:15:00+01:00</CreDtTm>
+      <Acct>
+        <Id><IBAN>DE59999999990000001001</IBAN></Id>
+        <Tp><Cd>CACC</Cd></Tp>
+        <Ccy>EUR</Ccy>
+        <Ownr><Nm>Beispiel Handel GmbH</Nm></Ownr>
+        <Svcr><FinInstnId><BICFI>TESTDEFFXXX</BICFI><Nm>Musterbank</Nm><Othr><Id>DE999999999</Id><Issr>UmsStId</Issr></Othr></FinInstnId></Svcr>
+      </Acct>
+      <Bal><Tp><CdOrPrtry><Cd>OPBD</Cd></CdOrPrtry></Tp><Amt Ccy="EUR">10000.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Dt><Dt>2026-11-13</Dt></Dt></Bal>
+      <Bal><Tp><CdOrPrtry><Cd>CLBD</Cd></CdOrPrtry></Tp><Amt Ccy="EUR">6809.70</Amt><CdtDbtInd>CRDT</CdtDbtInd><Dt><Dt>2026-11-16</Dt></Dt></Bal>
+      <Ntry>
+        <NtryRef>1</NtryRef>
+        <Amt Ccy="EUR">1166.20</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-11-16</Dt></BookgDt>
+        <ValDt><Dt>2026-11-16</Dt></ValDt>
+        <AcctSvcrRef>2026111600000001</AcctSvcrRef>
+        <BkTxCd><Domn><Cd>PMNT</Cd><Fmly><Cd>RCDT</Cd><SubFmlyCd>ESCT</SubFmlyCd></Fmly></Domn><Prtry><Cd>NTRF+166</Cd><Issr>DK</Issr></Prtry></BkTxCd>
+        <NtryDtls>
+          <TxDtls><Refs><EndToEndId>NL-2026-0815</EndToEndId></Refs><Amt Ccy="EUR">1166.20</Amt><CdtDbtInd>CRDT</CdtDbtInd><BkTxCd><Domn><Cd>PMNT</Cd><Fmly><Cd>RCDT</Cd><SubFmlyCd>ESCT</SubFmlyCd></Fmly></Domn><Prtry><Cd>NTRF+166</Cd><Issr>DK</Issr></Prtry></BkTxCd><RltdPties><Dbtr><Pty><Nm>Musterbau Nordlicht GmbH</Nm></Pty></Dbtr><DbtrAcct><Id><IBAN>DE44999999990000010001</IBAN></Id></DbtrAcct><Cdtr><Pty><Nm>Beispiel Handel GmbH</Nm></Pty></Cdtr><CdtrAcct><Id><IBAN>DE59999999990000001001</IBAN></Id></CdtrAcct></RltdPties><RltdAgts><DbtrAgt><FinInstnId><BICFI>TESTDEFFXXX</BICFI></FinInstnId></DbtrAgt></RltdAgts><RmtInf><Ustrd>RE-2026-1101 abzgl. 2 % Skonto</Ustrd></RmtInf></TxDtls>
+        </NtryDtls>
+        <AddtlNtryInf>SEPA-Überweisungsgutschrift</AddtlNtryInf>
+      </Ntry>
+      <Ntry>
+        <NtryRef>2</NtryRef>
+        <Amt Ccy="EUR">2308.60</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-11-16</Dt></BookgDt>
+        <ValDt><Dt>2026-11-16</Dt></ValDt>
+        <AcctSvcrRef>2026111600000002</AcctSvcrRef>
+        <BkTxCd><Domn><Cd>PMNT</Cd><Fmly><Cd>ICDT</Cd><SubFmlyCd>ESCT</SubFmlyCd></Fmly></Domn><Prtry><Cd>NTRF+191</Cd><Issr>DK</Issr></Prtry></BkTxCd>
+        <NtryDtls>
+          <Btch><MsgId>OK-20261113-1</MsgId><PmtInfId>OK-20261113-1-1</PmtInfId><NbOfTxs>1</NbOfTxs></Btch>
+          <TxDtls><Refs><MsgId>OK-20261113-1</MsgId><PmtInfId>OK-20261113-1-1</PmtInfId></Refs><Amt Ccy="EUR">2308.60</Amt><CdtDbtInd>DBIT</CdtDbtInd><BkTxCd><Domn><Cd>PMNT</Cd><Fmly><Cd>ICDT</Cd><SubFmlyCd>ESCT</SubFmlyCd></Fmly></Domn><Prtry><Cd>NTRF+191</Cd><Issr>DK</Issr></Prtry></BkTxCd></TxDtls>
+        </NtryDtls>
+        <AddtlNtryInf>SEPA-Überweisung Sammler</AddtlNtryInf>
+      </Ntry>
+      <Ntry>
+        <NtryRef>3</NtryRef>
+        <Amt Ccy="EUR">1500.00</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-11-16</Dt></BookgDt>
+        <ValDt><Dt>2026-11-16</Dt></ValDt>
+        <AcctSvcrRef>2026111600000003</AcctSvcrRef>
+        <BkTxCd><Domn><Cd>PMNT</Cd><Fmly><Cd>RDDT</Cd><SubFmlyCd>ESDD</SubFmlyCd></Fmly></Domn><Prtry><Cd>NDDT+105</Cd><Issr>DK</Issr></Prtry></BkTxCd>
+        <NtryDtls>
+          <TxDtls><Refs><EndToEndId>MIETE-2026-11</EndToEndId><MndtId>M-0042</MndtId></Refs><Amt Ccy="EUR">1500.00</Amt><CdtDbtInd>DBIT</CdtDbtInd><BkTxCd><Domn><Cd>PMNT</Cd><Fmly><Cd>RDDT</Cd><SubFmlyCd>ESDD</SubFmlyCd></Fmly></Domn><Prtry><Cd>NDDT+105</Cd><Issr>DK</Issr></Prtry></BkTxCd><RltdPties><Dbtr><Pty><Nm>Beispiel Handel GmbH</Nm></Pty></Dbtr><DbtrAcct><Id><IBAN>DE59999999990000001001</IBAN></Id></DbtrAcct><Cdtr><Pty><Nm>Muster Immobilien KG</Nm><Id><PrvtId><Othr><Id>DE14ZZZ00000009999</Id></Othr></PrvtId></Id></Pty></Cdtr><CdtrAcct><Id><IBAN>DE84999999990000070003</IBAN></Id></CdtrAcct></RltdPties><RltdAgts><CdtrAgt><FinInstnId><BICFI>TESTDEFFXXX</BICFI></FinInstnId></CdtrAgt></RltdAgts><RmtInf><Ustrd>Miete November 2026 Halle 3</Ustrd></RmtInf></TxDtls>
+        </NtryDtls>
+        <AddtlNtryInf>SEPA-Basislastschrift</AddtlNtryInf>
+      </Ntry>
+      <Ntry>
+        <NtryRef>4</NtryRef>
+        <Amt Ccy="EUR">538.00</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-11-16</Dt></BookgDt>
+        <ValDt><Dt>2026-11-16</Dt></ValDt>
+        <AcctSvcrRef>2026111600000004</AcctSvcrRef>
+        <BkTxCd><Domn><Cd>PMNT</Cd><Fmly><Cd>IDDT</Cd><SubFmlyCd>UPDD</SubFmlyCd></Fmly></Domn><Prtry><Cd>NRTI+109++906</Cd><Issr>DK</Issr></Prtry></BkTxCd>
+        <NtryDtls>
+          <TxDtls><Refs><EndToEndId>RE-2026-1102</EndToEndId><MndtId>MANDAT-10002</MndtId></Refs><Amt Ccy="EUR">538.00</Amt><CdtDbtInd>DBIT</CdtDbtInd><AmtDtls><InstdAmt><Amt Ccy="EUR">535.00</Amt></InstdAmt><TxAmt><Amt Ccy="EUR">535.00</Amt></TxAmt></AmtDtls><BkTxCd><Domn><Cd>PMNT</Cd><Fmly><Cd>IDDT</Cd><SubFmlyCd>UPDD</SubFmlyCd></Fmly></Domn><Prtry><Cd>NRTI+109++906</Cd><Issr>DK</Issr></Prtry></BkTxCd><RltdPties><Dbtr><Pty><Nm>Erika Mustermann</Nm></Pty></Dbtr><DbtrAcct><Id><IBAN>DE17999999990000010002</IBAN></Id></DbtrAcct><Cdtr><Pty><Nm>Beispiel Handel GmbH</Nm></Pty></Cdtr><CdtrAcct><Id><IBAN>DE59999999990000001001</IBAN></Id></CdtrAcct></RltdPties><RltdAgts><DbtrAgt><FinInstnId><BICFI>TESTDEFFXXX</BICFI></FinInstnId></DbtrAgt></RltdAgts><RmtInf><Ustrd>RE-2026-1102 Rueckgabe, Entgelt 3,00 EUR</Ustrd></RmtInf><RtrInf><Rsn><Cd>AM04</Cd></Rsn><AddtlInf>RETURN/REFUND</AddtlInf></RtrInf></TxDtls>
+        </NtryDtls>
+        <AddtlNtryInf>SEPA-Lastschriftrückgabe</AddtlNtryInf>
+      </Ntry>
+      <Ntry>
+        <NtryRef>5</NtryRef>
+        <Amt Ccy="EUR">9.90</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-11-16</Dt></BookgDt>
+        <ValDt><Dt>2026-11-16</Dt></ValDt>
+        <AcctSvcrRef>2026111600000005</AcctSvcrRef>
+        <BkTxCd><Domn><Cd>ACMT</Cd><Fmly><Cd>MDOP</Cd><SubFmlyCd>CHRG</SubFmlyCd></Fmly></Domn><Prtry><Cd>NCHG+808</Cd><Issr>DK</Issr></Prtry></BkTxCd>
+        <NtryDtls>
+          <TxDtls><Amt Ccy="EUR">9.90</Amt><CdtDbtInd>DBIT</CdtDbtInd><BkTxCd><Domn><Cd>ACMT</Cd><Fmly><Cd>MDOP</Cd><SubFmlyCd>CHRG</SubFmlyCd></Fmly></Domn><Prtry><Cd>NCHG+808</Cd><Issr>DK</Issr></Prtry></BkTxCd><RmtInf><Ustrd>Kontofuehrung November 2026</Ustrd></RmtInf></TxDtls>
+        </NtryDtls>
+        <AddtlNtryInf>Entgelt</AddtlNtryInf>
+      </Ntry>
+    </Stmt>
+  </BkToCstmrStmt>
+</Document>

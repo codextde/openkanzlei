@@ -1,0 +1,19 @@
+{
+  "$comment": "Real estate. Rates in percent. Checked on 2026-12-28; no change for 2027 was found.",
+  "transferTax": {
+    "source": "§ 11 GrEStG and the acts of the states (Art. 105 Abs. 2a GG)",
+    "states": {
+      "BW": { "rate": 5, "from": "2011-11-05" }, "BY": { "rate": 3.5, "from": "1997-01-01" }, "BE": { "rate": 6, "from": "2014-01-01" }, "BB": { "rate": 6.5, "from": "2015-07-01" },
+      "HB": { "rate": 5.5, "from": "2025-07-01" }, "HH": { "rate": 5.5, "from": "2023-01-01" }, "HE": { "rate": 6, "from": "2014-08-01" }, "MV": { "rate": 6, "from": "2019-07-01" },
+      "NI": { "rate": 5, "from": "2014-01-01" }, "NW": { "rate": 6.5, "from": "2015-01-01" }, "RP": { "rate": 5, "from": "2012-03-01" }, "SL": { "rate": 6.5, "from": "2015-01-01" },
+      "SN": { "rate": 5.5, "from": "2023-01-01" }, "ST": { "rate": 5, "from": "2012-03-01" }, "SH": { "rate": 6.5, "from": "2014-01-01" }, "TH": { "rate": 5, "from": "2024-01-01" }
+    }
+  },
+  "depreciation": {
+    "source": "§ 7 Abs. 4 Satz 1 Nr. 2, Abs. 5a EStG",
+    "linear": [{ "completedFrom": "2023-01-01", "rate": 3 }, { "completedFrom": "1925-01-01", "rate": 2 }, { "completedFrom": "0001-01-01", "rate": 2.5 }],
+    "declining": { "rate": 5, "from": "2023-10-01", "to": "2029-09-30" }
+  },
+  "privateSale": { "source": "§ 23 Abs. 1 Satz 1 Nr. 1, Abs. 3 EStG", "years": 10, "exemption": 1000 },
+  "repairLimit": { "source": "§ 6 Abs. 1 Nr. 1a EStG", "percent": 15, "years": 3 }
+}

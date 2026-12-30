@@ -1,0 +1,329 @@
+{
+  "$meta": {
+    "title": "Steuernummer, IdNr, USt-IdNr und W-IdNr: Formate, Umrechnung und Prüfziffern",
+    "checked": "2026-12-28",
+    "status": "Alle Verfahren in Code umgesetzt und mit den Beispielen des ELSTER-Dokuments (alle 16 Länder), 33 veröffentlichten Teststeuernummern und 8 IdNrn. nachgerechnet, ohne Abweichung.",
+    "sources": [
+      {
+        "name": "ELSTER, Prüfung der Steuer- und Steueridentifikationsnummer, Stand 16.11.2026",
+        "url": "https://download.elster.de/download/schnittstellen/Pruefung_der_Steuer_und_Steueridentifikatsnummer.pdf"
+      },
+      {
+        "name": "BZSt, Wirtschafts-Identifikationsnummer",
+        "url": "https://www.bzst.de/DE/Unternehmen/Identifikationsnummern/Wirtschafts-Identifikationsnummer/wirtschaftsidentifikationsnummer_node.html"
+      }
+    ]
+  },
+  "elsterFormat": {
+    "length": 13,
+    "layout": "FFFF0BBBUUUUP",
+    "layoutNW": "FFFF0BBBBUUUP",
+    "legend": {"F": "Bundesfinanzamtsnummer", "B": "Bezirk", "U": "Unterscheidungsnummer", "P": "Prüfziffer", "0": "fünfte Stelle immer 0"},
+    "conversion": [
+      "Alle Nichtziffern entfernen, Länge gegen digits prüfen (Hessen: fehlende führende 0 ergänzen)",
+      "Ziffern nach format in F, B, U und P aufteilen (die 0 in 0FF bei Hessen entfällt)",
+      "Ergebnis = elsterPrefix + F + \"0\" + B + U + P",
+      "Bundesfinanzamtsnummer (erste vier Stellen) gegen finanzaemter.json mit elster = true prüfen",
+      "Prüfziffer berechnen und vergleichen"
+    ],
+    "back": "Rückweg: Land aus den ersten Stellen bestimmen (siehe finanzaemter.json, states.prefix), dann nach format setzen",
+    "validity": [
+      "nur Ziffern, 13 Stellen, fünfte Stelle 0",
+      "Bezirk nicht 000, 998 oder 999 (NRW: nicht 0000, 0998, 0999)",
+      "BY, BB, MV, SL, SN, ST, TH: Bezirk mindestens 100",
+      "BY: nicht Bezirk 999 mit UUUU 9999 und P 9",
+      "NRW: UUUP größer als 0009"
+    ]
+  },
+  "algorithms": {
+    "positions": "Gewichte gelten für die ersten zwölf Stellen des 13-stelligen Formats",
+    "mod11": {
+      "steps": [
+        "Ziffer x Gewicht je Stelle, Produkte addieren",
+        "P = Abstand zur nächsten durch 11 teilbaren Zahl: (11 - Summe mod 11) mod 11",
+        "Ergebnis 10: Nummer wird nicht vergeben, also ungültig"
+      ]
+    },
+    "mod11remainder": {"steps": ["Ziffer x Gewicht je Stelle, Produkte addieren", "P = Summe mod 11", "Ergebnis 10: ungültig"]},
+    "digit2": {
+      "steps": [
+        "Ziffer + Summand, nur letzte Stelle behalten",
+        "mal Faktor",
+        "Quersumme wiederholen, bis das Ergebnis einstellig ist",
+        "alles addieren, P = (10 - Summe mod 10) mod 10"
+      ],
+      "summands": [0, 0, 9, 8, 0, 7, 6, 5, 4, 3, 2, 1],
+      "factors": [0, 0, 512, 256, 0, 128, 64, 32, 16, 8, 4, 2]
+    },
+    "mod10crossSum": {"steps": ["Ziffer x Gewicht je Stelle", "zweistellige Produkte: letzte Stelle + 1 (Quersumme)", "alles addieren, P = (10 - Summe mod 10) mod 10"]},
+    "mod11Berlin": {
+      "steps": ["wie mod11, Gewichte je nach Finanzamt und Bezirk"],
+      "weightsA": [0, 0, 0, 0, 0, 7, 6, 5, 8, 4, 3, 2],
+      "weightsB": [0, 0, 2, 9, 0, 8, 7, 6, 5, 4, 3, 2],
+      "offices": [
+        {"nr": ["1115", "1118", "1131", "1132", "1133", "1134", "1135", "1136", "1137", "1138", "1194", "1195", "1196", "1197", "1198"], "method": "B"},
+        {"nr": ["1127", "1129", "1130"], "method": "A"},
+        {"nr": ["1113", "1114", "1117", "1120", "1121", "1123", "1124", "1125"], "method": "A", "exceptB": [[201, 693]]},
+        {"nr": ["1116"], "method": "A", "exceptB": [[1, 29], [201, 693], [875, 899]]},
+        {"nr": ["1119"], "method": "A", "exceptB": [[201, 639], [680, 680], [684, 684]]}
+      ],
+      "example": {"elster": "1116087412343", "method": "A"}
+    }
+  },
+  "states": [
+    {
+      "land": "BW",
+      "name": "Baden-Württemberg",
+      "format": "FFBBB/UUUUP",
+      "digits": 10,
+      "elsterPrefix": "28",
+      "checkDigit": "digit2",
+      "example": {"state": "66815/08156", "elster": "2866081508156"}
+    },
+    {
+      "land": "BY",
+      "name": "Bayern",
+      "format": "FFF/BBB/UUUUP",
+      "digits": 11,
+      "elsterPrefix": "9",
+      "checkDigit": "mod11",
+      "weights": [0, 5, 4, 3, 0, 2, 7, 6, 5, 4, 3, 2],
+      "example": {"state": "198/815/08152", "elster": "9198081508152"},
+      "note": "Einzelne Finanzämter drucken nur BBB/UUUUP; dann muss das Finanzamt ausgewählt werden"
+    },
+    {
+      "land": "BE",
+      "name": "Berlin",
+      "format": "FF/BBB/UUUUP",
+      "digits": 10,
+      "elsterPrefix": "11",
+      "checkDigit": "mod11Berlin",
+      "example": {"state": "97/815/08154", "elster": "1197081508154"}
+    },
+    {
+      "land": "BB",
+      "name": "Brandenburg",
+      "format": "FFF/BBB/UUUUP",
+      "digits": 11,
+      "elsterPrefix": "3",
+      "checkDigit": "mod11",
+      "weights": [0, 5, 4, 3, 0, 2, 7, 6, 5, 4, 3, 2],
+      "example": {"state": "098/815/08157", "elster": "3098081508157"},
+      "officeRange": "3 + 0FF"
+    },
+    {
+      "land": "HB",
+      "name": "Bremen",
+      "format": "FF BBB UUUUP",
+      "digits": 10,
+      "elsterPrefix": "24",
+      "checkDigit": "mod11",
+      "weights": [0, 0, 4, 3, 0, 2, 7, 6, 5, 4, 3, 2],
+      "example": {"state": "97 123 01233", "elster": "2497012301233"}
+    },
+    {
+      "land": "HH",
+      "name": "Hamburg",
+      "format": "FF/BBB/UUUUP",
+      "digits": 10,
+      "elsterPrefix": "22",
+      "checkDigit": "mod11",
+      "weights": [0, 0, 4, 3, 0, 2, 7, 6, 5, 4, 3, 2],
+      "example": {"state": "93/815/08150", "elster": "2293081508150"}
+    },
+    {
+      "land": "HE",
+      "name": "Hessen",
+      "format": "0FF BBB UUUUP",
+      "digits": 11,
+      "elsterPrefix": "26",
+      "checkDigit": "digit2",
+      "example": {"state": "053 815 08158", "elster": "2653081508158"},
+      "note": "Führende 0 wird oft weggelassen (dann 10 Ziffern)"
+    },
+    {
+      "land": "MV",
+      "name": "Mecklenburg-Vorpommern",
+      "format": "FFF/BBB/UUUUP",
+      "digits": 11,
+      "elsterPrefix": "4",
+      "checkDigit": "mod11",
+      "weights": [0, 5, 4, 3, 0, 2, 7, 6, 5, 4, 3, 2],
+      "example": {"state": "098/815/08157", "elster": "4098081508157"},
+      "officeRange": "4 + 0FF"
+    },
+    {
+      "land": "NI",
+      "name": "Niedersachsen",
+      "format": "FF/BBB/UUUUP",
+      "digits": 10,
+      "elsterPrefix": "23",
+      "checkDigit": "mod11",
+      "weights": [0, 0, 2, 9, 0, 8, 7, 6, 5, 4, 3, 2],
+      "example": {"state": "88/815/08158", "elster": "2388081508158"}
+    },
+    {
+      "land": "NW",
+      "name": "Nordrhein-Westfalen",
+      "format": "FFF/BBBB/UUUP",
+      "digits": 11,
+      "elsterPrefix": "5",
+      "checkDigit": "mod11remainder",
+      "weights": [0, 3, 2, 1, 0, 7, 6, 5, 4, 3, 2, 1],
+      "example": {"state": "400/8150/8159", "elster": "5400081508159"}
+    },
+    {
+      "land": "RP",
+      "name": "Rheinland-Pfalz",
+      "format": "FF/BBB/UUUUP",
+      "digits": 10,
+      "elsterPrefix": "27",
+      "checkDigit": "mod10crossSum",
+      "weights": [0, 0, 1, 2, 0, 1, 2, 1, 2, 1, 2, 1],
+      "example": {"state": "99/815/08152", "elster": "2799081508152"}
+    },
+    {
+      "land": "SL",
+      "name": "Saarland",
+      "format": "FFF/BBB/UUUUP",
+      "digits": 11,
+      "elsterPrefix": "1",
+      "checkDigit": "mod11",
+      "weights": [0, 5, 4, 3, 0, 2, 7, 6, 5, 4, 3, 2],
+      "example": {"state": "096/815/08187", "elster": "1096081508187"},
+      "officeRange": "1 + 0FF"
+    },
+    {
+      "land": "SN",
+      "name": "Sachsen",
+      "format": "FFF/BBB/UUUUP",
+      "digits": 11,
+      "elsterPrefix": "3",
+      "checkDigit": "mod11",
+      "weights": [0, 5, 4, 3, 0, 2, 7, 6, 5, 4, 3, 2],
+      "example": {"state": "248/815/08156", "elster": "3248081508156"},
+      "officeRange": "3 + 2FF"
+    },
+    {
+      "land": "ST",
+      "name": "Sachsen-Anhalt",
+      "format": "FFF/BBB/UUUUP",
+      "digits": 11,
+      "elsterPrefix": "3",
+      "checkDigit": "mod11",
+      "weights": [0, 5, 4, 3, 0, 2, 7, 6, 5, 4, 3, 2],
+      "example": {"state": "198/815/08152", "elster": "3198081508152"},
+      "officeRange": "3 + 1FF"
+    },
+    {
+      "land": "SH",
+      "name": "Schleswig-Holstein",
+      "format": "FF/BBB/UUUUP",
+      "digits": 10,
+      "elsterPrefix": "21",
+      "checkDigit": "digit2",
+      "example": {"state": "38/815/08154", "elster": "2138081508154"}
+    },
+    {
+      "land": "TH",
+      "name": "Thüringen",
+      "format": "FFF/BBB/UUUUP",
+      "digits": 11,
+      "elsterPrefix": "4",
+      "checkDigit": "mod11",
+      "weights": [0, 5, 4, 3, 0, 2, 7, 6, 5, 4, 3, 2],
+      "example": {"state": "198/815/08152", "elster": "4198081508152"},
+      "officeRange": "4 + 1FF"
+    }
+  ],
+  "tests": {
+    "warning": "Nur mit Testmerker verwenden",
+    "bavariaTestOffice": "9198",
+    "steuernummern": [
+      "9198011310010",
+      "9198011310029",
+      "9198011310037",
+      "9198011310045",
+      "9198011310053",
+      "9198011310061",
+      "9198011310088",
+      "9198011310096",
+      "9198011310118",
+      "9198011310126",
+      "9198011310193",
+      "9198011310207",
+      "9198011310215",
+      "9198011310223",
+      "9198011310231",
+      "9198011310290",
+      "9198011310339",
+      "9198011310347",
+      "9198011310355",
+      "9198011310363",
+      "9198011310371",
+      "9198011310398",
+      "9198011310401"
+    ],
+    "examplesFromDocumentation": ["9198011310134", "1096081508187", "3096095864199", "2241081508154", "9181081508155", "5192070000196"],
+    "feststellung": [
+      "9198015000040",
+      "9198015000059",
+      "9198015000067",
+      "9198015000075",
+      "9198015000083",
+      "9198015000091",
+      "9198015000105",
+      "9198015000113",
+      "9198015000121",
+      "9198015000148"
+    ]
+  },
+  "idNr": {
+    "name": "Steuerliche Identifikationsnummer (§ 139b AO)",
+    "length": 11,
+    "rules": [
+      "11 Ziffern, erste Ziffer nicht 0 (0 nur bei Test-IdNrn.)",
+      "In den ersten zehn Stellen kommt genau eine Ziffer doppelt oder dreifach vor",
+      "Drei gleiche Ziffern stehen nie direkt hintereinander",
+      "Stelle 11 ist die Prüfziffer nach ISO 7064 MOD 11,10"
+    ],
+    "checkDigit": ["p = 10", "für jede der zehn Ziffern z: s = (z + p) mod 10; wenn s = 0, dann s = 10; p = (2 x s) mod 11", "Prüfziffer = 11 - p; 10 wird 0"],
+    "display": "XX XXX XXX XXX",
+    "examples": [
+      {"value": "02476291358", "note": "Test-IdNr (beginnt mit 0)"},
+      {"value": "86095742719", "note": "Beispiel"},
+      {"value": "47036892816", "note": "Beispiel"},
+      {"value": "65929970489", "note": "Beispiel, dreifache Ziffer"},
+      {"value": "57549285017", "note": "Beispiel, dreifache Ziffer"},
+      {"value": "25768131411", "note": "Beispiel, dreifache Ziffer"}
+    ],
+    "exampleWarning": "Beispiele aus dem ELSTER-Dokument, nicht übermitteln",
+    "privacy": "Die richtige Prüfziffer nicht in Fehlermeldungen nennen"
+  },
+  "ustIdNr": {
+    "name": "Deutsche USt-IdNr (§ 27a UStG)",
+    "pattern": "^DE[1-9][0-9]{8}$",
+    "checkDigit": "Stelle 9 nach demselben MOD-11,10-Verfahren wie bei der IdNr, über die ersten acht Ziffern",
+    "source": "Verfahren aus dem BZSt-Aufbau (letzte Stelle Prüfziffer) und der gemeinsamen Prüfung mit der W-IdNr abgeleitet; an drei Beispielnummern aus BZSt-, ELSTER- und ERiC-Unterlagen bestätigt",
+    "verified": "secondary",
+    "examples": {"valid": ["DE398517849", "DE554367942", "DE123456788"], "invalid": ["DE123456789"]},
+    "otherCountries": "zm.json, vatIdPatterns",
+    "note": "Formal gültig heißt nicht vergeben; Prüfung über eVatR oder VIES"
+  },
+  "wIdNr": {
+    "name": "Wirtschafts-Identifikationsnummer (§ 139c AO)",
+    "pattern": "^DE[0-9]{9}(-[0-9]{5})?$",
+    "rules": [
+      "DE + neun Ziffern, letzte ist Prüfziffer (MOD 11,10 wie IdNr)",
+      "Unterscheidungsmerkmal für jede wirtschaftliche Tätigkeit, beginnt mit 00001, mit Bindestrich angehängt",
+      "In der UStVA und USt-Erklärung ohne Unterscheidungsmerkmal übertragen (Schema DE[0-9]{9})"
+    ],
+    "example": "DE123456788-00001",
+    "ustIdRelation": "Wer am 30.11.2024 eine USt-IdNr hatte, für den gilt diese als W-IdNr (öffentliche Bekanntmachung)",
+    "rollout": [
+      "seit November 2024: Umsatzsteuerpflichtige und Kleinunternehmer",
+      "ab 4. Quartal 2026: Körperschaftsteuerpflichtige und Feststellungsfälle",
+      "ab 4. Quartal 2027: alle übrigen und weitere Unterscheidungsmerkmale"
+    ]
+  }
+}

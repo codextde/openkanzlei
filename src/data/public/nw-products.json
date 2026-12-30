@@ -1,0 +1,522 @@
+{
+ "source": "VV Muster zur GO NRW und KomHVO NRW, Anlage 6 (Produktbereiche); Finanzstatistische Zuordnungsvorschriften, Information und Technik NRW, Stand Juli 2026 (Produktgruppen)",
+ "areas": [
+  {
+   "nr": "01",
+   "name": "Innere Verwaltung",
+   "groups": [
+    {
+     "nr": "111",
+     "name": "Verwaltungssteuerung und -service"
+    }
+   ]
+  },
+  {
+   "nr": "02",
+   "name": "Sicherheit und Ordnung",
+   "groups": [
+    {
+     "nr": "121",
+     "name": "Statistik und Wahlen"
+    },
+    {
+     "nr": "122",
+     "name": "Ordnungsangelegenheiten"
+    },
+    {
+     "nr": "126",
+     "name": "Brandschutz"
+    },
+    {
+     "nr": "127",
+     "name": "Rettungsdienst"
+    },
+    {
+     "nr": "128",
+     "name": "Zivil- und Katastrophenschutz"
+    }
+   ]
+  },
+  {
+   "nr": "03",
+   "name": "Schulträgeraufgaben",
+   "groups": [
+    {
+     "nr": "211",
+     "name": "Grundschulen"
+    },
+    {
+     "nr": "212",
+     "name": "Hauptschulen"
+    },
+    {
+     "nr": "215",
+     "name": "Realschulen"
+    },
+    {
+     "nr": "216",
+     "name": "Sekundarschulen"
+    },
+    {
+     "nr": "217",
+     "name": "Gymnasien, Kollegs"
+    },
+    {
+     "nr": "218",
+     "name": "Gesamtschulen"
+    },
+    {
+     "nr": "219",
+     "name": "Primusschulen"
+    },
+    {
+     "nr": "221",
+     "name": "Förderschulen"
+    },
+    {
+     "nr": "231",
+     "name": "Berufskollegs"
+    },
+    {
+     "nr": "232",
+     "name": "Schulische Ganztagsbetreuung"
+    },
+    {
+     "nr": "241",
+     "name": "Schülerbeförderung"
+    },
+    {
+     "nr": "242",
+     "name": "Fördermaßnahmen für Schüler"
+    },
+    {
+     "nr": "243",
+     "name": "Sonstige schulische Aufgaben"
+    }
+   ]
+  },
+  {
+   "nr": "04",
+   "name": "Kultur und Wissenschaft",
+   "groups": [
+    {
+     "nr": "251",
+     "name": "Wissenschaft und Forschung"
+    },
+    {
+     "nr": "252",
+     "name": "Museen, Sammlungen, Ausstellungen"
+    },
+    {
+     "nr": "253",
+     "name": "Zoologische und botanische Gärten"
+    },
+    {
+     "nr": "261",
+     "name": "Theater"
+    },
+    {
+     "nr": "262",
+     "name": "Musikpflege (ohne Musikschulen)"
+    },
+    {
+     "nr": "263",
+     "name": "Musikschulen"
+    },
+    {
+     "nr": "271",
+     "name": "Volkshochschulen"
+    },
+    {
+     "nr": "272",
+     "name": "Büchereien"
+    },
+    {
+     "nr": "273",
+     "name": "Sonstige Volksbildung"
+    },
+    {
+     "nr": "281",
+     "name": "Heimat- und sonstige Kunst- und Kulturpflege"
+    },
+    {
+     "nr": "291",
+     "name": "Förderung von Kirchengemeinden und sonstigen Religionsgemeinschaften"
+    }
+   ]
+  },
+  {
+   "nr": "05",
+   "name": "Soziale Leistungen",
+   "groups": [
+    {
+     "nr": "313",
+     "name": "Leistungen an Asylbewerber"
+    },
+    {
+     "nr": "314",
+     "name": "Eingliederungshilfe nach dem SGB IX"
+    },
+    {
+     "nr": "316",
+     "name": "Leistungen für Unterkunft und Heizung nach § 22 SGB II"
+    },
+    {
+     "nr": "317",
+     "name": "Leistungen für Bildung und Teilhabe nach § 28 SGB II"
+    },
+    {
+     "nr": "318",
+     "name": "Bürgergeld, Eingliederungsleistungen (nur Optionskommunen)"
+    },
+    {
+     "nr": "319",
+     "name": "Übrige Leistungen nach dem SGB II"
+    },
+    {
+     "nr": "321",
+     "name": "Leistungen nach dem Bundesversorgungsgesetz"
+    },
+    {
+     "nr": "322",
+     "name": "Leistungen für Schwerbehinderte nach dem SGB IX"
+    },
+    {
+     "nr": "323",
+     "name": "Leistungen nach dem sozialen Entschädigungsrecht"
+    },
+    {
+     "nr": "324",
+     "name": "Sonstige Leistungen der Kriegsopferfürsorge"
+    },
+    {
+     "nr": "325",
+     "name": "Leistungen nach dem Bergmannsversorgungsscheingesetz"
+    },
+    {
+     "nr": "331",
+     "name": "Förderung von anderen Trägern der Wohlfahrtspflege"
+    },
+    {
+     "nr": "332",
+     "name": "Hilfe zum Lebensunterhalt"
+    },
+    {
+     "nr": "333",
+     "name": "Grundsicherung im Alter und bei Erwerbsminderung"
+    },
+    {
+     "nr": "334",
+     "name": "Hilfen zur Gesundheit"
+    },
+    {
+     "nr": "336",
+     "name": "Hilfe zur Pflege"
+    },
+    {
+     "nr": "337",
+     "name": "Hilfe zur Überwindung sozialer Schwierigkeiten"
+    },
+    {
+     "nr": "338",
+     "name": "Hilfe in anderen Lebenslagen"
+    },
+    {
+     "nr": "341",
+     "name": "Unterhaltsvorschussleistungen"
+    },
+    {
+     "nr": "343",
+     "name": "Betreuungsleistungen"
+    },
+    {
+     "nr": "344",
+     "name": "Leistungen für Heimkehrer und politische Häftlinge"
+    },
+    {
+     "nr": "345",
+     "name": "Umsetzung des Wohngeldgesetzes"
+    },
+    {
+     "nr": "351",
+     "name": "Sonstige soziale Leistungen"
+    },
+    {
+     "nr": "371",
+     "name": "Soziale Einrichtungen für Ältere (ohne Pflegebedürftige)"
+    },
+    {
+     "nr": "372",
+     "name": "Soziale Einrichtungen für pflegebedürftige ältere Menschen"
+    },
+    {
+     "nr": "373",
+     "name": "Soziale Einrichtungen für Menschen mit Behinderung"
+    },
+    {
+     "nr": "374",
+     "name": "Soziale Einrichtungen für Wohnungslose"
+    },
+    {
+     "nr": "375",
+     "name": "Soziale Einrichtungen für Aussiedler und Ausländer"
+    },
+    {
+     "nr": "376",
+     "name": "Andere soziale Einrichtungen"
+    }
+   ]
+  },
+  {
+   "nr": "06",
+   "name": "Kinder-, Jugend- und Familienhilfe",
+   "groups": [
+    {
+     "nr": "361",
+     "name": "Förderung von Kindern in Tageseinrichtungen und in Tagespflege"
+    },
+    {
+     "nr": "362",
+     "name": "Jugendarbeit"
+    },
+    {
+     "nr": "363",
+     "name": "Hilfe zur Erziehung"
+    },
+    {
+     "nr": "364",
+     "name": "Eingliederungshilfe zur Förderung junger Menschen"
+    },
+    {
+     "nr": "365",
+     "name": "Tageseinrichtungen für Kinder"
+    },
+    {
+     "nr": "366",
+     "name": "Einrichtungen der Jugendarbeit"
+    },
+    {
+     "nr": "367",
+     "name": "Sonstige Einrichtungen zur Förderung junger Menschen und Familien"
+    },
+    {
+     "nr": "368",
+     "name": "Leistungen nach dem Bundeselterngeld- und Elternzeitgesetz"
+    },
+    {
+     "nr": "369",
+     "name": "Hilfe für junge Volljährige, sonstige Leistungen zur Förderung junger Menschen und Familien"
+    }
+   ]
+  },
+  {
+   "nr": "07",
+   "name": "Gesundheitsdienste",
+   "groups": [
+    {
+     "nr": "411",
+     "name": "Krankenhäuser"
+    },
+    {
+     "nr": "412",
+     "name": "Gesundheitseinrichtungen"
+    },
+    {
+     "nr": "414",
+     "name": "Gesundheitsschutz und -pflege"
+    },
+    {
+     "nr": "418",
+     "name": "Kur- und Badeeinrichtungen"
+    }
+   ]
+  },
+  {
+   "nr": "08",
+   "name": "Sportförderung",
+   "groups": [
+    {
+     "nr": "421",
+     "name": "Förderung des Sports"
+    },
+    {
+     "nr": "424",
+     "name": "Sportstätten und Bäder"
+    }
+   ]
+  },
+  {
+   "nr": "09",
+   "name": "Räumliche Planung und Entwicklung, Geoinformationen",
+   "groups": [
+    {
+     "nr": "511",
+     "name": "Räumliche Planungs- und Entwicklungsmaßnahmen, Geoinformationen"
+    }
+   ]
+  },
+  {
+   "nr": "10",
+   "name": "Bauen und Wohnen",
+   "groups": [
+    {
+     "nr": "521",
+     "name": "Bau- und Grundstücksordnung"
+    },
+    {
+     "nr": "522",
+     "name": "Wohnungsbauförderung"
+    },
+    {
+     "nr": "523",
+     "name": "Denkmalschutz und -pflege"
+    }
+   ]
+  },
+  {
+   "nr": "11",
+   "name": "Ver- und Entsorgung",
+   "groups": [
+    {
+     "nr": "531",
+     "name": "Elektrizitätsversorgung"
+    },
+    {
+     "nr": "532",
+     "name": "Gasversorgung"
+    },
+    {
+     "nr": "533",
+     "name": "Wasserversorgung"
+    },
+    {
+     "nr": "534",
+     "name": "Fernwärmeversorgung"
+    },
+    {
+     "nr": "537",
+     "name": "Abfallwirtschaft"
+    },
+    {
+     "nr": "538",
+     "name": "Abwasserbeseitigung"
+    }
+   ]
+  },
+  {
+   "nr": "12",
+   "name": "Verkehrsflächen und -anlagen, ÖPNV",
+   "groups": [
+    {
+     "nr": "541",
+     "name": "Gemeindestraßen"
+    },
+    {
+     "nr": "542",
+     "name": "Kreisstraßen"
+    },
+    {
+     "nr": "543",
+     "name": "Landesstraßen"
+    },
+    {
+     "nr": "544",
+     "name": "Bundesstraßen"
+    },
+    {
+     "nr": "545",
+     "name": "Straßenreinigung"
+    },
+    {
+     "nr": "546",
+     "name": "Parkeinrichtungen"
+    },
+    {
+     "nr": "547",
+     "name": "ÖPNV"
+    },
+    {
+     "nr": "548",
+     "name": "Sonstiger Personen- und Güterverkehr"
+    },
+    {
+     "nr": "549",
+     "name": "Wasserverkehr"
+    }
+   ]
+  },
+  {
+   "nr": "13",
+   "name": "Natur- und Landschaftspflege",
+   "groups": [
+    {
+     "nr": "551",
+     "name": "Öffentliches Grün, Landschaftsbau"
+    },
+    {
+     "nr": "552",
+     "name": "Öffentliche Gewässer, wasserbauliche Anlagen"
+    },
+    {
+     "nr": "553",
+     "name": "Friedhofs- und Bestattungswesen"
+    },
+    {
+     "nr": "555",
+     "name": "Land- und Forstwirtschaft"
+    }
+   ]
+  },
+  {
+   "nr": "14",
+   "name": "Umweltschutz",
+   "groups": [
+    {
+     "nr": "561",
+     "name": "Umweltschutzmaßnahmen"
+    },
+    {
+     "nr": "562",
+     "name": "Immissionsschutz"
+    }
+   ]
+  },
+  {
+   "nr": "15",
+   "name": "Wirtschaft und Tourismus",
+   "groups": [
+    {
+     "nr": "571",
+     "name": "Wirtschaftsförderung"
+    },
+    {
+     "nr": "573",
+     "name": "Allgemeine Einrichtungen und Unternehmen"
+    },
+    {
+     "nr": "575",
+     "name": "Tourismus"
+    }
+   ]
+  },
+  {
+   "nr": "16",
+   "name": "Allgemeine Finanzwirtschaft",
+   "groups": [
+    {
+     "nr": "611",
+     "name": "Steuern, allgemeine Zuweisungen und allgemeine Umlagen"
+    },
+    {
+     "nr": "612",
+     "name": "Sonstige allgemeine Finanzwirtschaft"
+    }
+   ]
+  },
+  {
+   "nr": "17",
+   "name": "Stiftungen",
+   "groups": []
+  }
+ ]
+}

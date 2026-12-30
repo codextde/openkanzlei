@@ -1,0 +1,209 @@
+{
+  "meta": {
+    "stand": "2026-12-29",
+    "status": {
+      "final": "in force",
+      "draft": "not in force"
+    }
+  },
+  "kindKrank": {
+    "quelle": {
+      "name": "§ 45 Abs. 2 und 2a SGB V",
+      "url": "https://www.gesetze-im-internet.de/sgb_5/__45.html"
+    },
+    "jahre": {
+      "2025": {
+        "status": "final",
+        "jeKind": 15,
+        "jeKindAlleinerziehend": 30,
+        "gesamt": 35,
+        "gesamtAlleinerziehend": 70
+      },
+      "2026": {
+        "status": "final",
+        "jeKind": 15,
+        "jeKindAlleinerziehend": 30,
+        "gesamt": 35,
+        "gesamtAlleinerziehend": 70
+      },
+      "2027": {
+        "status": "final",
+        "jeKind": 10,
+        "jeKindAlleinerziehend": 20,
+        "gesamt": 25,
+        "gesamtAlleinerziehend": 50
+      }
+    }
+  },
+  "aufzeichnung": {
+    "quelle": {
+      "name": "§ 17 MiLoG, § 2a SchwarzArbG, § 1 MiLoDokV",
+      "url": "https://www.gesetze-im-internet.de/milog/__17.html"
+    },
+    "branchen": {
+      "bau": "Baugewerbe",
+      "gastro": "Gaststätten und Beherbergung",
+      "person": "Personenbeförderung",
+      "spedition": "Spedition, Transport, Logistik, Lieferdienste",
+      "schausteller": "Schausteller",
+      "reinigung": "Gebäudereinigung",
+      "messe": "Messe- und Ausstellungsbau",
+      "fleisch": "Fleischwirtschaft (ohne Handwerk)",
+      "prostitution": "Prostitutionsgewerbe",
+      "wach": "Wach- und Sicherheitsgewerbe",
+      "friseur": "Friseur und Kosmetik"
+    }
+  },
+  "aufbewahrung": {
+    "quellen": [
+      {
+        "name": "§§ 195, 199 BGB",
+        "url": "https://www.gesetze-im-internet.de/bgb/__195.html"
+      },
+      {
+        "name": "§ 28f Abs. 1 SGB IV",
+        "url": "https://www.gesetze-im-internet.de/sgb_4/__28f.html"
+      },
+      {
+        "name": "§ 8 Abs. 2 BVV",
+        "url": "https://www.gesetze-im-internet.de/beitrvv/__8.html"
+      },
+      {
+        "name": "§ 147 Abs. 3 und 4 AO",
+        "url": "https://www.gesetze-im-internet.de/ao_1977/__147.html"
+      },
+      {
+        "name": "§ 41 Abs. 1 Satz 9 EStG",
+        "url": "https://www.gesetze-im-internet.de/estg/__41.html"
+      },
+      {
+        "name": "§ 16 Abs. 2 ArbZG",
+        "url": "https://www.gesetze-im-internet.de/arbzg/__16.html"
+      },
+      {
+        "name": "§ 17 Abs. 1 MiLoG",
+        "url": "https://www.gesetze-im-internet.de/milog/__17.html"
+      },
+      {
+        "name": "§ 6 AAG",
+        "url": "https://www.gesetze-im-internet.de/aufag/__6.html"
+      },
+      {
+        "name": "BAG 19.07.2012, 2 AZR 782/11",
+        "url": "https://www.bundesarbeitsgericht.de/entscheidung/2-azr-782-11/"
+      }
+    ],
+    "ablagen": {
+      "Vertrag": {
+        "from": "leaving",
+        "years": 3,
+        "audit": true,
+        "min": 0,
+        "basis": "Ansprüche verjähren in drei Jahren (§§ 195, 199 BGB). Entgeltunterlage nach § 8 Abs. 2 BVV."
+      },
+      "Zeugnisse und Schulungen": {
+        "from": "leaving",
+        "years": 3,
+        "audit": false,
+        "min": 0,
+        "basis": "Ansprüche verjähren in drei Jahren (§§ 195, 199 BGB)."
+      },
+      "Abmahnungen": {
+        "from": "date",
+        "years": 3,
+        "audit": false,
+        "min": 0,
+        "basis": "Keine feste Frist. Sie geht, sobald sie für das Arbeitsverhältnis keine Bedeutung mehr hat (BAG 19.07.2012, 2 AZR 782/11)."
+      },
+      "Gespräche und Ziele": {
+        "from": "date",
+        "years": 3,
+        "audit": false,
+        "min": 0,
+        "basis": "Ansprüche auf einen Zielbonus verjähren in drei Jahren (§§ 195, 199 BGB)."
+      },
+      "Bewerbung": {
+        "from": "leaving",
+        "years": 0,
+        "audit": false,
+        "min": 0,
+        "basis": "Kein Gesetz verlangt sie nach dem Austritt."
+      },
+      "Bescheinigungen": {
+        "from": "leaving",
+        "years": 0,
+        "audit": true,
+        "min": 0,
+        "basis": "Entgeltunterlage nach § 8 Abs. 2 BVV."
+      },
+      "Krankmeldungen": {
+        "from": "date",
+        "years": 4,
+        "audit": false,
+        "min": 0,
+        "basis": "Die Erstattung der Krankenkasse verjährt in vier Jahren (§ 6 AAG)."
+      },
+      "Lohn": {
+        "from": "date",
+        "years": 8,
+        "audit": true,
+        "min": 6,
+        "basis": "Belege acht Jahre (§ 147 Abs. 3 AO), Lohnkonto sechs Jahre (§ 41 Abs. 1 EStG)."
+      },
+      "Arbeitszeit": {
+        "from": "date",
+        "years": 2,
+        "audit": true,
+        "min": 2,
+        "basis": "Mindestens zwei Jahre (§ 16 Abs. 2 ArbZG, § 17 Abs. 1 MiLoG). Entgeltunterlage nach § 8 Abs. 2 BVV."
+      },
+      "Sonstiges": {
+        "from": "leaving",
+        "years": 3,
+        "audit": false,
+        "min": 0,
+        "basis": "Ansprüche verjähren in drei Jahren (§§ 195, 199 BGB)."
+      }
+    }
+  },
+  "bewerbung": {
+    "quellen": [
+      {
+        "name": "§ 15 Abs. 4 AGG",
+        "url": "https://www.gesetze-im-internet.de/agg/__15.html"
+      },
+      {
+        "name": "§ 61b Abs. 1 ArbGG",
+        "url": "https://www.gesetze-im-internet.de/arbgg/__61b.html"
+      }
+    ],
+    "monate": 6,
+    "mindestens": 5
+  },
+  "schulungen": {
+    "quellen": [
+      {
+        "name": "§ 12 ArbSchG",
+        "url": "https://www.gesetze-im-internet.de/arbschg/__12.html"
+      },
+      {
+        "name": "DGUV Vorschrift 1, §§ 4 und 26",
+        "url": "https://publikationen.dguv.de/widgets/pdf/download/article/2909"
+      }
+    ],
+    "kurse": [
+      {
+        "name": "Unterweisung Arbeitsschutz",
+        "months": 12,
+        "everyone": true,
+        "basis": "Mindestens einmal im Jahr, mit Nachweis (§ 12 ArbSchG, § 4 DGUV Vorschrift 1)."
+      },
+      {
+        "name": "Ersthelfer",
+        "months": 24,
+        "everyone": false,
+        "basis": "In der Regel alle zwei Jahre auffrischen (§ 26 Abs. 3 DGUV Vorschrift 1)."
+      }
+    ]
+  }
+}

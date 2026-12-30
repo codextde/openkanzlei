@@ -1,0 +1,1042 @@
+{
+ "state": "NW",
+ "name": "NKF-Rahmentabelle der Gesamtnutzungsdauer für kommunale Vermögensgegenstände",
+ "source": "VV Muster zur GO NRW und KomHVO NRW, Anlage 18, Runderlass vom 12. März 2025 (MBl. NRW. S. 402), § 36 Abs. 4 KomHVO NRW",
+ "items": [
+  {
+   "key": "011.1",
+   "section": "Immaterielle Vermögensgegenstände",
+   "group": "Lizenzen, Software",
+   "name": "Nur entgeltlich von Dritten erworbene Produkte während des Zeitraums der vertraglich vereinbarten Nutzung",
+   "from": 3,
+   "to": 10,
+   "account": "011"
+  },
+  {
+   "key": "031.1",
+   "section": "Gebäude",
+   "group": "Kinder- und Jugendeinrichtungen",
+   "name": "Kindertagesstätte, Kindergarten, Jugend-, Kinderheim",
+   "from": 40,
+   "to": 80,
+   "account": "031"
+  },
+  {
+   "key": "032.1",
+   "section": "Gebäude",
+   "group": "Schulen",
+   "name": "Schulgebäude",
+   "from": 40,
+   "to": 80,
+   "account": "032"
+  },
+  {
+   "key": "033.1",
+   "section": "Gebäude",
+   "group": "Wohnbauten",
+   "name": "Wohnhaus, Ein- / Mehrfamilienhaus",
+   "from": 50,
+   "to": 80,
+   "account": "033"
+  },
+  {
+   "key": "033.2",
+   "section": "Gebäude",
+   "group": "Wohnbauten",
+   "name": "Garage",
+   "from": 40,
+   "to": 60,
+   "account": "033"
+  },
+  {
+   "key": "033.3",
+   "section": "Gebäude",
+   "group": "Wohnbauten",
+   "name": "Wohncontainer, Carport, Geräteschuppen",
+   "from": 10,
+   "to": 30,
+   "account": "033"
+  },
+  {
+   "key": "039.1",
+   "section": "Gebäude",
+   "group": "Dienst-, Geschäfts- und Betriebsgebäude",
+   "name": "Kirche, Kapelle, Mausoleum, Grabstele",
+   "from": 60,
+   "to": 80,
+   "account": "039"
+  },
+  {
+   "key": "039.2",
+   "section": "Gebäude",
+   "group": "Dienst-, Geschäfts- und Betriebsgebäude",
+   "name": "Geschäftshaus (auch Mischnutzung)",
+   "from": 50,
+   "to": 80,
+   "account": "039"
+  },
+  {
+   "key": "039.3",
+   "section": "Gebäude",
+   "group": "Dienst-, Geschäfts- und Betriebsgebäude",
+   "name": "Feuerwehrgerätehaus, Rettungswache",
+   "from": 40,
+   "to": 80,
+   "account": "039"
+  },
+  {
+   "key": "039.4",
+   "section": "Gebäude",
+   "group": "Dienst-, Geschäfts- und Betriebsgebäude",
+   "name": "Gemeindezentrum, Bürgerhaus, Saalbau, Vereinsheim",
+   "from": 40,
+   "to": 80,
+   "account": "039"
+  },
+  {
+   "key": "039.5",
+   "section": "Gebäude",
+   "group": "Dienst-, Geschäfts- und Betriebsgebäude",
+   "name": "Seniorenheim",
+   "from": 40,
+   "to": 80,
+   "account": "039"
+  },
+  {
+   "key": "039.6",
+   "section": "Gebäude",
+   "group": "Dienst-, Geschäfts- und Betriebsgebäude",
+   "name": "Verwaltungsgebäude",
+   "from": 40,
+   "to": 80,
+   "account": "039"
+  },
+  {
+   "key": "039.7",
+   "section": "Gebäude",
+   "group": "Dienst-, Geschäfts- und Betriebsgebäude",
+   "name": "Hallenbad",
+   "from": 40,
+   "to": 70,
+   "account": "039"
+  },
+  {
+   "key": "039.8",
+   "section": "Gebäude",
+   "group": "Dienst-, Geschäfts- und Betriebsgebäude",
+   "name": "Krematorium",
+   "from": 50,
+   "to": 60,
+   "account": "039"
+  },
+  {
+   "key": "039.9",
+   "section": "Gebäude",
+   "group": "Dienst-, Geschäfts- und Betriebsgebäude",
+   "name": "Industriegebäude, Halle, Lager, Werkstatt",
+   "from": 40,
+   "to": 60,
+   "account": "039"
+  },
+  {
+   "key": "039.10",
+   "section": "Gebäude",
+   "group": "Dienst-, Geschäfts- und Betriebsgebäude",
+   "name": "Krankenhaus",
+   "from": 40,
+   "to": 60,
+   "account": "039"
+  },
+  {
+   "key": "039.11",
+   "section": "Gebäude",
+   "group": "Dienst-, Geschäfts- und Betriebsgebäude",
+   "name": "Sportanlage (Sozial-, Funktionsgebäude)",
+   "from": 40,
+   "to": 60,
+   "account": "039"
+  },
+  {
+   "key": "039.12",
+   "section": "Gebäude",
+   "group": "Dienst-, Geschäfts- und Betriebsgebäude",
+   "name": "Freibad",
+   "from": 30,
+   "to": 50,
+   "account": "039"
+  },
+  {
+   "key": "039.13",
+   "section": "Gebäude",
+   "group": "Dienst-, Geschäfts- und Betriebsgebäude",
+   "name": "Parkhaus, Tiefgarage",
+   "from": 30,
+   "to": 50,
+   "account": "039"
+  },
+  {
+   "key": "039.14",
+   "section": "Gebäude",
+   "group": "Dienst-, Geschäfts- und Betriebsgebäude",
+   "name": "Baracke, Behelfsbau",
+   "from": 20,
+   "to": 40,
+   "account": "039"
+  },
+  {
+   "key": "039.15",
+   "section": "Gebäude",
+   "group": "Dienst-, Geschäfts- und Betriebsgebäude",
+   "name": "Silo",
+   "from": 20,
+   "to": 30,
+   "account": "039"
+  },
+  {
+   "key": "039.16",
+   "section": "Gebäude",
+   "group": "Dienst-, Geschäfts- und Betriebsgebäude",
+   "name": "Gebäudekomponente: Dach, Fenster (bei allen Nutzungsarten)",
+   "from": 30,
+   "to": 50,
+   "account": "039"
+  },
+  {
+   "key": "042.1",
+   "section": "Infrastrukturvermögen",
+   "group": "Brücken und Tunnel",
+   "name": "Brücke (Mauerwerk, Beton- oder Stahlkonstruktion, Verbundsystem)",
+   "from": 50,
+   "to": 100,
+   "account": "042"
+  },
+  {
+   "key": "042.2",
+   "section": "Infrastrukturvermögen",
+   "group": "Brücken und Tunnel",
+   "name": "Tunnelanlage",
+   "from": 70,
+   "to": 80,
+   "account": "042"
+  },
+  {
+   "key": "042.3",
+   "section": "Infrastrukturvermögen",
+   "group": "Brücken und Tunnel",
+   "name": "Brücke (Holzkonstruktion)",
+   "from": 20,
+   "to": 40,
+   "account": "042"
+  },
+  {
+   "key": "043.1",
+   "section": "Infrastrukturvermögen",
+   "group": "Gleisanlagen",
+   "name": "Bahnkörper, Gleisanlage, Gleiseinrichtung, Schrankenanlage, Weiche",
+   "from": 15,
+   "to": 30,
+   "account": "043"
+  },
+  {
+   "key": "043.2",
+   "section": "Infrastrukturvermögen",
+   "group": "Gleisanlagen",
+   "name": "Leitstellentechnik",
+   "from": 5,
+   "to": 15,
+   "account": "043"
+  },
+  {
+   "key": "044.1",
+   "section": "Infrastrukturvermögen",
+   "group": "Entwässerung und Abwasserbeseitigung",
+   "name": "Abwasserkanal, Anschlusskanal, Straßenablauf",
+   "from": 50,
+   "to": 80,
+   "account": "044"
+  },
+  {
+   "key": "044.2",
+   "section": "Infrastrukturvermögen",
+   "group": "Entwässerung und Abwasserbeseitigung",
+   "name": "Ein-, Auslaufbauwerk",
+   "from": 30,
+   "to": 50,
+   "account": "044"
+  },
+  {
+   "key": "044.3",
+   "section": "Infrastrukturvermögen",
+   "group": "Entwässerung und Abwasserbeseitigung",
+   "name": "Pumpenhaus",
+   "from": 20,
+   "to": 50,
+   "account": "044"
+  },
+  {
+   "key": "044.4",
+   "section": "Infrastrukturvermögen",
+   "group": "Entwässerung und Abwasserbeseitigung",
+   "name": "Abwasserbeseitigungs-, Abwasserhebe-, Abwasserreinigungsanlage (baulicher Teil)",
+   "from": 30,
+   "to": 40,
+   "account": "044"
+  },
+  {
+   "key": "044.5",
+   "section": "Infrastrukturvermögen",
+   "group": "Entwässerung und Abwasserbeseitigung",
+   "name": "Druckrohrleitung",
+   "from": 20,
+   "to": 40,
+   "account": "044"
+  },
+  {
+   "key": "045.1",
+   "section": "Infrastrukturvermögen",
+   "group": "Straßen, Wege, Plätze, Verkehrslenkung",
+   "name": "Buswartehaus",
+   "from": 40,
+   "to": 80,
+   "account": "045"
+  },
+  {
+   "key": "045.2",
+   "section": "Infrastrukturvermögen",
+   "group": "Straßen, Wege, Plätze, Verkehrslenkung",
+   "name": "Straße (Anlieger-, Hauptverkehrsstraße), Weg, Platz, Parkfläche",
+   "from": 30,
+   "to": 60,
+   "account": "045"
+  },
+  {
+   "key": "045.3",
+   "section": "Infrastrukturvermögen",
+   "group": "Straßen, Wege, Plätze, Verkehrslenkung",
+   "name": "Mauer, Einfriedung, Lärmschutzwand",
+   "from": 20,
+   "to": 40,
+   "account": "045"
+  },
+  {
+   "key": "045.4",
+   "section": "Infrastrukturvermögen",
+   "group": "Straßen, Wege, Plätze, Verkehrslenkung",
+   "name": "Straßenbeleuchtung",
+   "from": 25,
+   "to": 30,
+   "account": "045"
+  },
+  {
+   "key": "045.5",
+   "section": "Infrastrukturvermögen",
+   "group": "Straßen, Wege, Plätze, Verkehrslenkung",
+   "name": "Grün-, Erholungsfläche",
+   "from": 15,
+   "to": 30,
+   "account": "045"
+  },
+  {
+   "key": "045.6",
+   "section": "Infrastrukturvermögen",
+   "group": "Straßen, Wege, Plätze, Verkehrslenkung",
+   "name": "Straßen- und Stadtmobiliar, Abfallbehälter, Bank, Fahrradständer, Geländer, Rampe, Treppe, Umzäunung",
+   "from": 10,
+   "to": 30,
+   "account": "045"
+  },
+  {
+   "key": "045.7",
+   "section": "Infrastrukturvermögen",
+   "group": "Straßen, Wege, Plätze, Verkehrslenkung",
+   "name": "Lichtsignalanlage",
+   "from": 20,
+   "to": 25,
+   "account": "045"
+  },
+  {
+   "key": "045.8",
+   "section": "Infrastrukturvermögen",
+   "group": "Straßen, Wege, Plätze, Verkehrslenkung",
+   "name": "Sportplatz",
+   "from": 20,
+   "to": 25,
+   "account": "045"
+  },
+  {
+   "key": "045.9",
+   "section": "Infrastrukturvermögen",
+   "group": "Straßen, Wege, Plätze, Verkehrslenkung",
+   "name": "Spielplatz, Bolzplatz, Bepflanzung",
+   "from": 10,
+   "to": 15,
+   "account": "045"
+  },
+  {
+   "key": "045.10",
+   "section": "Infrastrukturvermögen",
+   "group": "Straßen, Wege, Plätze, Verkehrslenkung",
+   "name": "Verkehrsleitsystem",
+   "from": 10,
+   "to": 15,
+   "account": "045"
+  },
+  {
+   "key": "045.11",
+   "section": "Infrastrukturvermögen",
+   "group": "Straßen, Wege, Plätze, Verkehrslenkung",
+   "name": "Verkehrsschild",
+   "from": 5,
+   "to": 10,
+   "account": "045"
+  },
+  {
+   "key": "045.12",
+   "section": "Infrastrukturvermögen",
+   "group": "Straßen, Wege, Plätze, Verkehrslenkung",
+   "name": "Straßenkomponente: Unterbau",
+   "from": 30,
+   "to": 80,
+   "account": "045"
+  },
+  {
+   "key": "045.13",
+   "section": "Infrastrukturvermögen",
+   "group": "Straßen, Wege, Plätze, Verkehrslenkung",
+   "name": "Straßenkomponente: Deckschicht",
+   "from": 10,
+   "to": 30,
+   "account": "045"
+  },
+  {
+   "key": "049.1",
+   "section": "Infrastrukturvermögen",
+   "group": "Sonstige Bauten des Infrastrukturvermögens",
+   "name": "Hochwasserschutzanlage, Deich",
+   "from": 70,
+   "to": 100,
+   "account": "049"
+  },
+  {
+   "key": "049.2",
+   "section": "Infrastrukturvermögen",
+   "group": "Sonstige Bauten des Infrastrukturvermögens",
+   "name": "Landungsbrücke, Schleuse, Wehr",
+   "from": 40,
+   "to": 80,
+   "account": "049"
+  },
+  {
+   "key": "049.3",
+   "section": "Infrastrukturvermögen",
+   "group": "Sonstige Bauten des Infrastrukturvermögens",
+   "name": "Hydrant, Wasserspeicher",
+   "from": 40,
+   "to": 50,
+   "account": "049"
+  },
+  {
+   "key": "049.4",
+   "section": "Infrastrukturvermögen",
+   "group": "Sonstige Bauten des Infrastrukturvermögens",
+   "name": "Gewässerausbau",
+   "from": 20,
+   "to": 50,
+   "account": "049"
+  },
+  {
+   "key": "049.5",
+   "section": "Infrastrukturvermögen",
+   "group": "Sonstige Bauten des Infrastrukturvermögens",
+   "name": "Brunnen, Löschwasserteich, Drainage",
+   "from": 20,
+   "to": 40,
+   "account": "049"
+  },
+  {
+   "key": "049.6",
+   "section": "Infrastrukturvermögen",
+   "group": "Sonstige Bauten des Infrastrukturvermögens",
+   "name": "Kompost, Deponie",
+   "from": 10,
+   "to": 25,
+   "account": "049"
+  },
+  {
+   "key": "071.1",
+   "section": "Maschinen, technische Anlagen, Fahrzeuge",
+   "group": "Maschinen und Geräte",
+   "name": "Atemschutzgerät, Maskendichtprüfgerät, Tauchausrüstung",
+   "from": 10,
+   "to": 15,
+   "account": "071"
+  },
+  {
+   "key": "071.2",
+   "section": "Maschinen, technische Anlagen, Fahrzeuge",
+   "group": "Maschinen und Geräte",
+   "name": "Druckereimaschine",
+   "from": 10,
+   "to": 15,
+   "account": "071"
+  },
+  {
+   "key": "071.3",
+   "section": "Maschinen, technische Anlagen, Fahrzeuge",
+   "group": "Maschinen und Geräte",
+   "name": "Fahrkartenverkaufsautomat, -entwerter",
+   "from": 10,
+   "to": 15,
+   "account": "071"
+  },
+  {
+   "key": "071.4",
+   "section": "Maschinen, technische Anlagen, Fahrzeuge",
+   "group": "Maschinen und Geräte",
+   "name": "Medizinisch-technisches Gerät",
+   "from": 10,
+   "to": 15,
+   "account": "071"
+  },
+  {
+   "key": "071.5",
+   "section": "Maschinen, technische Anlagen, Fahrzeuge",
+   "group": "Maschinen und Geräte",
+   "name": "Labor-, Mess- und Prüfgerät",
+   "from": 10,
+   "to": 15,
+   "account": "071"
+  },
+  {
+   "key": "071.6",
+   "section": "Maschinen, technische Anlagen, Fahrzeuge",
+   "group": "Maschinen und Geräte",
+   "name": "Parkscheinautomat",
+   "from": 10,
+   "to": 15,
+   "account": "071"
+  },
+  {
+   "key": "071.7",
+   "section": "Maschinen, technische Anlagen, Fahrzeuge",
+   "group": "Maschinen und Geräte",
+   "name": "Bearbeitungs-, Verarbeitungsmaschine",
+   "from": 5,
+   "to": 15,
+   "account": "071"
+  },
+  {
+   "key": "071.8",
+   "section": "Maschinen, technische Anlagen, Fahrzeuge",
+   "group": "Maschinen und Geräte",
+   "name": "Feuerlöschgerät",
+   "from": 5,
+   "to": 10,
+   "account": "071"
+  },
+  {
+   "key": "071.9",
+   "section": "Maschinen, technische Anlagen, Fahrzeuge",
+   "group": "Maschinen und Geräte",
+   "name": "Grünpflegegerät",
+   "from": 5,
+   "to": 10,
+   "account": "071"
+  },
+  {
+   "key": "071.10",
+   "section": "Maschinen, technische Anlagen, Fahrzeuge",
+   "group": "Maschinen und Geräte",
+   "name": "Haushaltsgerät",
+   "from": 5,
+   "to": 10,
+   "account": "071"
+  },
+  {
+   "key": "071.11",
+   "section": "Maschinen, technische Anlagen, Fahrzeuge",
+   "group": "Maschinen und Geräte",
+   "name": "Spiel-, Sportgerät",
+   "from": 5,
+   "to": 10,
+   "account": "071"
+  },
+  {
+   "key": "071.12",
+   "section": "Maschinen, technische Anlagen, Fahrzeuge",
+   "group": "Maschinen und Geräte",
+   "name": "Schutzkleidung",
+   "from": 3,
+   "to": 5,
+   "account": "071"
+  },
+  {
+   "key": "071.13",
+   "section": "Maschinen, technische Anlagen, Fahrzeuge",
+   "group": "Technische Anlagen, Betriebsvorrichtungen",
+   "name": "Heizkanal",
+   "from": 40,
+   "to": 50,
+   "account": "071"
+  },
+  {
+   "key": "071.14",
+   "section": "Maschinen, technische Anlagen, Fahrzeuge",
+   "group": "Technische Anlagen, Betriebsvorrichtungen",
+   "name": "Transformatoren-, Schalthaus, Trafostation",
+   "from": 20,
+   "to": 50,
+   "account": "071"
+  },
+  {
+   "key": "071.15",
+   "section": "Maschinen, technische Anlagen, Fahrzeuge",
+   "group": "Technische Anlagen, Betriebsvorrichtungen",
+   "name": "Gasleitung, -behälter",
+   "from": 40,
+   "to": 45,
+   "account": "071"
+  },
+  {
+   "key": "071.16",
+   "section": "Maschinen, technische Anlagen, Fahrzeuge",
+   "group": "Technische Anlagen, Betriebsvorrichtungen",
+   "name": "Beleuchtungsanlage",
+   "from": 20,
+   "to": 30,
+   "account": "071"
+  },
+  {
+   "key": "071.17",
+   "section": "Maschinen, technische Anlagen, Fahrzeuge",
+   "group": "Technische Anlagen, Betriebsvorrichtungen",
+   "name": "Abwasserbeseitigungs-, Abwasserhebe- und Abwasserreinigungsanlage (maschineller Teil)",
+   "from": 10,
+   "to": 30,
+   "account": "071"
+  },
+  {
+   "key": "071.18",
+   "section": "Maschinen, technische Anlagen, Fahrzeuge",
+   "group": "Technische Anlagen, Betriebsvorrichtungen",
+   "name": "Kabelnetz, Rohr, Schacht",
+   "from": 20,
+   "to": 25,
+   "account": "071"
+  },
+  {
+   "key": "071.19",
+   "section": "Maschinen, technische Anlagen, Fahrzeuge",
+   "group": "Technische Anlagen, Betriebsvorrichtungen",
+   "name": "Photovoltaikanlage",
+   "from": 20,
+   "to": 25,
+   "account": "071"
+  },
+  {
+   "key": "071.20",
+   "section": "Maschinen, technische Anlagen, Fahrzeuge",
+   "group": "Technische Anlagen, Betriebsvorrichtungen",
+   "name": "Mobiler Aufzug, Hublift, Hebebühne, Arbeitsbühne",
+   "from": 10,
+   "to": 25,
+   "account": "071"
+  },
+  {
+   "key": "071.21",
+   "section": "Maschinen, technische Anlagen, Fahrzeuge",
+   "group": "Technische Anlagen, Betriebsvorrichtungen",
+   "name": "Akkumulator, Notstromaggregat, Stromgenerator, Stromumformer, Stromverteiler, Gleichrichter",
+   "from": 15,
+   "to": 20,
+   "account": "071"
+  },
+  {
+   "key": "071.22",
+   "section": "Maschinen, technische Anlagen, Fahrzeuge",
+   "group": "Technische Anlagen, Betriebsvorrichtungen",
+   "name": "Windkraftanlage",
+   "from": 15,
+   "to": 20,
+   "account": "071"
+  },
+  {
+   "key": "071.23",
+   "section": "Maschinen, technische Anlagen, Fahrzeuge",
+   "group": "Technische Anlagen, Betriebsvorrichtungen",
+   "name": "Bau-, Büro-, Transportcontainer",
+   "from": 10,
+   "to": 20,
+   "account": "071"
+  },
+  {
+   "key": "071.24",
+   "section": "Maschinen, technische Anlagen, Fahrzeuge",
+   "group": "Technische Anlagen, Betriebsvorrichtungen",
+   "name": "Blockheizkraftwerk (Kraft-Wärmekopplungsanlage)",
+   "from": 10,
+   "to": 20,
+   "account": "071"
+  },
+  {
+   "key": "071.25",
+   "section": "Maschinen, technische Anlagen, Fahrzeuge",
+   "group": "Technische Anlagen, Betriebsvorrichtungen",
+   "name": "Dampfkessel, -maschine, -turbine, -versorgungsleitung",
+   "from": 10,
+   "to": 20,
+   "account": "071"
+  },
+  {
+   "key": "071.26",
+   "section": "Maschinen, technische Anlagen, Fahrzeuge",
+   "group": "Technische Anlagen, Betriebsvorrichtungen",
+   "name": "Elektrolyseur",
+   "from": 10,
+   "to": 15,
+   "account": "071"
+  },
+  {
+   "key": "071.27",
+   "section": "Maschinen, technische Anlagen, Fahrzeuge",
+   "group": "Technische Anlagen, Betriebsvorrichtungen",
+   "name": "Heiß- und Kaltluftanlage, Abzugsvorrichtung, Ventilator, Klimaanlage",
+   "from": 10,
+   "to": 15,
+   "account": "071"
+  },
+  {
+   "key": "071.28",
+   "section": "Maschinen, technische Anlagen, Fahrzeuge",
+   "group": "Technische Anlagen, Betriebsvorrichtungen",
+   "name": "Heizungsanlage, Gebäudetechnik",
+   "from": 10,
+   "to": 15,
+   "account": "071"
+  },
+  {
+   "key": "071.29",
+   "section": "Maschinen, technische Anlagen, Fahrzeuge",
+   "group": "Technische Anlagen, Betriebsvorrichtungen",
+   "name": "Ozonmessstation, Umweltmessstation",
+   "from": 10,
+   "to": 15,
+   "account": "071"
+  },
+  {
+   "key": "071.30",
+   "section": "Maschinen, technische Anlagen, Fahrzeuge",
+   "group": "Technische Anlagen, Betriebsvorrichtungen",
+   "name": "Solarthermieanlage",
+   "from": 10,
+   "to": 15,
+   "account": "071"
+  },
+  {
+   "key": "071.31",
+   "section": "Maschinen, technische Anlagen, Fahrzeuge",
+   "group": "Technische Anlagen, Betriebsvorrichtungen",
+   "name": "Tank-, Waschplatz",
+   "from": 10,
+   "to": 15,
+   "account": "071"
+  },
+  {
+   "key": "071.32",
+   "section": "Maschinen, technische Anlagen, Fahrzeuge",
+   "group": "Technische Anlagen, Betriebsvorrichtungen",
+   "name": "Telekommunikationseinrichtung, Betriebsfunkanlage, Antennenmast",
+   "from": 10,
+   "to": 15,
+   "account": "071"
+  },
+  {
+   "key": "071.33",
+   "section": "Maschinen, technische Anlagen, Fahrzeuge",
+   "group": "Technische Anlagen, Betriebsvorrichtungen",
+   "name": "Wasseraufbereitungs-, Wasserenthärtungs-, Wasserreinigungsanlage",
+   "from": 10,
+   "to": 15,
+   "account": "071"
+  },
+  {
+   "key": "071.34",
+   "section": "Maschinen, technische Anlagen, Fahrzeuge",
+   "group": "Technische Anlagen, Betriebsvorrichtungen",
+   "name": "Alarm-, Beschallungsanlage",
+   "from": 5,
+   "to": 15,
+   "account": "071"
+  },
+  {
+   "key": "071.35",
+   "section": "Maschinen, technische Anlagen, Fahrzeuge",
+   "group": "Technische Anlagen, Betriebsvorrichtungen",
+   "name": "Druckluftanlage, Kompressor",
+   "from": 5,
+   "to": 15,
+   "account": "071"
+  },
+  {
+   "key": "071.36",
+   "section": "Maschinen, technische Anlagen, Fahrzeuge",
+   "group": "Technische Anlagen, Betriebsvorrichtungen",
+   "name": "E-Ladestation, Ladesäule",
+   "from": 5,
+   "to": 15,
+   "account": "071"
+  },
+  {
+   "key": "071.37",
+   "section": "Maschinen, technische Anlagen, Fahrzeuge",
+   "group": "Technische Anlagen, Betriebsvorrichtungen",
+   "name": "Video-, Überwachungsanlage",
+   "from": 5,
+   "to": 15,
+   "account": "071"
+  },
+  {
+   "key": "071.38",
+   "section": "Maschinen, technische Anlagen, Fahrzeuge",
+   "group": "Technische Anlagen, Betriebsvorrichtungen",
+   "name": "Waschanlage, Waschstraße",
+   "from": 5,
+   "to": 15,
+   "account": "071"
+  },
+  {
+   "key": "071.39",
+   "section": "Maschinen, technische Anlagen, Fahrzeuge",
+   "group": "Fahrzeuge",
+   "name": "Lokomotive, Waggon, Gelenkwagen-Waggon, Kesselwagen",
+   "from": 25,
+   "to": 30,
+   "account": "071"
+  },
+  {
+   "key": "071.40",
+   "section": "Maschinen, technische Anlagen, Fahrzeuge",
+   "group": "Fahrzeuge",
+   "name": "Feuerwehrfahrzeug, Feuerlöschfahrzeug, Kraftfahrdrehleiter, Löschboot",
+   "from": 15,
+   "to": 20,
+   "account": "071"
+  },
+  {
+   "key": "071.41",
+   "section": "Maschinen, technische Anlagen, Fahrzeuge",
+   "group": "Fahrzeuge",
+   "name": "Anhänger, Auflieger",
+   "from": 10,
+   "to": 15,
+   "account": "071"
+  },
+  {
+   "key": "071.42",
+   "section": "Maschinen, technische Anlagen, Fahrzeuge",
+   "group": "Fahrzeuge",
+   "name": "Bagger, Baufahrzeug",
+   "from": 10,
+   "to": 15,
+   "account": "071"
+  },
+  {
+   "key": "071.43",
+   "section": "Maschinen, technische Anlagen, Fahrzeuge",
+   "group": "Fahrzeuge",
+   "name": "Lastkraftwagen, Sattelschlepper, Wechselaufbau",
+   "from": 5,
+   "to": 15,
+   "account": "071"
+  },
+  {
+   "key": "071.44",
+   "section": "Maschinen, technische Anlagen, Fahrzeuge",
+   "group": "Fahrzeuge",
+   "name": "Rettungsboot",
+   "from": 5,
+   "to": 15,
+   "account": "071"
+  },
+  {
+   "key": "071.45",
+   "section": "Maschinen, technische Anlagen, Fahrzeuge",
+   "group": "Fahrzeuge",
+   "name": "Traktor",
+   "from": 5,
+   "to": 15,
+   "account": "071"
+  },
+  {
+   "key": "071.46",
+   "section": "Maschinen, technische Anlagen, Fahrzeuge",
+   "group": "Fahrzeuge",
+   "name": "Fahrrad, Elektrofahrrad",
+   "from": 5,
+   "to": 10,
+   "account": "071"
+  },
+  {
+   "key": "071.47",
+   "section": "Maschinen, technische Anlagen, Fahrzeuge",
+   "group": "Fahrzeuge",
+   "name": "Fäkalienwagen, Hochdruckspülwagen",
+   "from": 5,
+   "to": 10,
+   "account": "071"
+  },
+  {
+   "key": "071.48",
+   "section": "Maschinen, technische Anlagen, Fahrzeuge",
+   "group": "Fahrzeuge",
+   "name": "Hubwagen, Gerätewagen",
+   "from": 5,
+   "to": 10,
+   "account": "071"
+  },
+  {
+   "key": "071.49",
+   "section": "Maschinen, technische Anlagen, Fahrzeuge",
+   "group": "Fahrzeuge",
+   "name": "Kleintransporter, Mannschaftstransportfahrzeug",
+   "from": 5,
+   "to": 10,
+   "account": "071"
+  },
+  {
+   "key": "071.50",
+   "section": "Maschinen, technische Anlagen, Fahrzeuge",
+   "group": "Fahrzeuge",
+   "name": "Krankentransportwagen, Notarzteinsatzwagen, Rettungstransportwagen",
+   "from": 5,
+   "to": 10,
+   "account": "071"
+  },
+  {
+   "key": "071.51",
+   "section": "Maschinen, technische Anlagen, Fahrzeuge",
+   "group": "Fahrzeuge",
+   "name": "Motorrad, Motorroller",
+   "from": 5,
+   "to": 10,
+   "account": "071"
+  },
+  {
+   "key": "071.52",
+   "section": "Maschinen, technische Anlagen, Fahrzeuge",
+   "group": "Fahrzeuge",
+   "name": "Müllentsorgungs-, Straßenreinigungsfahrzeug",
+   "from": 5,
+   "to": 10,
+   "account": "071"
+  },
+  {
+   "key": "071.53",
+   "section": "Maschinen, technische Anlagen, Fahrzeuge",
+   "group": "Fahrzeuge",
+   "name": "Omnibus",
+   "from": 5,
+   "to": 10,
+   "account": "071"
+  },
+  {
+   "key": "071.54",
+   "section": "Maschinen, technische Anlagen, Fahrzeuge",
+   "group": "Fahrzeuge",
+   "name": "Personenkraftwagen, Caravan, Reisemobil",
+   "from": 5,
+   "to": 10,
+   "account": "071"
+  },
+  {
+   "key": "081.1",
+   "section": "Betriebs- und Geschäftsausstattung",
+   "group": "Betriebs- und Geschäftsausstattung",
+   "name": "Büro-, Einbaumöbel, Kindertagesstätten- und Schulmobiliar, sonstige Möbel, Teppich, Tresor, Vitrine",
+   "from": 10,
+   "to": 20,
+   "account": "081"
+  },
+  {
+   "key": "081.2",
+   "section": "Betriebs- und Geschäftsausstattung",
+   "group": "Betriebs- und Geschäftsausstattung",
+   "name": "Musikinstrument, wissenschaftliche Sammlung, Spielzeug",
+   "from": 5,
+   "to": 20,
+   "account": "081"
+  },
+  {
+   "key": "081.3",
+   "section": "Betriebs- und Geschäftsausstattung",
+   "group": "Betriebs- und Geschäftsausstattung",
+   "name": "Werkstatteinrichtung, Werkzeug",
+   "from": 10,
+   "to": 15,
+   "account": "081"
+  },
+  {
+   "key": "081.4",
+   "section": "Betriebs- und Geschäftsausstattung",
+   "group": "Betriebs- und Geschäftsausstattung",
+   "name": "Beamer, Fernsehgerät, Kamera, Kopierer, Radio, Scanner, Whiteboard (interaktiv)",
+   "from": 5,
+   "to": 10,
+   "account": "081"
+  },
+  {
+   "key": "081.5",
+   "section": "Betriebs- und Geschäftsausstattung",
+   "group": "Betriebs- und Geschäftsausstattung",
+   "name": "Groß-, Zentralrechner, Server",
+   "from": 5,
+   "to": 10,
+   "account": "081"
+  },
+  {
+   "key": "081.6",
+   "section": "Betriebs- und Geschäftsausstattung",
+   "group": "Betriebs- und Geschäftsausstattung",
+   "name": "Büromaschine (nicht EDV), Registrierkasse, Kartenleser, Zeiterfassungsgerät",
+   "from": 5,
+   "to": 10,
+   "account": "081"
+  },
+  {
+   "key": "081.7",
+   "section": "Betriebs- und Geschäftsausstattung",
+   "group": "Betriebs- und Geschäftsausstattung",
+   "name": "Haushaltsware",
+   "from": 5,
+   "to": 10,
+   "account": "081"
+  },
+  {
+   "key": "081.8",
+   "section": "Betriebs- und Geschäftsausstattung",
+   "group": "Betriebs- und Geschäftsausstattung",
+   "name": "Telekommunikationsmittel",
+   "from": 5,
+   "to": 10,
+   "account": "081"
+  },
+  {
+   "key": "081.9",
+   "section": "Betriebs- und Geschäftsausstattung",
+   "group": "Betriebs- und Geschäftsausstattung",
+   "name": "Computer (Desktop, Laptop, Tablet) und Zubehör, Bildschirm, Drucker, Netzwerkrouter, Netzkomponenten",
+   "from": 3,
+   "to": 5,
+   "account": "081"
+  },
+  {
+   "key": "081.10",
+   "section": "Betriebs- und Geschäftsausstattung",
+   "group": "Betriebs- und Geschäftsausstattung",
+   "name": "Lehr- und Lernmaterial",
+   "from": 3,
+   "to": 5,
+   "account": "081"
+  }
+ ]
+}

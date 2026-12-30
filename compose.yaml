@@ -1,0 +1,15 @@
+# docker compose up -d, then open http://localhost:4100
+# For access from outside put a proxy with HTTPS in front and set HTTPS=1 and TRUST_PROXY=1.
+services:
+  openkanzlei:
+    build: .
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:4100:4100'
+    volumes:
+      - openkanzlei:/data
+    environment:
+      HTTPS: '0'
+      TRUST_PROXY: '0'
+volumes:
+  openkanzlei:

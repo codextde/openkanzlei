@@ -1,0 +1,112 @@
+{
+ "expect": {
+  "type": "invoice",
+  "number": "26-0398",
+  "issueDate": "2026-12-04",
+  "currency": "EUR",
+  "deliveryDate": "",
+  "periodStart": "2026-11-09",
+  "periodEnd": "2026-11-27",
+  "dueDate": "2026-12-25",
+  "terms": "Zahlungsziel: 21 Tage netto.",
+  "skonto": [],
+  "buyerReference": "",
+  "orderNumber": "",
+  "contractNumber": "NU-7741-22",
+  "customerNumber": "",
+  "precedingNumber": "",
+  "precedingDate": "",
+  "seller": {
+   "name": "Kressin Trockenbau GmbH",
+   "street": "Gewerbepark Süd 8",
+   "extra": "",
+   "zip": "50997",
+   "city": "Köln",
+   "country": "DE",
+   "vatId": "DE266401832",
+   "taxNumber": "219/5833/1207",
+   "registerId": "HRB 88104",
+   "contact": "Dirk Kressin",
+   "phone": "02236 / 77 10 94",
+   "email": "buero@kressin-trockenbau.example"
+  },
+  "buyer": {
+   "name": "Hochbau Westerwald AG",
+   "street": "Rheinuferstr. 120",
+   "extra": "Niederlassung Bonn",
+   "zip": "53113",
+   "city": "Bonn",
+   "country": "DE",
+   "vatId": "DE812509662",
+   "taxNumber": "",
+   "registerId": "",
+   "contact": "",
+   "phone": "",
+   "email": ""
+  },
+  "lines": [
+   {
+    "id": "",
+    "name": "Trockenbauwand W112, d=125 mm",
+    "details": "",
+    "articleNumber": "",
+    "quantity": "148.5",
+    "unit": "MTK",
+    "unitPrice": "46.80",
+    "discountPercent": "",
+    "net": "6949.80",
+    "tax": {
+     "kind": "AE",
+     "rate": 0
+    }
+   },
+   {
+    "id": "",
+    "name": "Abgehängte Decke mit Akustikplatten",
+    "details": "",
+    "articleNumber": "",
+    "quantity": "62",
+    "unit": "MTK",
+    "unitPrice": "52.50",
+    "discountPercent": "",
+    "net": "3255",
+    "tax": {
+     "kind": "AE",
+     "rate": 0
+    }
+   },
+   {
+    "id": "",
+    "name": "Brandschutzspachtelung F90",
+    "details": "",
+    "articleNumber": "",
+    "quantity": "1",
+    "unit": "LS",
+    "unitPrice": "780",
+    "discountPercent": "",
+    "net": "780",
+    "tax": {
+     "kind": "AE",
+     "rate": 0
+    }
+   }
+  ],
+  "adjustments": [],
+  "prepaid": "",
+  "payment": {
+   "means": "transfer",
+   "iban": "DE95370501980014772290",
+   "bic": "COLSDE33XXX",
+   "holder": "",
+   "mandate": "",
+   "creditorId": ""
+  },
+  "exemptionReason": "Steuerschuldnerschaft des Leistungsempfängers gemäß § 13b UStG",
+  "note": "",
+  "stated": {
+   "net": "10984.80",
+   "gross": "10984.80",
+   "taxes": []
+  }
+ }
+}

@@ -1,0 +1,80 @@
+{
+  "gelesen": "2026-12-29",
+  "verglichen": "2026-12-29: amounts and periods against the page of the BMAS below. No difference.",
+  "einheiten": "Cents an hour. ab: month the amount applies from. bis: last day of the regulation.",
+  "quelle": {"name": "BMAS, Branchenmindestlöhne", "url": "https://www.bmas.de/DE/Arbeit/Arbeitsrecht/Mindestlohn/Branchenmindestlohn/branchenmindestlohn.html"},
+  "branchen": {
+    "dach": {
+      "name": "Dachdecker",
+      "recht": "13. DachdArbbV",
+      "bis": "2028-12-31",
+      "gruppen": {"ungelernt": {"name": "Ungelernt", "stunde": {"2026-01": 1496}}, "gelernt": {"name": "Gelernt", "stunde": {"2026-01": 1660, "2027-01": 1710, "2028-01": 1760}}}
+    },
+    "geruest": {"name": "Gerüstbau", "recht": "9. GerüstbauerArbbV", "bis": "2027-12-31", "gruppen": {"gelernt": {"name": "Gelernt", "stunde": {"2026-01": 1435, "2027-01": 1490}}}},
+    "maler": {"name": "Maler und Lackierer", "recht": "12. MalerArbbV", "bis": "2027-06-30", "gruppen": {"gelernt": {"name": "Gelernt", "stunde": {"2025-08": 1555, "2026-07": 1613}}}},
+    "elektro": {
+      "name": "Elektrohandwerk",
+      "recht": "Allgemeinverbindlicher Tarifvertrag, BAnz AT 30.12.2024 B3",
+      "bis": "2028-12-31",
+      "gruppen": {"alle": {"name": "Alle", "stunde": {"2025-01": 1441, "2026-01": 1493, "2027-01": 1549, "2028-01": 1610}}}
+    },
+    "reinigung": {
+      "name": "Gebäudereinigung",
+      "recht": "10. GebäudeArbbV",
+      "bis": "2026-12-31",
+      "gruppen": {
+        "lg1": {"name": "Lohngruppe 1, Innenreinigung", "stunde": {"2025-02": 1425, "2026-01": 1500}},
+        "lg6": {"name": "Lohngruppe 6, Glas und Fassade", "stunde": {"2025-02": 1765, "2026-01": 1840}}
+      }
+    },
+    "pflege": {
+      "name": "Pflege",
+      "recht": "7. PflegeArbbV",
+      "bis": "2028-09-30",
+      "gruppen": {
+        "hilfe": {"name": "Pflegehilfe", "stunde": {"2026-07": 1610, "2027-07": 1652, "2028-07": 1695}},
+        "kraft": {"name": "Mit einjähriger Ausbildung", "stunde": {"2026-07": 1735, "2027-07": 1780, "2028-07": 1826}},
+        "fachkraft": {"name": "Pflegefachkraft", "stunde": {"2026-07": 2050, "2027-07": 2103, "2028-07": 2158}}
+      }
+    },
+    "zeitarbeit": {
+      "name": "Zeitarbeit",
+      "recht": "7. Verordnung über eine Lohnuntergrenze in der Arbeitnehmerüberlassung",
+      "bis": "2027-09-30",
+      "gruppen": {"alle": {"name": "Alle", "stunde": {"2026-07": 1496, "2026-09": 1533, "2027-04": 1587}}}
+    },
+    "bildung": {
+      "name": "Aus- und Weiterbildung (SGB II, III)",
+      "recht": "6. AusbDienstLArbbV",
+      "bis": "2026-12-31",
+      "gruppen": {"1": {"name": "Mindestlohn I", "stunde": {"2025-01": 1937, "2026-01": 2024}}, "2": {"name": "Mindestlohn II, mit Qualifikation", "stunde": {"2025-01": 1996, "2026-01": 2086}}}
+    },
+    "luftsicherheit": {
+      "name": "Sicherheitskräfte an Flughäfen",
+      "recht": "4. VFlughSiKArbbV",
+      "bis": "2026-12-31",
+      "gruppen": {
+        "2": {"name": "Entgeltgruppe II", "stunde": {"2026-01": 2309, "2026-04": 2409}},
+        "3": {"name": "Entgeltgruppe III", "stunde": {"2026-01": 2124, "2026-04": 2224}},
+        "4": {"name": "Entgeltgruppe IV", "stunde": {"2026-01": 1721, "2026-04": 1821}}
+      }
+    },
+    "bodendienst": {
+      "name": "Bodenabfertigung an Flughäfen",
+      "recht": "Allgemeinverbindlicher Tarifvertrag, BAnz AT 26.03.2026 B2",
+      "bis": null,
+      "gruppen": {
+        "2": {"name": "Entgeltgruppe 2", "stunde": {"2025-05": 1818, "2026-05": 1891}},
+        "3-1": {"name": "Entgeltgruppe 3, Stufe 1", "stunde": {"2025-05": 1890, "2026-05": 1965}},
+        "3-2": {"name": "Entgeltgruppe 3, Stufe 2", "stunde": {"2025-05": 1942, "2026-05": 2019}},
+        "4-1": {"name": "Entgeltgruppe 4, Stufe 1", "stunde": {"2025-05": 1952, "2026-05": 2029}},
+        "4-2": {"name": "Entgeltgruppe 4, Stufe 2", "stunde": {"2025-05": 1998, "2026-05": 2076}},
+        "5-1": {"name": "Entgeltgruppe 5, Stufe 1", "stunde": {"2025-05": 2076, "2026-05": 2157}},
+        "5-2": {"name": "Entgeltgruppe 5, Stufe 2", "stunde": {"2025-05": 2137, "2026-05": 2219}},
+        "6-1": {"name": "Entgeltgruppe 6, Stufe 1", "stunde": {"2025-05": 2267, "2026-05": 2353}},
+        "6-2": {"name": "Entgeltgruppe 6, Stufe 2", "stunde": {"2025-05": 2322, "2026-05": 2409}},
+        "7": {"name": "Entgeltgruppe 7", "stunde": {"2025-05": 2359, "2026-05": 2447}}
+      }
+    }
+  }
+}

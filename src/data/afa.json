@@ -1,0 +1,1444 @@
+{
+ "$comment": "Money in integer cents, rates in basis points, dates inclusive, null = open. status: final = promulgated law or published letter. Research date 2026-12-28.",
+ "rules": {
+  "decliningWindows": {
+   "value": [
+    {
+     "from": "2020-01-01",
+     "to": "2022-12-31",
+     "factor": 25,
+     "max": 2500,
+     "source": "§ 7 Abs. 2 EStG as of BGBl. 2020 I S. 1512, extended BGBl. 2022 I S. 911, § 52 Abs. 15 Satz 4 EStG"
+    },
+    {
+     "from": "2024-04-01",
+     "to": "2024-12-31",
+     "factor": 20,
+     "max": 2000,
+     "source": "§ 7 Abs. 2 EStG as of BGBl. 2024 I Nr. 108 (Wachstumschancengesetz), § 52 Abs. 15 Satz 4 EStG"
+    },
+    {
+     "from": "2025-07-01",
+     "to": "2027-12-31",
+     "factor": 30,
+     "max": 3000,
+     "source": "§ 7 Abs. 2 EStG as of BGBl. 2025 I Nr. 161 (Investitionssofortprogramm)"
+    }
+   ],
+   "source": "§ 7 Abs. 2 EStG: factor in tenths of the straight-line rate, movable assets only; no window from 2023-01-01 to 2024-03-31, from 2025-01-01 to 2025-06-30 and after 2027",
+   "status": "final"
+  },
+  "electricCar": {
+   "value": {
+    "from": "2025-07-01",
+    "to": "2027-12-31",
+    "shares": [
+     7500,
+     1000,
+     500,
+     500,
+     300,
+     200
+    ]
+   },
+   "source": "§ 7 Abs. 2a EStG: no pro rata, no Sonderabschreibung",
+   "status": "final"
+  },
+  "lowValue": {
+   "value": {
+    "expenseUpTo": 25000,
+    "immediateUpTo": 80000,
+    "poolAbove": 25000,
+    "poolUpTo": 100000,
+    "poolYears": 5
+   },
+   "source": "§ 6 Abs. 2, 2a EStG (net of VAT)",
+   "status": "final"
+  },
+  "specialSme": {
+   "value": [
+    {
+     "from": "2008-01-01",
+     "to": "2023-12-31",
+     "max": 2000
+    },
+    {
+     "from": "2024-01-01",
+     "to": null,
+     "max": 4000
+    }
+   ],
+   "source": "§ 7g Abs. 5, § 52 Abs. 16 EStG: total over 5 years, straight or declining AfA continues",
+   "status": "final"
+  },
+  "specialSmeYears": {
+   "value": 5,
+   "source": "§ 7g Abs. 5 EStG",
+   "status": "final"
+  },
+  "investmentDeduction": {
+   "value": {
+    "max": 5000,
+    "perBusiness": 20000000,
+    "profitLimit": 20000000,
+    "years": 3
+   },
+   "source": "§ 7g Abs. 1 to 3 EStG",
+   "status": "final"
+  },
+  "rentalHousing": {
+   "value": {
+    "perYear": 500,
+    "years": 4,
+    "windows": [
+     {
+      "from": "2018-09-01",
+      "to": "2021-12-31",
+      "maxCostPerSqm": 300000,
+      "maxBasePerSqm": 200000,
+      "efficient": false,
+      "until": "2026-12-31"
+     },
+     {
+      "from": "2023-01-01",
+      "to": "2029-09-30",
+      "maxCostPerSqm": 520000,
+      "maxBasePerSqm": 400000,
+      "efficient": true,
+      "until": null
+     }
+    ]
+   },
+   "source": "§ 7b Abs. 1 to 3 EStG (date of the building application); first window last usable in 2026 (§ 52 Abs. 15a EStG)",
+   "status": "final"
+  },
+  "buildings": {
+   "value": [
+    {
+     "id": "business",
+     "rate": 300,
+     "law": "§ 7 Abs. 4 Satz 1 Nr. 1 EStG",
+     "note": "business property, not residential, application after 1985-03-31"
+    },
+    {
+     "id": "from2023",
+     "rate": 300,
+     "law": "§ 7 Abs. 4 Satz 1 Nr. 2 Buchst. a EStG",
+     "note": "completed after 2022-12-31"
+    },
+    {
+     "id": "from1925",
+     "rate": 200,
+     "law": "§ 7 Abs. 4 Satz 1 Nr. 2 Buchst. b EStG",
+     "note": "completed 1925 to 2022"
+    },
+    {
+     "id": "before1925",
+     "rate": 250,
+     "law": "§ 7 Abs. 4 Satz 1 Nr. 2 Buchst. c EStG",
+     "note": "completed before 1925"
+    }
+   ],
+   "source": "§ 7 Abs. 4 EStG",
+   "status": "final"
+  },
+  "buildingDeclining": {
+   "value": {
+    "rate": 500,
+    "from": "2023-10-01",
+    "to": "2029-09-30"
+   },
+   "source": "§ 7 Abs. 5a EStG: residential, start of construction or purchase contract in the window",
+   "status": "final"
+  },
+  "increased": {
+   "value": {
+    "first": { "years": 8, "rate": 900 },
+    "then": { "years": 4, "rate": 700 }
+   },
+   "source": "§ 7h Abs. 1, § 7i Abs. 1 EStG",
+   "status": "final"
+  },
+  "reserve": {
+   "value": {
+    "years": 4,
+    "buildingYears": 6,
+    "urbanYears": 3,
+    "holding": 6,
+    "urbanHolding": 2,
+    "surcharge": 600
+   },
+   "source": "§ 6b Abs. 1 to 9 EStG",
+   "status": "final"
+  },
+  "shareReserve": {
+   "value": {
+    "years": 4,
+    "shareYears": 2,
+    "taxable": 6000,
+    "limits": [
+     { "after": "2026-02-10", "max": 200000000 },
+     { "after": null, "max": 50000000 }
+    ]
+   },
+   "source": "§ 6b Abs. 10 EStG, § 3 Nr. 40, § 3c Abs. 2 EStG; limits by the start of the fiscal year of the gain (§ 52 Abs. 14 Satz 7 EStG)",
+   "status": "final"
+  },
+  "replacementReserve": {
+   "value": {
+    "years": 1,
+    "extended": 4,
+    "propertyYears": 4,
+    "buildingYears": 6
+   },
+   "source": "R 6.6 Abs. 4, 7 EStR 2012 (EStH 2025)",
+   "status": "final"
+  },
+  "priceSplit": {
+   "value": {
+    "costs": [
+     { "year": 2026, "home": 36700, "condominium": 43900, "garage": 4800, "perMetre": 1440, "garageUpkeep": 10800 },
+     { "year": 2025, "home": 35900, "condominium": 42900, "garage": 4700, "perMetre": 1400, "garageUpkeep": 10600 },
+     { "year": 2024, "home": 35100, "condominium": 42000, "garage": 4600, "perMetre": 1380, "garageUpkeep": 10400 },
+     { "year": 2023, "home": 34400, "condominium": 41200, "garage": 4500, "perMetre": 1350, "garageUpkeep": 10200 }
+    ],
+    "vacancy": 2,
+    "business": { "administration": 3, "vacancy": 4 },
+    "minimumLife": 30,
+    "kinds": [
+     { "id": "house", "name": "Ein- oder Zweifamilienhaus", "life": 80, "interest": 2.5 },
+     { "id": "flats", "name": "Mehrfamilienhaus", "life": 80, "interest": 3.5 },
+     { "id": "condominium", "name": "Eigentumswohnung", "life": 80, "interest": 3.5 },
+     { "id": "mixed", "name": "Wohnhaus mit Mischnutzung", "life": 80, "interest": 4.5 },
+     { "id": "shop", "name": "Geschäftshaus", "life": 60, "interest": 6 },
+     { "id": "office", "name": "Bürogebäude", "life": 60, "interest": 6 }
+    ]
+   },
+   "source": "BMF, Arbeitshilfe zur Aufteilung eines Gesamtkaufpreises, KPA 2, March 2026 (costs after Anlage 3 ImmoWertV, interest after §§ 188, 193 BewG); life: Anlage 1 ImmoWertV",
+   "status": "final"
+  },
+  "goodwillYears": {
+   "value": 15,
+   "source": "§ 7 Abs. 1 Satz 3 EStG; HGB: expected life, 10 years when it cannot be estimated (§ 253 Abs. 3 Satz 4 HGB)",
+   "status": "final"
+  },
+  "digitalYears": {
+   "value": 1,
+   "source": "BMF 22.02.2022 IV C 3 - S 2190/21/10002 :025, BStBl. I S. 187: computers, peripherals, software; full deduction in the year of purchase accepted",
+   "status": "final"
+  }
+ },
+ "table": {
+  "value": [
+   {
+    "no": "1.1",
+    "group": "Unbewegliches Anlagevermögen",
+    "item": "Hallen in Leichtbauweise",
+    "years": 14
+   },
+   {
+    "no": "1.2",
+    "group": "Unbewegliches Anlagevermögen",
+    "item": "Tennishallen, Squashhallen u.ä.",
+    "years": 20
+   },
+   {
+    "no": "1.3",
+    "group": "Unbewegliches Anlagevermögen",
+    "item": "Traglufthallen",
+    "years": 10
+   },
+   {
+    "no": "1.4",
+    "group": "Unbewegliches Anlagevermögen",
+    "item": "Kühlhallen",
+    "years": 20
+   },
+   {
+    "no": "1.5",
+    "group": "Unbewegliches Anlagevermögen",
+    "item": "Baracken und Schuppen",
+    "years": 16
+   },
+   {
+    "no": "1.6",
+    "group": "Unbewegliches Anlagevermögen",
+    "item": "Baubuden",
+    "years": 8
+   },
+   {
+    "no": "1.7",
+    "group": "Unbewegliches Anlagevermögen",
+    "item": "Bierzelte",
+    "years": 8
+   },
+   {
+    "no": "1.8",
+    "group": "Unbewegliches Anlagevermögen",
+    "item": "Pumpenhäuser, Trafostationshäuser und Schalthäuser",
+    "years": 20
+   },
+   {
+    "no": "1.9.1",
+    "group": "Unbewegliches Anlagevermögen",
+    "item": "Silobauten aus Beton",
+    "years": 33
+   },
+   {
+    "no": "1.9.2",
+    "group": "Unbewegliches Anlagevermögen",
+    "item": "Silobauten aus Stahl",
+    "years": 25
+   },
+   {
+    "no": "1.9.3",
+    "group": "Unbewegliches Anlagevermögen",
+    "item": "Silobauten aus Kunststoff",
+    "years": 17
+   },
+   {
+    "no": "1.10.1",
+    "group": "Unbewegliches Anlagevermögen",
+    "item": "Schornsteine aus Mauerwerk oder Beton",
+    "years": 33
+   },
+   {
+    "no": "1.10.2",
+    "group": "Unbewegliches Anlagevermögen",
+    "item": "Schornsteine aus Metall",
+    "years": 10
+   },
+   {
+    "no": "1.11",
+    "group": "Unbewegliches Anlagevermögen",
+    "item": "Laderampen",
+    "years": 25
+   },
+   {
+    "no": "2.1.1",
+    "group": "Grundstückseinrichtungen",
+    "item": "Fahrbahnen, Parkplätze und Hofbefestigungen mit Packlage",
+    "years": 19
+   },
+   {
+    "no": "2.1.2",
+    "group": "Grundstückseinrichtungen",
+    "item": "Fahrbahnen, Parkplätze und Hofbefestigungen in Kies, Schotter, Schlacken",
+    "years": 9
+   },
+   {
+    "no": "2.2.1",
+    "group": "Grundstückseinrichtungen",
+    "item": "Straßen- und Wegebrücken aus Stahl und Beton",
+    "years": 33
+   },
+   {
+    "no": "2.2.2",
+    "group": "Grundstückseinrichtungen",
+    "item": "Straßen- und Wegebrücken aus Holz",
+    "years": 15
+   },
+   {
+    "no": "2.3.1",
+    "group": "Grundstückseinrichtungen",
+    "item": "Umzäunungen aus Holz",
+    "years": 5
+   },
+   {
+    "no": "2.3.2",
+    "group": "Grundstückseinrichtungen",
+    "item": "Umzäunungen Sonstige",
+    "years": 17
+   },
+   {
+    "no": "2.4",
+    "group": "Grundstückseinrichtungen",
+    "item": "Außenbeleuchtung, Straßenbeleuchtung",
+    "years": 19
+   },
+   {
+    "no": "2.5",
+    "group": "Grundstückseinrichtungen",
+    "item": "Orientierungssysteme, Schilderbrücken",
+    "years": 10
+   },
+   {
+    "no": "2.6",
+    "group": "Grundstückseinrichtungen",
+    "item": "Uferbefestigungen",
+    "years": 20
+   },
+   {
+    "no": "2.7.1",
+    "group": "Grundstückseinrichtungen",
+    "item": "Bewässerungsanlagen, Entwässerungsanlagen und Kläranlagen Brunnen",
+    "years": 20
+   },
+   {
+    "no": "2.7.2.1",
+    "group": "Grundstückseinrichtungen",
+    "item": "Bewässerungsanlagen, Entwässerungsanlagen und Kläranlagen Drainagen aus Beton oder Mauerwerk",
+    "years": 33
+   },
+   {
+    "no": "2.7.2.2",
+    "group": "Grundstückseinrichtungen",
+    "item": "Bewässerungsanlagen, Entwässerungsanlagen und Kläranlagen Drainagen aus Ton oder Kunststoff",
+    "years": 13
+   },
+   {
+    "no": "2.7.3",
+    "group": "Grundstückseinrichtungen",
+    "item": "Bewässerungsanlagen, Entwässerungsanlagen und Kläranlagen Kläranlagen m. Zu- und Ableitung",
+    "years": 20
+   },
+   {
+    "no": "2.7.4",
+    "group": "Grundstückseinrichtungen",
+    "item": "Bewässerungsanlagen, Entwässerungsanlagen und Kläranlagen Löschwasserteiche",
+    "years": 20
+   },
+   {
+    "no": "2.7.5",
+    "group": "Grundstückseinrichtungen",
+    "item": "Bewässerungsanlagen, Entwässerungsanlagen und Kläranlagen Wasserspeicher",
+    "years": 20
+   },
+   {
+    "no": "2.8",
+    "group": "Grundstückseinrichtungen",
+    "item": "Grünanlagen",
+    "years": 15
+   },
+   {
+    "no": "2.9",
+    "group": "Grundstückseinrichtungen",
+    "item": "Golfplätze",
+    "years": 20
+   },
+   {
+    "no": "3.1.1",
+    "group": "Betriebsanlagen allgemeiner Art",
+    "item": "Krafterzeugungsanlagen Dampferzeugung (Dampfkessel mit Zubehör)",
+    "years": 15
+   },
+   {
+    "no": "3.1.2",
+    "group": "Betriebsanlagen allgemeiner Art",
+    "item": "Krafterzeugungsanlagen Stromerzeugung (Gleichrichter, Ladeaggregate, Notstromaggregate, Stromgeneratoren, Stromumformer usw.)",
+    "years": 19
+   },
+   {
+    "no": "3.1.3",
+    "group": "Betriebsanlagen allgemeiner Art",
+    "item": "Krafterzeugungsanlagen Akkumulatoren",
+    "years": 10
+   },
+   {
+    "no": "3.1.4",
+    "group": "Betriebsanlagen allgemeiner Art",
+    "item": "Krafterzeugungsanlagen Kraft-Wärmekopplungsanlagen (Blockheizkraftwerke)",
+    "years": 10
+   },
+   {
+    "no": "3.1.5",
+    "group": "Betriebsanlagen allgemeiner Art",
+    "item": "Krafterzeugungsanlagen Windkraftanlagen",
+    "years": 16
+   },
+   {
+    "no": "3.1.6",
+    "group": "Betriebsanlagen allgemeiner Art",
+    "item": "Krafterzeugungsanlagen Photovoltaikanlagen",
+    "years": 20
+   },
+   {
+    "no": "3.1.7",
+    "group": "Betriebsanlagen allgemeiner Art",
+    "item": "Krafterzeugungsanlagen Solaranlagen",
+    "years": 10
+   },
+   {
+    "no": "3.1.8",
+    "group": "Betriebsanlagen allgemeiner Art",
+    "item": "Krafterzeugungsanlagen Heißluft-, Kälteanlagen, Kompressoren, Ventilatoren usw.",
+    "years": 14
+   },
+   {
+    "no": "3.1.9",
+    "group": "Betriebsanlagen allgemeiner Art",
+    "item": "Krafterzeugungsanlagen Kessel einschl. Druckkessel",
+    "years": 15
+   },
+   {
+    "no": "3.1.10",
+    "group": "Betriebsanlagen allgemeiner Art",
+    "item": "Krafterzeugungsanlagen Wasseraufbereitungsanlagen",
+    "years": 12
+   },
+   {
+    "no": "3.1.11",
+    "group": "Betriebsanlagen allgemeiner Art",
+    "item": "Krafterzeugungsanlagen Wasserenthärtungsanlagen",
+    "years": 12
+   },
+   {
+    "no": "3.1.12",
+    "group": "Betriebsanlagen allgemeiner Art",
+    "item": "Krafterzeugungsanlagen Wasserreinigungsanlagen",
+    "years": 11
+   },
+   {
+    "no": "3.1.13",
+    "group": "Betriebsanlagen allgemeiner Art",
+    "item": "Krafterzeugungsanlagen Druckluftanlagen",
+    "years": 12
+   },
+   {
+    "no": "3.1.14",
+    "group": "Betriebsanlagen allgemeiner Art",
+    "item": "Krafterzeugungsanlagen Wärmetauscher",
+    "years": 15
+   },
+   {
+    "no": "3.2",
+    "group": "Betriebsanlagen allgemeiner Art",
+    "item": "Rückgewinnungsanlagen",
+    "years": 10
+   },
+   {
+    "no": "3.3.1",
+    "group": "Betriebsanlagen allgemeiner Art",
+    "item": "Mess- und Regeleinrichtungen allgemein",
+    "years": 18
+   },
+   {
+    "no": "3.3.2",
+    "group": "Betriebsanlagen allgemeiner Art",
+    "item": "Mess- und Regeleinrichtungen Emissionsmessgeräte",
+    "years": 8
+   },
+   {
+    "no": "3.3.3",
+    "group": "Betriebsanlagen allgemeiner Art",
+    "item": "Mess- und Regeleinrichtungen Materialprüfgeräte",
+    "years": 10
+   },
+   {
+    "no": "3.3.4",
+    "group": "Betriebsanlagen allgemeiner Art",
+    "item": "Mess- und Regeleinrichtungen Ultraschallgeräte (nicht medizinisch)",
+    "years": 10
+   },
+   {
+    "no": "3.3.5.1",
+    "group": "Betriebsanlagen allgemeiner Art",
+    "item": "Mess- und Regeleinrichtungen Vermessungsgeräte elektronisch",
+    "years": 8
+   },
+   {
+    "no": "3.3.5.2",
+    "group": "Betriebsanlagen allgemeiner Art",
+    "item": "Mess- und Regeleinrichtungen Vermessungsgeräte mechanisch",
+    "years": 12
+   },
+   {
+    "no": "3.4.1",
+    "group": "Betriebsanlagen allgemeiner Art",
+    "item": "Transportanlagen Elevatoren, Förderschnecken, Rollenbahnen, Hängebahnen, Transportbänder, Förderbänder und Plattenbänder",
+    "years": 14
+   },
+   {
+    "no": "3.4.2.1",
+    "group": "Betriebsanlagen allgemeiner Art",
+    "item": "Transportanlagen Gleisanlagen mit Drehscheiben, Weichen, Signalanlagen u.ä. nach gesetzlichen Vorschriften",
+    "years": 33
+   },
+   {
+    "no": "3.4.2.2",
+    "group": "Betriebsanlagen allgemeiner Art",
+    "item": "Transportanlagen Gleisanlagen mit Drehscheiben, Weichen, Signalanlagen u.ä. sonstige",
+    "years": 15
+   },
+   {
+    "no": "3.4.3.1",
+    "group": "Betriebsanlagen allgemeiner Art",
+    "item": "Transportanlagen Krananlagen ortsfest oder auf Schienen",
+    "years": 21
+   },
+   {
+    "no": "3.4.3.2",
+    "group": "Betriebsanlagen allgemeiner Art",
+    "item": "Transportanlagen Krananlagen sonstige",
+    "years": 14
+   },
+   {
+    "no": "3.4.4.1",
+    "group": "Betriebsanlagen allgemeiner Art",
+    "item": "Transportanlagen Aufzüge, Winden, Arbeitsbühnen, Hebebühnen, Gerüste, Hublifte stationär",
+    "years": 15
+   },
+   {
+    "no": "3.4.4.2",
+    "group": "Betriebsanlagen allgemeiner Art",
+    "item": "Transportanlagen Aufzüge, Winden, Arbeitsbühnen, Hebebühnen, Gerüste, Hublifte mobil",
+    "years": 11
+   },
+   {
+    "no": "3.5",
+    "group": "Betriebsanlagen allgemeiner Art",
+    "item": "Hochregallager",
+    "years": 15
+   },
+   {
+    "no": "3.6",
+    "group": "Betriebsanlagen allgemeiner Art",
+    "item": "Transportcontainer, Baucontainer, Bürocontainer und Wohncontainer",
+    "years": 10
+   },
+   {
+    "no": "3.7",
+    "group": "Betriebsanlagen allgemeiner Art",
+    "item": "Ladeneinbauten, Gaststätteneinbauten Schaufensteranlagen u. -einbauten",
+    "years": 8
+   },
+   {
+    "no": "3.8",
+    "group": "Betriebsanlagen allgemeiner Art",
+    "item": "Lichtreklame",
+    "years": 9
+   },
+   {
+    "no": "3.9",
+    "group": "Betriebsanlagen allgemeiner Art",
+    "item": "Schaukästen, Vitrinen",
+    "years": 9
+   },
+   {
+    "no": "3.10.1",
+    "group": "Betriebsanlagen allgemeiner Art",
+    "item": "sonstige Betriebsanlagen Brückenwaagen",
+    "years": 20
+   },
+   {
+    "no": "3.10.2",
+    "group": "Betriebsanlagen allgemeiner Art",
+    "item": "sonstige Betriebsanlagen Tank- und Zapfanlagen für Treib- und Schmierstoffe",
+    "years": 14
+   },
+   {
+    "no": "3.10.3",
+    "group": "Betriebsanlagen allgemeiner Art",
+    "item": "sonstige Betriebsanlagen Brennstofftanks",
+    "years": 25
+   },
+   {
+    "no": "3.10.4",
+    "group": "Betriebsanlagen allgemeiner Art",
+    "item": "sonstige Betriebsanlagen Autowaschanlagen",
+    "years": 10
+   },
+   {
+    "no": "3.10.5",
+    "group": "Betriebsanlagen allgemeiner Art",
+    "item": "sonstige Betriebsanlagen Abzugsvorrichtungen, Entstaubungsvorrichtungen",
+    "years": 14
+   },
+   {
+    "no": "3.10.6",
+    "group": "Betriebsanlagen allgemeiner Art",
+    "item": "sonstige Betriebsanlagen Alarmanlagen und Überwachungsanlagen",
+    "years": 11
+   },
+   {
+    "no": "3.10.7",
+    "group": "Betriebsanlagen allgemeiner Art",
+    "item": "sonstige Betriebsanlagen Sprinkleranlagen",
+    "years": 20
+   },
+   {
+    "no": "4.1",
+    "group": "Fahrzeuge",
+    "item": "Schienenfahrzeuge",
+    "years": 25
+   },
+   {
+    "no": "4.2.1",
+    "group": "Fahrzeuge",
+    "item": "Straßenfahrzeuge Personenkraftwagen und Kombiwagen",
+    "years": 6
+   },
+   {
+    "no": "4.2.2",
+    "group": "Fahrzeuge",
+    "item": "Straßenfahrzeuge Motorräder, Motorroller, Fahrräder u.ä.",
+    "years": 7
+   },
+   {
+    "no": "4.2.3",
+    "group": "Fahrzeuge",
+    "item": "Straßenfahrzeuge Lastkraftwagen, Sattelschlepper, Kipper",
+    "years": 9
+   },
+   {
+    "no": "4.2.4",
+    "group": "Fahrzeuge",
+    "item": "Straßenfahrzeuge Traktoren und Schlepper",
+    "years": 12
+   },
+   {
+    "no": "4.2.5",
+    "group": "Fahrzeuge",
+    "item": "Straßenfahrzeuge Kleintraktoren",
+    "years": 8
+   },
+   {
+    "no": "4.2.6",
+    "group": "Fahrzeuge",
+    "item": "Straßenfahrzeuge Anhänger, Auflieger, Wechselaufbauten",
+    "years": 11
+   },
+   {
+    "no": "4.2.7",
+    "group": "Fahrzeuge",
+    "item": "Straßenfahrzeuge Omnibusse",
+    "years": 9
+   },
+   {
+    "no": "4.2.8.1",
+    "group": "Fahrzeuge",
+    "item": "Straßenfahrzeuge Sonderfahrzeuge Feuerwehrfahrzeuge",
+    "years": 10
+   },
+   {
+    "no": "4.2.8.2",
+    "group": "Fahrzeuge",
+    "item": "Straßenfahrzeuge Sonderfahrzeuge Rettungsfahrzeuge und Krankentransportfahrzeuge",
+    "years": 6
+   },
+   {
+    "no": "4.2.9",
+    "group": "Fahrzeuge",
+    "item": "Straßenfahrzeuge Wohnmobile, Wohnwagen",
+    "years": 8
+   },
+   {
+    "no": "4.2.10",
+    "group": "Fahrzeuge",
+    "item": "Straßenfahrzeuge Bauwagen",
+    "years": 12
+   },
+   {
+    "no": "4.3.1",
+    "group": "Fahrzeuge",
+    "item": "Luftfahrzeuge Flugzeuge unter 20 t höchstzulässigem Fluggewicht",
+    "years": 21
+   },
+   {
+    "no": "4.3.2",
+    "group": "Fahrzeuge",
+    "item": "Luftfahrzeuge Drehflügler (Hubschrauber)",
+    "years": 19
+   },
+   {
+    "no": "4.3.3",
+    "group": "Fahrzeuge",
+    "item": "Luftfahrzeuge Heißluftballone",
+    "years": 5
+   },
+   {
+    "no": "4.3.4",
+    "group": "Fahrzeuge",
+    "item": "Luftfahrzeuge Luftschiffe",
+    "years": 8
+   },
+   {
+    "no": "4.4.1",
+    "group": "Fahrzeuge",
+    "item": "Wasserfahrzeuge Barkassen",
+    "years": 20
+   },
+   {
+    "no": "4.4.2",
+    "group": "Fahrzeuge",
+    "item": "Wasserfahrzeuge Pontons",
+    "years": 30
+   },
+   {
+    "no": "4.4.3",
+    "group": "Fahrzeuge",
+    "item": "Wasserfahrzeuge Segelyachten",
+    "years": 20
+   },
+   {
+    "no": "4.5",
+    "group": "Fahrzeuge",
+    "item": "sonstige Beförderungsmittel (Elektrokarren, Stapler, Hubwagen usw.)",
+    "years": 8
+   },
+   {
+    "no": "5.1",
+    "group": "Bearbeitungsmaschinen und Verarbeitungsmaschinen",
+    "item": "Abrichtmaschinen",
+    "years": 13
+   },
+   {
+    "no": "5.2",
+    "group": "Bearbeitungsmaschinen und Verarbeitungsmaschinen",
+    "item": "Biegemaschinen",
+    "years": 13
+   },
+   {
+    "no": "5.3.1",
+    "group": "Bearbeitungsmaschinen und Verarbeitungsmaschinen",
+    "item": "Bohrmaschinen stationär",
+    "years": 16
+   },
+   {
+    "no": "5.3.2",
+    "group": "Bearbeitungsmaschinen und Verarbeitungsmaschinen",
+    "item": "Bohrmaschinen mobil",
+    "years": 8
+   },
+   {
+    "no": "5.4",
+    "group": "Bearbeitungsmaschinen und Verarbeitungsmaschinen",
+    "item": "Bohrhämmer und Presslufthämmer",
+    "years": 7
+   },
+   {
+    "no": "5.5",
+    "group": "Bearbeitungsmaschinen und Verarbeitungsmaschinen",
+    "item": "Bürstmaschinen",
+    "years": 10
+   },
+   {
+    "no": "5.6",
+    "group": "Bearbeitungsmaschinen und Verarbeitungsmaschinen",
+    "item": "Drehbänke",
+    "years": 16
+   },
+   {
+    "no": "5.7.1",
+    "group": "Bearbeitungsmaschinen und Verarbeitungsmaschinen",
+    "item": "Fräsmaschinen stationär",
+    "years": 15
+   },
+   {
+    "no": "5.7.2",
+    "group": "Bearbeitungsmaschinen und Verarbeitungsmaschinen",
+    "item": "Fräsmaschinen mobil",
+    "years": 8
+   },
+   {
+    "no": "5.8",
+    "group": "Bearbeitungsmaschinen und Verarbeitungsmaschinen",
+    "item": "Funkenerosionsmaschinen",
+    "years": 7
+   },
+   {
+    "no": "5.9.1",
+    "group": "Bearbeitungsmaschinen und Verarbeitungsmaschinen",
+    "item": "Hobelmaschinen stationär",
+    "years": 16
+   },
+   {
+    "no": "5.9.2",
+    "group": "Bearbeitungsmaschinen und Verarbeitungsmaschinen",
+    "item": "Hobelmaschinen mobil",
+    "years": 9
+   },
+   {
+    "no": "5.10.1",
+    "group": "Bearbeitungsmaschinen und Verarbeitungsmaschinen",
+    "item": "Poliermaschinen stationär",
+    "years": 13
+   },
+   {
+    "no": "5.10.2",
+    "group": "Bearbeitungsmaschinen und Verarbeitungsmaschinen",
+    "item": "Poliermaschinen mobil",
+    "years": 5
+   },
+   {
+    "no": "5.11",
+    "group": "Bearbeitungsmaschinen und Verarbeitungsmaschinen",
+    "item": "Pressen und Stanzen",
+    "years": 14
+   },
+   {
+    "no": "5.12",
+    "group": "Bearbeitungsmaschinen und Verarbeitungsmaschinen",
+    "item": "Stauchmaschinen",
+    "years": 10
+   },
+   {
+    "no": "5.13",
+    "group": "Bearbeitungsmaschinen und Verarbeitungsmaschinen",
+    "item": "Stampfer und Rüttelplatten",
+    "years": 11
+   },
+   {
+    "no": "5.14.1",
+    "group": "Bearbeitungsmaschinen und Verarbeitungsmaschinen",
+    "item": "Sägen aller Art stationär",
+    "years": 14
+   },
+   {
+    "no": "5.14.2",
+    "group": "Bearbeitungsmaschinen und Verarbeitungsmaschinen",
+    "item": "Sägen aller Art mobil",
+    "years": 8
+   },
+   {
+    "no": "5.15.1",
+    "group": "Bearbeitungsmaschinen und Verarbeitungsmaschinen",
+    "item": "Trennmaschinen stationär",
+    "years": 10
+   },
+   {
+    "no": "5.15.2",
+    "group": "Bearbeitungsmaschinen und Verarbeitungsmaschinen",
+    "item": "Trennmaschinen mobil",
+    "years": 7
+   },
+   {
+    "no": "5.16",
+    "group": "Bearbeitungsmaschinen und Verarbeitungsmaschinen",
+    "item": "Sandstrahlgebläse",
+    "years": 9
+   },
+   {
+    "no": "5.17.1",
+    "group": "Bearbeitungsmaschinen und Verarbeitungsmaschinen",
+    "item": "Schleifmaschinen stationär",
+    "years": 15
+   },
+   {
+    "no": "5.17.2",
+    "group": "Bearbeitungsmaschinen und Verarbeitungsmaschinen",
+    "item": "Schleifmaschinen mobil",
+    "years": 8
+   },
+   {
+    "no": "5.18.1",
+    "group": "Bearbeitungsmaschinen und Verarbeitungsmaschinen",
+    "item": "Schneidemaschinen und Scheren stationär",
+    "years": 13
+   },
+   {
+    "no": "5.18.2",
+    "group": "Bearbeitungsmaschinen und Verarbeitungsmaschinen",
+    "item": "Schneidemaschinen und Scheren mobil",
+    "years": 8
+   },
+   {
+    "no": "5.19",
+    "group": "Bearbeitungsmaschinen und Verarbeitungsmaschinen",
+    "item": "Shredder",
+    "years": 6
+   },
+   {
+    "no": "5.20",
+    "group": "Bearbeitungsmaschinen und Verarbeitungsmaschinen",
+    "item": "Schweißgeräte und Lötgeräte",
+    "years": 13
+   },
+   {
+    "no": "5.21",
+    "group": "Bearbeitungsmaschinen und Verarbeitungsmaschinen",
+    "item": "Spritzgussmaschinen",
+    "years": 13
+   },
+   {
+    "no": "5.22",
+    "group": "Bearbeitungsmaschinen und Verarbeitungsmaschinen",
+    "item": "Abfüllanlagen",
+    "years": 10
+   },
+   {
+    "no": "5.23",
+    "group": "Bearbeitungsmaschinen und Verarbeitungsmaschinen",
+    "item": "Verpackungsmaschinen, Folienschweißgeräte",
+    "years": 13
+   },
+   {
+    "no": "5.24",
+    "group": "Bearbeitungsmaschinen und Verarbeitungsmaschinen",
+    "item": "Zusammentragmaschinen",
+    "years": 12
+   },
+   {
+    "no": "5.25",
+    "group": "Bearbeitungsmaschinen und Verarbeitungsmaschinen",
+    "item": "Stempelmaschinen",
+    "years": 8
+   },
+   {
+    "no": "5.26",
+    "group": "Bearbeitungsmaschinen und Verarbeitungsmaschinen",
+    "item": "Banderoliermaschinen",
+    "years": 8
+   },
+   {
+    "no": "5.27",
+    "group": "Bearbeitungsmaschinen und Verarbeitungsmaschinen",
+    "item": "Sonstige Be- und Verarbeitungsmaschinen (Abkanten, Anleimen, Anspitzen, Ätzen, Beschichten, Drucken, Eloxieren, Entfetten, Entgraten, Erodieren, Etikettieren, Falzen, Färben, Feilen, Gießen, Galvanisieren, Gravieren, Härten, Heften, Lackieren, Nieten)",
+    "years": 13
+   },
+   {
+    "no": "6.1",
+    "group": "Betriebs- und Geschäftsausstattung",
+    "item": "Wirtschaftsgüter der Werkstätten-, Labor- und Lagereinrichtungen",
+    "years": 14
+   },
+   {
+    "no": "6.2",
+    "group": "Betriebs- und Geschäftsausstattung",
+    "item": "Wirtschaftsgüter der Ladeneinrichtungen",
+    "years": 8
+   },
+   {
+    "no": "6.3",
+    "group": "Betriebs- und Geschäftsausstattung",
+    "item": "Messestände",
+    "years": 6
+   },
+   {
+    "no": "6.4",
+    "group": "Betriebs- und Geschäftsausstattung",
+    "item": "Kühleinrichtungen",
+    "years": 8
+   },
+   {
+    "no": "6.5",
+    "group": "Betriebs- und Geschäftsausstattung",
+    "item": "Klimageräte (mobil)",
+    "years": 11
+   },
+   {
+    "no": "6.6",
+    "group": "Betriebs- und Geschäftsausstattung",
+    "item": "Belüftungsgeräte, Entlüftungsgeräte (mobil)",
+    "years": 10
+   },
+   {
+    "no": "6.7",
+    "group": "Betriebs- und Geschäftsausstattung",
+    "item": "Fettabscheider",
+    "years": 5
+   },
+   {
+    "no": "6.8",
+    "group": "Betriebs- und Geschäftsausstattung",
+    "item": "Magnetabscheider",
+    "years": 6
+   },
+   {
+    "no": "6.9",
+    "group": "Betriebs- und Geschäftsausstattung",
+    "item": "Nassabscheider",
+    "years": 5
+   },
+   {
+    "no": "6.10",
+    "group": "Betriebs- und Geschäftsausstattung",
+    "item": "Heißluftgebläse, Kaltluftgebläse (mobil)",
+    "years": 11
+   },
+   {
+    "no": "6.11",
+    "group": "Betriebs- und Geschäftsausstattung",
+    "item": "Raumheizgeräte (mobil)",
+    "years": 9
+   },
+   {
+    "no": "6.12",
+    "group": "Betriebs- und Geschäftsausstattung",
+    "item": "Arbeitszelte",
+    "years": 6
+   },
+   {
+    "no": "6.13.1",
+    "group": "Betriebs- und Geschäftsausstattung",
+    "item": "Telekommunikationsanlagen Fernsprechnebenstellenanlagen",
+    "years": 10
+   },
+   {
+    "no": "6.13.2.1",
+    "group": "Betriebs- und Geschäftsausstattung",
+    "item": "Telekommunikationsanlagen Kommunikationsendgeräte Allgemein",
+    "years": 8
+   },
+   {
+    "no": "6.13.2.2",
+    "group": "Betriebs- und Geschäftsausstattung",
+    "item": "Telekommunikationsanlagen Kommunikationsendgeräte Mobilfunkendgeräte",
+    "years": 5
+   },
+   {
+    "no": "6.13.3",
+    "group": "Betriebs- und Geschäftsausstattung",
+    "item": "Telekommunikationsanlagen Textendeinrichtungen ( Faxgeräte u.ä.)",
+    "years": 6
+   },
+   {
+    "no": "6.13.4",
+    "group": "Betriebs- und Geschäftsausstattung",
+    "item": "Telekommunikationsanlagen Betriebsfunkanlagen",
+    "years": 11
+   },
+   {
+    "no": "6.13.5",
+    "group": "Betriebs- und Geschäftsausstattung",
+    "item": "Telekommunikationsanlagen Antennenmasten",
+    "years": 10
+   },
+   {
+    "no": "6.14.1",
+    "group": "Betriebs- und Geschäftsausstattung",
+    "item": "Büromaschinen und Organisationsmittel Adressiermaschinen, Kuvertiermaschinen, Frankiermaschinen",
+    "years": 8
+   },
+   {
+    "no": "6.14.2",
+    "group": "Betriebs- und Geschäftsausstattung",
+    "item": "Büromaschinen und Organisationsmittel Paginiermaschinen",
+    "years": 8
+   },
+   {
+    "no": "6.14.3.1",
+    "group": "Betriebs- und Geschäftsausstattung",
+    "item": "Büromaschinen und Organisationsmittel Datenverarbeitungsanlagen Großrechner",
+    "years": 7
+   },
+   {
+    "no": "6.14.3.2",
+    "group": "Betriebs- und Geschäftsausstattung",
+    "item": "Büromaschinen und Organisationsmittel Datenverarbeitungsanlagen Workstations, Personalcomputer, Notebooks und deren Peripheriegeräte (Drucker, Scanner, Bildschirme u.ä.)",
+    "years": 3
+   },
+   {
+    "no": "6.14.4",
+    "group": "Betriebs- und Geschäftsausstattung",
+    "item": "Büromaschinen und Organisationsmittel Foto-, Film-, Video- und Audiogeräte (Fernseher, CD-Player, Recorder, Lautsprecher, Radios, Verstärker, Kameras, Monitore u.ä.)",
+    "years": 7
+   },
+   {
+    "no": "6.14.5",
+    "group": "Betriebs- und Geschäftsausstattung",
+    "item": "Büromaschinen und Organisationsmittel Beschallungsanlagen",
+    "years": 9
+   },
+   {
+    "no": "6.14.6",
+    "group": "Betriebs- und Geschäftsausstattung",
+    "item": "Büromaschinen und Organisationsmittel Präsentationsgeräte, Datensichtgeräte",
+    "years": 8
+   },
+   {
+    "no": "6.14.7",
+    "group": "Betriebs- und Geschäftsausstattung",
+    "item": "Büromaschinen und Organisationsmittel Registrierkassen",
+    "years": 6
+   },
+   {
+    "no": "6.14.8",
+    "group": "Betriebs- und Geschäftsausstattung",
+    "item": "Büromaschinen und Organisationsmittel Schreibmaschinen",
+    "years": 9
+   },
+   {
+    "no": "6.14.9.1",
+    "group": "Betriebs- und Geschäftsausstattung",
+    "item": "Büromaschinen und Organisationsmittel Zeichengeräte elektronisch",
+    "years": 8
+   },
+   {
+    "no": "6.14.9.2",
+    "group": "Betriebs- und Geschäftsausstattung",
+    "item": "Büromaschinen und Organisationsmittel Zeichengeräte mechanisch",
+    "years": 14
+   },
+   {
+    "no": "6.14.10",
+    "group": "Betriebs- und Geschäftsausstattung",
+    "item": "Büromaschinen und Organisationsmittel Vervielfältigungsgeräte",
+    "years": 7
+   },
+   {
+    "no": "6.14.11",
+    "group": "Betriebs- und Geschäftsausstattung",
+    "item": "Büromaschinen und Organisationsmittel Zeiterfassungsgeräte",
+    "years": 8
+   },
+   {
+    "no": "6.14.12",
+    "group": "Betriebs- und Geschäftsausstattung",
+    "item": "Büromaschinen und Organisationsmittel Geldprüfgeräte, Geldsortiergeräte, Geldwechselgeräte und Geldzählgeräte",
+    "years": 7
+   },
+   {
+    "no": "6.14.13",
+    "group": "Betriebs- und Geschäftsausstattung",
+    "item": "Büromaschinen und Organisationsmittel Reißwölfe (Aktenvernichter)",
+    "years": 8
+   },
+   {
+    "no": "6.14.14",
+    "group": "Betriebs- und Geschäftsausstattung",
+    "item": "Büromaschinen und Organisationsmittel Kartenleser (EC-, Kredit-)",
+    "years": 8
+   },
+   {
+    "no": "6.15",
+    "group": "Betriebs- und Geschäftsausstattung",
+    "item": "Büromöbel",
+    "years": 13
+   },
+   {
+    "no": "6.16",
+    "group": "Betriebs- und Geschäftsausstattung",
+    "item": "Verkaufstheken",
+    "years": 10
+   },
+   {
+    "no": "6.17",
+    "group": "Betriebs- und Geschäftsausstattung",
+    "item": "Verkaufsbuden, Verkaufsstände",
+    "years": 8
+   },
+   {
+    "no": "6.18",
+    "group": "Betriebs- und Geschäftsausstattung",
+    "item": "Bepflanzungen in Gebäuden",
+    "years": 10
+   },
+   {
+    "no": "6.19.1",
+    "group": "Betriebs- und Geschäftsausstattung",
+    "item": "Sonst. Büroausstattung Stahlschränke",
+    "years": 14
+   },
+   {
+    "no": "6.19.2",
+    "group": "Betriebs- und Geschäftsausstattung",
+    "item": "Sonst. Büroausstattung Panzerschränke, Tresore",
+    "years": 23
+   },
+   {
+    "no": "6.19.3",
+    "group": "Betriebs- und Geschäftsausstattung",
+    "item": "Sonst. Büroausstattung Tresoranlagen",
+    "years": 25
+   },
+   {
+    "no": "6.19.4.1",
+    "group": "Betriebs- und Geschäftsausstattung",
+    "item": "Sonst. Büroausstattung Teppiche normale",
+    "years": 8
+   },
+   {
+    "no": "6.19.4.2",
+    "group": "Betriebs- und Geschäftsausstattung",
+    "item": "Sonst. Büroausstattung Teppiche hochwertige (ab 1.000 DM/m²)",
+    "years": 15
+   },
+   {
+    "no": "6.19.5",
+    "group": "Betriebs- und Geschäftsausstattung",
+    "item": "Sonst. Büroausstattung Kunstwerke (ohne Werke anerkannter Künstler)",
+    "years": 15
+   },
+   {
+    "no": "6.19.6",
+    "group": "Betriebs- und Geschäftsausstattung",
+    "item": "Sonst. Büroausstattung Waagen (Obst-, Gemüse-, Fleisch u.ä.)",
+    "years": 11
+   },
+   {
+    "no": "6.19.7",
+    "group": "Betriebs- und Geschäftsausstattung",
+    "item": "Sonst. Büroausstattung Rohrpostanlagen",
+    "years": 10
+   },
+   {
+    "no": "7.1",
+    "group": "Sonstige Anlagegüter",
+    "item": "Betonkleinmischer",
+    "years": 6
+   },
+   {
+    "no": "7.2.1",
+    "group": "Sonstige Anlagegüter",
+    "item": "Reinigungsgeräte Bohnermaschinen",
+    "years": 8
+   },
+   {
+    "no": "7.2.2",
+    "group": "Sonstige Anlagegüter",
+    "item": "Reinigungsgeräte Desinfektionsgeräte",
+    "years": 10
+   },
+   {
+    "no": "7.2.3",
+    "group": "Sonstige Anlagegüter",
+    "item": "Reinigungsgeräte Geschirr- und Gläserspülmaschinen",
+    "years": 7
+   },
+   {
+    "no": "7.2.4",
+    "group": "Sonstige Anlagegüter",
+    "item": "Reinigungsgeräte Hochdruckreiniger (Dampf- und Wasser- )",
+    "years": 8
+   },
+   {
+    "no": "7.2.5",
+    "group": "Sonstige Anlagegüter",
+    "item": "Reinigungsgeräte Industriestaubsauger",
+    "years": 7
+   },
+   {
+    "no": "7.2.6",
+    "group": "Sonstige Anlagegüter",
+    "item": "Reinigungsgeräte Kehrmaschinen",
+    "years": 9
+   },
+   {
+    "no": "7.2.7",
+    "group": "Sonstige Anlagegüter",
+    "item": "Reinigungsgeräte Räumgeräte",
+    "years": 9
+   },
+   {
+    "no": "7.2.8",
+    "group": "Sonstige Anlagegüter",
+    "item": "Reinigungsgeräte Sterilisatoren",
+    "years": 10
+   },
+   {
+    "no": "7.2.9",
+    "group": "Sonstige Anlagegüter",
+    "item": "Reinigungsgeräte Teppichreinigungsgeräte (transportabel)",
+    "years": 7
+   },
+   {
+    "no": "7.2.10",
+    "group": "Sonstige Anlagegüter",
+    "item": "Reinigungsgeräte Waschmaschinen",
+    "years": 10
+   },
+   {
+    "no": "7.2.11",
+    "group": "Sonstige Anlagegüter",
+    "item": "Reinigungsgeräte Bautrocknungs- und Entfeuchtungsgeräte",
+    "years": 5
+   },
+   {
+    "no": "7.3",
+    "group": "Sonstige Anlagegüter",
+    "item": "Wäschetrockner",
+    "years": 8
+   },
+   {
+    "no": "7.4.1",
+    "group": "Sonstige Anlagegüter",
+    "item": "Waren- und Dienstleistungsautomaten Getränkeautomaten, Leergutautomaten",
+    "years": 7
+   },
+   {
+    "no": "7.4.2",
+    "group": "Sonstige Anlagegüter",
+    "item": "Waren- und Dienstleistungsautomaten Warenautomaten",
+    "years": 5
+   },
+   {
+    "no": "7.4.3",
+    "group": "Sonstige Anlagegüter",
+    "item": "Waren- und Dienstleistungsautomaten Zigarettenautomaten",
+    "years": 8
+   },
+   {
+    "no": "7.4.4",
+    "group": "Sonstige Anlagegüter",
+    "item": "Waren- und Dienstleistungsautomaten Passbildautomaten",
+    "years": 5
+   },
+   {
+    "no": "7.4.5",
+    "group": "Sonstige Anlagegüter",
+    "item": "Waren- und Dienstleistungsautomaten Visitenkartenautomaten",
+    "years": 5
+   },
+   {
+    "no": "7.5.1",
+    "group": "Sonstige Anlagegüter",
+    "item": "Unterhaltungsautomaten Geldspielgeräte (Spielgeräte mit Gewinnmöglichkeit)",
+    "years": 4
+   },
+   {
+    "no": "7.5.2",
+    "group": "Sonstige Anlagegüter",
+    "item": "Unterhaltungsautomaten Musikautomaten",
+    "years": 8
+   },
+   {
+    "no": "7.5.3",
+    "group": "Sonstige Anlagegüter",
+    "item": "Unterhaltungsautomaten Videoautomaten",
+    "years": 6
+   },
+   {
+    "no": "7.5.4",
+    "group": "Sonstige Anlagegüter",
+    "item": "Unterhaltungsautomaten sonstige Unterhaltungsautomaten (z.B. Flipper)",
+    "years": 5
+   },
+   {
+    "no": "7.6",
+    "group": "Sonstige Anlagegüter",
+    "item": "Fahnenmasten",
+    "years": 10
+   },
+   {
+    "no": "7.7",
+    "group": "Sonstige Anlagegüter",
+    "item": "Kühlschränke",
+    "years": 10
+   },
+   {
+    "no": "7.8",
+    "group": "Sonstige Anlagegüter",
+    "item": "Laborgeräte (Mikroskope, Präzisionswaagen u.ä.)",
+    "years": 13
+   },
+   {
+    "no": "7.9",
+    "group": "Sonstige Anlagegüter",
+    "item": "Mikrowellengeräte",
+    "years": 8
+   },
+   {
+    "no": "7.10",
+    "group": "Sonstige Anlagegüter",
+    "item": "Rasenmäher",
+    "years": 9
+   },
+   {
+    "no": "7.11",
+    "group": "Sonstige Anlagegüter",
+    "item": "Toilettenkabinen und Toilettenwagen",
+    "years": 9
+   },
+   {
+    "no": "7.12",
+    "group": "Sonstige Anlagegüter",
+    "item": "Zentrifugen",
+    "years": 10
+   }
+  ],
+  "source": "AfA-Tabelle für die allgemein verwendbaren Anlagegüter (AV), BMF 15.12.2000 IV D 2 - S 1551 - 188/00, BStBl. I S. 1532; for assets bought or made after 2000-12-31; text from the IHK copy, every number checked against the alphabetical index of the same document",
+  "status": "final",
+  "count": 201
+ }
+}

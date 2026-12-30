@@ -1,0 +1,523 @@
+# Payroll: reports, records, documents and postings
+
+As of 28 December 2026. This document covers everything around the calculation: what may be sent to the social security bodies and by whom, record layouts, deadlines, legal documents, and the way from gross pay to the ledger.
+
+Related data and code: `src/data/lohn/params.json`, `kassen.json`, `lohnarten.json`, `pfaendung.json`, `src/core/payroll/pap2025.ts`, `pap2026.ts`, `pap2027.ts`, `sv.ts`. Wage tax filing through ERiC and the ELStAM messages are in [elster.md](elster.md) (2.4 and 2.9), the DATEV payroll and posting files in [formats.md](formats.md) (1 and 2).
+
+## 0. How reliable is this
+
+| Mark | Meaning |
+|---|---|
+| **[O]** | Read in an official document: statute, common rules of the social security bodies, BMF letter, portal terms |
+| **[2]** | Second hand: published by a payroll vendor or a professional publisher |
+| **[T]** | Tested by us on 28 Dec 2026 |
+| **[J]** | Our own judgement from the official text. Get it confirmed before you rely on it |
+| **[?]** | Not verified |
+
+Not read, because they are not public: the test specification (Pflichtenheft) of ITSG, its price list for the program check, and DATEV's own description of the Buchungsbeleg (behind a login).
+
+## 1. What we may do without certification
+
+**An uncertified program may calculate wages and print everything. It may not send reports to the social security bodies, and there is no file upload that gets around this.**
+
+| Task | Certified program needed? | Route for OpenKanzlei |
+|---|---|---|
+| Gross to net, pay slip, Lohnkonto, Lohnjournal, SEPA file, posting | No rule found that requires it [J] | Built in |
+| Lohnsteuer-Anmeldung, Lohnsteuerbescheinigung, ELStAM | No ITSG check. A manufacturer ID and ERiC, see elster.md | Built in through ERiC |
+| DEÜV reports, Beitragsnachweis, AAG refunds, eAU, EEL, A1, rvBEA, BA-BEA, UV-Lohnnachweis | Yes: certified program **or** certified fill-in tool, § 95b Abs. 1 SGB IV [O] | A person types the values into the SV-Meldeportal, or certified payroll software takes over |
+| euBP (audit data) | To send it: yes, certified program only, § 28p Abs. 6a SGB IV [O]. To build and check the files: no | Built in as files, checked against the published field rules. Exemption from sending on request, see 6 |
+
+### 1.1 What "systemgeprüft" means
+
+[§ 95b SGB IV](https://www.gesetze-im-internet.de/sgb_4/__95b.html), [§ 20 DEÜV](https://www.gesetze-im-internet.de/de_v/__20.html) and the [common rules for the system check from 1 January 2027](https://www.gkv-datenaustausch.de/media/dokumente/arbeitgeber/entgeltabrechnung/systemuntersuchung/GG_22_DEUEV_012027.pdf) [O]:
+
+1. The ITSG checks on behalf of the GKV-Spitzenverband, on application and before the first use. This also covers programs that a company writes for itself.
+2. First the system check against the Pflichtenheft with common test cases, then a pilot check with real data at two or more employers within nine months, after at least three months of use. Then a quality control every year.
+3. The result is a notice of approval, the certificate "systemuntersucht" and two IDs: **Prod-ID** for the product and **Mod-ID** for the checked version. Both go into every file, and the receiving offices check them. `MM-UEBERMITTLUNG` in the DSME says `1` for a certified program and `5` for a fill-in tool.
+4. A negative quality control ends the permission to transmit after three months.
+5. A substantial change needs a new application **before** the changed version is used (§ 20 Abs. 2 DEÜV).
+
+The basic module must be complete. It is not possible to certify only the reports. Minimum contents (no. 3.1): contributions from regular pay, one-time pay with Märzklausel, Kurzarbeit and the Übergangsbereich, Minijobs, SV days, absences, recalculation at least back to April of the previous year, wage records, Beitragsnachweis, all DEÜV reports, UV master data and Lohnnachweis, AAG levies and refunds, eAU, previous illness query, EEL, Insolvenzgeldumlage, several employments, query of the insurance number, A1, membership confirmations, requested annual reports, rvBEA, employer account data, euBP and BA-BEA. Extra modules exist for immediate reports, Altersteilzeit, Saison-Kurzarbeitergeld and others.
+
+A relief exists for "Eigenentwickler": no pilot check, and single requirements can be waived while they do not occur. It is limited to programs that one employer or very few employers use **and that others cannot acquire** (no. 3.1). A public AGPL program does not fit that [J].
+
+### 1.2 What this means for an open source project
+
+- The approval belongs to one manufacturer and one checked version. Somebody who changes the calculation or the reports runs a different, unchecked program. A fork must therefore not send with our Prod-ID and Mod-ID [J].
+- The licence is no obstacle in the rules we read: they ask for a responsible software manufacturer, not for closed source [J].
+- Realistic path: one legal entity applies as manufacturer, releases signed builds, and the program sends only if the build is the checked one. Everything else runs in the mode of section 1.3.
+- The transport is separate work: a certificate of the ITSG Trust Center per sender and the GKV-Kommunikationsserver. We did not research it in detail [?].
+- Costs and duration of the check: not found in a public source [?]. Ask ITSG before promising a date.
+
+### 1.3 SV-Meldeportal: typing only, no upload
+
+The [SV-Meldeportal](https://info.sv-meldeportal.de) replaced sv.net. It is itself a checked fill-in tool.
+
+| Question | Answer [O] |
+|---|---|
+| File upload, import, API | **None.** The common rules (no. 4) forbid feeding reports into fill-in tools by machine. The only exception is the portal's own online storage for master data (§ 95a Abs. 3 SGB IV) |
+| Autofill, browser extension, robot | Forbidden. Terms no. 10.3: no automated creation or entry of reports, no own interfaces, no embedding into other software. The FAQ (9.7) says: by hand only, without any exception |
+| Calculation | The portal calculates no wages and no contributions |
+| Contents | Reports, Beitragsnachweis, applications and certificates. Not euBP (FAQ 9.6) |
+| Login | ELSTER organisation certificate; BundID for foreign companies, the self-employed and employees who only need an A1 |
+| Price | 36 € net for three years with one Betriebsnummer, 99 € net for several or for mandates. A tax firm needs the second one |
+
+So we build a **typing sheet** per due date: the values in the order of the portal form, with a tick box and a field for the confirmation number. A person types them. Do not build a browser extension, and do not paste whole forms by script.
+
+### 1.4 Other route: hand over to certified software
+
+Movement data can go to DATEV LODAS or Lohn und Gehalt as a file (formats.md 2). The certified program then calculates and reports. OpenKanzlei would only prepare hours, absences and one-time pay in this mode. Never mix both for the same employee and month: two programs would report the same person.
+
+### 1.5 The Stammdatendatei is part of the law
+
+§ 95b Abs. 1 with § 98a SGB IV: programs must use the official master data file [O]. It contains the health insurance rates, U1/U2 rates, receiving offices and the calculation values. It must be refreshed before the first real payroll run of a month. Version 3.0.0: [description](https://gkv-ag.de/beitragssaetze/stammdatendatei), [download](https://stammdatendatei.gkv-ag.de/). `kassen.json` is built from it and from the official rate list; the additional rates of all 91 funds in both sources were identical on 28 December 2026 [T].
+
+The [terms of use](https://download.gkv-ag.de/Content/Stammdatendatei_Nutzungsbedingungen.pdf) allow free use for payroll software and forbid alteration and publication for other purposes. Whether an extract may lie in a public repository is not clearly answered [?]. Safe variant: ship the loader, and let every installation download the file.
+
+## 2. From gross to payout
+
+Order of one payroll run. Each step uses only results of earlier steps.
+
+| # | Step | Rule | Where |
+|---|---|---|---|
+| 1 | Freeze the inputs: ELStAM with "valid from", rates of the fund, master data of the month | § 39e Abs. 5 EStG, § 95b SGB IV | `kassen.json`, `params.json` |
+| 2 | SV days and tax days | A full month has 30 SV days. A partial month counts calendar days; days without pay beyond one month and days with sick pay or parental leave do not count | `svTage` |
+| 3 | Collect the pay items: base pay, hours, bonuses, benefits in kind | Every item carries its treatment for tax, SV, garnishment and certificate | `lohnarten.json` |
+| 4 | Check the statutory minimum wage | Only items with `mindestlohn: true` count | `params.json` |
+| 5 | Deferred compensation (bAV, VWL, bicycle) | Free of tax up to 8 %, free of SV up to 4 % of the pension ceiling | `params.json` |
+| 6 | Taxable gross, split into regular pay and `sonstige Bezüge` | § 39b Abs. 2 and 3 EStG | |
+| 7 | SV gross of regular pay, capped per branch | Pro rata ceiling by SV days | `anteiligeBbg` |
+| 8 | SV gross of one-time pay | Annual ceilings; payments January to March may belong to the previous year (Märzklausel, § 23a Abs. 4 SGB IV) | `einmalzahlung` |
+| 9 | Contributions of employee and employer, levies, subsidies | Rounding per half rate, § 2 BVV | `svBeitraege` |
+| 10 | Wage tax and Soli | The PAP needs the year, tax class, `KVZ`, `PVZ`, `PVA`, `PVS` | `pap(year, input)` |
+| 11 | Church tax | Rate of the state of the Betriebsstätte on `BK`; on one-time pay from `STS`/`BKS`. Fractions of a cent are dropped [2]. The cap (Kappung) is not part of the monthly deduction | `params.json` |
+| 12 | Statutory net | Gesamtbrutto minus steps 9 to 11 | |
+| 13 | Net items: tax-free expenses, employer subsidies, advances, loans, and the benefits in kind already received | | `lohnarten.json` |
+| 14 | Garnishment | Protected items out (§ 850a ZPO), own net after § 850e ZPO, then the table of § 850c | `pfaendung.json` |
+| 15 | Payout, exact in cents | § 107 GewO | |
+| 16 | Employer side: flat taxes, 2 % Pauschsteuer, levies, KSA, accident insurance | §§ 37b, 40 to 40b EStG | `params.json` |
+
+Traps:
+
+- **January 2027 uses the 2026 PAP.** The BMF ordered this in its letter of 4 December 2026 until the final 2027 plan is published [O]. `pap(2027, …)` does that. The plan therefore still contains 2026 ceilings and the childless surcharge of 0.6 %, while the real contributions use the 2027 values. This is intended. When the final plan appears, wage tax changes from the date named there, and earlier months may have to be recalculated.
+- The PAP estimates the contributions on its own. Do not feed the real contributions of step 9 into it.
+- `sonstige Bezüge` need the expected annual wage (`JRE4`). Without the certificate of the previous employer, mark the Lohnkonto with `S`.
+- Kurzarbeit and Altersteilzeit need fictitious pay as a base. `sv.ts` does not calculate that yet.
+- A correction of a past month recalculates with the values of that month, and the difference goes into the current Beitragsnachweis or into a cancelled and newly sent one.
+
+## 3. DEÜV reports
+
+Source: [common rules § 28b SGB IV from 1 January 2027](https://www.gkv-datenaustausch.de/media/dokumente/arbeitgeber/deuev/gg/GG_28b_01.2027.pdf) and its annexes [1](https://www.gkv-datenaustausch.de/media/dokumente/arbeitgeber/deuev/gg/06Anhang_1_Anlage__1.pdf) (contribution groups), [2](https://www.gkv-datenaustausch.de/media/dokumente/arbeitgeber/deuev/gg/GG_28b_01.2024_Anlage_2_GD.pdf) (reasons), [3](https://www.gkv-datenaustausch.de/media/dokumente/arbeitgeber/deuev/gg/GG_28b_01.2024_Anlage_3_PGR.pdf) (person groups), [4](https://www.gkv-datenaustausch.de/media/dokumente/arbeitgeber/deuev/gg/GG_28b_01.2027_Anlage_4_DSME.pdf) (records) [O].
+
+### 3.1 Reasons
+
+| Code | Report | Code | Report |
+|---|---|---|---|
+| 10 | Start of employment | 40 | Start and end in one report |
+| 11 | Start after change of health fund | 49 | End by death |
+| 12 | Start after change of contribution group | 50 | **Annual report** |
+| 13 | Start for other reasons (after unpaid leave over a month, change of person group, change of payroll system) | 51 | Interruption: sick pay and other benefits |
+| 17 | Start of parental leave | 52 | Interruption: parental leave |
+| 20 | Immediate report | 53 | Interruption: military or other service |
+| 30 | **End of employment** | 54 | One-time pay, separate report |
+| 31 | End, change of health fund | 55 | Wertguthaben not used as agreed |
+| 32 | End, change of contribution group | 56 | Difference amount in Altersteilzeit |
+| 33 | End for other reasons | 57 | Separate report before a pension (§ 194 SGB VI) |
+| 34 | End after a month without pay (§ 7 Abs. 3 SGB IV) | 58 | GKV monthly report, on request |
+| 35 | End, strike longer than a month | 62, 63 | Change of personnel number, nationality |
+| 36 | End, change of payroll system | 70, 71, 72 | Insolvency |
+| 37 | End of parental leave | 92 | **Annual accident insurance report** |
+
+Pairs that must be sent together: 31 + 11, 32 + 12, 33 + 13, 36 + 13.
+
+### 3.2 What triggers a report and until when
+
+| Event | Report | Deadline [O] |
+|---|---|---|
+| Start | 10 | With the next payroll, at most six weeks (§ 6 DEÜV) |
+| Start in a sector of § 28a Abs. 4 SGB IV | 20 in addition | At the latest when work starts, to the pension data office |
+| End | 30 | With the next payroll, at most six weeks (§ 8) |
+| New fund, contribution group or person group | 31–33 and 11–13 | Six weeks (§ 12) |
+| Pay moves into or out of the Übergangsbereich | No separate report; flag in the next pay report [J] | – |
+| No pay for at least one calendar month because of sick pay, parental leave etc. | 51, 52, 53 | Two weeks after the end of the first calendar month (§ 9) |
+| No pay for more than a month without such a benefit (unpaid leave) | 34, later 13 | Six weeks |
+| Year end | 50 | With the next payroll, at the latest **15 February** (§ 10) |
+| Accident insurance | 92 per employee (§ 28a Abs. 2a SGB IV), plus the Lohnnachweis per company (§ 99 SGB IV) | **16 February** |
+| One-time pay with no later report in that year, with other contribution groups, or under the Märzklausel | 54 | Six weeks after payment (§ 11) |
+| Minijob, short-term job | Same reasons, to the Minijob-Zentrale. Short-term jobs have no 50 but a 92 | As above |
+| Minijob becomes a normal or Midijob employment, or the reverse | 31 and 11: the Einzugsstelle changes | Six weeks |
+
+Sectors with an immediate report: construction, hotels and restaurants, passenger transport, haulage and logistics including platform delivery, fairground trade, building cleaning, trade fair construction, meat industry, prostitution, security, and hairdressing and cosmetics [O].
+
+### 3.3 Keys
+
+**Contribution group** = four digits in the order KV, RV, ALV, PV.
+
+| | KV | RV | ALV | PV |
+|---|---|---|---|---|
+| 0 | none | none | none | none |
+| 1 | general | full | full | full |
+| 2 | – | – | half (employer only) | half (Beihilfe) |
+| 3 | reduced | half (employer only) | – | – |
+| 4, 5 | agricultural | 5 = Minijob flat rate | – | – |
+| 6 | Minijob flat rate | – | – | – |
+| 9 | voluntary, employer pays | – | – | – |
+
+**Person group** decides about special rules. `sv.ts` calculates 101 (normal), 102 (trainee), 103 (Altersteilzeit, without top-ups), 105 (intern), 106 (working student), 109 (Minijob), 110 (short-term), 119 and 120 (pensioners), 121 (trainee under the Geringverdiener limit), 123 (voluntary year), 190 (accident insurance only), 209 and 210 (private household). All others stop with an error instead of a wrong result.
+
+### 3.4 Record structure
+
+A file is `VOSZ` (header), `DSKO` (communication: sender, contact, Prod-ID, Mod-ID), any number of `DSME`, then `NCSZ` (trailer). Fixed length fields, `an` left aligned with blanks, `n` right aligned with zeros. Dates are `jhjjmmtt`.
+
+**DSME**, fixed part of 559 characters, valid from 1 January 2027 [O]:
+
+| Position | Field | Contents |
+|---|---|---|
+| 1–4 | KENNUNG | `DSME` |
+| 5–9 | VERFAHREN | `DEUEV` |
+| 10–24, 25–39 | ABSENDERNUMMER, EMPFAENGERNUMMER | Betriebsnummer, 8 digits, blanks |
+| 40–41 | VERSIONS-NR | |
+| 42–61 | DATUM-ERSTELLUNG | Date, time, microseconds |
+| 62, 63 | FEHLER-KENNZ, FEHLER-ANZAHL | |
+| 64–75 | VSNR | Insurance number, blank if unknown |
+| 78–92 | BBNR-VU | Betriebsnummer of the workplace |
+| 93–112 | AKTENZEICHEN-VERURSACHER | Personnel number |
+| 113–127 | BBNR-KK | Health fund; for immediate reports the pension data office |
+| 148–162 | BBNR-ABRECHNUNGSSTELLE | **The tax firm**, if it runs the payroll |
+| 163–165 | PERSONENGRUPPE | |
+| 166–167 | ABGABEGRUND | |
+| 168–170 | STAATSANGEHOERIGKEITS-SC | |
+| 171–177 | MM flags | `J`/`N` for DBME, DBNA, DBGB, DBAN, reserve, DBUV, DBKS |
+| 182 | MM-UEBERMITTLUNG | `1` certified program, `5` fill-in tool, `6` audit |
+| 184, 189, 211 | MM flags | DBSO, DBKV, DBST |
+| 185 | KENNZ-STATUS | `1` spouse or child of the employer, `2` managing shareholder |
+| 213–219, 220–227 | PROD-ID, MOD-ID | |
+| 228–259 | DATENSATZ-ID | Unique, 32 characters |
+| 275–306 | ID of the original report | For cancellations |
+| 339–353 | HAUPTBETRIEBSNUMMER | Contribution debtor |
+| 361 | KENNZEICHEN-KRANKENVERSICHERUNG | Short-term jobs: `1` statutory, `2` private |
+| 460 | MM-GEMEINSAME-EINRICHTUNG | DBGE |
+| from 560 | Building blocks | In the order of the flags |
+
+| Block | Contents |
+|---|---|
+| **DBME** (147) | 5 cancellation, 6 Midijob flag 0/1/2, 7–14 from, 15–22 to (zeros for reasons 10–13), 23–24 days, 25 `E`, 26–31 pay in full euros, 32–35 contribution group, 36–44 Tätigkeitsschlüssel, 48 seasonal worker, 49–54 actual pay for the pension in the Übergangsbereich |
+| **DBNA** (125) | Family name, first name, prefix, addition, title, flag for an official change |
+| **DBGB** (120) | Birth name, birth date, sex (`M`, `W`, `X`, `D`), birth place and country |
+| **DBAN** (133) | Country, postcode, town, street, number, addition |
+| **DBUV** | Up to nine entries: reason, UV carrier, member number or Unternehmensnummer, tariff, hazard class, pay in full euros |
+| DBSO | Immediate report: start date |
+| DBKV | GKV monthly report: SV days, one-time pay, regular pay per branch in cents |
+| DBST | Minijob: type of taxation, employer's tax number, employee's tax ID |
+| DBGE, DBKS, DBFE | Joint institutions, miners and seafarers, errors |
+
+Notes:
+
+- The pay in DBME is the contributable pay up to the pension ceiling, in full euros, summed over the period and not yet reported before.
+- Minijob with pension contributions: report the pay on which pension contributions were paid, so at least the **minimum base of 175 € a month** (common rules and Geringfügigkeits-Richtlinien 2026). Take `basis` of the RV line, not the gross pay.
+- Short-term job: group 0000 and pay 0.
+- A Minijobber on sick leave after the continued pay has ended is reported with 34, not 51.
+- A wrong report is cancelled (`KENNZ-STORNO = J` with the original values) and sent again.
+- From 2027 changes of company data go through a new XML dialogue (DXBD to the employment agency, DXBE back) instead of a fixed length record.
+- The official check programs (Kernprüfprogramme) are free: [download.gkv-ag.de](https://download.gkv-ag.de/). Use them in the test suite even without certification.
+
+## 4. Beitragsnachweis and due dates
+
+### 4.1 Rules
+
+[Common rules from 2026](https://www.gkv-datenaustausch.de/media/dokumente/arbeitgeber/beitragsnachweise/GG_BNA_202601.pdf) [O]:
+
+- One per fund and month, under the Hauptbetriebsnummer. No split between east and west any more.
+- Also with zero amounts, as long as insured employees or Minijobbers are registered. Otherwise the fund estimates.
+- The half care rate (group 0002) is reported **under 0001**. Childless surcharge and child discount are inside 0001 as well. The additional KV rate always has its own position.
+- A permanent Beitragsnachweis exists for constant amounts.
+- It counts as an enforceable notice, so it must equal the journal to the cent.
+
+### 4.2 Record BW02
+
+[Layout](https://www.gkv-datenaustausch.de/media/dokumente/arbeitgeber/beitragsnachweise/Beitragsnachweis_BW02_012026.pdf), valid from 1 January 2026, fixed length 678, `VERFAHREN = BWNAC` [O]. Every amount is a sign (`+`/`-`) followed by 11 digits in cents; the position is that of the first digit, the sign is one before.
+
+| Position | Amount | `SvLine.gruppe` |
+|---|---|---|
+| 139 | KV general | 1000 |
+| 151 | KV increased, historic | – |
+| 163 | KV reduced | 3000 |
+| 175 | PV | 0001 |
+| 187 | RV full | 0100 |
+| 199 | Additional KV rate, compulsory members | ZBP |
+| 211 | ALV full | 0010 |
+| 223 | RV half | 0300 |
+| 235 | Insolvenzgeldumlage | 0050 |
+| 247 | ALV half | 0020 |
+| 259, 271 | U1, U2 | U1, U2 |
+| 283 | KV flat rate, Minijob | 6000 |
+| 295 | RV flat rate, Minijob | 0500 |
+| 319 | Subtotal | |
+| 331, 343 | Voluntary KV and PV | 9000, PVF |
+| 355 | Refund (AAG) | |
+| 367 | Additional KV rate, voluntary members | ZBF |
+| 379, 391 | Free amounts | |
+| 403 | Total | |
+| 648 | 2 % Pauschsteuer, Minijob | St |
+
+Other fields: 104 type (`0` normal, `1` permanent), 107–121 Hauptbetriebsnummer, 122–137 period, 414–449 record ID, 450–577 name and address of the employer, 628 `S` for a cancellation, 646 `E`, 659–678 tax number for the Pauschsteuer.
+
+The refund position is normally empty: refunds are applied for with the AAG procedure and paid or credited by the fund.
+
+### 4.3 Due dates
+
+There is no fixed day of the month. The often quoted "25th" is wrong in most months.
+
+1. **Payment**: third-last bank working day of the month in which the work was done, in the expected amount. The rest is due with the next month (§ 23 Abs. 1 SGB IV) [O].
+2. Alternative: pay the amount of the previous month and settle the difference next month. One-time pay of the previous month is left out of that amount.
+3. **Beitragsnachweis**: two working days earlier. It must be there at 0:00 of the **fifth-last bank working day**, so in practice send it the day before (§ 28f Abs. 3 SGB IV and common rules no. 11) [O].
+4. 24 and 31 December are not bank working days. Regional holidays count if they apply at the seat of the fund, not of the employer [O].
+
+2027, day of the Beitragsnachweis / day of the payment. Calculated by us and equal to the [table of the AOK](https://www.aok.de/fk/tools/weitere-inhalte/beitraege-und-rechengroessen-der-sozialversicherung/faelligkeit-der-sozialversicherungsbeitraege/werte-2027/) [T]:
+
+| Jan | Feb | Mar | Apr | May | Jun | Jul | Aug | Sep | Oct | Nov | Dec |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 25/27 | 22/24 | 23/25 | 26/28 | 25/27 | 24/28 | 26/28 | 25/27 | 24/28 | 25/27 | 24/26 | 23/28 |
+
+Funds seated where Corpus Christi (27 May 2027) is a holiday: May 24/26.
+
+Late payment costs 1 % per started month on the amount rounded down to 50 € (§ 24 SGB IV) [O]. The Minijob-Zentrale has the same dates; private households pay on 31 July and 31 January.
+
+## 5. The other procedures of the social security bodies
+
+All of them need a certified program or the portal.
+
+| Procedure | Purpose | Essentials |
+|---|---|---|
+| **eAU**, § 109 SGB IV | The employer fetches the sick note from the fund | [Rules from 2027](https://www.gkv-datenaustausch.de/media/dokumente/arbeitgeber/eau/gemeinsame_grundsaetze/28.01.2026_Grundsaetze_eAU_BA_AG_JC_ab_2027_01_01.pdf), XML version 3.0.0. Only for a concrete case after the employee has reported sick; no blanket queries. Answers: 1 wrong fund, 2 sick note, 3 hospital, 4 not there yet, 5 rehabilitation, 6 special case, 7 being checked, 8 other proof, 9 forwarded. 4, 7 and 9 are interim: the fund answers again by itself if the note arrives within 14 days (4, 9) or 28 days (7). Private patients and foreign doctors still hand in paper [?] |
+| **EEL**, § 107 SGB IV | Pay data for sick pay, maternity pay and child sick pay, and the count of earlier illness | [Rules 13.1](https://www.gkv-datenaustausch.de/media/dokumente/arbeitgeber/eel/grundsaetze/GG_EEL_V13.1_06.05.2025.pdf), description 13.4 from 2027. Reasons 01–04, 11, 12, 21, 22 … pay data; 41 query of earlier illness; 42 query of the end of the benefit; 51 contributable amount; 61, 62, 66, 67, 71, 72 answers; 73 released days; 88 cancellation. The earlier illness query is not available for Minijobbers and private patients |
+| **AAG**, § 2 AAG | Refund of continued pay (U1) and maternity pay (U2) | Electronic application to the fund, [description 2.4](https://www.gkv-datenaustausch.de/media/dokumente/arbeitgeber/aag/VB_AAG_Vers._2.4.pdf). U1 applies to employers with up to 30 employees and refunds up to 80 % depending on the chosen rate, U2 applies to all and refunds in full. Possible as soon as the pay was paid |
+| **A1**, §§ 106, 106a SGB IV | Certificate for work abroad | [Rules from 2027](https://www.gkv-datenaustausch.de/media/dokumente/arbeitgeber/entsendung_a1/106/grundsaetze_9/GG_nach_106_SGB_IV_20270101_genehmigt.pdf). The answer comes within three working days after the check. Goes to the fund, to the pension insurance for private patients, or to ABV |
+| **UV** | Lohnnachweis per company | Master data query with member number and PIN, then the yearly statement with pay, hours and number of insured per hazard class |
+| **rvBEA, BA-BEA** | Pension data requests, work certificates for unemployment benefit | Answered from the wage records |
+| **Kurzarbeitergeld** | Application and settlement list to the employment agency | KEA is an extra module in the certification |
+
+For the typing mode, OpenKanzlei needs the values and a reminder for each of these, not the records.
+
+## 6. euBP: digital audit
+
+§ 28p Abs. 6a SGB IV: wage data go to the pension insurance electronically, from a certified program [O]. The SV-Meldeportal cannot do this.
+
+**The format is public, only the way in is closed.** Everything needed to build the files is free on the [euBP page](https://www.deutsche-rentenversicherung.de/euBP) [O], without an account:
+
+- [Grundsätze from 1 January 2025](https://www.deutsche-rentenversicherung.de/SharedDocs/Downloads/DE/Experten/Arbeitgeber-und-Steuerberater/elektronisch-unterstuetzte-betriebspruefung/grundsaetze_uebermittlung_01012025.pdf?__blob=publicationFile&v=3) with Anlage 1 (records for wages) and Anlage 2 (records for the books), version 3.5.0. Version 3.6.0 applies from 1 October 2027.
+- The [euBP-Datentool](https://www.deutsche-rentenversicherung.de/SharedDocs/Downloads/DE/Experten/Arbeitgeber-und-Steuerberater/elektronisch-unterstuetzte-betriebspruefung/euBP_datentool.zip?__blob=publicationFile&v=17), a program for Windows that shows and checks a file. It contains the field rules with their error numbers as XML. `tools/eubp.ts` turns that XML into `src/data/lohn/eubp-3.5.0.json`; run it again for 3.6.0.
+
+What the documents say:
+
+| Question | Answer |
+|---|---|
+| Form | Text with fixed positions, one record per line, at most 100 MB and 500 people per file. Wages and books in separate files, books one file per fiscal year |
+| Books | Part of the procedure (no. 2.4.2): the fiscal years that cover the audit period. They have to come through a certified payroll program, interface or module too (no. 3.2) |
+| What only a certified program can fill | `PROD-ID` and `MOD-ID` in record DSKO, given out by the ITSG. The files of OpenKanzlei leave them empty and are complete otherwise |
+| When | Audit announced; also on a change of the program or the provider (§ 28p Abs. 6b SGB IV) |
+| Character set | Not named in the public documents. We write ISO 8859-1, one byte per position [J] |
+
+**Exemption.** On request the pension insurance does without the transmission, by the Grundsätze for periods until 31 December 2026 (§ 126 SGB IV). It [announced on 21 December 2026](https://www.deutsche-rentenversicherung.de/RheinlandPfalz/DE/Presse/Meldungen/2026-12-21_euBP_Fristverlaengerung) that this is extended by one year to 31 December 2027 and that existing exemptions need no new application. The law (Pflegeneuordnungsgesetz) had passed the Bundesrat on 18 December 2026 but was not in the Bundesgesetzblatt when we checked. Employers whose payroll runs only in OpenKanzlei need this exemption. Once it ends, the data have to go out through a certified program: either OpenKanzlei passes the check of the ITSG, or the payroll moves to a program that has. The contents of the files are not the obstacle.
+
+The exemption for electronic wage documents (§ 8 Abs. 3 BVV, now 31 December 2026) is a different one. Whether it is extended too was not checked [?]. Plan with electronic documents from January 2027.
+
+## 7. Wage tax
+
+### 7.1 ELStAM
+
+Register the employee with tax ID, date of birth and the flag for the main employer, fetch changes **every month**, apply them until new data or the end of employment, and show them on the pay slip. That is how they become legally effective towards the employee (§ 39e Abs. 4 to 6 EStG) [O]. De-register at the end. Contributions to private health insurance have been part of the data since 2026. Messages: elster.md 2.9.
+
+### 7.2 Lohnsteuer-Anmeldung
+
+Due on the 10th day after the period (§ 41a EStG) [O]:
+
+| Wage tax of the previous year | Period |
+|---|---|
+| more than 5,000 € | Month |
+| more than 1,080 € up to 5,000 € | Quarter |
+| up to 1,080 € | Year |
+
+New companies extrapolate the first full month. The 2 % Pauschsteuer for Minijobs is **not** part of it; it goes to the Minijob-Zentrale. Fields: `src/data/lsta.json`, elster.md 2.4.
+
+### 7.3 Lohnsteuerbescheinigung
+
+Transmit by the end of February of the following year (§ 41b EStG, § 93c AO), in 2027 on Monday 1 March because 28 February is a Sunday [J]. The employee gets a printout or file. No certificate if the pay was taxed only at flat rates, or if no pay was paid at all. Sources: [form 2027](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Lohnsteuer/2026-08-13-ausdruck-elektr-lstbesch-2027.pdf) and the [BMF rules for filling it in](https://lsth.bundesfinanzministerium.de/lsth/2026/B-Anhaenge/Anhang-23/I/inhalt.html) [O]. The field `lstb` in `lohnarten.json` names the line.
+
+| Line | Contents |
+|---|---|
+| 1 | Period of employment in the year |
+| 2 | Number of `U` periods; letters `S` (earlier pay not considered), `M` (meal at the official value on a business trip), `F` (free collective transport), `FR` with 1, 2 or 3 (French border commuters) |
+| 3 | Taxable gross including benefits in kind |
+| 4, 5, 6 | Wage tax, Soli, church tax. A dash if nothing was withheld |
+| 7 | Church tax of the spouse, only where the state splits it |
+| 8, 9 | Pension payments in line 3; those for several years |
+| 10 | Pay for several years and severance pay, in line 3 |
+| 11–14, 19, 28, 33 | Not used |
+| 15, 15a | Wage replacement: Kurzarbeitergeld, maternity subsidy, IfSG, top-ups in Altersteilzeit; 15a the Kurzarbeitergeld in it |
+| 16a, b, c | Pay free under a tax treaty, the Auslandstätigkeitserlass, the **Aktivrente** |
+| 17, 18 | Commuting: tax-free benefits; employer payments taxed at 15 % |
+| 20, 21 | Tax-free meal allowances; double household |
+| 22a, b / 23a, b | Pension: share of the employer / of the employee; b = professional pension scheme |
+| 24a, b, c | Tax-free subsidies to voluntary KV, private KV, PV |
+| 25, 26, 27 | Employee contributions KV with additional rate, PV, ALV |
+| 29–32 | Data on pension payments |
+| 34 | Allowance under the treaty with Turkey |
+
+Traps:
+
+- Lines 22 to 27 must not contain contributions on tax-free pay, for example on deferred compensation above the free limit of the SV or on treaty wages. A split is needed when both kinds of pay occur.
+- Voluntary members whose employer pays the fund: lines 25 and 26 show the **whole** contribution, line 24 the subsidy. If the employee pays, 25 and 26 stay empty and 24 is filled.
+- The employer share for compulsory members in KV and PV is not shown anywhere.
+- Pension contributions for a Minijob taxed individually go into 22a and 23a; for a flat-taxed one nothing is certified.
+- Employer contributions for pensioners after the regular age (group 3) are not in 22a.
+- From 2029 the certificate gets more data (JStG 2026) [2].
+
+## 8. Records the employer must keep
+
+### 8.1 Lohnkonto (§ 41 EStG, § 4 LStDV) [O]
+
+One per employee and calendar year, kept until the end of the sixth calendar year after the last entry.
+
+- **Master data**: name, birth date, address, tax features with start dates, allowances per year and month, data for pension allowances.
+- **Per payment**: payment day and period; `U` for each block of five or more working days without pay; `S` and the other letters; cash pay and benefits in kind separately, each benefit with date, place, value and what the employee paid; withheld taxes.
+- **Separately**: tax-free pay (not needed for § 3 Nr. 37, 45, 46 and 51 EStG), treaty wages, pay for several years with its tax, the Förderbetrag bAV (§ 100), flat-taxed pay with its tax. Flat-taxed benefits that cannot be assigned to a person go into a collective account with date, number of people, sum and evidence.
+- **Church tax at flat rates**: if a lower amount is used because someone has no religion, keep the statement.
+- The data must be available for an audit in the official form over the digital interface (DLS, § 4 Abs. 2a LStDV).
+
+### 8.2 Wage documents for the SV (§ 28f SGB IV, § 8 BVV) [O]
+
+Per employee and year, in German, until the end of the calendar year after the last audit. Beside the pay data: nationality and residence title, start and end, hours and overtime accounts, the reason for exemptions, contribution group, fund, the employee's shares per branch, all sent reports.
+
+Documents to be kept **electronically**: residence title, fund certificates, the Minijob's exemption request with the day of receipt, statement about further jobs, proof of children for the care rate, the written terms of employment, working time records under the minimum wage law, A1, status decisions, student certificates.
+
+The day of receipt matters: an exemption request without it does not count for the auditor.
+
+### 8.3 Lohnjournal and contribution statement (§ 9 BVV) [O]
+
+One list per pay period and fund with all employees in a fixed order: name, contributable pay, accident insurance pay and hours per hazard class, contribution group, SV days, contributions per group split into employer and employee, Kurzarbeitergeld, contributable supplements for Sundays, holidays and nights, levy rates and base, and the values used to estimate the expected contributions. Totals per group. Free employees and those in the Übergangsbereich are listed separately. Corrections are marked.
+
+Checks the program should run on every payroll:
+
+1. Sum of the journal per fund = Beitragsnachweis = `einzugsstelle` of all employees.
+2. Sum of `LSTLZZ + STS` per workplace = Lohnsteuer-Anmeldung.
+3. Clearing account of the posting = 0.
+4. Sum of the monthly values = Lohnsteuerbescheinigung and annual report.
+
+## 9. The pay slip
+
+§ 108 GewO and [§ 1 EBV](https://www.gesetze-im-internet.de/ebv/__1.html) [O]. In text form with each payment; not needed if nothing changed since the last one. Mark it as **"Bescheinigung nach § 108 Absatz 3 Satz 1 der Gewerbeordnung"**.
+
+**Head**
+
+1. Name and address of the employer
+2. Name, address and birth date of the employee
+3. Insurance number
+4. Start date; in the last slip the end date
+5. Period, number of tax days and SV days
+6. Tax class with factor, child allowances, church tax features, allowances per year and month, tax ID
+7. Contribution group and health fund
+8. Care insurance: `0` for the childless surcharge, `1` to `5` for the number of children that count, and a flag that parenthood is proven
+9. If it applies: Übergangsbereich; several employments
+
+**Body**
+
+| Part | Contents |
+|---|---|
+| Items | Each with name and amount, and whether it counts for tax gross, SV gross and Gesamtbrutto, and whether it is regular or one-time |
+| Gross amounts | Tax gross (regular / other), SV gross (regular / one-time, per branch if different), Gesamtbrutto, flat-taxed pay by legal basis (§§ 37b, 40 Abs. 1, 40 Abs. 2, 40a Abs. 2, 40b, others) |
+| Statutory deductions | Wage tax, church tax, Soli; employee shares KV, RV, ALV, PV; each split into regular and one-time |
+| **Net** | Gesamtbrutto minus statutory deductions |
+| Subsidies | Employer subsidy to voluntary or private KV/PV and professional pension scheme, and the total contribution if the employer pays it |
+| Other items | Net payments and deductions, benefits in kind already received, garnishment, advances |
+| **Payout** | Net plus and minus the last two parts |
+
+Gesamtbrutto: benefits in kind, taxable expense payments, top-ups in Altersteilzeit and employer subsidies to wage replacement **raise** it. A flat tax shifted to the employee and payments into a Wertguthaben **lower** it. Deferred compensation (§ 1 Abs. 2 Nr. 3 BetrAVG) and contributions to pension schemes **do not change** it.
+
+## 10. Posting
+
+The posting document of a payroll run lists sums per account. We post gross pay against a clearing account and then distribute it. The clearing account must be zero afterwards.
+
+DATEV's own description was not readable without a login. The account mapping follows the account names in our SKR data and agrees in the main accounts with the [published table of Lexware](https://help.lexware.de/de-form/articles/547976-kontentabellen-der-automatischen-buchungen-aus-dem-lohnbereich) [2]. Each wage type has its accounts in `lohnarten.json`; all of them exist in `skr03.json` and `skr04.json` [T].
+
+| Purpose | SKR03 | SKR04 |
+|---|---|---|
+| Clearing account | 1755 | 3790 |
+| Wages, salaries | 4110, 4120 | 6010, 6020 |
+| Short-term help, Minijob | 4190, 4195 | 6030, 6035 |
+| Managing director, shareholder | 4127, 4124 | 6027, 6024 |
+| Employer share SV and levies | 4130 | 6110 |
+| Flat contributions Minijob | 4144 | 6171 |
+| Pauschsteuer 2 % / other flat tax / flat tax for short-term help | 4194 / 4149 / 4199 | 6036 / 6069 / 6040 |
+| Pension benefits, employer | 4165 | 6140 |
+| Accident insurance | 4138 | 6120 |
+| VWL subsidy | 4170 | 6080 |
+| Benefits in kind, expense | 4152 | 6072 |
+| … set off against | 8611, 8613, 8614 | 4947, 4948, 4949 |
+| Liability net pay | 1740 | 3720 |
+| Liability wage tax, Soli, church tax | 1741 | 3730 |
+| Liability SV | 1742 | 3740 |
+| Liability other deductions (garnishment, bAV) | 1748 | 3725 |
+| Liability VWL | 1750 | 3770 |
+| Expected SV contributions | 1759 | 3759 |
+| Advances and loans | 1530 | 1340 |
+| Claim Kurzarbeitergeld | 1544 | 1457 |
+| Claim AAG refund / income | 1520 / 2749 | 1369 / 4972 |
+
+### 10.1 Example, calculated with the engine [T]
+
+January 2027, salary 4,000.00 €, tax class I, childless, church tax 9 %, group 1111, additional rate 2.9 %, assumed levies U1 1.6 % and U2 0.4 %.
+
+| | Employee | Employer |
+|---|---|---|
+| KV 14.6 % | 292.00 | 292.00 |
+| Additional rate 2.9 % | 58.00 | 58.00 |
+| RV 18.6 % | 372.00 | 372.00 |
+| ALV 2.6 % | 52.00 | 52.00 |
+| PV 3.6 % + 0.9 % | 108.00 | 72.00 |
+| U1, U2, Insolvenzgeld 0.12 % | – | 64.00 + 16.00 + 4.80 |
+| **Sum** | **882.00** | **930.80** |
+
+Wage tax 524.50, Soli 0.00, church tax 47.20, net pay 4,000.00 − 882.00 − 571.70 = **2,546.30**.
+
+| Debit SKR03 (SKR04) | Credit SKR03 (SKR04) | Amount |
+|---|---|---|
+| 4120 (6020) Salaries | 1755 (3790) Clearing | 4,000.00 |
+| 1755 (3790) Clearing | 1741 (3730) Wage and church tax | 571.70 |
+| 1755 (3790) Clearing | 1742 (3740) SV employee | 882.00 |
+| 1755 (3790) Clearing | 1740 (3720) Net pay | 2,546.30 |
+| 4130 (6110) SV expense | 1742 (3740) SV employer | 930.80 |
+
+1742 shows 1,812.80, which is the amount of the Beitragsnachweis.
+
+### 10.2 Rules
+
+- **Expected contributions**: contributions are due before the payroll is final. Post the payment against 1759 (3759) and clear it when the real amount is known. The rest stays as a liability until the next due date.
+- **Benefits in kind**: expense against income, so the profit does not change; the item leaves the payout as a net deduction. The private use of a car carries output VAT, see the VAT keys of 8611 (4947).
+- **AAG refund**: a claim when the pay is posted, not when the money arrives.
+- **Cost centres**: carry them on each item; the employer share follows the gross pay in proportion.
+- **Bank**: pay the net per person or as one batch; the ledger only needs the sum, so names do not appear in the general ledger.
+- **Privacy**: the posting document contains no names. A company with one employee still reveals the salary; restrict who may see the account.
+- Export as Buchungsstapel: formats.md 1.
+
+## 11. Status of the values for 2027
+
+| Block | Status |
+|---|---|
+| SV rates, ceilings, Minijob 633 €, factor F 0.7683, Insolvenzgeldumlage 0.12 %, average additional rate 2.9 %, Sachbezug, minimum wage, KSA, car, travel, Aktivrente | Final, checked against official sources. The Bundesanzeiger notice prints F as 0.6619; the statutory formula and the Stammdatendatei give 0.7683 |
+| Childless surcharge 0.9 % and the PV ceiling | **In transition.** From the Pflegeneuordnungsgesetz, passed by the Bundesrat on 18 December 2026, contained in the Stammdatendatei, not found in the Bundesgesetzblatt up to no. 431. `svParams(2027, { pvVorherigesRecht: true })` returns the old law |
+| Wage tax | **2026 PAP is mandatory** from January 2027. The published 2027 plan is a draft, implemented as `pap2027Entwurf` |
+| Ausgleichsabgabe | **Open.** No notice found; 170 / 300 / 445 / 895 € are our own calculation |
+
+Every block in `params.json` has its own `status` and `source`.
+
+## 12. Open points
+
+1. Promulgation of the Pflegeneuordnungsgesetz. Check the Bundesgesetzblatt before the first real run in January.
+2. Final 2027 PAP and the changeover date.
+3. Notice about the Ausgleichsabgabe 2027.
+4. Church tax caps and flat rates: checked officially only for Saxony and Baden-Württemberg, the other states come from publishers [2].
+5. ITSG: cost, duration and conditions for an open source manufacturer.
+6. Permission to publish an extract of the Stammdatendatei.
+7. Not calculated yet: miners' insurance, agricultural funds, base pay for Kurzarbeit, top-ups in Altersteilzeit, several employments of one person.
+8. Everything marked [?] above, before the feature that depends on it is built.

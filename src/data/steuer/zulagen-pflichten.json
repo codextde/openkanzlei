@@ -1,0 +1,73 @@
+{
+  "checked": "2026-12-29",
+  "limits": {
+    "groupTurnover": 750000000,
+    "masterFileTurnover": 100000000,
+    "smallGoods": 6000000,
+    "smallServices": 600000,
+    "foreignShare": 10,
+    "foreignCost": 150000,
+    "exchangeShare": 1,
+    "arrivals": 3000000,
+    "dispatches": 1000000,
+    "smallPackagingTonnes": 10,
+    "glass": 80,
+    "paper": 50,
+    "otherPackaging": 30,
+    "plasticAuditKg": 100
+  },
+  "duties": [
+    {
+      "id": "cbcr", "title": "Länderbezogener Bericht", "short": "Country-by-Country Report", "law": "§ 138a AO", "version": "AO, zuletzt geändert durch Gesetz vom 21.12.2026 (BGBl. 2026 I Nr. 412)",
+      "threshold": "Konzernumsatz im Vorjahr ab 750 Mio. € und mindestens ein ausländisches Unternehmen oder eine ausländische Betriebsstätte",
+      "authority": "Bundeszentralamt für Steuern", "form": "Amtlicher Datensatz, elektronisch", "asks": ["group", "foreignUnit", "groupTurnover"]
+    },
+    {
+      "id": "pricing", "title": "Verrechnungspreise dokumentieren", "short": "Transaktionsmatrix, Local File, Master File", "law": "§ 90 Abs. 3 und 4 AO, § 6 GAufzV", "version": "AO, zuletzt geändert durch Gesetz vom 21.12.2026 (BGBl. 2026 I Nr. 412); GAufzV vom 12.7.2017",
+      "threshold": "Jede Geschäftsbeziehung mit Nahestehenden im Ausland; vereinfacht bis 6 Mio. € Waren und 600.000 € Leistungen im Jahr; Stammdokumentation ab 100 Mio. € eigenem Umsatz im Vorjahr",
+      "authority": "Finanzamt, auf Verlangen oder bei einer Außenprüfung", "form": "Keine Formvorgabe, Transaktionsmatrix nach § 90 Abs. 3 Satz 2 Nr. 1 AO", "asks": ["relatedAbroad", "relatedGoods", "relatedServices", "group", "turnoverBefore", "auditOrder"]
+    },
+    {
+      "id": "dac6", "title": "Grenzüberschreitende Steuergestaltung", "short": "DAC6", "law": "§§ 138d bis 138k AO", "version": "AO, zuletzt geändert durch Gesetz vom 21.12.2026 (BGBl. 2026 I Nr. 412)",
+      "threshold": "Gestaltung mit mehr als einem Staat (mindestens ein EU-Staat) und einem Kennzeichen nach § 138e AO",
+      "authority": "Bundeszentralamt für Steuern", "form": "Amtlicher Datensatz, elektronisch; Nummern auch in die Steuererklärung (§ 138k AO)", "asks": ["arrangement", "hallmark", "mainBenefit", "arrangementOn"]
+    },
+    {
+      "id": "foreign", "title": "Beteiligungen und Betriebe im Ausland", "short": "Auslandssachverhalte", "law": "§ 138 Abs. 2 und 5 AO", "version": "AO, zuletzt geändert durch Gesetz vom 21.12.2026 (BGBl. 2026 I Nr. 412)",
+      "threshold": "Betrieb oder Personengesellschaft im Ausland immer; Kapitalgesellschaft ab 10 % oder über 150.000 € Anschaffungskosten",
+      "authority": "Finanzamt", "form": "Amtlicher Datensatz mit der Steuererklärung", "asks": ["foreign", "foreignShare", "foreignCost", "foreignListed"]
+    },
+    {
+      "id": "mintax", "title": "Mindeststeuer", "short": "Pillar Two", "law": "§§ 1, 3, 75, 95 MinStG", "version": "MinStG, zuletzt geändert durch Art. 25 des Jahressteuergesetzes 2026 (BGBl. 2026 I Nr. 408)",
+      "threshold": "Konzernumsatz ab 750 Mio. € in mindestens zwei der vier Vorjahre",
+      "authority": "Bundeszentralamt für Steuern (Gruppenträger, Bericht), Finanzamt (Steuererklärung)", "form": "Amtliche Datensätze, elektronisch", "asks": ["group", "groupTwoYears", "minTaxFirst"]
+    },
+    {
+      "id": "platform", "title": "Plattformen melden Anbieter", "short": "PStTG", "law": "§§ 3, 5, 13 PStTG", "version": "PStTG, zuletzt geändert durch Art. 28 des Jahressteuergesetzes 2026 (BGBl. 2026 I Nr. 408)",
+      "threshold": "Ohne Umsatzgrenze für den Betreiber; Warenverkäufer mit weniger als 30 Verkäufen und unter 2.000 € im Jahr bleiben außen vor",
+      "authority": "Bundeszentralamt für Steuern", "form": "Amtlicher Datensatz, elektronisch", "asks": ["platform"],
+      "ahead": "Ab 1.1.2027 zählen auch Anbieter aus Drittstaaten, mit denen Daten ausgetauscht werden."
+    },
+    {
+      "id": "packaging", "title": "Verpackungen", "short": "LUCID", "law": "§§ 6, 7, 9, 10 VerpackDG, Verordnung (EU) 2025/40", "version": "VerpackDG vom 13.7.2026 (BGBl. 2026 I Nr. 207), hat am 12.8.2026 das Verpackungsgesetz abgelöst",
+      "threshold": "Registrierung ab der ersten Verpackung; Vollständigkeitserklärung ab 80 t Glas, 50 t Papier oder 30 t anderen Stoffen im Jahr",
+      "authority": "Zentrale Stelle Verpackungsregister", "form": "Register LUCID, elektronisch", "asks": ["packaging", "packGlass", "packPaper", "packOther"],
+      "ahead": "Alte Verträge mit Systemen gelten bis 31.12.2026 weiter. Für Verpackungen ohne Systempflicht läuft die Übergangszeit der Zulassung bis 31.12.2027."
+    },
+    {
+      "id": "plastic", "title": "Einwegkunststoff", "short": "DIVID", "law": "§§ 7, 11, 12 EWKFondsG", "version": "EWKFondsG, zuletzt geändert durch Art. 5 des Gesetzes vom 13.7.2026 (BGBl. 2026 I Nr. 207)",
+      "threshold": "Registrierung ab dem ersten Produkt; geprüfte Meldung ab 100 kg im Jahr",
+      "authority": "Umweltbundesamt", "form": "Plattform DIVID, elektronisch", "asks": ["plastic", "plasticKg"]
+    },
+    {
+      "id": "owners", "title": "Transparenzregister", "short": "Wirtschaftlich Berechtigte", "law": "§§ 3, 19, 20, 20a GwG", "version": "GwG, zuletzt geändert durch Art. 6 des Gesetzes vom 8.12.2026 (BGBl. 2026 I Nr. 372)",
+      "threshold": "Alle juristischen Personen des Privatrechts und eingetragenen Personengesellschaften; berechtigt ist, wer mehr als 25 % hält oder kontrolliert",
+      "authority": "Transparenzregister (Bundesanzeiger Verlag)", "form": "Elektronisch unter transparenzregister.de", "asks": ["ownersReported"]
+    },
+    {
+      "id": "intrastat", "title": "Warenverkehr in der EU", "short": "Intrastat", "law": "§§ 11, 14 AHStatG, § 32 AHStatDV", "version": "AHStatDV, geändert durch Verordnung vom 6.3.2025 (BGBl. 2025 I Nr. 74); für 2027 ist keine Änderung verkündet",
+      "threshold": "Eingänge über 3 Mio. € oder Versendungen über 1 Mio. € im laufenden Jahr oder im Vorjahr, je Richtung",
+      "authority": "Statistisches Bundesamt", "form": "Elektronisch beim Statistischen Bundesamt, je Monat", "asks": ["arrivals", "arrivalsBefore", "dispatches", "dispatchesBefore"]
+    }
+  ]
+}

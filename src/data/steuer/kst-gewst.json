@@ -1,0 +1,301 @@
+{
+ "$comment": "Money in integer cents. from/to are assessment years, to null = open. status: final = promulgated law, draft = bill. Research date 2026-12-28.",
+ "corporateTax": {
+  "rates": {
+   "value": [
+    {
+     "from": 2008,
+     "to": 2027,
+     "percent": 15
+    },
+    {
+     "from": 2028,
+     "to": 2028,
+     "percent": 14
+    },
+    {
+     "from": 2029,
+     "to": 2029,
+     "percent": 13
+    },
+    {
+     "from": 2030,
+     "to": 2030,
+     "percent": 12
+    },
+    {
+     "from": 2031,
+     "to": 2031,
+     "percent": 11
+    },
+    {
+     "from": 2032,
+     "to": null,
+     "percent": 10
+    }
+   ],
+   "source": "§ 23 Abs. 1 KStG as amended by BGBl. 2025 I Nr. 161 (Investitionssofortprogramm)",
+   "status": "final"
+  },
+  "soliBasisPoints": {
+   "value": 550,
+   "source": "§ 4 Satz 1 SolzG 1995",
+   "status": "final"
+  },
+  "associationAllowance": {
+   "value": 500000,
+   "source": "§ 24 KStG (not for corporations with distributions, e.g. GmbH, AG)",
+   "status": "final"
+  },
+  "farmingAllowance": {
+   "value": 1500000,
+   "source": "§ 25 KStG: cooperatives and associations that only farm, in the year of founding and the nine after it",
+   "status": "final"
+  },
+  "exemptIncomeNonDeductiblePercent": {
+   "value": 5,
+   "source": "§ 8b Abs. 3 Satz 1, Abs. 5 Satz 1 KStG",
+   "status": "final"
+  },
+  "dividendMinShare": {
+   "value": 1000,
+   "source": "§ 8b Abs. 4 KStG: direct holding at the start of the calendar year, basis points",
+   "status": "final"
+  },
+  "donations": {
+   "value": {
+    "percentOfIncome": 20,
+    "perMilleOfTurnover": 4
+   },
+   "source": "§ 9 Abs. 1 Nr. 2 KStG",
+   "status": "final"
+  },
+  "supervisoryBoardPercent": {
+   "value": 50,
+   "source": "§ 10 Nr. 4 KStG",
+   "status": "final"
+  },
+  "entertainmentNonDeductiblePercent": {
+   "value": 30,
+   "source": "§ 4 Abs. 5 Satz 1 Nr. 2 EStG",
+   "status": "final"
+  },
+  "giftLimit": {
+   "value": 5000,
+   "source": "§ 4 Abs. 5 Satz 1 Nr. 1 EStG (per recipient and year)",
+   "status": "final"
+  },
+  "lossCarryForward": {
+   "value": [
+    {
+     "from": 2004,
+     "to": 2023,
+     "base": 100000000,
+     "percent": 60
+    },
+    {
+     "from": 2024,
+     "to": 2027,
+     "base": 100000000,
+     "percent": 70
+    },
+    {
+     "from": 2028,
+     "to": null,
+     "base": 100000000,
+     "percent": 60
+    }
+   ],
+   "source": "§ 10d Abs. 2 EStG, § 8 Abs. 1 KStG; 70 % by the Wachstumschancengesetz, BGBl. 2024 I Nr. 108",
+   "status": "final"
+  },
+  "lossCarryBackMax": {
+   "value": [
+    {
+     "from": 2020,
+     "to": 2023,
+     "max": 1000000000
+    },
+    {
+     "from": 2024,
+     "to": null,
+     "max": 100000000
+    }
+   ],
+   "source": "§ 10d Abs. 1 EStG, § 52 Abs. 18b EStG (year of the loss)",
+   "status": "final"
+  }
+ },
+ "tradeTax": {
+  "baseRateBasisPoints": {
+   "value": 350,
+   "source": "§ 11 Abs. 2 GewStG",
+   "status": "final"
+  },
+  "incomeRounding": {
+   "value": 10000,
+   "source": "§ 11 Abs. 1 Satz 3 GewStG; the Messbetrag itself is cut to full euro (R 14.1 Satz 3 GewStR 2009)",
+   "status": "final"
+  },
+  "allowance": {
+   "value": {
+    "person": 2450000,
+    "partnership": 2450000,
+    "corporation": 0,
+    "association": 500000
+   },
+   "source": "§ 11 Abs. 1 Satz 3 GewStG",
+   "status": "final"
+  },
+  "financingAllowance": {
+   "value": [
+    {
+     "from": 2008,
+     "to": 2019,
+     "amount": 10000000
+    },
+    {
+     "from": 2020,
+     "to": null,
+     "amount": 20000000
+    }
+   ],
+   "source": "§ 8 Nr. 1 GewStG, Zweites Corona-Steuerhilfegesetz",
+   "status": "final"
+  },
+  "financingShares": {
+   "value": {
+    "interest": [
+     1,
+     1
+    ],
+    "annuities": [
+     1,
+     1
+    ],
+    "silentPartner": [
+     1,
+     1
+    ],
+    "movableRent": [
+     1,
+     5
+    ],
+    "movableRentElectric": [
+     1,
+     10
+    ],
+    "immovableRent": [
+     1,
+     2
+    ],
+    "licences": [
+     1,
+     4
+    ]
+   },
+   "source": "§ 8 Nr. 1 Buchst. a to f GewStG; electric and plug-in vehicles and bicycles count half for contracts after 2019 until 2030 (§ 36 Abs. 4 GewStG)",
+   "status": "final"
+  },
+  "financingAdded": {
+   "value": [
+    1,
+    4
+   ],
+   "source": "§ 8 Nr. 1 GewStG",
+   "status": "final"
+  },
+  "electricUntil": {
+   "value": 2030,
+   "source": "§ 36 Abs. 4 Satz 3 GewStG",
+   "status": "final"
+  },
+  "participationMinShare": {
+   "value": 1500,
+   "source": "§ 9 Nr. 2a GewStG: holding at the start of the period, basis points",
+   "status": "final"
+  },
+  "donations": {
+   "value": {
+    "percentOfIncome": 20,
+    "perMilleOfTurnover": 4
+   },
+   "source": "§ 9 Nr. 5 GewStG",
+   "status": "final"
+  },
+  "lossCarryForward": {
+   "value": {
+    "base": 100000000,
+    "percent": 60
+   },
+   "source": "§ 10a Satz 1, 2 GewStG (the 70 % of § 10d EStG do not apply)",
+   "status": "final"
+  },
+  "minimumMultiplier": {
+   "value": [
+    {
+     "from": 2004,
+     "to": 2026,
+     "percent": 200
+    },
+    {
+     "from": 2027,
+     "to": null,
+     "percent": 280
+    }
+   ],
+   "source": "§ 16 Abs. 4 Satz 2, § 36 Abs. 5b GewStG, BGBl. 2026 I Nr. 197: 280 % from 2027",
+   "status": "final"
+  },
+  "wageCap": {
+   "value": 5000000,
+   "source": "§ 31 Abs. 4 Satz 2 GewStG",
+   "status": "final"
+  },
+  "ownerWages": {
+   "value": 2500000,
+   "source": "§ 31 Abs. 5 GewStG (once per business, not for legal entities)",
+   "status": "final"
+  },
+  "wageRounding": {
+   "value": 100000,
+   "source": "§ 29 Abs. 3 GewStG",
+   "status": "final"
+  },
+  "capacityShare": {
+   "value": [
+    9,
+    10
+   ],
+   "source": "§ 29 Abs. 1 Nr. 2, 3 GewStG: wind, solar and storage businesses",
+   "status": "final"
+  }
+ },
+ "interestLimit": {
+  "limit": {
+   "value": 300000000,
+   "source": "§ 4h Abs. 2 Satz 1 Buchst. a EStG: net interest of less than 3 million euro is free",
+   "status": "final"
+  },
+  "ebitdaPercent": {
+   "value": 30,
+   "source": "§ 4h Abs. 1 Satz 2 EStG",
+   "status": "final"
+  },
+  "ebitdaForwardYears": {
+   "value": 5,
+   "source": "§ 4h Abs. 1 Satz 3 EStG",
+   "status": "final"
+  }
+ },
+ "taxGroup": {
+  "compensation": {
+   "value": [
+    20,
+    17
+   ],
+   "source": "§ 16 KStG",
+   "status": "final"
+  }
+ }
+}

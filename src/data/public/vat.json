@@ -1,0 +1,12 @@
+{
+  "NW": { "input": "1792", "output": "3713", "office": "3714", "pending": "3715", "adjust": "1793", "cost": "5442", "capital": "5445", "received": "6522", "refunded": "6522", "paid": "7442", "remitted": "7442" },
+  "NI": { "input": "1680", "output": "2721", "office": "2726", "pending": "2727", "adjust": "1681", "cost": "4441", "capital": "4441", "received": "6522", "refunded": "6523", "paid": "7442", "remitted": "7443" },
+  "BW": { "input": "1680", "output": "2792", "office": "2797", "pending": "2793", "adjust": "1681", "cost": "4441", "capital": "4441", "received": "6797", "refunded": "6797", "paid": "7797", "remitted": "7797" },
+  "HE": { "input": "2600", "output": "4800", "office": "4801", "pending": "4802", "adjust": "2601", "cost": "7090", "capital": "7420", "received": "8290", "refunded": "8290", "paid": "8490", "remitted": "8490" },
+  "BB": { "input": "1793", "output": "3792", "office": "3793", "pending": "3794", "adjust": "1794", "cost": "5441", "capital": "5441", "received": "6699", "refunded": "6699", "paid": "7599", "remitted": "7599" },
+  "SN": { "input": "1680", "output": "2771", "office": "2774", "pending": "2775", "adjust": "1681", "cost": "4441", "capital": "4441", "received": "6710", "refunded": "6710", "paid": "7710", "remitted": "7710" },
+  "BY": { "input": "1780", "output": "3731", "office": "3733", "pending": "3734", "adjust": "1781", "cost": "5441", "capital": "5441", "received": "8110", "refunded": "8110", "paid": "8120", "remitted": "8120" },
+  "RP": { "input": "1793", "output": "3796", "office": "1795", "pending": "3790", "adjust": "1790", "cost": "5689", "capital": "5673", "received": "6642", "refunded": "6641", "paid": "7652", "remitted": "7651" },
+  "MV": { "input": "1793", "output": "3796", "office": "1796", "pending": "3789", "adjust": "1797", "cost": "5689", "capital": "5673", "received": "6996", "refunded": "6996", "paid": "7996", "remitted": "7996" },
+  "ST": { "input": "1794", "output": "3794", "office": "1796", "pending": "3796", "adjust": "1799", "cost": "5441", "capital": "5441", "received": "6991", "refunded": "6991", "paid": "7991", "remitted": "7991" }
+}

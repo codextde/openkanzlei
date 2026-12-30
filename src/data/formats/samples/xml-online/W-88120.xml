@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<LedgerImport xmlns="http://xml.datev.de/bedi/tps/ledger/v060" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://xml.datev.de/bedi/tps/ledger/v060 Belegverwaltung_online_ledger_import_v060.xsd" version="6.0" generator_info="OpenKanzlei" generating_system="OpenKanzlei" xml_data="Kopie nur zur Verbuchung berechtigt nicht zum Vorsteuerabzug">
+  <consolidate consolidatedAmount="2380.00" consolidatedDate="2026-11-04" consolidatedInvoiceId="W-88120" consolidatedCurrencyCode="EUR">
+    <accountsPayableLedger>
+      <date>2026-11-04</date>
+      <amount>2380.00</amount>
+      <accountNo>3400</accountNo>
+      <costCategoryId>100</costCategoryId>
+      <tax>19.00</tax>
+      <information>Wareneingang</information>
+      <currencyCode>EUR</currencyCode>
+      <invoiceId>W-88120</invoiceId>
+      <bookingText>Wareneingang</bookingText>
+      <iban>DE41999999990000070001</iban>
+      <swiftCode>TESTDEFFXXX</swiftCode>
+      <dueDate>2026-12-04</dueDate>
+      <bpAccountNo>70001</bpAccountNo>
+      <deliveryDate>2026-11-03</deliveryDate>
+      <supplierName>Großhandel Übungsgut KG</supplierName>
+      <supplierCity>Übungsdorf</supplierCity>
+    </accountsPayableLedger>
+  </consolidate>
+</LedgerImport>

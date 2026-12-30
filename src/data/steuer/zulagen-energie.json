@@ -1,0 +1,99 @@
+{
+  "source": "Stromsteuergesetz, zuletzt geändert durch das Haushaltsbegleitgesetz 2027 (BGBl. 2026 I Nr. 393); Energiesteuergesetz, zuletzt geändert durch Gesetz vom 25.9.2026 (BGBl. 2026 I Nr. 275); StromStV §§ 17a bis 17e, EnergieStV §§ 99 bis 102b; EnSTransV mit Anlage (BGBl. 2025 I Nr. 340); Fachseiten des Zolls zu Formularen und Selbsterklärungen",
+  "checked": "2026-12-29",
+  "years": [2024, 2027],
+  "firms": {
+    "production": "Produzierendes Gewerbe (§ 2 Nr. 3 StromStG)",
+    "farm": "Land- und Forstwirtschaft (§ 2 Nr. 5 StromStG)",
+    "other": "Andere Branche"
+  },
+  "energies": {
+    "strom": { "label": "Strom", "unit": "kWh", "rateUnit": "MWh" },
+    "erdgas": { "label": "Erdgas", "unit": "kWh", "rateUnit": "MWh", "hint": "Nach Brennwert, wie auf der Rechnung" },
+    "heizoel": { "label": "Heizöl", "unit": "l", "rateUnit": "1.000 l" },
+    "fluessiggas": { "label": "Flüssiggas", "unit": "kg", "rateUnit": "1.000 kg" },
+    "schweroel": { "label": "Schweres Heizöl", "unit": "kg", "rateUnit": "1.000 kg" },
+    "kohle": { "label": "Kohle, Petrolkoks", "unit": "GJ", "rateUnit": "1.000 GJ" },
+    "diesel": { "label": "Diesel", "unit": "l", "rateUnit": "1.000 l" }
+  },
+  "uses": [
+    { "id": "betrieb", "relief": "9b", "label": "Betriebliche Zwecke", "hint": "Maschinen, Licht, Druckluft, Wärme und Kälte, soweit der eigene oder ein anderer begünstigter Betrieb sie nutzt" },
+    { "id": "prozess", "relief": "9a", "label": "Elektrolyse, Glas, Keramik, Metall, chemische Reduktion", "hint": "Nur die Verfahren aus § 9a StromStG" },
+    { "id": "heizen", "relief": "54", "label": "Heizen und Prozesswärme", "hint": "Soweit ein begünstigter Betrieb die Wärme nutzt" },
+    { "id": "stromerzeugung", "relief": "53", "label": "Stromerzeugung in ortsfester Anlage", "hint": "Anteil für den Strom, wenn dieser nicht nach § 9 Abs. 1 Nr. 4 bis 6 StromStG befreit ist" },
+    { "id": "kwk", "relief": "53a", "label": "Kraft-Wärme-Kopplung, verheizt", "hint": "Nutzungsgrad mindestens 70 %, Strom nicht von der Stromsteuer befreit" },
+    { "id": "kwkmotor", "relief": "53a", "label": "Kraft-Wärme-Kopplung, Motor oder Turbine", "hint": "Nutzungsgrad mindestens 70 %, Strom nicht von der Stromsteuer befreit" },
+    { "id": "agrar", "relief": "57", "label": "Feldarbeit und Tierhaltung (Agrardiesel)", "hint": "Schlepper, Arbeitsmaschinen und Sonderfahrzeuge, auch durch Lohnbetriebe" },
+    { "id": "oepnv", "relief": "9c", "label": "Elektrobusse im Nahverkehr", "hint": "Genehmigter Linienverkehr (§§ 42, 43 PBefG) sowie Schüler-, Kindergarten- und Behindertenfahrten, meist bis 50 km oder eine Stunde" },
+    { "id": "mobil", "relief": null, "label": "Fahrzeuge laden", "hint": "Keine Entlastung (§ 9b Abs. 1 Satz 4 StromStG)" },
+    { "id": "eigenstrom", "relief": null, "label": "Eigenstrom steuerfrei, Anlage bis 2 MW", "hint": "§ 9 Abs. 1 Nr. 3 StromStG. Keine Entlastung, zählt aber für die Anzeige nach der EnSTransV" },
+    { "id": "eigenstromgross", "relief": null, "label": "Eigenstrom steuerfrei, Anlage über 2 MW", "hint": "§ 9 Abs. 1 Nr. 1 StromStG. Keine Entlastung, zählt aber für die Anzeige nach der EnSTransV" },
+    { "id": "fahrstrom", "relief": null, "label": "Fahrstrom, ermäßigt bezogen", "hint": "Schienenbahnen und Oberleitungsbusse mit 11,42 € je MWh (§ 9 Abs. 2 StromStG). Zählt für die Anzeige nach der EnSTransV" },
+    { "id": "landstrom", "relief": null, "label": "Landstrom für Schiffe, ermäßigt bezogen", "hint": "0,50 € je MWh (§ 9 Abs. 3 StromStG). Zählt für die Anzeige nach der EnSTransV" },
+    { "id": "anlage", "relief": null, "label": "Begünstigte Anlage, ermäßigt bezogen", "hint": "Kraft-Wärme-Kopplung und Stromerzeugung mit den Sätzen aus § 2 Abs. 3 EnergieStG. Zählt für die Anzeige nach der EnSTransV" },
+    { "id": "ohne", "relief": null, "label": "Andere Verwendung", "hint": "Keine Entlastung" }
+  ],
+  "reliefs": {
+    "9b": {
+      "law": "§ 9b StromStG", "title": "Stromsteuerentlastung für Unternehmen", "firms": ["production", "farm"], "form": "1453", "deduct": 250, "minimum": null, "stateAid": true, "selfDeclaration": "threshold",
+      "portal": "Zoll-Portal, „Entlastung Energie/Strom für Unternehmen“", "deadlineLaw": "§ 17b StromStV",
+      "periods": { "options": ["half", "quarter", "month"], "first": 1000, "over": null, "ownYear": true, "law": "§ 17b Abs. 2 StromStV" },
+      "rates": [{ "energy": "strom", "use": "betrieb", "from": "2024-01-01", "rate": 20 }, { "energy": "strom", "use": "betrieb", "from": "2027-01-01", "rate": 0.5 }]
+    },
+    "9a": {
+      "law": "§ 9a StromStG", "title": "Stromsteuerentlastung für bestimmte Prozesse", "firms": ["production"], "form": "1452", "deduct": 0, "minimum": null, "stateAid": false, "selfDeclaration": null,
+      "portal": "Zoll-Portal, „Entlastung Energie/Strom für Unternehmen“", "deadlineLaw": "§ 17a StromStV",
+      "periods": { "options": ["half", "quarter", "month"], "first": null, "over": null, "ownYear": true, "law": "§ 17a Abs. 2 StromStV", "consent": "Nach Monaten nur, wenn das Hauptzollamt es zulässt." },
+      "rates": [{ "energy": "strom", "use": "prozess", "from": "2024-01-01", "rate": 20.5 }, { "energy": "strom", "use": "prozess", "from": "2027-01-01", "rate": 1 }]
+    },
+    "9c": {
+      "law": "§ 9c StromStG", "title": "Stromsteuerentlastung für den Nahverkehr", "firms": ["production", "farm", "other"], "form": "1121", "deduct": 0, "minimum": 50, "stateAid": true, "selfDeclaration": "threshold",
+      "portal": "Vordruck 1121 beim Hauptzollamt, ab 1.1.2027 Vordruck 1120 online", "deadlineLaw": "§ 17d StromStV",
+      "periods": { "options": ["half", "quarter"], "first": null, "over": null, "ownYear": false, "law": "§ 17d Abs. 2 StromStV" },
+      "rates": [{ "energy": "strom", "use": "oepnv", "from": "2024-01-01", "rate": 9.08 }]
+    },
+    "54": {
+      "law": "§ 54 EnergieStG", "title": "Energiesteuerentlastung für Unternehmen", "firms": ["production", "farm"], "form": "1118", "deduct": 250, "minimum": null, "stateAid": true, "selfDeclaration": "threshold",
+      "portal": "Zoll-Portal, „Entlastung Energie/Strom für Unternehmen“", "deadlineLaw": "§ 100 EnergieStV",
+      "periods": { "options": ["half", "quarter", "month"], "first": null, "over": 250, "ownYear": true, "law": "§ 100 Abs. 2 EnergieStV" },
+      "rates": [{ "energy": "heizoel", "use": "heizen", "from": "2024-01-01", "rate": 15.34 }, { "energy": "erdgas", "use": "heizen", "from": "2024-01-01", "rate": 1.38 }, { "energy": "fluessiggas", "use": "heizen", "from": "2024-01-01", "rate": 15.15 }]
+    },
+    "53": {
+      "law": "§ 53 EnergieStG", "title": "Energiesteuerentlastung für die Stromerzeugung", "firms": ["production", "farm", "other"], "form": "1131", "deduct": 0, "minimum": null, "stateAid": false, "selfDeclaration": null,
+      "portal": "Vordruck 1131 beim Hauptzollamt", "deadlineLaw": "§ 99 EnergieStV",
+      "periods": { "options": ["half", "quarter", "month"], "first": 10000, "over": null, "ownYear": false, "law": "§ 99 Abs. 2 EnergieStV" },
+      "rates": [{ "energy": "heizoel", "use": "stromerzeugung", "from": "2026-01-01", "rate": 61.35 }, { "energy": "erdgas", "use": "stromerzeugung", "from": "2026-01-01", "rate": 5.5 }, { "energy": "fluessiggas", "use": "stromerzeugung", "from": "2026-01-01", "rate": 60.6 }, { "energy": "schweroel", "use": "stromerzeugung", "from": "2026-01-01", "rate": 25 }]
+    },
+    "53a": {
+      "law": "§ 53a EnergieStG", "title": "Energiesteuerentlastung für Kraft-Wärme-Kopplung", "firms": ["production", "farm", "other"], "form": "1135", "deduct": 0, "minimum": null, "stateAid": true, "selfDeclaration": "always",
+      "portal": "Zoll-Portal, ab 1.1.2027 Pflicht", "deadlineLaw": "§ 99a EnergieStV",
+      "periods": { "options": ["half", "quarter", "month"], "first": 10000, "over": null, "ownYear": true, "law": "§ 99a Abs. 2 und 3 EnergieStV", "consent": "Dann ist der Nutzungsgrad für jeden Monat nachzuweisen." },
+      "rates": [
+        { "energy": "heizoel", "use": "kwk", "from": "2024-01-01", "rate": 40.35 }, { "energy": "schweroel", "use": "kwk", "from": "2024-01-01", "rate": 10 }, { "energy": "erdgas", "use": "kwk", "from": "2024-01-01", "rate": 4.42 }, { "energy": "erdgas", "use": "kwk", "from": "2024-01-01", "rate": 4.96, "firms": ["production", "farm"] }, { "energy": "fluessiggas", "use": "kwk", "from": "2024-01-01", "rate": 60.6 }, { "energy": "kohle", "use": "kwk", "from": "2024-01-01", "rate": 160, "firms": ["production", "farm"] },
+        { "energy": "heizoel", "use": "kwkmotor", "from": "2024-01-01", "rate": 40.35 }, { "energy": "schweroel", "use": "kwkmotor", "from": "2024-01-01", "rate": 4 }, { "energy": "erdgas", "use": "kwkmotor", "from": "2024-01-01", "rate": 4.42 }, { "energy": "fluessiggas", "use": "kwkmotor", "from": "2024-01-01", "rate": 19.6 }, { "energy": "kohle", "use": "kwkmotor", "from": "2024-01-01", "rate": 160 }
+      ]
+    },
+    "57": {
+      "law": "§ 57 EnergieStG", "title": "Agrardieselentlastung", "firms": ["farm"], "form": null, "deduct": 0, "minimum": 50, "stateAid": true, "selfDeclaration": null,
+      "portal": "Zoll-Portal, „Agrardieselentlastung“", "deadlineLaw": "§ 103 EnergieStV",
+      "periods": { "options": [], "first": null, "over": null, "ownYear": false, "law": "§ 103 EnergieStV" },
+      "rates": [{ "energy": "diesel", "use": "agrar", "from": "2024-01-01", "rate": 214.8 }, { "energy": "diesel", "use": "agrar", "from": "2024-03-01", "rate": 128.88 }, { "energy": "diesel", "use": "agrar", "from": "2025-01-01", "rate": 64.44 }, { "energy": "diesel", "use": "agrar", "from": "2026-01-01", "rate": 214.8 }]
+    }
+  },
+  "ended": [
+    { "law": "§ 10 StromStG", "title": "Spitzenausgleich Strom", "form": "1450", "last": 2023 },
+    { "law": "§ 55 EnergieStG", "title": "Spitzenausgleich Energie", "form": "1117", "last": 2023 }
+  ],
+  "selfDeclaration": { "form": "1139", "from": 10000, "title": "Selbsterklärung „Staatliche Beihilfen“" },
+  "transparency": { "over": 100000, "overPrimary": 10000, "month": 6, "day": 30, "law": "§§ 3, 5 EnSTransV" },
+  "advantages": [
+    { "use": "eigenstrom", "law": "§ 9 Abs. 1 Nr. 3 StromStG", "rates": [{ "energy": "strom", "from": "2024-01-01", "rate": 20.5 }] },
+    { "use": "eigenstromgross", "law": "§ 9 Abs. 1 Nr. 1 StromStG", "rates": [{ "energy": "strom", "from": "2024-01-01", "rate": 20.5 }] },
+    { "use": "fahrstrom", "law": "§ 9 Abs. 2 StromStG", "rates": [{ "energy": "strom", "from": "2024-01-01", "rate": 9.08 }] },
+    { "use": "landstrom", "law": "§ 9 Abs. 3 StromStG", "rates": [{ "energy": "strom", "from": "2024-01-01", "rate": 20 }] },
+    { "use": "anlage", "law": "§ 3 EnergieStG", "rates": [
+      { "energy": "erdgas", "from": "2024-01-01", "rate": 12.88 }, { "energy": "erdgas", "from": "2025-01-01", "rate": 17.35 }, { "energy": "erdgas", "from": "2026-01-01", "rate": 21.83 }, { "energy": "erdgas", "from": "2027-01-01", "rate": 26.3 },
+      { "energy": "heizoel", "from": "2024-01-01", "rate": 409.05 }, { "energy": "fluessiggas", "from": "2024-01-01", "rate": 348.4 }, { "energy": "schweroel", "from": "2024-01-01", "rate": 105 }
+    ] }
+  ]
+}

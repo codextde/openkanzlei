@@ -1,0 +1,18 @@
+settlement-id	settlement-start-date	settlement-end-date	deposit-date	total-amount	currency	transaction-type	order-id	merchant-order-id	adjustment-id	shipment-id	marketplace-name	amount-type	amount-description	amount	fulfillment-id	posted-date	posted-date-time	order-item-code	merchant-order-item-id	merchant-adjustment-item-id	sku	quantity-purchased	promotion-id
+90000000001	20.02.2026 08:00:00 UTC	06.03.2026 08:00:00 UTC	08.03.2026 08:00:00 UTC	145,30	EUR																		
+90000000001						Order	302-0000001-0000001				Amazon.de	ItemPrice	Principal	107,00		24.02.2026	24.02.2026 10:11:12 UTC				HK-01	1	
+90000000001						Order	302-0000001-0000001				Amazon.de	ItemPrice	Shipping	4,28		24.02.2026	24.02.2026 10:11:12 UTC				HK-01		
+90000000001						Order	302-0000001-0000001				Amazon.de	ItemFees	Commission	-16,05		24.02.2026	24.02.2026 10:11:12 UTC				HK-01		
+90000000001						Order	403-0000002-0000002				Amazon.fr	ItemPrice	Principal	48,00		03.03.2026	03.03.2026 10:11:12 UTC				HK-01	2	
+90000000001						Order	403-0000002-0000002				Amazon.fr	ItemFees	Commission	-7,20		03.03.2026	03.03.2026 10:11:12 UTC				HK-01		
+90000000001						Order	403-0000002-0000002				Amazon.fr	ItemFees	FBAPerUnitFulfillmentFee	-5,40		03.03.2026	03.03.2026 10:11:12 UTC				HK-01		
+90000000001						Order	302-0000003-0000003				Amazon.de	ItemPrice	Principal	100,00		04.03.2026	04.03.2026 10:11:12 UTC				HK-01	1	
+90000000001						Order	302-0000003-0000003				Amazon.de	ItemPrice	Tax	19,00		04.03.2026	04.03.2026 10:11:12 UTC				HK-01		
+90000000001						Order	302-0000003-0000003				Amazon.de	ItemWithheldTax	MarketplaceFacilitatorVAT-Principal	-19,00		04.03.2026	04.03.2026 10:11:12 UTC				HK-01		
+90000000001						Refund	302-0000001-0000001				Amazon.de	ItemPrice	Principal	-21,40		05.03.2026	05.03.2026 10:11:12 UTC				HK-01		
+90000000001						Refund	302-0000001-0000001				Amazon.de	ItemFees	Commission	3,21		05.03.2026	05.03.2026 10:11:12 UTC				HK-01		
+90000000001						Refund	302-0000001-0000001				Amazon.de	ItemFees	RefundCommission	-0,64		05.03.2026	05.03.2026 10:11:12 UTC				HK-01		
+90000000001						ServiceFee					Amazon.de	Cost of Advertising	TransactionTotalAmount	-12,50		05.03.2026	05.03.2026 10:11:12 UTC						
+90000000001						other-transaction						other-transaction	Subscription Fee	-39,00		06.03.2026	06.03.2026 10:11:12 UTC						
+90000000001						other-transaction						other-transaction	Previous Reserve Amount Balance	25,00		06.03.2026	06.03.2026 10:11:12 UTC						
+90000000001						other-transaction						other-transaction	Current Reserve Amount	-40,00		06.03.2026	06.03.2026 10:11:12 UTC						

@@ -1,0 +1,63 @@
+{
+  "$comment": "Procedural periods. unit: week, month. strict: Notfrist (§ 224 Abs. 1 ZPO), cannot be extended. latest: months after pronouncement after which the period starts at the latest. Read on gesetze-im-internet.de on 2026-12-28.",
+  "zivil": {
+    "label": "Zivilsachen",
+    "periods": [
+      { "key": "verteidigung", "label": "Verteidigungsanzeige", "count": 2, "unit": "week", "strict": true, "law": "§ 276 Abs. 1 Satz 1 ZPO", "start": "Zustellung der Klage" },
+      { "key": "klageerwiderung", "label": "Klageerwiderung (zwei Wochen nach der Anzeigefrist, wenn das Gericht nichts anderes setzt)", "count": 4, "unit": "week", "strict": false, "law": "§ 276 Abs. 1 Satz 2 ZPO", "start": "Zustellung der Klage" },
+      { "key": "einspruchVu", "label": "Einspruch gegen ein Versäumnisurteil", "count": 2, "unit": "week", "strict": true, "law": "§ 339 Abs. 1 ZPO", "start": "Zustellung des Urteils" },
+      { "key": "widerspruchMb", "label": "Widerspruch gegen den Mahnbescheid", "count": 2, "unit": "week", "strict": false, "law": "§ 692 Abs. 1 Nr. 3, § 694 ZPO", "start": "Zustellung des Mahnbescheids", "note": "Später noch möglich, solange der Vollstreckungsbescheid nicht verfügt ist." },
+      { "key": "einspruchVb", "label": "Einspruch gegen den Vollstreckungsbescheid", "count": 2, "unit": "week", "strict": true, "law": "§ 700 Abs. 1, § 339 Abs. 1 ZPO", "start": "Zustellung des Vollstreckungsbescheids" },
+      { "key": "antragVb", "label": "Antrag auf Vollstreckungsbescheid", "count": 6, "unit": "month", "strict": false, "law": "§ 701 ZPO", "start": "Zustellung des Mahnbescheids", "noShift": true, "note": "Danach fällt die Wirkung des Mahnbescheids weg. Die Frist wird sicherheitshalber nicht auf den nächsten Werktag verschoben." },
+      { "key": "berufung", "label": "Berufung einlegen", "count": 1, "unit": "month", "strict": true, "law": "§ 517 ZPO", "start": "Zustellung des Urteils", "latest": 5, "with": "berufungsbegruendung" },
+      { "key": "berufungsbegruendung", "label": "Berufung begründen", "count": 2, "unit": "month", "strict": false, "law": "§ 520 Abs. 2 ZPO", "start": "Zustellung des Urteils", "latest": 5, "note": "Verlängerung auf Antrag, ohne Einwilligung des Gegners bis zu einem Monat." },
+      { "key": "anschlussberufung", "label": "Anschlussberufung (mit der Frist zur Berufungserwiderung)", "count": 1, "unit": "month", "strict": false, "law": "§ 524 Abs. 2 ZPO", "start": "Zustellung der Berufungsbegründung", "note": "Maßgeblich ist die vom Gericht gesetzte Frist zur Berufungserwiderung; ein Monat ist nur der Vorschlag." },
+      { "key": "revision", "label": "Revision einlegen", "count": 1, "unit": "month", "strict": true, "law": "§ 548 ZPO", "start": "Zustellung des Berufungsurteils", "latest": 5, "with": "revisionsbegruendung" },
+      { "key": "revisionsbegruendung", "label": "Revision begründen", "count": 2, "unit": "month", "strict": false, "law": "§ 551 Abs. 2 ZPO", "start": "Zustellung des Berufungsurteils", "latest": 5 },
+      { "key": "nzb", "label": "Nichtzulassungsbeschwerde einlegen", "count": 1, "unit": "month", "strict": true, "law": "§ 544 Abs. 3 ZPO", "start": "Zustellung des Berufungsurteils", "latest": 6, "with": "nzbBegruendung" },
+      { "key": "nzbBegruendung", "label": "Nichtzulassungsbeschwerde begründen", "count": 2, "unit": "month", "strict": false, "law": "§ 544 Abs. 4 ZPO", "start": "Zustellung des Berufungsurteils", "latest": 7 },
+      { "key": "sofortigeBeschwerde", "label": "Sofortige Beschwerde", "count": 2, "unit": "week", "strict": true, "law": "§ 569 Abs. 1 ZPO", "start": "Zustellung der Entscheidung", "latest": 5 },
+      { "key": "rechtsbeschwerde", "label": "Rechtsbeschwerde einlegen und begründen", "count": 1, "unit": "month", "strict": true, "law": "§ 575 Abs. 1, 2 ZPO", "start": "Zustellung des Beschlusses" },
+      { "key": "gehoersruege", "label": "Gehörsrüge", "count": 2, "unit": "week", "strict": true, "law": "§ 321a Abs. 2 ZPO", "start": "Kenntnis der Gehörsverletzung" },
+      { "key": "tatbestand", "label": "Tatbestandsberichtigung", "count": 2, "unit": "week", "strict": false, "law": "§ 320 Abs. 1 ZPO", "start": "Zustellung des Urteils" },
+      { "key": "ergaenzung", "label": "Ergänzung des Urteils", "count": 2, "unit": "week", "strict": false, "law": "§ 321 Abs. 2 ZPO", "start": "Zustellung des Urteils" },
+      { "key": "wiedereinsetzung", "label": "Wiedereinsetzung", "count": 2, "unit": "week", "strict": false, "law": "§ 234 Abs. 1 Satz 1 ZPO", "start": "Wegfall des Hindernisses", "note": "Bei versäumter Begründungsfrist ein Monat (§ 234 Abs. 1 Satz 2 ZPO)." }
+    ]
+  },
+  "arbeit": {
+    "label": "Arbeitssachen",
+    "periods": [
+      { "key": "kuendigungsschutz", "label": "Kündigungsschutzklage", "count": 3, "unit": "week", "strict": true, "law": "§ 4 Satz 1 KSchG", "start": "Zugang der Kündigung", "note": "Danach gilt die Kündigung als wirksam (§ 7 KSchG)." },
+      { "key": "einspruchArbg", "label": "Einspruch gegen ein Versäumnisurteil", "count": 1, "unit": "week", "strict": true, "law": "§ 59 ArbGG", "start": "Zustellung des Urteils" },
+      { "key": "berufungArbg", "label": "Berufung einlegen", "count": 1, "unit": "month", "strict": true, "law": "§ 66 Abs. 1 ArbGG", "start": "Zustellung des Urteils", "latest": 5, "with": "berufungsbegruendungArbg" },
+      { "key": "berufungsbegruendungArbg", "label": "Berufung begründen", "count": 2, "unit": "month", "strict": false, "law": "§ 66 Abs. 1 ArbGG", "start": "Zustellung des Urteils", "latest": 5 },
+      { "key": "berufungserwiderungArbg", "label": "Berufung beantworten", "count": 1, "unit": "month", "strict": false, "law": "§ 66 Abs. 1 Satz 3 ArbGG", "start": "Zustellung der Berufungsbegründung" }
+    ]
+  },
+  "familie": {
+    "label": "Familiensachen",
+    "periods": [
+      { "key": "beschwerdeFam", "label": "Beschwerde", "count": 1, "unit": "month", "strict": true, "law": "§ 63 Abs. 1 FamFG", "start": "Bekanntgabe des Beschlusses" },
+      { "key": "beschwerdeEa", "label": "Beschwerde gegen eine einstweilige Anordnung", "count": 2, "unit": "week", "strict": true, "law": "§ 63 Abs. 2 FamFG", "start": "Bekanntgabe des Beschlusses" }
+    ]
+  },
+  "verwaltung": {
+    "label": "Verwaltung und Finanzgericht",
+    "periods": [
+      { "key": "widerspruchVwgo", "label": "Widerspruch", "count": 1, "unit": "month", "strict": true, "law": "§ 70 Abs. 1 VwGO", "start": "Bekanntgabe des Bescheids" },
+      { "key": "klageVwgo", "label": "Anfechtungsklage", "count": 1, "unit": "month", "strict": true, "law": "§ 74 Abs. 1 VwGO", "start": "Zustellung des Widerspruchsbescheids" },
+      { "key": "zulassungVwgo", "label": "Antrag auf Zulassung der Berufung", "count": 1, "unit": "month", "strict": true, "law": "§ 124a Abs. 4 Satz 1 VwGO", "start": "Zustellung des Urteils" },
+      { "key": "klageFgo", "label": "Klage zum Finanzgericht", "count": 1, "unit": "month", "strict": true, "law": "§ 47 Abs. 1 FGO", "start": "Bekanntgabe der Einspruchsentscheidung" },
+      { "key": "revisionFgo", "label": "Revision oder Nichtzulassungsbeschwerde zum Bundesfinanzhof", "count": 1, "unit": "month", "strict": true, "law": "§ 116 Abs. 2, § 120 Abs. 1 FGO", "start": "Zustellung des Urteils", "with": "begruendungFgo" },
+      { "key": "begruendungFgo", "label": "Revision oder Nichtzulassungsbeschwerde beim Bundesfinanzhof begründen", "count": 2, "unit": "month", "strict": false, "law": "§ 116 Abs. 3, § 120 Abs. 2 FGO", "start": "Zustellung des Urteils", "note": "Auf Antrag verlängerbar." }
+    ]
+  },
+  "straf": {
+    "label": "Strafsachen und Bußgeld",
+    "periods": [
+      { "key": "berufungStpo", "label": "Berufung oder Revision einlegen", "count": 1, "unit": "week", "strict": true, "law": "§ 314 Abs. 1, § 341 Abs. 1 StPO", "start": "Verkündung des Urteils" },
+      { "key": "strafbefehl", "label": "Einspruch gegen den Strafbefehl", "count": 2, "unit": "week", "strict": true, "law": "§ 410 Abs. 1 StPO", "start": "Zustellung des Strafbefehls" },
+      { "key": "bussgeld", "label": "Einspruch gegen den Bußgeldbescheid", "count": 2, "unit": "week", "strict": true, "law": "§ 67 Abs. 1 OWiG", "start": "Zustellung des Bescheids" }
+    ]
+  }
+}

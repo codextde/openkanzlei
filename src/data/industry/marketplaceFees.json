@@ -1,0 +1,17 @@
+[
+  { "platform": "amazon", "kinds": ["fee", "shipping", "ads"], "values": [{ "from": "2010-01-01", "tax": "reverse" }, { "from": "2024-08-01", "tax": "shown" }],
+    "text": "Seit dem 1. August 2024 stellt die deutsche Niederlassung der Amazon EU S.à r.l. Händlern in Deutschland die Gebühren in Rechnung, mit deutscher Umsatzsteuer. Davor kamen die Rechnungen aus Luxemburg ohne Steuer (§ 13b UStG). Werbung rechnet Amazon gesondert ab.",
+    "source": "Mitteilung von Amazon an Verkäufer, wiedergegeben beim Händlerbund und bei steuerberaten.de", "checked": "2026-12-29" },
+  { "platform": "ebay", "kinds": ["fee", "shipping", "ads"], "values": [{ "from": "2010-01-01", "tax": "reverse" }, { "from": "2018-05-01", "tax": "shown" }],
+    "text": "eBay berechnet Verkäufern in Deutschland seit dem 1. Mai 2018 deutsche Umsatzsteuer auf die Gebühren.", "source": "ebay.de, Hilfe, Umsatzsteuer auf eBay-Gebühren", "checked": "2026-12-29" },
+  { "platform": "paypal", "sure": true, "kinds": ["payment"], "values": [{ "from": "2010-01-01", "tax": "free" }],
+    "text": "Auf die Gebühren für Zahlungen berechnet PayPal in der EU keine Umsatzsteuer, weil es eine Bankleistung ist (§ 4 Nr. 8 Buchst. d UStG). Beim Kauf auf Rechnung schulden Sie die Steuer selbst (§ 13b UStG).", "source": "paypal.com, Nutzungsbedingungen", "checked": "2026-12-29" },
+  { "platform": "shopify", "kinds": ["fee", "shipping", "ads"], "values": [{ "from": "2010-01-01", "tax": "reverse" }],
+    "text": "Shopify rechnet aus Irland ab. Mit Ihrer USt-IdNr. kommt die Rechnung ohne Steuer, Sie schulden sie selbst (§ 13b UStG).", "source": "changelog.shopify.com, 1. Februar 2019; help.shopify.com", "checked": "2026-12-29" },
+  { "platform": "shopify", "kinds": ["payment"], "values": [{ "from": "2010-01-01", "tax": "shown" }, { "from": "2019-02-01", "tax": "reverse" }],
+    "text": "Die Gebühren von Shopify Payments stehen seit Februar 2019 ohne Steuer auf der Rechnung. Shopify nennt dafür die Steuerschuld des Händlers (§ 13b UStG).", "source": "changelog.shopify.com, 1. Februar 2019", "checked": "2026-12-29" },
+  { "platform": "etsy", "name": "Etsy", "kinds": ["fee", "ads", "payment"], "values": [{ "from": "2016-01-01", "tax": "reverse" }],
+    "text": "Etsy rechnet aus Irland ab. Ist Ihre USt-IdNr. hinterlegt, kommt die Rechnung ohne Steuer, auch für Zahlungsgebühren. Sie schulden die Steuer selbst (§ 13b UStG). Ohne USt-IdNr. berechnet Etsy Umsatzsteuer.", "source": "help.etsy.com, How VAT Is Collected on Seller Fees", "checked": "2026-12-29" },
+  { "platform": "otto", "name": "OTTO Market", "kinds": ["fee"], "values": [{ "from": "2020-01-01", "tax": "shown" }],
+    "text": "OTTO berechnet Grundgebühr und Provision zuzüglich deutscher Umsatzsteuer.", "source": "otto.market, Onboarding Guide vom Juni 2024", "checked": "2026-12-29" }
+]

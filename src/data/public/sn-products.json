@@ -1,0 +1,545 @@
+{
+ "source": "Kommunaler Produktrahmen Sachsen, Anlage 1 zur VwV Kommunale Haushaltssystematik vom 11. Dezember 2019",
+ "areas": [
+  {
+   "nr": "11",
+   "name": "Innere Verwaltung",
+   "groups": [
+    {
+     "nr": "111",
+     "name": "Verwaltungssteuerung und -service"
+    }
+   ]
+  },
+  {
+   "nr": "12",
+   "name": "Sicherheit und Ordnung",
+   "groups": [
+    {
+     "nr": "121",
+     "name": "Statistik und Wahlen"
+    },
+    {
+     "nr": "122",
+     "name": "Ordnungsangelegenheiten"
+    },
+    {
+     "nr": "125",
+     "name": "Leitstellen für Brandschutz, Katastrophenschutz und Rettungswesen"
+    },
+    {
+     "nr": "126",
+     "name": "Brandschutz"
+    },
+    {
+     "nr": "127",
+     "name": "Rettungsdienst"
+    },
+    {
+     "nr": "128",
+     "name": "Katastrophenschutz"
+    }
+   ]
+  },
+  {
+   "nr": "21",
+   "name": "Schulträgeraufgaben (21 bis 24)",
+   "groups": [
+    {
+     "nr": "211",
+     "name": "Grundschulen"
+    },
+    {
+     "nr": "215",
+     "name": "Oberschulen"
+    },
+    {
+     "nr": "217",
+     "name": "Gymnasien, Kollegs"
+    },
+    {
+     "nr": "219",
+     "name": "Gemeinschaftsschulen"
+    },
+    {
+     "nr": "221",
+     "name": "Förderschulen"
+    },
+    {
+     "nr": "231",
+     "name": "Berufliche Schulen"
+    },
+    {
+     "nr": "241",
+     "name": "Schülerbeförderung"
+    },
+    {
+     "nr": "242",
+     "name": "Fördermaßnahmen für Schüler"
+    },
+    {
+     "nr": "243",
+     "name": "Sonstige schulische Aufgaben"
+    }
+   ]
+  },
+  {
+   "nr": "25",
+   "name": "Kultur und Wissenschaft (25 bis 29)",
+   "groups": [
+    {
+     "nr": "251",
+     "name": "Wissenschaft und Forschung"
+    },
+    {
+     "nr": "252",
+     "name": "Nichtwissenschaftliche Museen, Sammlungen"
+    },
+    {
+     "nr": "253",
+     "name": "Zoologische und Botanische Gärten"
+    },
+    {
+     "nr": "254",
+     "name": "Sonstige Sparten- und regionsübergreifende Förderung"
+    },
+    {
+     "nr": "261",
+     "name": "Theater"
+    },
+    {
+     "nr": "262",
+     "name": "Musikpflege"
+    },
+    {
+     "nr": "263",
+     "name": "Musikschulen"
+    },
+    {
+     "nr": "271",
+     "name": "Volkshochschulen"
+    },
+    {
+     "nr": "272",
+     "name": "Bibliotheken"
+    },
+    {
+     "nr": "273",
+     "name": "Sonstige Volksbildung"
+    },
+    {
+     "nr": "281",
+     "name": "Heimat- und sonstige Kulturpflege"
+    },
+    {
+     "nr": "291",
+     "name": "Förderung von Kirchengemeinden und sonstigen Religionsgemeinschaften"
+    }
+   ]
+  },
+  {
+   "nr": "31",
+   "name": "Soziale Hilfen (31 bis 35)",
+   "groups": [
+    {
+     "nr": "311",
+     "name": "Grundversorgung und Hilfen nach SGB XII"
+    },
+    {
+     "nr": "312",
+     "name": "Grundsicherung für Arbeitsuchende nach SGB II"
+    },
+    {
+     "nr": "313",
+     "name": "Hilfen für Asylbewerber"
+    },
+    {
+     "nr": "314",
+     "name": "Eingliederungshilfe nach SGB IX"
+    },
+    {
+     "nr": "315",
+     "name": "Soziale Einrichtungen ohne Einrichtungen der Jugendhilfe"
+    },
+    {
+     "nr": "321",
+     "name": "Leistungen nach BVG"
+    },
+    {
+     "nr": "331",
+     "name": "Förderung von Trägern der Wohlfahrtspflege"
+    },
+    {
+     "nr": "341",
+     "name": "Unterhaltsvorschussleistungen"
+    },
+    {
+     "nr": "343",
+     "name": "Betreuungsleistungen"
+    },
+    {
+     "nr": "344",
+     "name": "Hilfen für Heimkehrer und politische Häftlinge"
+    },
+    {
+     "nr": "345",
+     "name": "Bildung und Teilhabe nach § 6b BKGG"
+    },
+    {
+     "nr": "351",
+     "name": "Sonstige soziale Hilfen und Leistungen"
+    }
+   ]
+  },
+  {
+   "nr": "36",
+   "name": "Kinder-, Jugend- und Familienhilfe (SGB VIII)",
+   "groups": [
+    {
+     "nr": "361",
+     "name": "Förderung von Kindern in Tageseinrichtungen und in Tagespflege und Übernahme des Elternanteils durch die Kommune"
+    },
+    {
+     "nr": "362",
+     "name": "Jugendarbeit"
+    },
+    {
+     "nr": "363",
+     "name": "Sonstige Leistungen der Kinder-, Jugend- und Familienhilfe"
+    },
+    {
+     "nr": "364",
+     "name": "Hilfen für unbegleitete minderjährige Ausländer"
+    },
+    {
+     "nr": "365",
+     "name": "Tageseinrichtungen für Kinder"
+    },
+    {
+     "nr": "366",
+     "name": "Einrichtungen der Jugendarbeit"
+    },
+    {
+     "nr": "367",
+     "name": "Sonstige Einrichtungen der Kinder-, Jugend- und Familienhilfe"
+    }
+   ]
+  },
+  {
+   "nr": "41",
+   "name": "Gesundheitsdienste",
+   "groups": [
+    {
+     "nr": "411",
+     "name": "Krankenhäuser"
+    },
+    {
+     "nr": "412",
+     "name": "Gesundheitseinrichtungen"
+    },
+    {
+     "nr": "414",
+     "name": "Gesundheitspflege"
+    },
+    {
+     "nr": "418",
+     "name": "Kur- und Badeeinrichtungen"
+    }
+   ]
+  },
+  {
+   "nr": "42",
+   "name": "Sportförderung",
+   "groups": [
+    {
+     "nr": "421",
+     "name": "Förderung des Sports"
+    },
+    {
+     "nr": "424",
+     "name": "Sportstätten und Bäder"
+    }
+   ]
+  },
+  {
+   "nr": "51",
+   "name": "Räumliche Planung und Entwicklung",
+   "groups": [
+    {
+     "nr": "511",
+     "name": "Räumliche Planungs- und Entwicklungsmaßnahmen und Flurneuordnung"
+    },
+    {
+     "nr": "512",
+     "name": "Flächen- und grundstücksbezogene Daten und Grundlagen"
+    }
+   ]
+  },
+  {
+   "nr": "52",
+   "name": "Bau- und Grundstücksordnung",
+   "groups": [
+    {
+     "nr": "521",
+     "name": "Bau- und Grundstücksordnung"
+    },
+    {
+     "nr": "522",
+     "name": "Wohnungsbauförderung"
+    },
+    {
+     "nr": "523",
+     "name": "Denkmalschutz und -pflege"
+    }
+   ]
+  },
+  {
+   "nr": "53",
+   "name": "Ver- und Entsorgung",
+   "groups": [
+    {
+     "nr": "531",
+     "name": "Elektrizitätsversorgung"
+    },
+    {
+     "nr": "532",
+     "name": "Gasversorgung"
+    },
+    {
+     "nr": "533",
+     "name": "Wasserversorgung"
+    },
+    {
+     "nr": "534",
+     "name": "Fernwärmeversorgung"
+    },
+    {
+     "nr": "535",
+     "name": "Kombinierte Versorgung"
+    },
+    {
+     "nr": "536",
+     "name": "Versorgung mit technischer Informations- und Telekommunikationsinfrastruktur"
+    },
+    {
+     "nr": "537",
+     "name": "Abfallwirtschaft"
+    },
+    {
+     "nr": "538",
+     "name": "Abwasserbeseitigung"
+    }
+   ]
+  },
+  {
+   "nr": "54",
+   "name": "Verkehrsflächen und -anlagen, Öffentlicher Personennahverkehr",
+   "groups": [
+    {
+     "nr": "541",
+     "name": "Gemeindestraßen"
+    },
+    {
+     "nr": "542",
+     "name": "Kreisstraßen"
+    },
+    {
+     "nr": "543",
+     "name": "Staatsstraßen"
+    },
+    {
+     "nr": "544",
+     "name": "Bundesstraßen"
+    },
+    {
+     "nr": "545",
+     "name": "Straßenreinigung und Winterdienst"
+    },
+    {
+     "nr": "546",
+     "name": "Parkeinrichtungen"
+    },
+    {
+     "nr": "547",
+     "name": "Öffentlicher Personennahverkehr"
+    },
+    {
+     "nr": "548",
+     "name": "Sonstiger Personen- und Güterverkehr"
+    },
+    {
+     "nr": "549",
+     "name": "Sonstige Leistungen der Straßenbaulastträger"
+    }
+   ]
+  },
+  {
+   "nr": "55",
+   "name": "Naturschutz und Landschaftspflege",
+   "groups": [
+    {
+     "nr": "551",
+     "name": "Öffentliches Grün, Landschaftsbau"
+    },
+    {
+     "nr": "552",
+     "name": "Öffentliche Gewässer und Wasserbauliche Anlagen"
+    },
+    {
+     "nr": "553",
+     "name": "Friedhofs- und Bestattungswesen"
+    },
+    {
+     "nr": "554",
+     "name": "Naturschutz und Landschaftspflege"
+    },
+    {
+     "nr": "555",
+     "name": "Land- und Forstwirtschaft"
+    }
+   ]
+  },
+  {
+   "nr": "56",
+   "name": "Umweltschutz",
+   "groups": [
+    {
+     "nr": "561",
+     "name": "Umweltschutzmaßnahmen"
+    }
+   ]
+  },
+  {
+   "nr": "57",
+   "name": "Wirtschaft und Tourismus",
+   "groups": [
+    {
+     "nr": "571",
+     "name": "Wirtschaftsförderung"
+    },
+    {
+     "nr": "573",
+     "name": "Allgemeine Einrichtungen und Unternehmen"
+    },
+    {
+     "nr": "575",
+     "name": "Tourismus"
+    }
+   ]
+  },
+  {
+   "nr": "61",
+   "name": "Allgemeine Finanzwirtschaft",
+   "groups": [
+    {
+     "nr": "611",
+     "name": "Steuern, allgemeine Zuweisungen, allgemeine Umlagen"
+    },
+    {
+     "nr": "612",
+     "name": "Sonstige allgemeine Finanzwirtschaft"
+    }
+   ]
+  },
+  {
+   "nr": "71",
+   "name": "Besondere Schadensereignisse im Bereich „Zentrale Verwaltung“",
+   "groups": [
+    {
+     "nr": "711",
+     "name": "Innere Verwaltung"
+    },
+    {
+     "nr": "712",
+     "name": "Sicherheit und Ordnung"
+    }
+   ]
+  },
+  {
+   "nr": "72",
+   "name": "Besondere Schadensereignisse im Bereich „Schule und Kultur“",
+   "groups": [
+    {
+     "nr": "721",
+     "name": "Schulen"
+    },
+    {
+     "nr": "725",
+     "name": "Kultur und Wissenschaft"
+    }
+   ]
+  },
+  {
+   "nr": "73",
+   "name": "Besondere Schadensereignisse im Bereich „Soziales und Jugend“",
+   "groups": [
+    {
+     "nr": "731",
+     "name": "Soziale Hilfen"
+    },
+    {
+     "nr": "736",
+     "name": "Kinder-, Jugend- und Familienhilfe"
+    }
+   ]
+  },
+  {
+   "nr": "74",
+   "name": "Besondere Schadensereignisse im Bereich „Gesundheit und Sport“",
+   "groups": [
+    {
+     "nr": "741",
+     "name": "Gesundheitsdienste"
+    },
+    {
+     "nr": "742",
+     "name": "Sportförderung"
+    }
+   ]
+  },
+  {
+   "nr": "75",
+   "name": "Besondere Schadensereignisse im Bereich „Gestaltung der Umwelt“",
+   "groups": [
+    {
+     "nr": "751",
+     "name": "Räumliche Planung und Entwicklung"
+    },
+    {
+     "nr": "752",
+     "name": "Bau- und Grundstücksordnung"
+    },
+    {
+     "nr": "753",
+     "name": "Ver- und Entsorgung"
+    },
+    {
+     "nr": "754",
+     "name": "Verkehrsflächen und -anlagen, Öffentlicher Personennahverkehr"
+    },
+    {
+     "nr": "755",
+     "name": "Naturschutz und Landschaftspflege"
+    },
+    {
+     "nr": "756",
+     "name": "Umweltschutz"
+    },
+    {
+     "nr": "757",
+     "name": "Wirtschaft und Tourismus"
+    }
+   ]
+  },
+  {
+   "nr": "76",
+   "name": "Besondere Schadensereignisse im Bereich „Zentrale Finanzleistungen“",
+   "groups": [
+    {
+     "nr": "761",
+     "name": "Allgemeine Finanzwirtschaft"
+    }
+   ]
+  }
+ ]
+}

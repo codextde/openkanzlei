@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<LedgerImport xmlns="http://xml.datev.de/bedi/tps/ledger/v060" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://xml.datev.de/bedi/tps/ledger/v060 Belegverwaltung_online_ledger_import_v060.xsd" version="6.0" generator_info="OpenKanzlei" generating_system="OpenKanzlei" xml_data="Kopie nur zur Verbuchung berechtigt nicht zum Vorsteuerabzug">
+  <consolidate consolidatedAmount="1190.00" consolidatedDate="2026-11-02" consolidatedInvoiceId="RE-2026-1101" consolidatedCurrencyCode="EUR">
+    <accountsReceivableLedger>
+      <date>2026-11-02</date>
+      <amount>1190.00</amount>
+      <accountNo>8400</accountNo>
+      <tax>19.00</tax>
+      <information>Warenlieferung Oktober</information>
+      <currencyCode>EUR</currencyCode>
+      <invoiceId>RE-2026-1101</invoiceId>
+      <bookingText>Warenlieferung Oktober</bookingText>
+      <dueDate>2026-12-02</dueDate>
+      <bpAccountNo>10001</bpAccountNo>
+      <deliveryDate>2026-10-30</deliveryDate>
+      <customerName>Musterbau Nordlicht GmbH</customerName>
+      <customerCity>Musterstadt</customerCity>
+    </accountsReceivableLedger>
+  </consolidate>
+</LedgerImport>

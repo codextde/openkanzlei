@@ -1,0 +1,22 @@
+{
+  "law": "§ 2 BetrKV", "source": "gesetze-im-internet.de/betrkv/__2.html", "checked": "2026-12-29",
+  "kinds": [
+    { "nr": 1, "name": "Grundsteuer", "key": "area" },
+    { "nr": 2, "name": "Wasserversorgung", "key": "water" },
+    { "nr": 3, "name": "Entwässerung", "key": "water" },
+    { "nr": 4, "name": "Heizung", "key": "heat" },
+    { "nr": 5, "name": "Warmwasser", "key": "hotWater" },
+    { "nr": 6, "name": "Heizung und Warmwasser verbunden", "key": "heat" },
+    { "nr": 7, "name": "Aufzug", "key": "area" },
+    { "nr": 8, "name": "Straßenreinigung und Müll", "key": "persons", "tax": "services" },
+    { "nr": 9, "name": "Gebäudereinigung", "key": "area", "tax": "services" },
+    { "nr": 10, "name": "Gartenpflege", "key": "area", "tax": "services" },
+    { "nr": 11, "name": "Beleuchtung", "key": "area" },
+    { "nr": 12, "name": "Schornsteinreinigung", "key": "area", "tax": "craftsmen" },
+    { "nr": 13, "name": "Versicherungen", "key": "area" },
+    { "nr": 14, "name": "Hauswart", "key": "area", "tax": "services" },
+    { "nr": 15, "name": "Antenne, Breitband, Glasfaser", "key": "units" },
+    { "nr": 16, "name": "Wäschepflege", "key": "units" },
+    { "nr": 17, "name": "Sonstige Betriebskosten", "key": "area" }
+  ]
+}

@@ -1,0 +1,124 @@
+{
+  "description": "Procedures of a tax firm beside the bookkeeping and year-end checklists of checklists.json. Own wording. A firm may change every step.",
+  "lawAsOf": "2026-12-28",
+  "procedures": [
+    {
+      "key": "lohnmonat", "area": "payroll", "name": "Lohnabrechnung", "description": "Ein Abrechnungsmonat von den Angaben des Mandanten bis zur Buchung.",
+      "steps": [
+        {"title": "Angaben des Mandanten holen", "hint": "Stunden, Urlaub, Krankheit, Zuschläge, Vorschüsse. Stichtag ist drei Arbeitstage vor dem Beitragsnachweis.", "role": "payroll", "link": "/m/:clientId/anfragen"},
+        {"title": "Eintritte und Austritte anlegen", "hint": "Personalbogen, Steuer-ID, Sozialversicherungsnummer, Krankenkasse, Elterneigenschaft. Sofortmeldung in den Branchen nach § 28a Abs. 4 SGB IV am ersten Arbeitstag.", "role": "payroll", "optional": true, "link": "/m/:clientId/mitarbeiter"},
+        {"title": "ELStAM-Änderungen übernehmen", "hint": "Steuerklasse, Faktor, Kinder und Freibeträge des Monats abgleichen.", "role": "payroll", "link": "/m/:clientId/lohn-meldungen"},
+        {"title": "Krankheit, Mutterschutz, Pfändung prüfen", "hint": "Sechs-Wochen-Frist, Erstattung nach dem Aufwendungsausgleichsgesetz, Rangfolge der Pfändungen.", "role": "payroll", "optional": true, "link": "/m/:clientId/bewegungsdaten"},
+        {"title": "Mindestlohn und Minijob-Grenzen prüfen", "hint": "Arbeitszeitkonten und schwankende Bezüge ansehen.", "role": "payroll", "link": "/m/:clientId/lohn"},
+        {"title": "Probeabrechnung mit dem Vormonat vergleichen", "hint": "Jede Abweichung im Netto ab 5 % erklären.", "role": "payroll", "link": "/m/:clientId/lohn"},
+        {"title": "Freigabe des Mandanten einholen", "role": "payroll", "link": "/m/:clientId/freigaben"},
+        {"title": "Beitragsnachweise senden", "hint": "Zwei Arbeitstage vor Fälligkeit liegen sie um 0 Uhr bei der Krankenkasse vor.", "role": "payroll", "link": "/m/:clientId/lohn-meldungen"},
+        {"title": "Lohnsteuer-Anmeldung senden", "hint": "Bis zum 10. des Folgemonats, § 41a EStG.", "role": "payroll", "link": "/m/:clientId/lohn-meldungen"},
+        {"title": "Abrechnungen und Zahlungen übergeben", "hint": "Lohnabrechnungen, Zahlliste für Nettolöhne, Beiträge und Steuer.", "role": "payroll", "link": "/m/:clientId/lohn"},
+        {"title": "Buchungsbeleg an die Buchführung geben", "hint": "Summe der Lohnkonten gleich Lohnjournal.", "role": "payroll", "link": "/m/:clientId/lohn"}
+      ]
+    },
+    {
+      "key": "einkommensteuer", "area": "returns", "name": "Einkommensteuererklärung", "description": "Private Erklärung von der Anforderung der Unterlagen bis zum Bescheid.",
+      "steps": [
+        {"title": "Unterlagen anfordern", "hint": "Persönliche Liste nach der Erklärung des Vorjahres.", "role": "clerk", "link": "/post?ansicht=anforderungen"},
+        {"title": "Vollmacht prüfen und Bescheinigungen abrufen", "hint": "Lohn, Renten, Kranken- und Pflegeversicherung, Vorsorge. Die Vollmacht muss in der Vollmachtsdatenbank stehen.", "role": "clerk", "link": "/mandanten?id=:clientId"},
+        {"title": "Veränderungen im Jahr erfragen", "hint": "Heirat, Trennung, Kinder, Umzug, Immobilien, Auslandsbezug, Erbschaft, Kryptowerte.", "role": "clerk"},
+        {"title": "Werte des Vorjahres übernehmen", "hint": "Abschreibung von Vermietungsobjekten, Verlustvorträge, Freibeträge.", "role": "clerk", "link": "/m/:clientId/steuern"},
+        {"title": "Einkünfte erfassen und belegen", "role": "clerk", "link": "/m/:clientId/steuern"},
+        {"title": "Abzüge erfassen", "hint": "Sonderausgaben, außergewöhnliche Belastungen, haushaltsnahe Leistungen, energetische Maßnahmen.", "role": "clerk", "link": "/m/:clientId/steuern"},
+        {"title": "Veranlagungsart vergleichen", "hint": "Zusammen oder einzeln, Günstigerprüfung bei Kapitalerträgen.", "role": "clerk", "optional": true, "link": "/m/:clientId/steuern"},
+        {"title": "Mit dem Vorjahr vergleichen", "hint": "Jede größere Abweichung erklären.", "role": "clerk", "link": "/m/:clientId/steuern"},
+        {"title": "Prüfung durch den Berufsträger", "role": "lead"},
+        {"title": "Freigabe des Mandanten einholen", "hint": "Die Erklärung geht erst nach der Freigabe hinaus.", "role": "clerk", "link": "/m/:clientId/freigaben"},
+        {"title": "Erklärung senden und Protokoll ablegen", "role": "clerk", "link": "/m/:clientId/uebermittlungen"},
+        {"title": "Vorauszahlungen einschätzen", "hint": "Bei stark verändertem Einkommen Anpassung beantragen, § 37 Abs. 3 EStG.", "role": "lead", "optional": true, "link": "/m/:clientId/steuerkonto"}
+      ]
+    },
+    {
+      "key": "betriebliche-steuern", "area": "returns", "name": "Betriebliche Steuererklärungen", "description": "Körperschaft-, Gewerbe- und Umsatzsteuer oder gesonderte Feststellung nach dem Jahresabschluss.",
+      "steps": [
+        {"title": "Festgestellter Abschluss liegt vor", "role": "clerk", "link": "/m/:clientId/bilanz"},
+        {"title": "Umsatzsteuer verproben", "hint": "Jahreswerte gleich Summe der Voranmeldungen; Abweichungen begründen.", "role": "clerk", "link": "/m/:clientId/ust-erklaerung"},
+        {"title": "Steuerliches Ergebnis ableiten", "hint": "Nicht abziehbare Ausgaben, steuerfreie Erträge, verdeckte Gewinnausschüttungen.", "role": "clerk", "link": "/m/:clientId/steuern"},
+        {"title": "Hinzurechnungen und Kürzungen ermitteln", "hint": "§§ 8, 9 GewStG; Zinsen, Mieten, Leasing, Grundbesitz.", "role": "clerk", "link": "/m/:clientId/steuern"},
+        {"title": "Zerlegung prüfen", "hint": "Nur bei mehreren Betriebsstätten.", "role": "clerk", "optional": true, "link": "/m/:clientId/steuern"},
+        {"title": "Verlustvorträge und Einlagekonto fortschreiben", "role": "clerk", "optional": true, "link": "/m/:clientId/steuern"},
+        {"title": "Prüfung durch den Berufsträger", "role": "lead"},
+        {"title": "Freigabe des Mandanten einholen", "role": "clerk", "link": "/m/:clientId/freigaben"},
+        {"title": "Erklärungen und E-Bilanz senden", "role": "clerk", "link": "/m/:clientId/uebermittlungen"},
+        {"title": "Rückstellungen mit der Berechnung abgleichen", "role": "clerk", "link": "/m/:clientId/steuerplanung"}
+      ]
+    },
+    {
+      "key": "bescheid", "area": "returns", "name": "Bescheid prüfen", "description": "Vom Eingang des Bescheids bis zur Ablage oder zum Einspruch.",
+      "steps": [
+        {"title": "Eingang im Postbuch erfassen", "hint": "Bescheiddatum und Zustellung eintragen. Die Einspruchsfrist entsteht dabei.", "role": "office", "link": "/post"},
+        {"title": "Mit der Erklärung vergleichen", "hint": "Besteuerungsgrundlagen, Anrechnungen, Zinsen, Verspätungszuschlag, Erläuterungen.", "role": "clerk", "link": "/m/:clientId/bescheide"},
+        {"title": "Vorläufigkeit und Vorbehalt festhalten", "hint": "§§ 164, 165 AO; Musterverfahren prüfen.", "role": "clerk", "link": "/m/:clientId/bescheide"},
+        {"title": "Einspruch oder schlichte Änderung entscheiden", "hint": "Vor Ablauf der Vorfrist.", "role": "lead"},
+        {"title": "Einspruch einlegen", "hint": "Bei Nachzahlung auch Aussetzung der Vollziehung, § 361 AO.", "role": "lead", "link": "/post", "optional": true},
+        {"title": "Mandanten informieren", "hint": "Ergebnis, Zahlung mit Termin, nächste Vorauszahlungen.", "role": "clerk"},
+        {"title": "Vorauszahlungen und Zahlung vormerken", "role": "office", "link": "/m/:clientId/steuerkonto"},
+        {"title": "Frist abzeichnen", "hint": "Einspruchsfristen brauchen eine zweite Prüfung.", "role": "lead", "link": "/fristen"}
+      ]
+    },
+    {
+      "key": "neuer-mandant", "area": "advice", "name": "Neuer Mandant", "description": "Von der ersten Anfrage bis zum ersten laufenden Monat.",
+      "steps": [
+        {"title": "Unabhängigkeit und Interessenkonflikte prüfen", "hint": "Auch Gesellschafter und verbundene Unternehmen, § 57 StBerG.", "role": "lead"},
+        {"title": "Kapazität und Honorar einschätzen", "role": "lead"},
+        {"title": "Identität feststellen", "hint": "Ausweis prüfen und Nummer festhalten; bei Gesellschaften Registerauszug, §§ 11 bis 13 GwG.", "role": "office", "link": "/mandanten?id=:clientId"},
+        {"title": "Wirtschaftlich Berechtigte klären", "hint": "Transparenzregister einsehen und Abweichungen melden, § 23a GwG.", "role": "office", "link": "/mandanten?id=:clientId"},
+        {"title": "Risiko nach dem Geldwäschegesetz bewerten", "hint": "Risikoklasse mit Begründung und Termin für die nächste Prüfung.", "role": "lead", "link": "/mandanten?id=:clientId"},
+        {"title": "Mandatsvereinbarung und Haftungsbegrenzung unterschreiben lassen", "role": "lead", "link": "/post"},
+        {"title": "Vergütung vereinbaren", "hint": "Abweichungen von der Verordnung in Textform; auf die Möglichkeit einer höheren oder niedrigeren Vergütung hinweisen, § 4 StBVV.", "role": "lead", "link": "/post"},
+        {"title": "Vollmacht einholen und übermitteln", "role": "office", "link": "/post"},
+        {"title": "Vereinbarung zur Lohnabrechnung und Datenschutzhinweise", "hint": "Steuerberater verarbeiten Lohndaten eigenverantwortlich, § 11 Abs. 2 StBerG; Informationen nach Art. 13 DSGVO aushändigen.", "role": "office"},
+        {"title": "Stammdaten anlegen", "role": "clerk", "link": "/m/:clientId/stammdaten"},
+        {"title": "Unterlagen und Daten vom Vorberater übernehmen", "hint": "Salden, Anlagenverzeichnis, Lohnkonten, Erklärungen, offene Einsprüche und Fristen.", "role": "clerk", "link": "/m/:clientId/umzug"},
+        {"title": "Fristen des Jahres anlegen", "role": "office", "link": "/fristen"},
+        {"title": "Aufträge und Budgets anlegen", "role": "lead", "link": "/auftraege"},
+        {"title": "Zugang zum Mandantenportal einrichten", "role": "office"},
+        {"title": "Erstes Gespräch nach dem ersten Monat", "role": "lead"}
+      ]
+    },
+    {
+      "key": "mandatsende", "area": "advice", "name": "Mandat beenden", "description": "Geordnete Übergabe, wenn ein Mandat endet.",
+      "steps": [
+        {"title": "Kündigung schriftlich bestätigen", "hint": "Laufende Fristen und das Ende der Zuständigkeit nennen.", "role": "lead", "link": "/post"},
+        {"title": "Offene Fristen übergeben", "hint": "Liste der Fristen an den Mandanten, Kündigung nicht zur Unzeit.", "role": "lead", "link": "/fristen"},
+        {"title": "Vollmachten widerrufen", "role": "office", "link": "/mandanten?id=:clientId"},
+        {"title": "Unterlagen und Daten herausgeben", "hint": "Empfang bestätigen lassen; Handakte zehn Jahre aufbewahren, § 66 StBerG.", "role": "office", "link": "/m/:clientId/datev"},
+        {"title": "Schlussrechnung stellen", "role": "office", "link": "/honorare"},
+        {"title": "Zugänge und wiederkehrende Aufgaben beenden", "role": "office"},
+        {"title": "Mandant archivieren", "role": "office", "link": "/m/:clientId/stammdaten"}
+      ]
+    },
+    {
+      "key": "betriebspruefung", "area": "advice", "name": "Betriebsprüfung begleiten", "description": "Von der Prüfungsanordnung bis zu den geänderten Bescheiden.",
+      "steps": [
+        {"title": "Prüfungsanordnung erfassen", "hint": "Zeitraum, Steuerarten, Beginn; Einspruch gegen die Anordnung prüfen.", "role": "office", "link": "/post"},
+        {"title": "Selbstanzeige oder Berichtigung prüfen", "hint": "Nach Bekanntgabe der Anordnung ist die Selbstanzeige gesperrt; § 153 AO bleibt.", "role": "lead"},
+        {"title": "Datenexport vorbereiten", "hint": "Datenträgerüberlassung, Verfahrensdokumentation, Kassendaten.", "role": "clerk", "link": "/m/:clientId/betriebspruefung"},
+        {"title": "Eigene Voranalyse der Daten", "role": "clerk", "link": "/m/:clientId/betriebspruefung"},
+        {"title": "Anfragen des Prüfers sammeln und beantworten", "role": "clerk"},
+        {"title": "Feststellungen bewerten und Schlussbesprechung", "role": "lead"},
+        {"title": "Prüfungsbericht prüfen und Stellung nehmen", "role": "lead"},
+        {"title": "Anpassungen buchen", "hint": "Prüferbilanz in die Bücher übernehmen.", "role": "clerk", "link": "/m/:clientId/buchen"},
+        {"title": "Geänderte Bescheide prüfen", "role": "clerk", "link": "/m/:clientId/bescheide"}
+      ]
+    },
+    {
+      "key": "tagesstart", "area": "other", "name": "Post und Fristen am Morgen", "description": "Tägliche Routine im Sekretariat.",
+      "steps": [
+        {"title": "Eingangspost öffnen, stempeln und scannen", "role": "office", "link": "/post"},
+        {"title": "Elektronische Postfächer abrufen", "hint": "Steuerberaterpostfach (beSt), ELSTER, E-Mail.", "role": "office", "link": "/post"},
+        {"title": "Bescheide mit Frist eintragen", "role": "office", "link": "/post"},
+        {"title": "Fristenliste des Tages drucken und verteilen", "role": "office", "link": "/fristen"},
+        {"title": "Vorfristen ansprechen", "role": "office", "link": "/fristen"},
+        {"title": "Am Abend: Fristen des Tages sind erledigt oder verlängert", "role": "lead", "link": "/fristen"}
+      ]
+    }
+  ]
+}

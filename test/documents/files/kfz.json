@@ -1,0 +1,158 @@
+{
+ "expect": {
+  "type": "invoice",
+  "number": "88120",
+  "issueDate": "2026-12-07",
+  "currency": "EUR",
+  "deliveryDate": "2026-12-07",
+  "periodStart": "",
+  "periodEnd": "",
+  "dueDate": "",
+  "terms": "Zahlbar sofort nach Erhalt ohne Abzug.",
+  "skonto": [],
+  "buyerReference": "",
+  "orderNumber": "W-26-4410",
+  "contractNumber": "",
+  "customerNumber": "",
+  "precedingNumber": "",
+  "precedingDate": "",
+  "seller": {
+   "name": "Autoservice Petersilie",
+   "street": "Oderbruchstr. 17",
+   "extra": "Kfz-Meisterbetrieb Hakan Yildiz",
+   "zip": "10369",
+   "city": "Berlin",
+   "country": "DE",
+   "vatId": "",
+   "taxNumber": "32/610/55208",
+   "registerId": "",
+   "contact": "Hakan Yildiz",
+   "phone": "030-5557781",
+   "email": ""
+  },
+  "buyer": {
+   "name": "Blumen Fischer OHG",
+   "street": "Greifswalder Str. 201",
+   "extra": "",
+   "zip": "10405",
+   "city": "Berlin",
+   "country": "DE",
+   "vatId": "",
+   "taxNumber": "",
+   "registerId": "",
+   "contact": "",
+   "phone": "",
+   "email": ""
+  },
+  "lines": [
+   {
+    "id": "",
+    "name": "Bremsen vorn erneuern",
+    "details": "",
+    "articleNumber": "A100",
+    "quantity": "14",
+    "unit": "*",
+    "unitPrice": "9.80",
+    "discountPercent": "",
+    "net": "137.20",
+    "tax": {
+     "kind": "S",
+     "rate": 19
+    }
+   },
+   {
+    "id": "",
+    "name": "Bremsflüssigkeit wechseln",
+    "details": "",
+    "articleNumber": "A220",
+    "quantity": "5",
+    "unit": "*",
+    "unitPrice": "9.80",
+    "discountPercent": "",
+    "net": "49",
+    "tax": {
+     "kind": "S",
+     "rate": 19
+    }
+   },
+   {
+    "id": "",
+    "name": "Bremsscheibe VA",
+    "details": "",
+    "articleNumber": "T5512",
+    "quantity": "2",
+    "unit": "H87",
+    "unitPrice": "78.50",
+    "discountPercent": "10",
+    "net": "141.30",
+    "tax": {
+     "kind": "S",
+     "rate": 19
+    }
+   },
+   {
+    "id": "",
+    "name": "Bremsbelagsatz VA",
+    "details": "",
+    "articleNumber": "T5513",
+    "quantity": "1",
+    "unit": "SET",
+    "unitPrice": "64.20",
+    "discountPercent": "10",
+    "net": "57.78",
+    "tax": {
+     "kind": "S",
+     "rate": 19
+    }
+   },
+   {
+    "id": "",
+    "name": "Bremsflüssigkeit DOT 4",
+    "details": "",
+    "articleNumber": "T0090",
+    "quantity": "0.75",
+    "unit": "LTR",
+    "unitPrice": "12.40",
+    "discountPercent": "",
+    "net": "9.30",
+    "tax": {
+     "kind": "S",
+     "rate": 19
+    }
+   }
+  ],
+  "adjustments": [
+   {
+    "id": "",
+    "label": "Altteileentsorgung",
+    "charge": true,
+    "amount": "3.50",
+    "tax": {
+     "kind": "S",
+     "rate": 19
+    }
+   }
+  ],
+  "prepaid": "",
+  "payment": {
+   "means": "transfer",
+   "iban": "DE92100500000190663344",
+   "bic": "BELADEBEXXX",
+   "holder": "",
+   "mandate": "",
+   "creditorId": ""
+  },
+  "exemptionReason": "",
+  "note": "",
+  "stated": {
+   "net": "398.08",
+   "gross": "473.72",
+   "taxes": [
+    {
+     "rate": 19,
+     "amount": "75.64"
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,20 @@
+{
+  "$comment": "Inheritance and gift tax. Whole euro, rates in percent. Read on gesetze-im-internet.de on 2026-12-28. The relief for business assets is under review by the Federal Constitutional Court (1 BvR 804/22, hearing 2026-10-13, no decision yet).",
+  "allowances": { "source": "§ 16 Abs. 1 ErbStG", "spouse": 500000, "child": 400000, "grandchildOfDeceased": 400000, "grandchild": 200000, "otherClass1": 100000, "class2": 20000, "class3": 20000 },
+  "rates": {
+    "source": "§ 19 Abs. 1 ErbStG",
+    "brackets": [[75000, 7, 15, 30], [300000, 11, 20, 30], [600000, 15, 25, 30], [6000000, 19, 30, 30], [13000000, 23, 35, 50], [26000000, 27, 40, 50], [null, 30, 43, 50]]
+  },
+  "pension": { "source": "§ 17 ErbStG", "spouse": 256000, "child": [[5, 52000], [10, 41000], [15, 30700], [20, 20500], [27, 10300]] },
+  "household": { "source": "§ 13 Abs. 1 Nr. 1 ErbStG", "class1": 41000, "class1Movables": 12000, "otherAll": 12000 },
+  "home": { "source": "§ 13 Abs. 1 Nr. 4a bis 4c ErbStG", "childMaxArea": 200, "keepYears": 10 },
+  "rented": { "source": "§ 13d ErbStG", "percent": 90 },
+  "estateCosts": { "source": "§ 10 Abs. 5 Nr. 3 ErbStG", "lumpSum": 15000 },
+  "smallGift": { "source": "§ 22 ErbStG", "taxUpTo": 50 },
+  "business": {
+    "source": "§§ 13a, 13b, 13c ErbStG",
+    "limit": 26000000, "regular": 85, "full": 100, "fullMaxAdmin": 20, "fullEnd": 90000000, "reductionStep": 750000,
+    "deduction": 150000, "harmfulFrom": 90, "cashFree": 15, "harmless": 10, "familyMax": 30, "minShare": 25,
+    "payroll": { "regular": { "years": 5, "sums": [[5, 0], [10, 250], [15, 300], [null, 400]] }, "full": { "years": 7, "sums": [[5, 0], [10, 500], [15, 565], [null, 700]] } }
+  }
+}

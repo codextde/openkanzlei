@@ -1,0 +1,6 @@
+{
+  "$comment": "Starting values for a valuation. The person who values a company decides and can overwrite each of them.",
+  "simplified": { "source": "§§ 199 bis 203 BewG", "factor": 13.75, "taxPercent": 30, "years": 3 },
+  "baseRate": { "value": 3.75, "date": "2026-12-01", "source": "Basiszinssatz nach IDW S 1 aus der Zinsstrukturkurve der Deutschen Bundesbank, gerundet (Stand 01.12.2026, Meldung Kleeberg vom 02.12.2026)" },
+  "marketRisk": { "value": 5.25, "low": 4.5, "high": 6, "date": "2026-10-12", "source": "FAUB des IDW, Empfehlung vom 12.10.2026: 4,5 bis 6,0 % vor persönlichen Steuern; angesetzt ist die Mitte" }
+}

@@ -1,0 +1,102 @@
+{
+ "expect": {
+  "type": "credit",
+  "number": "GS-2026-0042",
+  "issueDate": "2026-12-02",
+  "currency": "EUR",
+  "deliveryDate": "2026-11-30",
+  "periodStart": "",
+  "periodEnd": "",
+  "dueDate": "",
+  "terms": "Der Betrag wird mit Ihrer nächsten Rechnung verrechnet.",
+  "skonto": [],
+  "buyerReference": "",
+  "orderNumber": "",
+  "contractNumber": "",
+  "customerNumber": "D20077",
+  "precedingNumber": "RE-2026-1187",
+  "precedingDate": "2026-11-12",
+  "seller": {
+   "name": "Bürowelt Hansen KG",
+   "street": "Mainzer Landstraße 401",
+   "extra": "",
+   "zip": "60326",
+   "city": "Frankfurt am Main",
+   "country": "DE",
+   "vatId": "DE114288704",
+   "taxNumber": "",
+   "registerId": "HRA 50312",
+   "contact": "",
+   "phone": "069 5550 880",
+   "email": "kontakt@buerowelt-hansen.example"
+  },
+  "buyer": {
+   "name": "Steuerkanzlei Rupprecht PartG mbB",
+   "street": "Goetheplatz 2",
+   "extra": "",
+   "zip": "65183",
+   "city": "Wiesbaden",
+   "country": "DE",
+   "vatId": "",
+   "taxNumber": "",
+   "registerId": "",
+   "contact": "",
+   "phone": "",
+   "email": ""
+  },
+  "lines": [
+   {
+    "id": "",
+    "name": "Bürodrehstuhl Ergo Plus, schwarz",
+    "details": "",
+    "articleNumber": "4410-S",
+    "quantity": "2",
+    "unit": "H87",
+    "unitPrice": "189",
+    "discountPercent": "",
+    "net": "378",
+    "tax": {
+     "kind": "S",
+     "rate": 19
+    }
+   },
+   {
+    "id": "",
+    "name": "Armlehnen-Set",
+    "details": "",
+    "articleNumber": "4412",
+    "quantity": "2",
+    "unit": "H87",
+    "unitPrice": "29.50",
+    "discountPercent": "",
+    "net": "59",
+    "tax": {
+     "kind": "S",
+     "rate": 19
+    }
+   }
+  ],
+  "adjustments": [],
+  "prepaid": "",
+  "payment": {
+   "means": "transfer",
+   "iban": "DE97500400000612233400",
+   "bic": "",
+   "holder": "",
+   "mandate": "",
+   "creditorId": ""
+  },
+  "exemptionReason": "",
+  "note": "",
+  "stated": {
+   "net": "437",
+   "gross": "520.03",
+   "taxes": [
+    {
+     "rate": 19,
+     "amount": "83.03"
+    }
+   ]
+  }
+ }
+}

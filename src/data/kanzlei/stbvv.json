@@ -1,0 +1,2189 @@
+{
+ "$comment": "Table steps and fees in whole euro, everything else in integer cents. Rates in tenths of the full fee (0.5 = 1/20). status: final = promulgated law. Research date 2026-12-28.",
+ "version": {
+  "inForceSince": "2025-07-01",
+  "source": "Fünfte Verordnung zur Änderung der StBVV, BGBl. 2025 I Nr. 105; older engagements: § 41 StBVV",
+  "status": "final"
+ },
+ "tables": {
+  "A": {
+   "value": {
+    "unit": "euro",
+    "steps": [
+     [
+      300,
+      31
+     ],
+     [
+      600,
+      56
+     ],
+     [
+      900,
+      81
+     ],
+     [
+      1200,
+      106
+     ],
+     [
+      1500,
+      130
+     ],
+     [
+      2000,
+      166
+     ],
+     [
+      2500,
+      200
+     ],
+     [
+      3000,
+      235
+     ],
+     [
+      3500,
+      270
+     ],
+     [
+      4000,
+      305
+     ],
+     [
+      4500,
+      340
+     ],
+     [
+      5000,
+      375
+     ],
+     [
+      6000,
+      422
+     ],
+     [
+      7000,
+      467
+     ],
+     [
+      8000,
+      514
+     ],
+     [
+      9000,
+      560
+     ],
+     [
+      10000,
+      605
+     ],
+     [
+      13000,
+      655
+     ],
+     [
+      16000,
+      705
+     ],
+     [
+      19000,
+      755
+     ],
+     [
+      22000,
+      805
+     ],
+     [
+      25000,
+      854
+     ],
+     [
+      30000,
+      946
+     ],
+     [
+      35000,
+      1036
+     ],
+     [
+      40000,
+      1125
+     ],
+     [
+      45000,
+      1215
+     ],
+     [
+      50000,
+      1304
+     ],
+     [
+      65000,
+      1399
+     ],
+     [
+      80000,
+      1496
+     ],
+     [
+      95000,
+      1592
+     ],
+     [
+      110000,
+      1689
+     ],
+     [
+      125000,
+      1784
+     ],
+     [
+      140000,
+      1879
+     ],
+     [
+      155000,
+      1976
+     ],
+     [
+      170000,
+      2071
+     ],
+     [
+      185000,
+      2168
+     ],
+     [
+      200000,
+      2264
+     ],
+     [
+      230000,
+      2412
+     ],
+     [
+      260000,
+      2559
+     ],
+     [
+      290000,
+      2705
+     ],
+     [
+      320000,
+      2859
+     ],
+     [
+      350000,
+      2926
+     ],
+     [
+      380000,
+      2990
+     ],
+     [
+      410000,
+      3055
+     ],
+     [
+      440000,
+      3115
+     ],
+     [
+      470000,
+      3175
+     ],
+     [
+      500000,
+      3234
+     ],
+     [
+      550000,
+      3320
+     ],
+     [
+      600000,
+      3404
+     ]
+    ],
+    "above": [
+     {
+      "to": 5000000,
+      "per": 50000,
+      "fee": 149
+     },
+     {
+      "to": 25000000,
+      "per": 50000,
+      "fee": 112
+     },
+     {
+      "to": null,
+      "per": 50000,
+      "fee": 88
+     }
+    ]
+   },
+   "source": "Anlage 1 StBVV (Beratungstabelle), BGBl. 2025 I Nr. 105 p. 5-6",
+   "status": "final"
+  },
+  "B": {
+   "value": {
+    "unit": "euro",
+    "steps": [
+     [
+      3000,
+      49
+     ],
+     [
+      3500,
+      57
+     ],
+     [
+      4000,
+      68
+     ],
+     [
+      4500,
+      76
+     ],
+     [
+      5000,
+      86
+     ],
+     [
+      6000,
+      96
+     ],
+     [
+      7000,
+      105
+     ],
+     [
+      8000,
+      116
+     ],
+     [
+      9000,
+      121
+     ],
+     [
+      10000,
+      127
+     ],
+     [
+      12500,
+      134
+     ],
+     [
+      15000,
+      151
+     ],
+     [
+      17500,
+      166
+     ],
+     [
+      20000,
+      178
+     ],
+     [
+      22500,
+      191
+     ],
+     [
+      25000,
+      201
+     ],
+     [
+      37500,
+      215
+     ],
+     [
+      50000,
+      263
+     ],
+     [
+      62500,
+      303
+     ],
+     [
+      75000,
+      338
+     ],
+     [
+      87500,
+      353
+     ],
+     [
+      100000,
+      369
+     ],
+     [
+      125000,
+      423
+     ],
+     [
+      150000,
+      471
+     ],
+     [
+      175000,
+      512
+     ],
+     [
+      200000,
+      548
+     ],
+     [
+      225000,
+      582
+     ],
+     [
+      250000,
+      613
+     ],
+     [
+      300000,
+      641
+     ],
+     [
+      350000,
+      696
+     ],
+     [
+      400000,
+      746
+     ],
+     [
+      450000,
+      791
+     ],
+     [
+      500000,
+      832
+     ],
+     [
+      625000,
+      871
+     ],
+     [
+      750000,
+      968
+     ],
+     [
+      875000,
+      1050
+     ],
+     [
+      1000000,
+      1126
+     ],
+     [
+      1250000,
+      1194
+     ],
+     [
+      1500000,
+      1324
+     ],
+     [
+      1750000,
+      1438
+     ],
+     [
+      2000000,
+      1542
+     ],
+     [
+      2250000,
+      1635
+     ],
+     [
+      2500000,
+      1718
+     ],
+     [
+      3000000,
+      1797
+     ],
+     [
+      3500000,
+      1951
+     ],
+     [
+      4000000,
+      2089
+     ],
+     [
+      4500000,
+      2214
+     ],
+     [
+      5000000,
+      2328
+     ],
+     [
+      7500000,
+      2720
+     ],
+     [
+      10000000,
+      3162
+     ],
+     [
+      12500000,
+      3520
+     ],
+     [
+      15000000,
+      3819
+     ],
+     [
+      17500000,
+      4074
+     ],
+     [
+      20000000,
+      4293
+     ],
+     [
+      22500000,
+      4573
+     ],
+     [
+      25000000,
+      4831
+     ],
+     [
+      30000000,
+      5315
+     ],
+     [
+      35000000,
+      5759
+     ],
+     [
+      40000000,
+      6172
+     ],
+     [
+      45000000,
+      6558
+     ],
+     [
+      50000000,
+      6923
+     ]
+    ],
+    "above": [
+     {
+      "to": 125000000,
+      "per": 5000000,
+      "fee": 273
+     },
+     {
+      "to": 250000000,
+      "per": 12500000,
+      "fee": 477
+     },
+     {
+      "to": null,
+      "per": 25000000,
+      "fee": 681
+     }
+    ]
+   },
+   "source": "Anlage 2 StBVV (Abschlusstabelle), BGBl. 2025 I Nr. 105 p. 7-8",
+   "status": "final"
+  },
+  "C": {
+   "value": {
+    "unit": "euro",
+    "steps": [
+     [
+      15000,
+      72
+     ],
+     [
+      17500,
+      80
+     ],
+     [
+      20000,
+      88
+     ],
+     [
+      22500,
+      93
+     ],
+     [
+      25000,
+      101
+     ],
+     [
+      30000,
+      108
+     ],
+     [
+      35000,
+      117
+     ],
+     [
+      40000,
+      122
+     ],
+     [
+      45000,
+      129
+     ],
+     [
+      50000,
+      138
+     ],
+     [
+      62500,
+      145
+     ],
+     [
+      75000,
+      158
+     ],
+     [
+      87500,
+      174
+     ],
+     [
+      100000,
+      188
+     ],
+     [
+      125000,
+      209
+     ],
+     [
+      150000,
+      230
+     ],
+     [
+      200000,
+      275
+     ],
+     [
+      250000,
+      317
+     ],
+     [
+      300000,
+      359
+     ],
+     [
+      350000,
+      404
+     ],
+     [
+      400000,
+      441
+     ],
+     [
+      450000,
+      475
+     ],
+     [
+      500000,
+      512
+     ]
+    ],
+    "above": [
+     {
+      "to": null,
+      "per": 50000,
+      "fee": 36
+     }
+    ]
+   },
+   "source": "Anlage 3 StBVV (Buchführungstabelle), BGBl. 2025 I Nr. 105 p. 9",
+   "status": "final"
+  },
+  "Da": {
+   "value": {
+    "unit": "hectare",
+    "steps": [
+     [
+      40,
+      369
+     ],
+     [
+      45,
+      395
+     ],
+     [
+      50,
+      420
+     ],
+     [
+      55,
+      444
+     ],
+     [
+      60,
+      467
+     ],
+     [
+      65,
+      489
+     ],
+     [
+      70,
+      508
+     ],
+     [
+      75,
+      527
+     ],
+     [
+      80,
+      545
+     ],
+     [
+      85,
+      562
+     ],
+     [
+      90,
+      576
+     ],
+     [
+      95,
+      589
+     ],
+     [
+      100,
+      601
+     ],
+     [
+      110,
+      631
+     ],
+     [
+      120,
+      659
+     ],
+     [
+      130,
+      687
+     ],
+     [
+      140,
+      714
+     ],
+     [
+      150,
+      742
+     ],
+     [
+      160,
+      769
+     ],
+     [
+      170,
+      793
+     ],
+     [
+      180,
+      818
+     ],
+     [
+      190,
+      842
+     ],
+     [
+      200,
+      865
+     ],
+     [
+      210,
+      888
+     ],
+     [
+      220,
+      911
+     ],
+     [
+      230,
+      932
+     ],
+     [
+      240,
+      952
+     ],
+     [
+      250,
+      972
+     ],
+     [
+      260,
+      992
+     ],
+     [
+      270,
+      1011
+     ],
+     [
+      280,
+      1028
+     ],
+     [
+      290,
+      1046
+     ],
+     [
+      300,
+      1062
+     ],
+     [
+      320,
+      1097
+     ],
+     [
+      340,
+      1131
+     ],
+     [
+      360,
+      1166
+     ],
+     [
+      380,
+      1198
+     ],
+     [
+      400,
+      1229
+     ],
+     [
+      420,
+      1262
+     ],
+     [
+      440,
+      1293
+     ],
+     [
+      460,
+      1323
+     ],
+     [
+      480,
+      1352
+     ],
+     [
+      500,
+      1379
+     ],
+     [
+      520,
+      1409
+     ],
+     [
+      540,
+      1436
+     ],
+     [
+      560,
+      1463
+     ],
+     [
+      580,
+      1488
+     ],
+     [
+      600,
+      1515
+     ],
+     [
+      620,
+      1540
+     ],
+     [
+      640,
+      1564
+     ],
+     [
+      660,
+      1587
+     ],
+     [
+      680,
+      1610
+     ],
+     [
+      700,
+      1630
+     ],
+     [
+      750,
+      1681
+     ],
+     [
+      800,
+      1726
+     ],
+     [
+      850,
+      1764
+     ],
+     [
+      900,
+      1797
+     ],
+     [
+      950,
+      1822
+     ],
+     [
+      1000,
+      1843
+     ]
+    ],
+    "above": [
+     {
+      "to": 2000,
+      "per": 1,
+      "fee": 1.69
+     },
+     {
+      "to": 3000,
+      "per": 1,
+      "fee": 1.53
+     },
+     {
+      "to": 4000,
+      "per": 1,
+      "fee": 1.38
+     },
+     {
+      "to": 5000,
+      "per": 1,
+      "fee": 1.22
+     },
+     {
+      "to": 6000,
+      "per": 1,
+      "fee": 1.07
+     },
+     {
+      "to": 7000,
+      "per": 1,
+      "fee": 0.92
+     },
+     {
+      "to": 8000,
+      "per": 1,
+      "fee": 0.76
+     },
+     {
+      "to": 9000,
+      "per": 1,
+      "fee": 0.6
+     },
+     {
+      "to": 10000,
+      "per": 1,
+      "fee": 0.46
+     },
+     {
+      "to": 11000,
+      "per": 1,
+      "fee": 0.3
+     },
+     {
+      "to": 12000,
+      "per": 1,
+      "fee": 0.16
+     },
+     {
+      "to": null,
+      "per": 1,
+      "fee": 0.16
+     }
+    ]
+   },
+   "source": "Anlage 4 Teil a StBVV, BGBl. 2025 I Nr. 105 p. 10-11",
+   "status": "final"
+  },
+  "Db": {
+   "value": {
+    "unit": "euro",
+    "steps": [
+     [
+      40000,
+      384
+     ],
+     [
+      42500,
+      403
+     ],
+     [
+      45000,
+      422
+     ],
+     [
+      47500,
+      442
+     ],
+     [
+      50000,
+      459
+     ],
+     [
+      55000,
+      497
+     ],
+     [
+      60000,
+      533
+     ],
+     [
+      65000,
+      571
+     ],
+     [
+      70000,
+      605
+     ],
+     [
+      75000,
+      642
+     ],
+     [
+      80000,
+      678
+     ],
+     [
+      85000,
+      713
+     ],
+     [
+      90000,
+      748
+     ],
+     [
+      95000,
+      782
+     ],
+     [
+      100000,
+      817
+     ],
+     [
+      105000,
+      850
+     ],
+     [
+      110000,
+      883
+     ],
+     [
+      115000,
+      918
+     ],
+     [
+      120000,
+      951
+     ],
+     [
+      125000,
+      983
+     ],
+     [
+      130000,
+      1017
+     ],
+     [
+      135000,
+      1048
+     ],
+     [
+      140000,
+      1081
+     ],
+     [
+      145000,
+      1114
+     ],
+     [
+      150000,
+      1146
+     ],
+     [
+      155000,
+      1178
+     ],
+     [
+      160000,
+      1209
+     ],
+     [
+      165000,
+      1242
+     ],
+     [
+      170000,
+      1273
+     ],
+     [
+      175000,
+      1304
+     ],
+     [
+      180000,
+      1336
+     ],
+     [
+      185000,
+      1366
+     ],
+     [
+      190000,
+      1397
+     ],
+     [
+      195000,
+      1428
+     ],
+     [
+      200000,
+      1459
+     ],
+     [
+      205000,
+      1490
+     ],
+     [
+      210000,
+      1520
+     ],
+     [
+      215000,
+      1550
+     ],
+     [
+      220000,
+      1580
+     ],
+     [
+      225000,
+      1611
+     ],
+     [
+      230000,
+      1640
+     ],
+     [
+      235000,
+      1670
+     ],
+     [
+      240000,
+      1699
+     ],
+     [
+      245000,
+      1728
+     ],
+     [
+      250000,
+      1755
+     ],
+     [
+      255000,
+      1785
+     ],
+     [
+      260000,
+      1815
+     ],
+     [
+      265000,
+      1842
+     ],
+     [
+      270000,
+      1871
+     ],
+     [
+      275000,
+      1898
+     ],
+     [
+      280000,
+      1926
+     ],
+     [
+      285000,
+      1953
+     ],
+     [
+      290000,
+      1980
+     ],
+     [
+      295000,
+      2008
+     ],
+     [
+      300000,
+      2034
+     ],
+     [
+      305000,
+      2060
+     ],
+     [
+      310000,
+      2086
+     ],
+     [
+      315000,
+      2110
+     ],
+     [
+      320000,
+      2136
+     ],
+     [
+      325000,
+      2160
+     ],
+     [
+      330000,
+      2186
+     ],
+     [
+      335000,
+      2209
+     ],
+     [
+      340000,
+      2233
+     ],
+     [
+      345000,
+      2257
+     ],
+     [
+      350000,
+      2278
+     ],
+     [
+      355000,
+      2302
+     ],
+     [
+      360000,
+      2325
+     ],
+     [
+      365000,
+      2346
+     ],
+     [
+      370000,
+      2368
+     ],
+     [
+      375000,
+      2390
+     ],
+     [
+      380000,
+      2404
+     ],
+     [
+      385000,
+      2432
+     ],
+     [
+      390000,
+      2452
+     ],
+     [
+      395000,
+      2472
+     ],
+     [
+      400000,
+      2492
+     ],
+     [
+      410000,
+      2531
+     ],
+     [
+      420000,
+      2569
+     ],
+     [
+      430000,
+      2609
+     ],
+     [
+      440000,
+      2645
+     ],
+     [
+      450000,
+      2682
+     ],
+     [
+      460000,
+      2718
+     ],
+     [
+      470000,
+      2752
+     ],
+     [
+      480000,
+      2787
+     ],
+     [
+      490000,
+      2817
+     ],
+     [
+      500000,
+      2848
+     ]
+    ],
+    "above": [
+     {
+      "to": null,
+      "per": 50000,
+      "fee": 165
+     }
+    ]
+   },
+   "source": "Anlage 4 Teil b StBVV, BGBl. 2025 I Nr. 105 p. 12-14",
+   "status": "final"
+  }
+ },
+ "time": {
+  "value": {
+   "min": 1650,
+   "max": 4100,
+   "minutes": 15
+  },
+  "source": "§ 13 StBVV: per started quarter of an hour",
+  "status": "final"
+ },
+ "flatExpenses": {
+  "value": {
+   "percent": 20,
+   "max": 2000
+  },
+  "source": "§ 16 StBVV: per matter",
+  "status": "final"
+ },
+ "firstConsultationMax": {
+  "value": 19000,
+  "source": "§ 21 Abs. 1 Satz 2 StBVV: consumers, first consultation",
+  "status": "final"
+ },
+ "travel": {
+  "value": {
+   "perKm": 42,
+   "absence": [
+    {
+     "hours": 4,
+     "amount": 3000
+    },
+    {
+     "hours": 8,
+     "amount": 5000
+    },
+    {
+     "hours": null,
+     "amount": 8000
+    }
+   ],
+   "abroadPercent": 50
+  },
+  "source": "§ 18 StBVV",
+  "status": "final"
+ },
+ "closingValue": {
+  "value": {
+   "outputCap": 5,
+   "threshold": 300000
+  },
+  "source": "§ 35 Abs. 2 StBVV",
+  "status": "final"
+ },
+ "activities": {
+  "value": [
+   {
+    "id": "21.1",
+    "label": "Rat, Auskunft",
+    "table": "A",
+    "min": 1.0,
+    "max": 10.0,
+    "value": "Wert des Interesses",
+    "note": "Erstberatung eines Verbrauchers höchstens 190 Euro"
+   },
+   {
+    "id": "22.1",
+    "label": "Schriftliches Gutachten, Antrag auf verbindliche Auskunft",
+    "table": "A",
+    "min": 10.0,
+    "max": 30.0,
+    "value": "Wert des Interesses"
+   },
+   {
+    "id": "23.1.1",
+    "label": "Berichtigung einer Erklärung",
+    "table": "A",
+    "min": 2.0,
+    "max": 10.0,
+    "value": "Wert des Interesses"
+   },
+   {
+    "id": "23.1.2",
+    "label": "Antrag auf Stundung",
+    "table": "A",
+    "min": 2.0,
+    "max": 8.0,
+    "value": "Wert des Interesses"
+   },
+   {
+    "id": "23.1.3",
+    "label": "Antrag auf Anpassung der Vorauszahlungen",
+    "table": "A",
+    "min": 2.0,
+    "max": 8.0,
+    "value": "Wert des Interesses"
+   },
+   {
+    "id": "23.1.4",
+    "label": "Antrag auf abweichende Steuerfestsetzung aus Billigkeitsgründen",
+    "table": "A",
+    "min": 2.0,
+    "max": 8.0,
+    "value": "Wert des Interesses"
+   },
+   {
+    "id": "23.1.5",
+    "label": "Antrag auf Erlass",
+    "table": "A",
+    "min": 2.0,
+    "max": 8.0,
+    "value": "Wert des Interesses"
+   },
+   {
+    "id": "23.1.6",
+    "label": "Antrag auf Erstattung (§ 37 Abs. 2 AO)",
+    "table": "A",
+    "min": 2.0,
+    "max": 8.0,
+    "value": "Wert des Interesses"
+   },
+   {
+    "id": "23.1.7",
+    "label": "Antrag auf Aufhebung oder Änderung eines Steuerbescheids",
+    "table": "A",
+    "min": 2.0,
+    "max": 10.0,
+    "value": "Wert des Interesses"
+   },
+   {
+    "id": "23.1.8",
+    "label": "Antrag auf Rücknahme oder Widerruf eines Verwaltungsakts",
+    "table": "A",
+    "min": 4.0,
+    "max": 10.0,
+    "value": "Wert des Interesses"
+   },
+   {
+    "id": "23.1.9",
+    "label": "Antrag auf Wiedereinsetzung in den vorigen Stand",
+    "table": "A",
+    "min": 4.0,
+    "max": 10.0,
+    "value": "Wert des Interesses"
+   },
+   {
+    "id": "23.1.10",
+    "label": "Sonstige Anträge",
+    "table": "A",
+    "min": 2.0,
+    "max": 10.0,
+    "value": "Wert des Interesses"
+   },
+   {
+    "id": "23.2.1",
+    "label": "Mitteilung elektronischer Aufzeichnungssysteme (§ 146a Abs. 4 AO), erstes System je Betriebsstätte",
+    "min": 1000,
+    "max": 3000,
+    "per": "Aufzeichnungssystem"
+   },
+   {
+    "id": "23.2.2",
+    "label": "Mitteilung elektronischer Aufzeichnungssysteme, jedes weitere System",
+    "min": 500,
+    "max": 2000,
+    "per": "Aufzeichnungssystem"
+   },
+   {
+    "id": "24.1.1",
+    "label": "Einkommensteuererklärung ohne Ermittlung der Einkünfte",
+    "table": "A",
+    "min": 1.0,
+    "max": 6.0,
+    "value": "Summe der positiven Einkünfte",
+    "minimum": 800000
+   },
+   {
+    "id": "24.1.2",
+    "label": "Erklärung zur gesonderten Feststellung der Einkünfte",
+    "table": "A",
+    "min": 1.0,
+    "max": 5.0,
+    "value": "Summe der positiven Einkünfte",
+    "minimum": 800000
+   },
+   {
+    "id": "24.1.3",
+    "label": "Körperschaftsteuererklärung",
+    "table": "A",
+    "min": 2.0,
+    "max": 8.0,
+    "value": "Einkommen vor Verlustabzug",
+    "minimum": 1600000
+   },
+   {
+    "id": "24.1.4",
+    "label": "Mindeststeuererklärung",
+    "table": "A",
+    "min": 1.0,
+    "max": 8.0,
+    "value": "1 % des Mindeststeuer-Gewinns oder -Verlusts",
+    "minimum": 1600000
+   },
+   {
+    "id": "24.1.5",
+    "label": "Gewerbesteuererklärung",
+    "table": "A",
+    "min": 1.0,
+    "max": 6.0,
+    "value": "Gewerbeertrag vor Freibetrag und Gewerbeverlust",
+    "minimum": 800000
+   },
+   {
+    "id": "24.1.6",
+    "label": "Gewerbesteuerzerlegungserklärung",
+    "table": "A",
+    "min": 1.0,
+    "max": 6.0,
+    "value": "10 % der als Zerlegungsmaßstab erklärten Arbeitslöhne",
+    "minimum": 400000
+   },
+   {
+    "id": "24.1.7",
+    "label": "Umsatzsteuer-Voranmeldung",
+    "table": "A",
+    "min": 1.0,
+    "max": 6.0,
+    "value": "10 % der Entgelte einschließlich Entgelte nach § 13b UStG",
+    "minimum": 65000
+   },
+   {
+    "id": "24.1.8",
+    "label": "Umsatzsteuererklärung für das Kalenderjahr",
+    "table": "A",
+    "min": 1.0,
+    "max": 8.0,
+    "value": "10 % der Entgelte einschließlich Entgelte nach § 13b UStG",
+    "minimum": 800000
+   },
+   {
+    "id": "24.1.10",
+    "label": "Vermögensteuererklärung, Feststellung des Vermögens",
+    "table": "A",
+    "min": 0.5,
+    "max": 9.0,
+    "value": "Rohvermögen",
+    "minimum": 1250000,
+    "note": "Körperschaften und Personenvereinigungen mindestens 25.000 Euro"
+   },
+   {
+    "id": "24.1.11",
+    "label": "Feststellung nach BewG oder ErbStG",
+    "table": "A",
+    "min": 0.5,
+    "max": 9.0,
+    "value": "erklärter Wert",
+    "minimum": 2500000
+   },
+   {
+    "id": "24.1.11a",
+    "label": "Feststellung oder Festsetzung für die Grundsteuer",
+    "table": "A",
+    "min": 0.5,
+    "max": 4.5,
+    "value": "Grundsteuerwert",
+    "minimum": 2500000
+   },
+   {
+    "id": "24.1.12",
+    "label": "Erbschaftsteuererklärung",
+    "table": "A",
+    "min": 2.0,
+    "max": 10.0,
+    "value": "Erwerb von Todes wegen vor Abzug der Schulden und Lasten",
+    "minimum": 1600000
+   },
+   {
+    "id": "24.1.13",
+    "label": "Schenkungsteuererklärung",
+    "table": "A",
+    "min": 2.0,
+    "max": 10.0,
+    "value": "Rohwert der Schenkung",
+    "minimum": 1600000
+   },
+   {
+    "id": "24.1.14",
+    "label": "Kapitalertragsteueranmeldung",
+    "table": "A",
+    "min": 0.5,
+    "max": 3.0,
+    "value": "kapitalertragsteuerpflichtige Kapitalerträge",
+    "minimum": 400000
+   },
+   {
+    "id": "24.1.15",
+    "label": "Lohnsteuer-Anmeldung",
+    "table": "A",
+    "min": 0.5,
+    "max": 3.0,
+    "value": "20 % der Arbeitslöhne einschließlich sonstiger Bezüge",
+    "minimum": 100000
+   },
+   {
+    "id": "24.1.16",
+    "label": "Erklärungen zu Einfuhr- und Ausfuhrabgaben",
+    "table": "A",
+    "min": 1.0,
+    "max": 3.0,
+    "value": "Betrag bei Anwendung der höchsten Abgabensätze",
+    "minimum": 100000
+   },
+   {
+    "id": "24.1.17",
+    "label": "Anmeldungen zu Verbrauchsteuern",
+    "table": "A",
+    "min": 1.0,
+    "max": 3.0,
+    "value": "angemeldeter oder festgesetzter Betrag",
+    "minimum": 100000
+   },
+   {
+    "id": "24.1.18",
+    "label": "Antrag auf Verbrauchsteuervergütung oder -erstattung",
+    "table": "A",
+    "min": 1.0,
+    "max": 3.0,
+    "value": "beantragte Vergütung oder Erstattung",
+    "minimum": 100000
+   },
+   {
+    "id": "24.1.19",
+    "label": "Antrag auf Investitionszulage",
+    "table": "A",
+    "min": 1.0,
+    "max": 6.0,
+    "value": "Bemessungsgrundlage"
+   },
+   {
+    "id": "24.1.20",
+    "label": "Antrag auf Steuervergütung nach § 4a UStG",
+    "table": "A",
+    "min": 1.0,
+    "max": 6.0,
+    "value": "beantragte Vergütung"
+   },
+   {
+    "id": "24.1.21",
+    "label": "Antrag auf Vorsteuervergütung",
+    "table": "A",
+    "min": 1.0,
+    "max": 6.0,
+    "value": "beantragte Vergütung",
+    "minimum": 130000
+   },
+   {
+    "id": "24.1.22",
+    "label": "Antrag auf Erstattung von Kapitalertragsteuer",
+    "table": "A",
+    "min": 1.0,
+    "max": 6.0,
+    "value": "beantragte Erstattung",
+    "minimum": 100000
+   },
+   {
+    "id": "24.1.23",
+    "label": "Kindergeldantrag (Abschnitt X EStG)",
+    "table": "A",
+    "min": 2.0,
+    "max": 10.0,
+    "value": "beantragtes Jahreskindergeld"
+   },
+   {
+    "id": "24.1.25",
+    "label": "Anmeldung über den Steuerabzug von Bauleistungen",
+    "table": "A",
+    "min": 1.0,
+    "max": 6.0,
+    "value": "angemeldeter Steuerabzugsbetrag",
+    "minimum": 100000
+   },
+   {
+    "id": "24.1.26",
+    "label": "Sonstige Steuererklärungen",
+    "table": "A",
+    "min": 1.0,
+    "max": 6.0,
+    "value": "jeweilige Bemessungsgrundlage",
+    "minimum": 800000
+   },
+   {
+    "id": "24.3",
+    "label": "Ermittlung der Zugewinnausgleichsforderung",
+    "table": "A",
+    "min": 5.0,
+    "max": 15.0,
+    "value": "ermittelter Betrag",
+    "minimum": 1250000
+   },
+   {
+    "id": "24.4",
+    "label": "Antrag auf Lohnsteuer-Ermäßigung",
+    "table": "A",
+    "min": 0.5,
+    "max": 2.0,
+    "value": "voraussichtlicher Jahresarbeitslohn",
+    "minimum": 450000
+   },
+   {
+    "id": "24.5",
+    "label": "Mitteilungen und Berechnungen nach § 24 Abs. 5 (§ 138 Abs. 2 AO, § 15a, § 34a EStG und weitere)",
+    "time": true
+   },
+   {
+    "id": "25.1",
+    "label": "Einnahmenüberschussrechnung",
+    "table": "B",
+    "min": 5.0,
+    "max": 30.0,
+    "value": "höherer Betrag aus Betriebseinnahmen oder Betriebsausgaben",
+    "minimum": 1750000
+   },
+   {
+    "id": "25.2",
+    "label": "Vorarbeiten zur Einnahmenüberschussrechnung über das übliche Maß",
+    "time": true
+   },
+   {
+    "id": "25.4",
+    "label": "Erläuterungsbericht zur Einnahmenüberschussrechnung",
+    "table": "B",
+    "min": 2.0,
+    "max": 12.0,
+    "value": "höherer Betrag aus Betriebseinnahmen oder Betriebsausgaben",
+    "minimum": 1750000
+   },
+   {
+    "id": "26.1",
+    "label": "Gewinn aus Land- und Forstwirtschaft nach Durchschnittssätzen",
+    "table": "B",
+    "min": 5.0,
+    "max": 20.0,
+    "value": "Durchschnittssatzgewinn"
+   },
+   {
+    "id": "27.1",
+    "label": "Überschuss der Einnahmen über die Werbungskosten",
+    "table": "A",
+    "min": 0.5,
+    "max": 6.0,
+    "value": "höherer Betrag aus Einnahmen oder Werbungskosten",
+    "minimum": 800000
+   },
+   {
+    "id": "27.3",
+    "label": "Vorarbeiten zur Überschussermittlung über das übliche Maß",
+    "time": true
+   },
+   {
+    "id": "28",
+    "label": "Prüfung von Steuerbescheiden",
+    "time": true
+   },
+   {
+    "id": "29.1",
+    "label": "Teilnahme an Prüfungen und Nachschauen",
+    "time": true
+   },
+   {
+    "id": "29.2",
+    "label": "Schriftliche Einwendungen gegen den Prüfungsbericht",
+    "table": "A",
+    "min": 5.0,
+    "max": 10.0,
+    "value": "Wert des Interesses"
+   },
+   {
+    "id": "30.1",
+    "label": "Selbstanzeige",
+    "table": "A",
+    "min": 10.0,
+    "max": 30.0,
+    "value": "Summe der berichtigten, ergänzten und nachgeholten Angaben",
+    "minimum": 800000
+   },
+   {
+    "id": "31.1",
+    "label": "Besprechungen mit Behörden oder Dritten",
+    "table": "A",
+    "min": 5.0,
+    "max": 10.0,
+    "value": "Wert des Interesses"
+   },
+   {
+    "id": "32",
+    "label": "Einrichtung einer Buchführung",
+    "time": true
+   },
+   {
+    "id": "33.1",
+    "label": "Buchführung einschließlich Kontieren, je Monat",
+    "table": "C",
+    "min": 2.0,
+    "max": 12.0,
+    "value": "Jahresumsatz oder höherer Aufwand"
+   },
+   {
+    "id": "33.2",
+    "label": "Kontieren der Belege, je Monat",
+    "table": "C",
+    "min": 1.0,
+    "max": 6.0,
+    "value": "Jahresumsatz oder höherer Aufwand"
+   },
+   {
+    "id": "33.3",
+    "label": "Buchführung nach kontierten Belegen, je Monat",
+    "table": "C",
+    "min": 1.0,
+    "max": 6.0,
+    "value": "Jahresumsatz oder höherer Aufwand"
+   },
+   {
+    "id": "33.4",
+    "label": "Buchführung nach Eingaben des Auftraggebers mit Programmen des Steuerberaters, je Monat",
+    "table": "C",
+    "min": 0.5,
+    "max": 5.0,
+    "value": "Jahresumsatz oder höherer Aufwand"
+   },
+   {
+    "id": "33.5",
+    "label": "Laufende Überwachung der Buchführung, je Monat",
+    "table": "C",
+    "min": 1.0,
+    "max": 6.0,
+    "value": "Jahresumsatz oder höherer Aufwand"
+   },
+   {
+    "id": "33.7",
+    "label": "Sonstige Tätigkeiten zur Buchführung",
+    "time": true
+   },
+   {
+    "id": "34.1",
+    "label": "Einrichtung von Lohnkonten und Aufnahme der Stammdaten",
+    "min": 600,
+    "max": 1900,
+    "per": "Arbeitnehmer"
+   },
+   {
+    "id": "34.2",
+    "label": "Führung von Lohnkonten und Lohnabrechnung",
+    "min": 600,
+    "max": 3000,
+    "per": "Arbeitnehmer und Abrechnungszeitraum"
+   },
+   {
+    "id": "34.3",
+    "label": "Lohnabrechnung nach Buchungsunterlagen des Auftraggebers",
+    "min": 250,
+    "max": 950,
+    "per": "Arbeitnehmer und Abrechnungszeitraum"
+   },
+   {
+    "id": "34.4",
+    "label": "Lohnabrechnung nach Eingaben des Auftraggebers mit Programmen des Steuerberaters",
+    "min": 120,
+    "max": 420,
+    "per": "Arbeitnehmer und Abrechnungszeitraum"
+   },
+   {
+    "id": "34.5",
+    "label": "Sonstige Tätigkeiten zur Lohnbuchführung",
+    "time": true
+   },
+   {
+    "id": "35.1.1a",
+    "label": "Jahresabschluss (Bilanz und GuV)",
+    "table": "B",
+    "min": 10.0,
+    "max": 40.0,
+    "value": "Mittel aus berichtigter Bilanzsumme und betrieblicher Jahresleistung"
+   },
+   {
+    "id": "35.1.1b",
+    "label": "Anhang",
+    "table": "B",
+    "min": 2.0,
+    "max": 12.0,
+    "value": "Mittel aus berichtigter Bilanzsumme und betrieblicher Jahresleistung"
+   },
+   {
+    "id": "35.1.2",
+    "label": "Zwischenabschluss oder vorläufiger Abschluss",
+    "table": "B",
+    "min": 10.0,
+    "max": 40.0,
+    "value": "Mittel aus berichtigter Bilanzsumme und betrieblicher Jahresleistung"
+   },
+   {
+    "id": "35.1.3a",
+    "label": "Ableitung des steuerlichen Ergebnisses",
+    "table": "B",
+    "min": 2.0,
+    "max": 10.0,
+    "value": "Mittel aus berichtigter Bilanzsumme und betrieblicher Jahresleistung"
+   },
+   {
+    "id": "35.1.3b",
+    "label": "Steuerbilanz aus der Handelsbilanz",
+    "table": "B",
+    "min": 5.0,
+    "max": 12.0,
+    "value": "Mittel aus berichtigter Bilanzsumme und betrieblicher Jahresleistung"
+   },
+   {
+    "id": "35.1.4",
+    "label": "Eröffnungsbilanz",
+    "table": "B",
+    "min": 5.0,
+    "max": 12.0,
+    "value": "berichtigte Bilanzsumme"
+   },
+   {
+    "id": "35.1.5",
+    "label": "Auseinandersetzungsbilanz",
+    "table": "B",
+    "min": 5.0,
+    "max": 20.0,
+    "value": "berichtigte Bilanzsumme"
+   },
+   {
+    "id": "35.1.6",
+    "label": "Erläuterungsbericht zum Abschluss",
+    "table": "B",
+    "min": 2.0,
+    "max": 12.0,
+    "value": "Wert der zugrunde liegenden Abschlussarbeiten"
+   },
+   {
+    "id": "35.1.7a",
+    "label": "Beratende Mitwirkung am Jahresabschluss",
+    "table": "B",
+    "min": 2.0,
+    "max": 10.0,
+    "value": "Mittel aus berichtigter Bilanzsumme und betrieblicher Jahresleistung"
+   },
+   {
+    "id": "35.1.7b",
+    "label": "Beratende Mitwirkung am Anhang",
+    "table": "B",
+    "min": 2.0,
+    "max": 4.0,
+    "value": "Mittel aus berichtigter Bilanzsumme und betrieblicher Jahresleistung"
+   },
+   {
+    "id": "35.1.7c",
+    "label": "Beratende Mitwirkung am Lagebericht",
+    "table": "B",
+    "min": 2.0,
+    "max": 4.0,
+    "value": "Mittel aus berichtigter Bilanzsumme und betrieblicher Jahresleistung"
+   },
+   {
+    "id": "35.3",
+    "label": "Inventurunterlagen und sonstige Abschlussvorarbeiten",
+    "time": true
+   },
+   {
+    "id": "36.1",
+    "label": "Prüfung einer Buchführung, einzelner Konten oder Posten",
+    "time": true
+   },
+   {
+    "id": "36.2",
+    "label": "Prüfung einer Bilanz, GuV, eines Anhangs oder Lageberichts",
+    "table": "B",
+    "min": 2.0,
+    "max": 10.0,
+    "value": "Mittel aus berichtigter Bilanzsumme und betrieblicher Jahresleistung",
+    "note": "zusätzlich Zeitgebühr"
+   },
+   {
+    "id": "37.1",
+    "label": "Vermögensstatus oder Finanzstatus",
+    "table": "B",
+    "min": 5.0,
+    "max": 15.0,
+    "value": "Summe der Vermögenswerte oder Finanzwerte"
+   },
+   {
+    "id": "37.2",
+    "label": "Vermögensstatus oder Finanzstatus aus übergebenen Endzahlen",
+    "table": "B",
+    "min": 2.0,
+    "max": 6.0,
+    "value": "Summe der Vermögenswerte oder Finanzwerte"
+   },
+   {
+    "id": "37.3",
+    "label": "Erläuterungsbericht zum Status",
+    "table": "B",
+    "min": 1.0,
+    "max": 6.0,
+    "value": "Summe der Vermögenswerte oder Finanzwerte"
+   },
+   {
+    "id": "38.1",
+    "label": "Bescheinigung über die Beachtung steuerrechtlicher Vorschriften",
+    "table": "B",
+    "min": 1.0,
+    "max": 6.0,
+    "value": "Mittel aus berichtigter Bilanzsumme und betrieblicher Jahresleistung"
+   },
+   {
+    "id": "38.2",
+    "label": "Mitwirkung an Steuerbescheinigungen",
+    "time": true
+   },
+   {
+    "id": "39.2.1",
+    "label": "Laufende Buchführung Land- und Forstwirtschaft, jährlich",
+    "table": "D",
+    "min": 3.0,
+    "max": 20.0,
+    "value": "Betriebsfläche (Teil a) und Jahresumsatz (Teil b)"
+   },
+   {
+    "id": "39.2.2",
+    "label": "Buchführung nach kontierten Belegen, jährlich",
+    "table": "D",
+    "min": 1.5,
+    "max": 10.0,
+    "value": "Betriebsfläche (Teil a) und Jahresumsatz (Teil b)"
+   },
+   {
+    "id": "39.2.3",
+    "label": "Buchführung nach Datenträgern, jährlich",
+    "table": "D",
+    "min": 0.5,
+    "max": 8.0,
+    "value": "Betriebsfläche (Teil a) und Jahresumsatz (Teil b)"
+   },
+   {
+    "id": "39.2.4",
+    "label": "Laufende Überwachung der Buchführung, jährlich",
+    "table": "D",
+    "min": 1.0,
+    "max": 6.0,
+    "value": "Betriebsfläche (Teil a) und Jahresumsatz (Teil b)"
+   },
+   {
+    "id": "39.3.1",
+    "label": "Abschlussvorarbeiten",
+    "table": "D",
+    "min": 1.0,
+    "max": 5.0,
+    "value": "Betriebsfläche (Teil a) und Jahresumsatz (Teil b)"
+   },
+   {
+    "id": "39.3.2",
+    "label": "Aufstellung eines Abschlusses",
+    "table": "D",
+    "min": 3.0,
+    "max": 10.0,
+    "value": "Betriebsfläche (Teil a) und Jahresumsatz (Teil b)"
+   },
+   {
+    "id": "39.3.3",
+    "label": "Steuerlicher Abschluss aus der Handelsbilanz",
+    "table": "D",
+    "min": 1.5,
+    "max": 5.0,
+    "value": "Betriebsfläche (Teil a) und Jahresumsatz (Teil b)"
+   },
+   {
+    "id": "39.3.4",
+    "label": "Beratende Mitwirkung am Abschluss",
+    "table": "D",
+    "min": 0.5,
+    "max": 5.0,
+    "value": "Betriebsfläche (Teil a) und Jahresumsatz (Teil b)"
+   },
+   {
+    "id": "39.3.5",
+    "label": "Prüfung eines Abschlusses für steuerliche Zwecke",
+    "table": "D",
+    "min": 1.0,
+    "max": 8.0,
+    "value": "Betriebsfläche (Teil a) und Jahresumsatz (Teil b)"
+   },
+   {
+    "id": "39.3.6",
+    "label": "Erläuterungsbericht zum Abschluss",
+    "table": "D",
+    "min": 1.0,
+    "max": 8.0,
+    "value": "Betriebsfläche (Teil a) und Jahresumsatz (Teil b)"
+   },
+   {
+    "id": "39.4.1",
+    "label": "Hilfe bei der Einrichtung einer Buchführung",
+    "table": "Da",
+    "min": 1.0,
+    "max": 6.0,
+    "value": "Betriebsfläche"
+   },
+   {
+    "id": "39.4.2",
+    "label": "Erfassung der Anfangswerte",
+    "table": "Da",
+    "min": 3.0,
+    "max": 15.0,
+    "value": "Betriebsfläche"
+   }
+  ],
+  "source": "§§ 21 to 39 StBVV, StBVV as of 2026-12-28 (last change Art. 5 V of 2025-12-19, BGBl. 2025 I Nr. 372)",
+  "status": "final",
+  "count": 96
+ },
+ "previous": {
+  "from": "2020-07-01",
+  "until": "2025-06-30",
+  "source": "Fünfte Verordnung zur Änderung steuerlicher Verordnungen, BGBl. 2020 I p. 1495 (Art. 8), 1499-1507; compared with gesetze-im-internet.de as of 2024-08-21. Transition: § 41 StBVV",
+  "status": "final",
+  "time": { "min": 3000, "max": 7500, "minutes": 30 },
+  "tables": {
+   "A": {
+    "value": { "unit": "euro", "steps": [
+     [300, 29], [600, 53], [900, 76], [1200, 100], [1500, 123], [2000, 157], [2500, 189], [3000, 222], [3500, 255], [4000, 288],
+     [4500, 321], [5000, 354], [6000, 398], [7000, 441], [8000, 485], [9000, 528], [10000, 571], [13000, 618], [16000, 665], [19000, 712],
+     [22000, 759], [25000, 806], [30000, 892], [35000, 977], [40000, 1061], [45000, 1146], [50000, 1230], [65000, 1320], [80000, 1411], [95000, 1502],
+     [110000, 1593], [125000, 1683], [140000, 1773], [155000, 1864], [170000, 1954], [185000, 2045], [200000, 2136], [230000, 2275], [260000, 2414], [290000, 2552],
+     [320000, 2697], [350000, 2760], [380000, 2821], [410000, 2882], [440000, 2939], [470000, 2995], [500000, 3051], [550000, 3132], [600000, 3211]
+    ],
+    "above": [{"to": 5000000, "per": 50000, "fee": 141}, {"to": 25000000, "per": 50000, "fee": 106}, {"to": null, "per": 50000, "fee": 83}] },
+    "source": "Anlage 1 StBVV, BGBl. 2020 I p. 1499-1500",
+    "status": "final"
+   },
+   "B": {
+    "value": { "unit": "euro", "steps": [
+     [3000, 46], [3500, 54], [4000, 64], [4500, 72], [5000, 81], [6000, 91], [7000, 99], [8000, 109], [9000, 114], [10000, 120],
+     [12500, 126], [15000, 142], [17500, 157], [20000, 168], [22500, 180], [25000, 190], [37500, 203], [50000, 248], [62500, 286], [75000, 319],
+     [87500, 333], [100000, 348], [125000, 399], [150000, 444], [175000, 483], [200000, 517], [225000, 549], [250000, 578], [300000, 605], [350000, 657],
+     [400000, 704], [450000, 746], [500000, 785], [625000, 822], [750000, 913], [875000, 991], [1000000, 1062], [1250000, 1126], [1500000, 1249], [1750000, 1357],
+     [2000000, 1455], [2250000, 1542], [2500000, 1621], [3000000, 1695], [3500000, 1841], [4000000, 1971], [4500000, 2089], [5000000, 2196], [7500000, 2566], [10000000, 2983],
+     [12500000, 3321], [15000000, 3603], [17500000, 3843], [20000000, 4050], [22500000, 4314], [25000000, 4558], [30000000, 5014], [35000000, 5433], [40000000, 5823], [45000000, 6187],
+     [50000000, 6532]
+    ],
+    "above": [{"to": 125000000, "per": 5000000, "fee": 258}, {"to": 250000000, "per": 12500000, "fee": 450}, {"to": null, "per": 25000000, "fee": 642}] },
+    "source": "Anlage 2 StBVV, BGBl. 2020 I p. 1501-1502",
+    "status": "final"
+   },
+   "C": {
+    "value": { "unit": "euro", "steps": [
+     [15000, 68], [17500, 75], [20000, 83], [22500, 88], [25000, 95], [30000, 102], [35000, 110], [40000, 115], [45000, 122], [50000, 130],
+     [62500, 137], [75000, 149], [87500, 164], [100000, 177], [125000, 197], [150000, 217], [200000, 259], [250000, 299], [300000, 339], [350000, 381],
+     [400000, 416], [450000, 448], [500000, 483]
+    ],
+    "above": [{"to": null, "per": 50000, "fee": 34}] },
+    "source": "Anlage 3 StBVV, BGBl. 2020 I p. 1503",
+    "status": "final"
+   },
+   "Da": {
+    "value": { "unit": "hectare", "steps": [
+     [40, 348], [45, 373], [50, 396], [55, 419], [60, 441], [65, 461], [70, 479], [75, 497], [80, 514], [85, 530],
+     [90, 543], [95, 556], [100, 567], [110, 595], [120, 622], [130, 648], [140, 674], [150, 700], [160, 725], [170, 748],
+     [180, 772], [190, 794], [200, 816], [210, 838], [220, 859], [230, 879], [240, 898], [250, 917], [260, 936], [270, 954],
+     [280, 970], [290, 987], [300, 1002], [320, 1035], [340, 1067], [360, 1100], [380, 1130], [400, 1160], [420, 1191], [440, 1220],
+     [460, 1248], [480, 1275], [500, 1301], [520, 1329], [540, 1355], [560, 1380], [580, 1404], [600, 1429], [620, 1453], [640, 1475],
+     [660, 1497], [680, 1519], [700, 1538], [750, 1586], [800, 1628], [850, 1664], [900, 1695], [950, 1719], [1000, 1738]
+    ],
+    "above": [{"to": 2000, "per": 1, "fee": 1.59}, {"to": 3000, "per": 1, "fee": 1.44}, {"to": 4000, "per": 1, "fee": 1.3}, {"to": 5000, "per": 1, "fee": 1.15}, {"to": 6000, "per": 1, "fee": 1.01}, {"to": 7000, "per": 1, "fee": 0.87}, {"to": 8000, "per": 1, "fee": 0.72}, {"to": 9000, "per": 1, "fee": 0.57}, {"to": 10000, "per": 1, "fee": 0.43}, {"to": 11000, "per": 1, "fee": 0.28}, {"to": 12000, "per": 1, "fee": 0.15}, {"to": null, "per": 1, "fee": 0.15}] },
+    "source": "Anlage 4 Teil a StBVV, BGBl. 2020 I p. 1504-1505",
+    "status": "final"
+   },
+   "Db": {
+    "value": { "unit": "euro", "steps": [
+     [40000, 362], [42500, 380], [45000, 398], [47500, 417], [50000, 433], [55000, 469], [60000, 503], [65000, 539], [70000, 571], [75000, 606],
+     [80000, 640], [85000, 673], [90000, 706], [95000, 738], [100000, 771], [105000, 802], [110000, 833], [115000, 866], [120000, 897], [125000, 927],
+     [130000, 959], [135000, 989], [140000, 1020], [145000, 1051], [150000, 1081], [155000, 1111], [160000, 1141], [165000, 1172], [170000, 1201], [175000, 1230],
+     [180000, 1260], [185000, 1289], [190000, 1318], [195000, 1347], [200000, 1376], [205000, 1406], [210000, 1434], [215000, 1462], [220000, 1491], [225000, 1520],
+     [230000, 1547], [235000, 1575], [240000, 1603], [245000, 1630], [250000, 1656], [255000, 1684], [260000, 1712], [265000, 1738], [270000, 1765], [275000, 1791],
+     [280000, 1817], [285000, 1842], [290000, 1868], [295000, 1894], [300000, 1919], [305000, 1943], [310000, 1968], [315000, 1991], [320000, 2015], [325000, 2038],
+     [330000, 2062], [335000, 2084], [340000, 2107], [345000, 2129], [350000, 2149], [355000, 2172], [360000, 2193], [365000, 2213], [370000, 2234], [375000, 2255],
+     [380000, 2268], [385000, 2295], [390000, 2313], [395000, 2332], [400000, 2351], [410000, 2388], [420000, 2424], [430000, 2461], [440000, 2495], [450000, 2530],
+     [460000, 2564], [470000, 2596], [480000, 2629], [490000, 2658], [500000, 2687]
+    ],
+    "above": [{"to": null, "per": 50000, "fee": 156}] },
+    "source": "Anlage 4 Teil b StBVV, BGBl. 2020 I p. 1505-1507",
+    "status": "final"
+   }
+  },
+  "activities": {
+   "without": ["23.2.1", "23.2.2", "24.1.4"],
+   "changed": {
+    "22.1": {"label": "Schriftliches Gutachten", "law": "§ 22 StBVV"},
+    "23.1.1": {"law": "§ 23 Satz 1 Nr. 1 StBVV"},
+    "23.1.2": {"law": "§ 23 Satz 1 Nr. 2 StBVV"},
+    "23.1.3": {"law": "§ 23 Satz 1 Nr. 3 StBVV"},
+    "23.1.4": {"law": "§ 23 Satz 1 Nr. 4 StBVV"},
+    "23.1.5": {"law": "§ 23 Satz 1 Nr. 5 StBVV"},
+    "23.1.6": {"law": "§ 23 Satz 1 Nr. 6 StBVV"},
+    "23.1.7": {"law": "§ 23 Satz 1 Nr. 7 StBVV"},
+    "23.1.8": {"law": "§ 23 Satz 1 Nr. 8 StBVV"},
+    "23.1.9": {"law": "§ 23 Satz 1 Nr. 9 StBVV"},
+    "23.1.10": {"law": "§ 23 Satz 1 Nr. 10 StBVV"},
+    "24.3": {"law": "§ 24 Abs. 2 StBVV"},
+    "24.4": {"law": "§ 24 Abs. 3 StBVV"},
+    "24.5": {"law": "§ 24 Abs. 4 StBVV", "label": "Mitteilungen und Berechnungen nach § 24 Abs. 4 (§ 138 Abs. 2 AO, § 15a, § 34a EStG und weitere)"},
+    "34.1": {"min": 500, "max": 1800},
+    "34.2": {"min": 500, "max": 2800},
+    "34.3": {"min": 200, "max": 900},
+    "34.4": {"min": 100, "max": 400}
+   }
+  }
+ }
+}

@@ -1,0 +1,123 @@
+{
+ "expect": {
+  "type": "invoice",
+  "number": "EX-20418",
+  "issueDate": "2026-12-03",
+  "currency": "EUR",
+  "deliveryDate": "2026-12-01",
+  "periodStart": "",
+  "periodEnd": "",
+  "dueDate": "2027-01-02",
+  "terms": "30 days net, due 2 January 2027.",
+  "skonto": [],
+  "buyerReference": "",
+  "orderNumber": "PO-88/2026-14",
+  "contractNumber": "",
+  "customerNumber": "NL-0317",
+  "precedingNumber": "",
+  "precedingDate": "",
+  "seller": {
+   "name": "Feinmechanik Aurich GmbH",
+   "street": "Dornumer Straße 55",
+   "extra": "",
+   "zip": "26607",
+   "city": "Aurich",
+   "country": "DE",
+   "vatId": "DE199264080",
+   "taxNumber": "",
+   "registerId": "HRB 204551",
+   "contact": "Hinrich Janssen",
+   "phone": "+49 4941 555 310",
+   "email": "sales@fm-aurich.example"
+  },
+  "buyer": {
+   "name": "Van der Meulen Instruments B.V.",
+   "street": "Keizerskade 812",
+   "extra": "",
+   "zip": "3511 LX",
+   "city": "Utrecht",
+   "country": "NL",
+   "vatId": "NL123456782B01",
+   "taxNumber": "",
+   "registerId": "",
+   "contact": "Accounts Payable",
+   "phone": "",
+   "email": ""
+  },
+  "lines": [
+   {
+    "id": "",
+    "name": "Precision shaft 8 mm, hardened",
+    "details": "",
+    "articleNumber": "FA-100",
+    "quantity": "1250",
+    "unit": "H87",
+    "unitPrice": "3.48",
+    "discountPercent": "",
+    "net": "4350",
+    "tax": {
+     "kind": "K",
+     "rate": 0
+    }
+   },
+   {
+    "id": "",
+    "name": "Bearing housing, anodised",
+    "details": "",
+    "articleNumber": "FA-215",
+    "quantity": "80",
+    "unit": "H87",
+    "unitPrice": "21.90",
+    "discountPercent": "",
+    "net": "1752",
+    "tax": {
+     "kind": "K",
+     "rate": 0
+    }
+   },
+   {
+    "id": "",
+    "name": "Calibration set",
+    "details": "",
+    "articleNumber": "FA-900",
+    "quantity": "2",
+    "unit": "SET",
+    "unitPrice": "312.25",
+    "discountPercent": "",
+    "net": "624.50",
+    "tax": {
+     "kind": "K",
+     "rate": 0
+    }
+   }
+  ],
+  "adjustments": [
+   {
+    "id": "",
+    "label": "Freight (DAP Utrecht)",
+    "charge": true,
+    "amount": "145",
+    "tax": {
+     "kind": "K",
+     "rate": 0
+    }
+   }
+  ],
+  "prepaid": "",
+  "payment": {
+   "means": "transfer",
+   "iban": "DE71284500000033117742",
+   "bic": "BRLADE21ANO",
+   "holder": "",
+   "mandate": "",
+   "creditorId": ""
+  },
+  "exemptionReason": "Intra-Community supply, exempt from VAT according to Art. 138 Directive 2006/112/EC (§ 4 No. 1b UStG).",
+  "note": "",
+  "stated": {
+   "net": "",
+   "gross": "6871.50",
+   "taxes": []
+  }
+ }
+}

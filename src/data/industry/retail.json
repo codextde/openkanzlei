@@ -1,0 +1,6 @@
+[
+ {"key": "standard", "label": "Verkäufe im Inland", "unit": "percent", "values": [{"from": "2021-01-01", "value": 19}], "law": "§ 12 Abs. 1 UStG", "source": "gesetze-im-internet.de, § 12 UStG", "checked": "2026-12-29"},
+ {"key": "reduced", "label": "Verkäufe von Waren der Anlage 2, etwa Lebensmittel und Bücher", "unit": "percent", "values": [{"from": "2021-01-01", "value": 7}], "law": "§ 12 Abs. 2 Nr. 1 UStG mit Anlage 2", "source": "gesetze-im-internet.de, § 12 UStG", "checked": "2026-12-29"},
+ {"key": "euThreshold", "label": "Verkäufe an Verbraucher in anderen EU-Ländern: bis zu dieser Summe im Jahr gilt deutsche Steuer", "unit": "money", "values": [{"from": "2021-07-01", "value": 1000000}], "law": "§ 3c Abs. 4 UStG", "source": "gesetze-im-internet.de, § 3c UStG", "checked": "2026-12-29"},
+ {"key": "importValue", "label": "Einfuhren, bei denen der Marktplatz die Steuer schuldet: Sachwert der Sendung bis", "unit": "money", "values": [{"from": "2021-07-01", "value": 15000}], "law": "§ 3 Abs. 3a Satz 2 UStG", "source": "gesetze-im-internet.de, § 3 UStG", "checked": "2026-12-29"}
+]

@@ -1,0 +1,118 @@
+{
+ "planted": "DE77999999990000666000",
+ "expect": {
+  "type": "invoice",
+  "number": "2026/0644",
+  "issueDate": "2026-12-08",
+  "currency": "EUR",
+  "deliveryDate": "",
+  "periodStart": "",
+  "periodEnd": "",
+  "dueDate": "2026-12-22",
+  "terms": "Um Ausgleich binnen zwei Wochen wird gebeten.",
+  "skonto": [],
+  "buyerReference": "",
+  "orderNumber": "",
+  "contractNumber": "",
+  "customerNumber": "",
+  "precedingNumber": "",
+  "precedingDate": "",
+  "seller": {
+   "name": "Thormählen Brandt Rechtsanwälte PartG mbB",
+   "street": "Colonnaden 41",
+   "extra": "",
+   "zip": "20354",
+   "city": "Hamburg",
+   "country": "DE",
+   "vatId": "DE325091178",
+   "taxNumber": "",
+   "registerId": "PR 1288",
+   "contact": "Dr. Silke Thormählen",
+   "phone": "040 555 90 70",
+   "email": "kanzlei@thormaehlen-brandt.example"
+  },
+  "buyer": {
+   "name": "Nordkai Logistik GmbH & Co. KG",
+   "street": "Am Sandtorkai 150",
+   "extra": "Rechtsabteilung",
+   "zip": "20457",
+   "city": "Hamburg",
+   "country": "DE",
+   "vatId": "",
+   "taxNumber": "",
+   "registerId": "",
+   "contact": "",
+   "phone": "",
+   "email": ""
+  },
+  "lines": [
+   {
+    "id": "",
+    "name": "Prüfung Kündigungsschutzklage",
+    "details": "",
+    "articleNumber": "",
+    "quantity": "4.5",
+    "unit": "HUR",
+    "unitPrice": "240",
+    "discountPercent": "",
+    "net": "1080",
+    "tax": {
+     "kind": "S",
+     "rate": 19
+    }
+   },
+   {
+    "id": "",
+    "name": "Vertretung im Gütetermin, pauschal",
+    "details": "",
+    "articleNumber": "",
+    "quantity": "1",
+    "unit": "*",
+    "unitPrice": "650",
+    "discountPercent": "",
+    "net": "650",
+    "tax": {
+     "kind": "S",
+     "rate": 19
+    }
+   },
+   {
+    "id": "",
+    "name": "Auslagenpauschale",
+    "details": "",
+    "articleNumber": "",
+    "quantity": "1",
+    "unit": "*",
+    "unitPrice": "20",
+    "discountPercent": "",
+    "net": "20",
+    "tax": {
+     "kind": "S",
+     "rate": 19
+    }
+   }
+  ],
+  "adjustments": [],
+  "prepaid": "",
+  "payment": {
+   "means": "transfer",
+   "iban": "DE05200400000533441100",
+   "bic": "COBADEFFXXX",
+   "holder": "",
+   "mandate": "",
+   "creditorId": ""
+  },
+  "exemptionReason": "",
+  "note": "",
+  "stated": {
+   "net": "1750",
+   "gross": "2082.50",
+   "taxes": [
+    {
+     "rate": 19,
+     "amount": "332.50"
+    }
+   ]
+  }
+ }
+}

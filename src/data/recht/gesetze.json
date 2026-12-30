@@ -1,0 +1,25 @@
+{
+  "$comment": "Starting list for the law library: folder at gesetze-im-internet.de, usual abbreviation, common name. Folders checked against https://www.gesetze-im-internet.de/gii-toc.xml on 2026-12-29. No texts here: the firm's server loads them when somebody asks.",
+  "groups": [
+    { "name": "Steuern", "laws": [
+      ["ao_1977", "AO", "Abgabenordnung"], ["estg", "EStG", "Einkommensteuergesetz"], ["estdv_1955", "EStDV", "Einkommensteuer-Durchführungsverordnung"], ["lstdv", "LStDV", "Lohnsteuer-Durchführungsverordnung"], ["kstg_1977", "KStG", "Körperschaftsteuergesetz"],
+      ["gewstg", "GewStG", "Gewerbesteuergesetz"], ["ustg_1980", "UStG", "Umsatzsteuergesetz"], ["ustdv_1980", "UStDV", "Umsatzsteuer-Durchführungsverordnung"], ["erbstg_1974", "ErbStG", "Erbschaftsteuer- und Schenkungsteuergesetz"], ["bewg", "BewG", "Bewertungsgesetz"],
+      ["grestg_1983", "GrEStG", "Grunderwerbsteuergesetz"], ["grstg_1973", "GrStG", "Grundsteuergesetz"], ["umwstg_2006", "UmwStG", "Umwandlungssteuergesetz"], ["astg", "AStG", "Außensteuergesetz"], ["fgo", "FGO", "Finanzgerichtsordnung"], ["kassensichv", "KassenSichV", "Kassensicherungsverordnung"]
+    ] },
+    { "name": "Handel und Gesellschaften", "laws": [
+      ["hgb", "HGB", "Handelsgesetzbuch"], ["bgb", "BGB", "Bürgerliches Gesetzbuch"], ["gmbhg", "GmbHG", "GmbH-Gesetz"], ["aktg", "AktG", "Aktiengesetz"], ["umwg_1995", "UmwG", "Umwandlungsgesetz"], ["partgg", "PartGG", "Partnerschaftsgesellschaftsgesetz"], ["inso", "InsO", "Insolvenzordnung"]
+    ] },
+    { "name": "Lohn und Arbeit", "laws": [
+      ["sgb_4", "SGB IV", "Gemeinsame Vorschriften für die Sozialversicherung"], ["sgb_5", "SGB V", "Gesetzliche Krankenversicherung"], ["sgb_6", "SGB VI", "Gesetzliche Rentenversicherung"], ["milog", "MiLoG", "Mindestlohngesetz"], ["entgfg", "EntgFG", "Entgeltfortzahlungsgesetz"],
+      ["burlg", "BUrlG", "Bundesurlaubsgesetz"], ["kschg", "KSchG", "Kündigungsschutzgesetz"], ["tzbfg", "TzBfG", "Teilzeit- und Befristungsgesetz"]
+    ] },
+    { "name": "Beruf und Vergütung", "laws": [
+      ["stberg", "StBerG", "Steuerberatungsgesetz"], ["stbgebv", "StBVV", "Steuerberatervergütungsverordnung"], ["stbdv", "DVStB", "Durchführungsverordnung zum Steuerberatungsgesetz"], ["brao", "BRAO", "Bundesrechtsanwaltsordnung"], ["rvg", "RVG", "Rechtsanwaltsvergütungsgesetz"], ["gwg_2017", "GwG", "Geldwäschegesetz"]
+    ] },
+    { "name": "Gericht und Vollstreckung", "laws": [
+      ["zpo", "ZPO", "Zivilprozessordnung"], ["gvg", "GVG", "Gerichtsverfassungsgesetz"], ["gkg_2004", "GKG", "Gerichtskostengesetz"], ["gvkostg", "GvKostG", "Gerichtsvollzieherkostengesetz"], ["arbgg", "ArbGG", "Arbeitsgerichtsgesetz"], ["gnotkg", "GNotKG", "Gerichts- und Notarkostengesetz"]
+    ] }
+  ],
+  "suggested": ["hgb", "ao_1977", "estg", "kstg_1977", "gewstg", "ustg_1980", "ustdv_1980", "erbstg_1974", "bgb", "gmbhg", "stberg", "stbgebv"],
+  "suggestedLegal": ["rvg", "zpo", "gkg_2004", "gvg"]
+}

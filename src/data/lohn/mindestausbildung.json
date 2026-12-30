@@ -1,0 +1,14 @@
+{
+  "quelle": { "name": "§ 17 Abs. 2 BBiG; Bekanntmachungen BGBl. 2023 I Nr. 279, 2024 I Nr. 305, 2025 I Nr. 235, 2026 I Nr. 287", "url": "https://www.gesetze-im-internet.de/bbimindvergfbek_2027/BJNR11F0A0026.html", "gelesen": "2026-12-29" },
+  "hinweis": "Monthly cents by the calendar year the training began, for its first to fourth year. Up to 2023 the law only names the first amount: plus 18, 35 and 40 percent.",
+  "beginn": {
+    "2020": [51500, 60770, 69525, 72100],
+    "2021": [55000, 64900, 74250, 77000],
+    "2022": [58500, 69030, 78975, 81900],
+    "2023": [62000, 73160, 83700, 86800],
+    "2024": [64900, 76600, 87600, 90900],
+    "2025": [68200, 80500, 92100, 95500],
+    "2026": [72400, 85400, 97700, 101400],
+    "2027": [76400, 90200, 103100, 107000]
+  }
+}

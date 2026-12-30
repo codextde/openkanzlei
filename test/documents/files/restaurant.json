@@ -1,0 +1,151 @@
+{
+ "expect": {
+  "type": "invoice",
+  "number": "4471",
+  "issueDate": "2026-12-10",
+  "currency": "EUR",
+  "deliveryDate": "",
+  "periodStart": "",
+  "periodEnd": "",
+  "dueDate": "",
+  "terms": "",
+  "skonto": [],
+  "buyerReference": "",
+  "orderNumber": "",
+  "contractNumber": "",
+  "customerNumber": "",
+  "precedingNumber": "",
+  "precedingDate": "",
+  "seller": {
+   "name": "Gasthaus Zur Alten Mühle",
+   "street": "Mühlgasse 6",
+   "extra": "",
+   "zip": "97070",
+   "city": "Würzburg",
+   "country": "DE",
+   "vatId": "",
+   "taxNumber": "257/118/60423",
+   "registerId": "",
+   "contact": "",
+   "phone": "0931 / 555 42 10",
+   "email": ""
+  },
+  "buyer": {
+   "name": "Vogt Ingenieure GmbH",
+   "street": "Schweinfurter Str. 88",
+   "extra": "",
+   "zip": "97080",
+   "city": "Würzburg",
+   "country": "DE",
+   "vatId": "",
+   "taxNumber": "",
+   "registerId": "",
+   "contact": "",
+   "phone": "",
+   "email": ""
+  },
+  "lines": [
+   {
+    "id": "",
+    "name": "Zwiebelrostbraten",
+    "details": "",
+    "articleNumber": "",
+    "quantity": "3",
+    "unit": "H87",
+    "unitPrice": "23.177570",
+    "discountPercent": "",
+    "net": "69.53",
+    "tax": {
+     "kind": "S",
+     "rate": 7
+    }
+   },
+   {
+    "id": "",
+    "name": "Käsespätzle",
+    "details": "",
+    "articleNumber": "",
+    "quantity": "1",
+    "unit": "H87",
+    "unitPrice": "14.859813",
+    "discountPercent": "",
+    "net": "14.86",
+    "tax": {
+     "kind": "S",
+     "rate": 7
+    }
+   },
+   {
+    "id": "",
+    "name": "Apfelschorle 0,5",
+    "details": "",
+    "articleNumber": "",
+    "quantity": "4",
+    "unit": "H87",
+    "unitPrice": "3.865546",
+    "discountPercent": "",
+    "net": "15.46",
+    "tax": {
+     "kind": "S",
+     "rate": 19
+    }
+   },
+   {
+    "id": "",
+    "name": "Silvaner 0,25",
+    "details": "",
+    "articleNumber": "",
+    "quantity": "2",
+    "unit": "H87",
+    "unitPrice": "6.050420",
+    "discountPercent": "",
+    "net": "12.10",
+    "tax": {
+     "kind": "S",
+     "rate": 19
+    }
+   },
+   {
+    "id": "",
+    "name": "Espresso",
+    "details": "",
+    "articleNumber": "",
+    "quantity": "4",
+    "unit": "H87",
+    "unitPrice": "2.352941",
+    "discountPercent": "",
+    "net": "9.41",
+    "tax": {
+     "kind": "S",
+     "rate": 19
+    }
+   }
+  ],
+  "adjustments": [],
+  "prepaid": "134.30",
+  "payment": {
+   "means": "card",
+   "iban": "",
+   "bic": "",
+   "holder": "",
+   "mandate": "",
+   "creditorId": ""
+  },
+  "exemptionReason": "",
+  "note": "",
+  "stated": {
+   "net": "",
+   "gross": "134.30",
+   "taxes": [
+    {
+     "rate": 7,
+     "amount": "5.91"
+    },
+    {
+     "rate": 19,
+     "amount": "7.03"
+    }
+   ]
+  }
+ }
+}

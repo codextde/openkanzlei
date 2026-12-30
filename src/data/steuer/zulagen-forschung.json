@@ -1,0 +1,38 @@
+{
+  "source": "Forschungszulagengesetz (FZulG), zuletzt geändert durch das Jahressteuergesetz 2026 vom 21.12.2026 (BGBl. 2026 I Nr. 408, Art. 11 und 12); BMF-Schreiben vom 27.10.2026 (IV C 3 - S 2020/00059/018/001)",
+  "checked": "2026-12-29",
+  "ratePercent": 25,
+  "periods": [
+    { "from": "2020-01-02", "cap": 2000000, "hour": 40, "smePercent": 0, "law": "§ 3 Abs. 5 Satz 2 Nr. 1 FZulG" },
+    { "from": "2020-07-01", "cap": 4000000, "hour": 40, "smePercent": 0, "law": "§ 3 Abs. 5 Satz 2 Nr. 2 FZulG" },
+    { "from": "2024-03-28", "cap": 10000000, "hour": 70, "smePercent": 10, "law": "§ 3 Abs. 5 Satz 2 Nr. 3 FZulG" },
+    { "from": "2026-01-01", "cap": 12000000, "hour": 100, "smePercent": 10, "law": "§ 3 Abs. 5 Satz 2 Nr. 4 FZulG" }
+  ],
+  "ownHoursPerYear": 2080,
+  "contract": { "percent": 60, "newPercent": 70, "newOrdersFrom": "2024-03-28", "newYearsFrom": "2024-01-01", "law": "§ 3 Abs. 4 FZulG, BMF Rn. 143" },
+  "assets": { "yearsFrom": "2024-01-01", "acquiredFrom": "2024-03-28", "projectsFrom": "2024-03-28", "law": "§ 3 Abs. 3a FZulG, BMF Rn. 141c und 141d" },
+  "overhead": { "percent": 20, "projectsFrom": "2026-01-01", "law": "§ 3 Abs. 3b FZulG" },
+  "deMinimis": { "limit": 300000, "years": 3, "partnersUntil": "2024-03-28", "law": "§ 9 Abs. 5 FZulG, Verordnung (EU) 2023/2831" },
+  "aidLimit": [
+    { "from": "2020-01-01", "limit": 15000000 },
+    { "from": "2026-01-01", "limit": 25000000 }
+  ],
+  "sme": { "staff": 249, "turnover": 50000000, "balance": 43000000, "law": "Anhang I AGVO" },
+  "filing": { "years": 4, "afterDecision": 2, "law": "§§ 169, 170 AO, § 12 Abs. 2 FZulG" },
+  "certificate": {
+    "source": "Bescheinigungsstelle Forschungszulage: Hilfestellung zur Beschreibung von FuE-Vorhaben, Stand 10.02.2026 (bescheinigung-forschungszulage.de)",
+    "checked": "2026-12-29",
+    "questions": [
+      { "key": "common", "label": "Übergeordnetes Ziel der Kooperation", "hint": "Welches neue Ergebnis streben alle Partner zusammen an? Alle weiteren Antworten betreffen nur den Teil des Unternehmens.", "limit": 500 },
+      { "key": "goal", "label": "Ziel und Problem", "hint": "Welche technische oder wissenschaftliche Lücke soll das Vorhaben schließen, und was ist daran für das Unternehmen neu? Keine wirtschaftlichen Ziele.", "limit": 1500 },
+      { "key": "state", "label": "Abstand zum Stand der Technik", "hint": "Worin unterscheidet sich das Ergebnis von dem, was in der Branche üblich ist?", "limit": 500 },
+      { "key": "work", "label": "Arbeiten und Lösungsweg", "hint": "Welche Methoden und Verfahren setzt das Unternehmen ein, und wie führen sie zum Ziel? Eine Liste der Arbeitspakete genügt nicht.", "limit": 1000 },
+      { "key": "risk", "label": "Technische Unsicherheiten", "hint": "Woran kann der Lösungsweg scheitern, und warum? Wirtschaftliche Risiken zählen nicht.", "limit": 1000 }
+    ],
+    "contractorLimit": 500,
+    "keywords": 3,
+    "yearsAhead": 3,
+    "assetOver": 800,
+    "assetFrom": 2024
+  }
+}

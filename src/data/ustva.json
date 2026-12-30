@@ -1,0 +1,1728 @@
+{
+  "$meta": {
+    "title": "Umsatzsteuer-Voranmeldung (USt 1 A) und Dauerfristverlängerung/Sondervorauszahlung (USt 1 H)",
+    "checked": "2026-12-28",
+    "status": "Kennzahlen, Zeilen und Texte der Jahre 2025 bis 2027 aus den amtlichen Vordruckmustern des BMF. XML-Angaben siehe forms.<Jahr>.xml.verified.",
+    "fields": {
+      "kz": "Kennzahl",
+      "type": "base = Bemessungsgrundlage in vollen Euro, tax = Steuerbetrag in Euro und Cent, flag = Ja/Nein, Auswahl oder Datum",
+      "rate": "fester Steuersatz in Prozent; die Steuer wird aus der Bemessungsgrundlage berechnet",
+      "taxKz": "Kennzahl, in der die Steuer zu dieser Bemessungsgrundlage steht",
+      "baseKz": "Kennzahl der zugehörigen Bemessungsgrundlage",
+      "sign": "Wirkung auf Kz 83: bei base mit rate wirkt base x rate, bei tax der Betrag; 1 erhöht, -1 mindert, 0 geht nicht ein",
+      "line": "Zeile im Vordruck",
+      "zm": "muss zur Summe dieser Umsatzart in der Zusammenfassenden Meldung passen (L, S oder D)",
+      "info": "Davon-Angabe, bereits in anderen Zeilen enthalten"
+    }
+  },
+  "forms": {
+    "2025": {
+      "source": {
+        "title": "BMF-Schreiben, Muster der Vordrucke im Umsatzsteuer-Voranmeldungs- und -Vorauszahlungsverfahren für das Kalenderjahr 2025 (veröffentlicht 09.12.2024)",
+        "url": "https://web.archive.org/web/20251013040554/https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Umsatzsteuer/2024-12-09-voranmeldungs-vorauszahlungsverf-2025.pdf",
+        "note": "Beim BMF nicht mehr abrufbar (404), gelesen aus dem Internet Archive"
+      },
+      "xml": {
+        "datenartVersion": "UStVA_2025",
+        "namespace": "http://finkonsens.de/elster/elsteranmeldung/ustva/v2025",
+        "verified": true,
+        "note": "Schema UStVA 2025 gelesen (ERiC-Dokumentation 44.1.6.0)",
+        "elementOrder": [
+          "Jahr",
+          "Zeitraum",
+          "Steuernummer",
+          "WIdNr",
+          "Kz09",
+          "Kz10",
+          "Kz21",
+          "Kz22",
+          "Kz23",
+          "Kz23_Begruendung",
+          "Kz26",
+          "Kz29",
+          "Kz35",
+          "Kz36",
+          "Kz37",
+          "Kz39",
+          "Kz41",
+          "Kz42",
+          "Kz43",
+          "Kz44",
+          "Kz45",
+          "Kz46",
+          "Kz47",
+          "Kz48",
+          "Kz49",
+          "Kz50",
+          "Kz59",
+          "Kz60",
+          "Kz61",
+          "Kz62",
+          "Kz63",
+          "Kz64",
+          "Kz65",
+          "Kz66",
+          "Kz67",
+          "Kz69",
+          "Kz70",
+          "Kz73",
+          "Kz74",
+          "Kz76",
+          "Kz77",
+          "Kz80",
+          "Kz81",
+          "Kz83",
+          "Kz84",
+          "Kz85",
+          "Kz86",
+          "Kz87",
+          "Kz89",
+          "Kz91",
+          "Kz93",
+          "Kz90",
+          "Kz94",
+          "Kz95",
+          "Kz96",
+          "Kz98"
+        ]
+      },
+      "kennzahlen": [
+        {"kz": "10", "label": "Berichtigte Anmeldung", "section": "Kopf", "type": "flag", "values": {"1": "Ja"}, "sign": 0, "line": 10},
+        {
+          "kz": "22",
+          "label": "Belege (z. B. Verträge, Rechnungen) sind beigefügt bzw. werden gesondert eingereicht",
+          "section": "Kopf",
+          "type": "flag",
+          "values": {"1": "Ja"},
+          "sign": 0,
+          "line": 11
+        },
+        {
+          "kz": "70",
+          "label": "Wechsel von der Kleinunternehmer-Regelung (§ 19 UStG) zur Regelbesteuerung: Datum des Wechsels",
+          "section": "Kopf",
+          "type": "flag",
+          "format": "TT.MM.JJJJ, Jahr muss dem Anmeldungsjahr entsprechen",
+          "sign": 0,
+          "line": 12
+        },
+        {
+          "kz": "81",
+          "label": "Steuerpflichtige Umsätze zum Steuersatz von 19 %",
+          "section": "A. Steuerpflichtige Lieferungen, sonstige Leistungen und unentgeltliche Wertabgaben",
+          "type": "base",
+          "rate": 19,
+          "sign": 1,
+          "line": 13
+        },
+        {
+          "kz": "86",
+          "label": "Steuerpflichtige Umsätze zum Steuersatz von 7 %",
+          "section": "A. Steuerpflichtige Lieferungen, sonstige Leistungen und unentgeltliche Wertabgaben",
+          "type": "base",
+          "rate": 7,
+          "sign": 1,
+          "line": 14
+        },
+        {
+          "kz": "87",
+          "label": "Steuerpflichtige Umsätze zum Steuersatz von 0 %",
+          "section": "A. Steuerpflichtige Lieferungen, sonstige Leistungen und unentgeltliche Wertabgaben",
+          "type": "base",
+          "rate": 0,
+          "sign": 0,
+          "line": 15
+        },
+        {
+          "kz": "35",
+          "label": "Steuerpflichtige Umsätze zu anderen Steuersätzen: Bemessungsgrundlage",
+          "section": "A. Steuerpflichtige Lieferungen, sonstige Leistungen und unentgeltliche Wertabgaben",
+          "type": "base",
+          "taxKz": "36",
+          "sign": 0,
+          "line": 16
+        },
+        {
+          "kz": "36",
+          "label": "Steuerpflichtige Umsätze zu anderen Steuersätzen: Steuer",
+          "section": "A. Steuerpflichtige Lieferungen, sonstige Leistungen und unentgeltliche Wertabgaben",
+          "type": "tax",
+          "baseKz": "35",
+          "sign": 1,
+          "line": 16
+        },
+        {
+          "kz": "77",
+          "label": "Lieferungen land- und forstwirtschaftlicher Betriebe nach § 24 UStG an Abnehmer mit Umsatzsteuer-Identifikationsnummer",
+          "section": "A. Steuerpflichtige Lieferungen, sonstige Leistungen und unentgeltliche Wertabgaben",
+          "type": "base",
+          "sign": 0,
+          "line": 17
+        },
+        {
+          "kz": "76",
+          "label": "Umsätze, für die eine Steuer nach § 24 UStG zu entrichten ist (Sägewerkserzeugnisse, Getränke und alkoholische Flüssigkeiten, z. B. Wein): Bemessungsgrundlage",
+          "section": "A. Steuerpflichtige Lieferungen, sonstige Leistungen und unentgeltliche Wertabgaben",
+          "type": "base",
+          "taxKz": "80",
+          "sign": 0,
+          "line": 18
+        },
+        {
+          "kz": "80",
+          "label": "Umsätze, für die eine Steuer nach § 24 UStG zu entrichten ist: Steuer",
+          "section": "A. Steuerpflichtige Lieferungen, sonstige Leistungen und unentgeltliche Wertabgaben",
+          "type": "tax",
+          "baseKz": "76",
+          "rate": 11.2,
+          "effectiveRateNote": "19 % abzüglich pauschalierter Vorsteuer (§ 24 Abs. 1 Satz 3 UStG: 7,8 %) = 11,2 %; Satz vor jeder Periode prüfen",
+          "sign": 1,
+          "line": 18
+        },
+        {
+          "kz": "41",
+          "label": "Innergemeinschaftliche Lieferungen (§ 4 Nummer 1 Buchstabe b UStG) an Abnehmer mit Umsatzsteuer-Identifikationsnummer",
+          "section": "B. Steuerfreie Lieferungen, sonstige Leistungen und unentgeltliche Wertabgaben",
+          "type": "base",
+          "vatDeduction": true,
+          "zm": "L",
+          "sign": 0,
+          "line": 19
+        },
+        {
+          "kz": "44",
+          "label": "Innergemeinschaftliche Lieferungen neuer Fahrzeuge an Abnehmer ohne Umsatzsteuer-Identifikationsnummer",
+          "section": "B. Steuerfreie Lieferungen, sonstige Leistungen und unentgeltliche Wertabgaben",
+          "type": "base",
+          "vatDeduction": true,
+          "sign": 0,
+          "line": 20
+        },
+        {
+          "kz": "49",
+          "label": "Innergemeinschaftliche Lieferungen neuer Fahrzeuge außerhalb eines Unternehmens (§ 2a UStG)",
+          "section": "B. Steuerfreie Lieferungen, sonstige Leistungen und unentgeltliche Wertabgaben",
+          "type": "base",
+          "vatDeduction": true,
+          "sign": 0,
+          "line": 21
+        },
+        {
+          "kz": "43",
+          "label": "Weitere steuerfreie Umsätze mit Vorsteuerabzug, z. B. Ausfuhrlieferungen, Umsätze nach § 4 Nummer 2 bis 7 UStG",
+          "section": "B. Steuerfreie Lieferungen, sonstige Leistungen und unentgeltliche Wertabgaben",
+          "type": "base",
+          "vatDeduction": true,
+          "sign": 0,
+          "line": 22
+        },
+        {
+          "kz": "48",
+          "label": "Steuerfreie Umsätze ohne Vorsteuerabzug, z. B. Umsätze nach § 4 Nummer 8 bis 29 oder § 19 Absatz 1 UStG",
+          "section": "B. Steuerfreie Lieferungen, sonstige Leistungen und unentgeltliche Wertabgaben",
+          "type": "base",
+          "vatDeduction": false,
+          "sign": 0,
+          "line": 23
+        },
+        {
+          "kz": "91",
+          "label": "Steuerfreie innergemeinschaftliche Erwerbe von bestimmten Gegenständen und Anlagegold (§§ 4b und 25c UStG)",
+          "section": "C. Innergemeinschaftliche Erwerbe",
+          "type": "base",
+          "sign": 0,
+          "line": 24
+        },
+        {
+          "kz": "89",
+          "label": "Steuerpflichtige innergemeinschaftliche Erwerbe zum Steuersatz von 19 %",
+          "section": "C. Innergemeinschaftliche Erwerbe",
+          "type": "base",
+          "rate": 19,
+          "sign": 1,
+          "line": 25
+        },
+        {
+          "kz": "93",
+          "label": "Steuerpflichtige innergemeinschaftliche Erwerbe zum Steuersatz von 7 %",
+          "section": "C. Innergemeinschaftliche Erwerbe",
+          "type": "base",
+          "rate": 7,
+          "sign": 1,
+          "line": 26
+        },
+        {
+          "kz": "90",
+          "label": "Steuerpflichtige innergemeinschaftliche Erwerbe zum Steuersatz von 0 %",
+          "section": "C. Innergemeinschaftliche Erwerbe",
+          "type": "base",
+          "rate": 0,
+          "sign": 0,
+          "line": 27
+        },
+        {
+          "kz": "95",
+          "label": "Steuerpflichtige innergemeinschaftliche Erwerbe zu anderen Steuersätzen: Bemessungsgrundlage",
+          "section": "C. Innergemeinschaftliche Erwerbe",
+          "type": "base",
+          "taxKz": "98",
+          "sign": 0,
+          "line": 28
+        },
+        {
+          "kz": "98",
+          "label": "Steuerpflichtige innergemeinschaftliche Erwerbe zu anderen Steuersätzen: Steuer",
+          "section": "C. Innergemeinschaftliche Erwerbe",
+          "type": "tax",
+          "baseKz": "95",
+          "sign": 1,
+          "line": 28
+        },
+        {
+          "kz": "94",
+          "label": "Innergemeinschaftliche Erwerbe neuer Fahrzeuge (§ 1b Absatz 2 und 3 UStG) von Lieferern ohne Umsatzsteuer-Identifikationsnummer zum allgemeinen Steuersatz: Bemessungsgrundlage",
+          "section": "C. Innergemeinschaftliche Erwerbe",
+          "type": "base",
+          "taxKz": "96",
+          "sign": 0,
+          "line": 29
+        },
+        {
+          "kz": "96",
+          "label": "Innergemeinschaftliche Erwerbe neuer Fahrzeuge zum allgemeinen Steuersatz: Steuer",
+          "section": "C. Innergemeinschaftliche Erwerbe",
+          "type": "tax",
+          "baseKz": "94",
+          "sign": 1,
+          "line": 29
+        },
+        {
+          "kz": "46",
+          "label": "Sonstige Leistungen nach § 3a Absatz 2 UStG eines im übrigen Gemeinschaftsgebiet ansässigen Unternehmers (§ 13b Absatz 1 UStG): Bemessungsgrundlage",
+          "section": "D. Leistungsempfänger als Steuerschuldner (§ 13b UStG)",
+          "type": "base",
+          "taxKz": "47",
+          "sign": 0,
+          "line": 30
+        },
+        {
+          "kz": "47",
+          "label": "Sonstige Leistungen nach § 3a Absatz 2 UStG eines im übrigen Gemeinschaftsgebiet ansässigen Unternehmers (§ 13b Absatz 1 UStG): Steuer",
+          "section": "D. Leistungsempfänger als Steuerschuldner (§ 13b UStG)",
+          "type": "tax",
+          "baseKz": "46",
+          "sign": 1,
+          "line": 30
+        },
+        {
+          "kz": "73",
+          "label": "Umsätze, die unter das GrEStG fallen (§ 13b Absatz 2 Nummer 3 UStG): Bemessungsgrundlage",
+          "section": "D. Leistungsempfänger als Steuerschuldner (§ 13b UStG)",
+          "type": "base",
+          "taxKz": "74",
+          "sign": 0,
+          "line": 31
+        },
+        {
+          "kz": "74",
+          "label": "Umsätze, die unter das GrEStG fallen (§ 13b Absatz 2 Nummer 3 UStG): Steuer",
+          "section": "D. Leistungsempfänger als Steuerschuldner (§ 13b UStG)",
+          "type": "tax",
+          "baseKz": "73",
+          "sign": 1,
+          "line": 31
+        },
+        {
+          "kz": "84",
+          "label": "Andere Leistungen (§ 13b Absatz 2 Nummer 1, 2, 4 bis 12 UStG): Bemessungsgrundlage",
+          "section": "D. Leistungsempfänger als Steuerschuldner (§ 13b UStG)",
+          "type": "base",
+          "taxKz": "85",
+          "sign": 0,
+          "line": 32
+        },
+        {
+          "kz": "85",
+          "label": "Andere Leistungen (§ 13b Absatz 2 Nummer 1, 2, 4 bis 12 UStG): Steuer",
+          "section": "D. Leistungsempfänger als Steuerschuldner (§ 13b UStG)",
+          "type": "tax",
+          "baseKz": "84",
+          "sign": 1,
+          "line": 32
+        },
+        {
+          "kz": "42",
+          "label": "Lieferungen des ersten Abnehmers bei innergemeinschaftlichen Dreiecksgeschäften (§ 25b UStG)",
+          "section": "E. Ergänzende Angaben zu Umsätzen",
+          "type": "base",
+          "zm": "D",
+          "sign": 0,
+          "line": 33
+        },
+        {
+          "kz": "60",
+          "label": "Steuerpflichtige Umsätze des leistenden Unternehmers, für die der Leistungsempfänger die Steuer nach § 13b Absatz 5 UStG schuldet",
+          "section": "E. Ergänzende Angaben zu Umsätzen",
+          "type": "base",
+          "sign": 0,
+          "line": 34
+        },
+        {
+          "kz": "21",
+          "label": "Nicht steuerbare sonstige Leistungen gemäß § 18b Satz 1 Nummer 2 UStG",
+          "section": "E. Ergänzende Angaben zu Umsätzen",
+          "type": "base",
+          "zm": "S",
+          "sign": 0,
+          "line": 35
+        },
+        {
+          "kz": "45",
+          "label": "Übrige nicht steuerbare Umsätze (Leistungsort nicht im Inland)",
+          "section": "E. Ergänzende Angaben zu Umsätzen",
+          "type": "base",
+          "sign": 0,
+          "line": 36
+        },
+        {
+          "kz": "66",
+          "label": "Vorsteuerbeträge aus Rechnungen von anderen Unternehmern (§ 15 Absatz 1 Satz 1 Nummer 1 UStG), aus Leistungen im Sinne des § 13a Absatz 1 Nummer 6 UStG (§ 15 Absatz 1 Satz 1 Nummer 5 UStG) und aus innergemeinschaftlichen Dreiecksgeschäften (§ 25b Absatz 5 UStG)",
+          "section": "F. Abziehbare Vorsteuerbeträge und Berichtigung des Vorsteuerabzugs",
+          "type": "tax",
+          "sign": -1,
+          "line": 38
+        },
+        {
+          "kz": "61",
+          "label": "Vorsteuerbeträge aus dem innergemeinschaftlichen Erwerb von Gegenständen (§ 15 Absatz 1 Satz 1 Nummer 3 UStG)",
+          "section": "F. Abziehbare Vorsteuerbeträge und Berichtigung des Vorsteuerabzugs",
+          "type": "tax",
+          "sign": -1,
+          "line": 39
+        },
+        {
+          "kz": "62",
+          "label": "Entstandene Einfuhrumsatzsteuer (§ 15 Absatz 1 Satz 1 Nummer 2 UStG)",
+          "section": "F. Abziehbare Vorsteuerbeträge und Berichtigung des Vorsteuerabzugs",
+          "type": "tax",
+          "sign": -1,
+          "line": 40
+        },
+        {
+          "kz": "67",
+          "label": "Vorsteuerbeträge aus Leistungen im Sinne des § 13b UStG (§ 15 Absatz 1 Satz 1 Nummer 4 UStG)",
+          "section": "F. Abziehbare Vorsteuerbeträge und Berichtigung des Vorsteuerabzugs",
+          "type": "tax",
+          "sign": -1,
+          "line": 41
+        },
+        {
+          "kz": "63",
+          "label": "Vorsteuerbeträge, die nach allgemeinen Durchschnittssätzen berechnet sind (§ 23a UStG)",
+          "section": "F. Abziehbare Vorsteuerbeträge und Berichtigung des Vorsteuerabzugs",
+          "type": "tax",
+          "sign": -1,
+          "line": 42
+        },
+        {
+          "kz": "59",
+          "label": "Vorsteuerabzug für innergemeinschaftliche Lieferungen neuer Fahrzeuge außerhalb eines Unternehmens (§ 2a UStG) sowie von Kleinunternehmern im Sinne des § 19 Absatz 1 UStG (§ 15 Absatz 4a UStG)",
+          "section": "F. Abziehbare Vorsteuerbeträge und Berichtigung des Vorsteuerabzugs",
+          "type": "tax",
+          "sign": -1,
+          "line": 43
+        },
+        {
+          "kz": "64",
+          "label": "Berichtigung des Vorsteuerabzugs (§ 15a UStG)",
+          "section": "F. Abziehbare Vorsteuerbeträge und Berichtigung des Vorsteuerabzugs",
+          "type": "tax",
+          "note": "Nachträglich abziehbar positiv, zurückzuzahlen negativ",
+          "sign": -1,
+          "line": 44
+        },
+        {
+          "kz": "65",
+          "label": "Steuer infolge des Wechsels der Besteuerungsform sowie Nachsteuer auf versteuerte Anzahlungen und ähnlichem wegen Steuersatzänderung",
+          "section": "G. Andere Steuerbeträge",
+          "type": "tax",
+          "sign": 1,
+          "line": 46
+        },
+        {
+          "kz": "69",
+          "label": "In Rechnungen unrichtig oder unberechtigt ausgewiesene Steuerbeträge (§ 14c UStG) sowie Steuerbeträge, die nach § 6a Absatz 4 Satz 2, § 17 Absatz 1 Satz 7, § 25b Absatz 2 UStG oder von einem Auslagerer oder Lagerhalter nach § 13a Absatz 1 Nummer 6 UStG geschuldet werden",
+          "section": "G. Andere Steuerbeträge",
+          "type": "tax",
+          "sign": 1,
+          "line": 47
+        },
+        {
+          "kz": "39",
+          "label": "Abzug der festgesetzten Sondervorauszahlung für Dauerfristverlängerung (in der Regel nur in der letzten Voranmeldung des Besteuerungszeitraums auszufüllen)",
+          "section": "H. Vorauszahlung/Überschuss",
+          "type": "tax",
+          "nonNegative": true,
+          "sign": -1,
+          "line": 49
+        },
+        {
+          "kz": "83",
+          "label": "Verbleibende Umsatzsteuer-Vorauszahlung (positiv) / verbleibender Überschuss (negativ)",
+          "section": "H. Vorauszahlung/Überschuss",
+          "type": "tax",
+          "required": true,
+          "result": true,
+          "sign": 0,
+          "line": 50
+        },
+        {
+          "kz": "50",
+          "label": "Minderung der Bemessungsgrundlage (in den Zeilen 13 bis 18 enthalten)",
+          "section": "I. Ergänzende Angaben zu Minderungen nach § 17 Absatz 1 Sätze 1 und 2 in Verbindung mit Absatz 2 Nummer 1 Satz 1 UStG",
+          "type": "base",
+          "nonNegative": true,
+          "info": true,
+          "sign": 0,
+          "line": 51
+        },
+        {
+          "kz": "37",
+          "label": "Minderung der abziehbaren Vorsteuerbeträge (in der Zeile 38 aus Rechnungen von anderen Unternehmen (§ 15 Absatz 1 Satz 1 Nummer 1 UStG) sowie in den Zeilen 42 und 43 enthalten)",
+          "section": "I. Ergänzende Angaben zu Minderungen nach § 17 Absatz 1 Sätze 1 und 2 in Verbindung mit Absatz 2 Nummer 1 Satz 1 UStG",
+          "type": "tax",
+          "nonNegative": true,
+          "info": true,
+          "sign": 0,
+          "line": 52
+        },
+        {
+          "kz": "29",
+          "label": "Verrechnung des Erstattungsbetrags erwünscht / Erstattungsbetrag ist abgetreten",
+          "section": "J. Sonstige Angaben",
+          "type": "flag",
+          "values": {"1": "Ja"},
+          "note": "Nur zulässig, wenn Kz 83 < 0 oder Kz 10 = 1",
+          "sign": 0,
+          "line": 53
+        },
+        {
+          "kz": "26",
+          "label": "Das SEPA-Lastschriftmandat wird ausnahmsweise für diesen Voranmeldungszeitraum widerrufen",
+          "section": "J. Sonstige Angaben",
+          "type": "flag",
+          "values": {"1": "Ja"},
+          "sign": 0,
+          "line": 54
+        },
+        {
+          "kz": "23",
+          "label": "Über die Angaben in der Steueranmeldung hinaus sind weitere oder abweichende Angaben oder Sachverhalte zu berücksichtigen (Anlage \"Ergänzende Angaben zur Steueranmeldung\")",
+          "section": "J. Sonstige Angaben",
+          "type": "flag",
+          "values": {"1": "Ja"},
+          "textElement": "Kz23_Begruendung (höchstens 180 Zeichen, nur gemeinsam mit Kz 23)",
+          "sign": 0,
+          "line": 55
+        }
+      ],
+      "dauerfristSondervorauszahlung": [
+        {"kz": "10", "label": "Berichtigte Anmeldung", "section": "Kopf", "type": "flag", "values": {"1": "Ja"}, "sign": 0, "line": 7},
+        {
+          "kz": "38",
+          "label": "Davon 1/11 = Sondervorauszahlung (volle Euro)",
+          "section": "Sondervorauszahlung",
+          "type": "base",
+          "nonNegative": true,
+          "required": true,
+          "result": true,
+          "sign": 0,
+          "line": 9
+        },
+        {
+          "kz": "29",
+          "label": "Verrechnung des Erstattungsbetrags erwünscht / Erstattungsbetrag ist abgetreten",
+          "section": "Sonstige Angaben",
+          "type": "flag",
+          "values": {"1": "Ja"},
+          "note": "Nur gemeinsam mit Kz 10",
+          "sign": 0,
+          "line": 10
+        },
+        {
+          "kz": "26",
+          "label": "SEPA-Lastschriftmandat für die Sondervorauszahlung nicht verwenden",
+          "section": "Sonstige Angaben",
+          "type": "flag",
+          "values": {"1": "Ja"},
+          "sign": 0,
+          "line": 11
+        },
+        {"kz": "23", "label": "Ergänzende Angaben zur Steueranmeldung", "section": "Sonstige Angaben", "type": "flag", "sign": 0, "line": 12}
+      ]
+    },
+    "2026": {
+      "source": {
+        "title": "BMF-Schreiben vom 29.12.2025, III C 3 - S 7344/00039/007/036, Vordruckmuster 2026",
+        "url": "https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Umsatzsteuer/2025-12-29-vordruckmuster-USt-voranmeldung-2026.pdf?__blob=publicationFile&v=2"
+      },
+      "xml": {
+        "datenartVersion": "UStVA_2026",
+        "namespace": "http://finkonsens.de/elster/elsteranmeldung/ustva/v2026",
+        "verified": true,
+        "note": "Schema und Beispiel UStVA 2026 gelesen (ERiC-Dokumentation 44.1.6.0)",
+        "elementOrder": [
+          "Jahr",
+          "Zeitraum",
+          "Steuernummer",
+          "WIdNr",
+          "Kz09",
+          "Kz10",
+          "Kz21",
+          "Kz22",
+          "Kz26",
+          "Kz29",
+          "Kz35",
+          "Kz36",
+          "Kz37",
+          "Kz39",
+          "Kz41",
+          "Kz42",
+          "Kz43",
+          "Kz44",
+          "Kz45",
+          "Kz46",
+          "Kz47",
+          "Kz48",
+          "Kz49",
+          "Kz50",
+          "Kz59",
+          "Kz60",
+          "Kz61",
+          "Kz62",
+          "Kz63",
+          "Kz64",
+          "Kz65",
+          "Kz66",
+          "Kz67",
+          "Kz69",
+          "Kz70",
+          "Kz73",
+          "Kz74",
+          "Kz76",
+          "Kz77",
+          "Kz80",
+          "Kz81",
+          "Kz83",
+          "Kz84",
+          "Kz85",
+          "Kz86",
+          "Kz87",
+          "Kz89",
+          "Kz91",
+          "Kz93",
+          "Kz90",
+          "Kz94",
+          "Kz95",
+          "Kz96",
+          "Kz98",
+          "Kz500",
+          "Kz500_Begruendung"
+        ]
+      },
+      "kennzahlen": [
+        {"kz": "10", "label": "Berichtigte Anmeldung", "section": "Kopf", "type": "flag", "values": {"1": "Ja"}, "sign": 0, "line": 10},
+        {
+          "kz": "22",
+          "label": "Belege (z. B. Verträge, Rechnungen) sind beigefügt bzw. werden gesondert eingereicht",
+          "section": "Kopf",
+          "type": "flag",
+          "values": {"1": "Ja"},
+          "sign": 0,
+          "line": 11
+        },
+        {
+          "kz": "70",
+          "label": "Wechsel von der Kleinunternehmer-Regelung (§ 19 UStG) zur Regelbesteuerung: Datum des Wechsels",
+          "section": "Kopf",
+          "type": "flag",
+          "format": "TT.MM.JJJJ, Jahr muss dem Anmeldungsjahr entsprechen",
+          "sign": 0,
+          "line": 12
+        },
+        {
+          "kz": "81",
+          "label": "Steuerpflichtige Umsätze zum Steuersatz von 19 %",
+          "section": "A. Steuerpflichtige Lieferungen, sonstige Leistungen und unentgeltliche Wertabgaben",
+          "type": "base",
+          "rate": 19,
+          "sign": 1,
+          "line": 13
+        },
+        {
+          "kz": "86",
+          "label": "Steuerpflichtige Umsätze zum Steuersatz von 7 %",
+          "section": "A. Steuerpflichtige Lieferungen, sonstige Leistungen und unentgeltliche Wertabgaben",
+          "type": "base",
+          "rate": 7,
+          "sign": 1,
+          "line": 14
+        },
+        {
+          "kz": "87",
+          "label": "Steuerpflichtige Umsätze zum Steuersatz von 0 %",
+          "section": "A. Steuerpflichtige Lieferungen, sonstige Leistungen und unentgeltliche Wertabgaben",
+          "type": "base",
+          "rate": 0,
+          "sign": 0,
+          "line": 15
+        },
+        {
+          "kz": "35",
+          "label": "Steuerpflichtige Umsätze zu anderen Steuersätzen: Bemessungsgrundlage",
+          "section": "A. Steuerpflichtige Lieferungen, sonstige Leistungen und unentgeltliche Wertabgaben",
+          "type": "base",
+          "taxKz": "36",
+          "sign": 0,
+          "line": 16
+        },
+        {
+          "kz": "36",
+          "label": "Steuerpflichtige Umsätze zu anderen Steuersätzen: Steuer",
+          "section": "A. Steuerpflichtige Lieferungen, sonstige Leistungen und unentgeltliche Wertabgaben",
+          "type": "tax",
+          "baseKz": "35",
+          "sign": 1,
+          "line": 16
+        },
+        {
+          "kz": "77",
+          "label": "Lieferungen land- und forstwirtschaftlicher Betriebe nach § 24 UStG an Abnehmer mit Umsatzsteuer-Identifikationsnummer",
+          "section": "A. Steuerpflichtige Lieferungen, sonstige Leistungen und unentgeltliche Wertabgaben",
+          "type": "base",
+          "sign": 0,
+          "line": 17
+        },
+        {
+          "kz": "76",
+          "label": "Umsätze, für die eine Steuer nach § 24 UStG zu entrichten ist (Sägewerkserzeugnisse, Getränke und alkoholische Flüssigkeiten, z. B. Wein): Bemessungsgrundlage",
+          "section": "A. Steuerpflichtige Lieferungen, sonstige Leistungen und unentgeltliche Wertabgaben",
+          "type": "base",
+          "taxKz": "80",
+          "sign": 0,
+          "line": 18
+        },
+        {
+          "kz": "80",
+          "label": "Umsätze, für die eine Steuer nach § 24 UStG zu entrichten ist: Steuer",
+          "section": "A. Steuerpflichtige Lieferungen, sonstige Leistungen und unentgeltliche Wertabgaben",
+          "type": "tax",
+          "baseKz": "76",
+          "rate": 11.2,
+          "effectiveRateNote": "19 % abzüglich pauschalierter Vorsteuer (§ 24 Abs. 1 Satz 3 UStG: 7,8 %) = 11,2 %; Satz vor jeder Periode prüfen",
+          "sign": 1,
+          "line": 18
+        },
+        {
+          "kz": "41",
+          "label": "Innergemeinschaftliche Lieferungen (§ 4 Nummer 1 Buchstabe b UStG) an Abnehmer mit Umsatzsteuer-Identifikationsnummer",
+          "section": "B. Steuerfreie Lieferungen, sonstige Leistungen und unentgeltliche Wertabgaben",
+          "type": "base",
+          "vatDeduction": true,
+          "zm": "L",
+          "sign": 0,
+          "line": 19
+        },
+        {
+          "kz": "44",
+          "label": "Innergemeinschaftliche Lieferungen neuer Fahrzeuge an Abnehmer ohne Umsatzsteuer-Identifikationsnummer",
+          "section": "B. Steuerfreie Lieferungen, sonstige Leistungen und unentgeltliche Wertabgaben",
+          "type": "base",
+          "vatDeduction": true,
+          "sign": 0,
+          "line": 20
+        },
+        {
+          "kz": "49",
+          "label": "Innergemeinschaftliche Lieferungen neuer Fahrzeuge außerhalb eines Unternehmens (§ 2a UStG)",
+          "section": "B. Steuerfreie Lieferungen, sonstige Leistungen und unentgeltliche Wertabgaben",
+          "type": "base",
+          "vatDeduction": true,
+          "sign": 0,
+          "line": 21
+        },
+        {
+          "kz": "43",
+          "label": "Weitere steuerfreie Umsätze mit Vorsteuerabzug, z. B. Ausfuhrlieferungen, Umsätze nach § 4 Nummer 2 bis 7 UStG, Umsätze nach Verordnungen der EU",
+          "section": "B. Steuerfreie Lieferungen, sonstige Leistungen und unentgeltliche Wertabgaben",
+          "type": "base",
+          "vatDeduction": true,
+          "sign": 0,
+          "line": 22
+        },
+        {
+          "kz": "48",
+          "label": "Steuerfreie Umsätze ohne Vorsteuerabzug, z. B. Umsätze nach § 4 Nummer 8 bis 29 oder § 19 Absatz 1 UStG",
+          "section": "B. Steuerfreie Lieferungen, sonstige Leistungen und unentgeltliche Wertabgaben",
+          "type": "base",
+          "vatDeduction": false,
+          "sign": 0,
+          "line": 23
+        },
+        {
+          "kz": "91",
+          "label": "Steuerfreie innergemeinschaftliche Erwerbe von bestimmten Gegenständen und Anlagegold (§§ 4b und 25c UStG)",
+          "section": "C. Innergemeinschaftliche Erwerbe",
+          "type": "base",
+          "sign": 0,
+          "line": 24
+        },
+        {
+          "kz": "89",
+          "label": "Steuerpflichtige innergemeinschaftliche Erwerbe zum Steuersatz von 19 %",
+          "section": "C. Innergemeinschaftliche Erwerbe",
+          "type": "base",
+          "rate": 19,
+          "sign": 1,
+          "line": 25
+        },
+        {
+          "kz": "93",
+          "label": "Steuerpflichtige innergemeinschaftliche Erwerbe zum Steuersatz von 7 %",
+          "section": "C. Innergemeinschaftliche Erwerbe",
+          "type": "base",
+          "rate": 7,
+          "sign": 1,
+          "line": 26
+        },
+        {
+          "kz": "90",
+          "label": "Steuerpflichtige innergemeinschaftliche Erwerbe zum Steuersatz von 0 %",
+          "section": "C. Innergemeinschaftliche Erwerbe",
+          "type": "base",
+          "rate": 0,
+          "sign": 0,
+          "line": 27
+        },
+        {
+          "kz": "95",
+          "label": "Steuerpflichtige innergemeinschaftliche Erwerbe zu anderen Steuersätzen: Bemessungsgrundlage",
+          "section": "C. Innergemeinschaftliche Erwerbe",
+          "type": "base",
+          "taxKz": "98",
+          "sign": 0,
+          "line": 28
+        },
+        {
+          "kz": "98",
+          "label": "Steuerpflichtige innergemeinschaftliche Erwerbe zu anderen Steuersätzen: Steuer",
+          "section": "C. Innergemeinschaftliche Erwerbe",
+          "type": "tax",
+          "baseKz": "95",
+          "sign": 1,
+          "line": 28
+        },
+        {
+          "kz": "94",
+          "label": "Innergemeinschaftliche Erwerbe neuer Fahrzeuge (§ 1b Absatz 2 und 3 UStG) von Lieferern ohne Umsatzsteuer-Identifikationsnummer zum allgemeinen Steuersatz: Bemessungsgrundlage",
+          "section": "C. Innergemeinschaftliche Erwerbe",
+          "type": "base",
+          "taxKz": "96",
+          "sign": 0,
+          "line": 29
+        },
+        {
+          "kz": "96",
+          "label": "Innergemeinschaftliche Erwerbe neuer Fahrzeuge zum allgemeinen Steuersatz: Steuer",
+          "section": "C. Innergemeinschaftliche Erwerbe",
+          "type": "tax",
+          "baseKz": "94",
+          "sign": 1,
+          "line": 29
+        },
+        {
+          "kz": "46",
+          "label": "Sonstige Leistungen nach § 3a Absatz 2 UStG eines im übrigen Gemeinschaftsgebiet ansässigen Unternehmers (§ 13b Absatz 1 UStG): Bemessungsgrundlage",
+          "section": "D. Leistungsempfänger als Steuerschuldner (§ 13b UStG)",
+          "type": "base",
+          "taxKz": "47",
+          "sign": 0,
+          "line": 30
+        },
+        {
+          "kz": "47",
+          "label": "Sonstige Leistungen nach § 3a Absatz 2 UStG eines im übrigen Gemeinschaftsgebiet ansässigen Unternehmers (§ 13b Absatz 1 UStG): Steuer",
+          "section": "D. Leistungsempfänger als Steuerschuldner (§ 13b UStG)",
+          "type": "tax",
+          "baseKz": "46",
+          "sign": 1,
+          "line": 30
+        },
+        {
+          "kz": "73",
+          "label": "Umsätze, die unter das GrEStG fallen (§ 13b Absatz 2 Nummer 3 UStG): Bemessungsgrundlage",
+          "section": "D. Leistungsempfänger als Steuerschuldner (§ 13b UStG)",
+          "type": "base",
+          "taxKz": "74",
+          "sign": 0,
+          "line": 31
+        },
+        {
+          "kz": "74",
+          "label": "Umsätze, die unter das GrEStG fallen (§ 13b Absatz 2 Nummer 3 UStG): Steuer",
+          "section": "D. Leistungsempfänger als Steuerschuldner (§ 13b UStG)",
+          "type": "tax",
+          "baseKz": "73",
+          "sign": 1,
+          "line": 31
+        },
+        {
+          "kz": "84",
+          "label": "Andere Leistungen (§ 13b Absatz 2 Nummer 1, 2, 4 bis 12 UStG): Bemessungsgrundlage",
+          "section": "D. Leistungsempfänger als Steuerschuldner (§ 13b UStG)",
+          "type": "base",
+          "taxKz": "85",
+          "sign": 0,
+          "line": 32
+        },
+        {
+          "kz": "85",
+          "label": "Andere Leistungen (§ 13b Absatz 2 Nummer 1, 2, 4 bis 12 UStG): Steuer",
+          "section": "D. Leistungsempfänger als Steuerschuldner (§ 13b UStG)",
+          "type": "tax",
+          "baseKz": "84",
+          "sign": 1,
+          "line": 32
+        },
+        {
+          "kz": "42",
+          "label": "Lieferungen des ersten Abnehmers bei innergemeinschaftlichen Dreiecksgeschäften (§ 25b UStG)",
+          "section": "E. Ergänzende Angaben zu Umsätzen",
+          "type": "base",
+          "zm": "D",
+          "sign": 0,
+          "line": 33
+        },
+        {
+          "kz": "60",
+          "label": "Steuerpflichtige Umsätze des leistenden Unternehmers, für die der Leistungsempfänger die Steuer nach § 13b Absatz 5 UStG schuldet",
+          "section": "E. Ergänzende Angaben zu Umsätzen",
+          "type": "base",
+          "sign": 0,
+          "line": 34
+        },
+        {
+          "kz": "21",
+          "label": "Nicht steuerbare sonstige Leistungen gemäß § 18b Satz 1 Nummer 2 UStG",
+          "section": "E. Ergänzende Angaben zu Umsätzen",
+          "type": "base",
+          "zm": "S",
+          "sign": 0,
+          "line": 35
+        },
+        {
+          "kz": "45",
+          "label": "Übrige nicht steuerbare Umsätze (Leistungsort nicht im Inland)",
+          "section": "E. Ergänzende Angaben zu Umsätzen",
+          "type": "base",
+          "sign": 0,
+          "line": 36
+        },
+        {
+          "kz": "66",
+          "label": "Vorsteuerbeträge aus Rechnungen von anderen Unternehmern (§ 15 Absatz 1 Satz 1 Nummer 1 UStG), aus Leistungen im Sinne des § 27 Absatz 40a UStG und aus innergemeinschaftlichen Dreiecksgeschäften (§ 25b Absatz 5 UStG)",
+          "section": "F. Abziehbare Vorsteuerbeträge und Berichtigung des Vorsteuerabzugs",
+          "type": "tax",
+          "sign": -1,
+          "line": 38
+        },
+        {
+          "kz": "61",
+          "label": "Vorsteuerbeträge aus dem innergemeinschaftlichen Erwerb von Gegenständen (§ 15 Absatz 1 Satz 1 Nummer 3 UStG)",
+          "section": "F. Abziehbare Vorsteuerbeträge und Berichtigung des Vorsteuerabzugs",
+          "type": "tax",
+          "sign": -1,
+          "line": 39
+        },
+        {
+          "kz": "62",
+          "label": "Entstandene Einfuhrumsatzsteuer (§ 15 Absatz 1 Satz 1 Nummer 2 UStG)",
+          "section": "F. Abziehbare Vorsteuerbeträge und Berichtigung des Vorsteuerabzugs",
+          "type": "tax",
+          "sign": -1,
+          "line": 40
+        },
+        {
+          "kz": "67",
+          "label": "Vorsteuerbeträge aus Leistungen im Sinne des § 13b UStG (§ 15 Absatz 1 Satz 1 Nummer 4 UStG)",
+          "section": "F. Abziehbare Vorsteuerbeträge und Berichtigung des Vorsteuerabzugs",
+          "type": "tax",
+          "sign": -1,
+          "line": 41
+        },
+        {
+          "kz": "63",
+          "label": "Vorsteuerbeträge, die nach allgemeinen Durchschnittssätzen berechnet sind (§ 23a UStG)",
+          "section": "F. Abziehbare Vorsteuerbeträge und Berichtigung des Vorsteuerabzugs",
+          "type": "tax",
+          "sign": -1,
+          "line": 42
+        },
+        {
+          "kz": "59",
+          "label": "Vorsteuerabzug für innergemeinschaftliche Lieferungen neuer Fahrzeuge außerhalb eines Unternehmens (§ 2a UStG) sowie von Kleinunternehmern im Sinne des § 19 Absatz 1 UStG (§ 15 Absatz 4a UStG)",
+          "section": "F. Abziehbare Vorsteuerbeträge und Berichtigung des Vorsteuerabzugs",
+          "type": "tax",
+          "sign": -1,
+          "line": 43
+        },
+        {
+          "kz": "64",
+          "label": "Berichtigung des Vorsteuerabzugs (§ 15a UStG)",
+          "section": "F. Abziehbare Vorsteuerbeträge und Berichtigung des Vorsteuerabzugs",
+          "type": "tax",
+          "note": "Nachträglich abziehbar positiv, zurückzuzahlen negativ",
+          "sign": -1,
+          "line": 44
+        },
+        {
+          "kz": "65",
+          "label": "Steuer infolge des Wechsels der Besteuerungsform sowie Nachsteuer auf versteuerte Anzahlungen und ähnlichem wegen Steuersatzänderung",
+          "section": "G. Andere Steuerbeträge",
+          "type": "tax",
+          "sign": 1,
+          "line": 46
+        },
+        {
+          "kz": "69",
+          "label": "In Rechnungen unrichtig oder unberechtigt ausgewiesene Steuerbeträge (§ 14c UStG) sowie Steuerbeträge, die nach § 6a Absatz 4 Satz 2, § 17 Absatz 1 Satz 7, § 25b Absatz 2 UStG oder von einem Auslagerer oder Lagerhalter nach § 27 Absatz 40a UStG geschuldet werden",
+          "section": "G. Andere Steuerbeträge",
+          "type": "tax",
+          "sign": 1,
+          "line": 47
+        },
+        {
+          "kz": "39",
+          "label": "Abzug der festgesetzten Sondervorauszahlung für Dauerfristverlängerung (in der Regel nur in der letzten Voranmeldung des Besteuerungszeitraums auszufüllen)",
+          "section": "H. Vorauszahlung/Überschuss",
+          "type": "tax",
+          "nonNegative": true,
+          "sign": -1,
+          "line": 49
+        },
+        {
+          "kz": "83",
+          "label": "Verbleibende Umsatzsteuer-Vorauszahlung (positiv) / verbleibender Überschuss (negativ)",
+          "section": "H. Vorauszahlung/Überschuss",
+          "type": "tax",
+          "required": true,
+          "result": true,
+          "sign": 0,
+          "line": 50
+        },
+        {
+          "kz": "50",
+          "label": "Minderung der Bemessungsgrundlage (in den Zeilen 13 bis 18 enthalten)",
+          "section": "I. Ergänzende Angaben zu Minderungen nach § 17 Absatz 1 Sätze 1 und 2 in Verbindung mit Absatz 2 Nummer 1 Satz 1 UStG",
+          "type": "base",
+          "nonNegative": true,
+          "info": true,
+          "sign": 0,
+          "line": 51
+        },
+        {
+          "kz": "37",
+          "label": "Minderung der abziehbaren Vorsteuerbeträge (in der Zeile 38 aus Rechnungen von anderen Unternehmen (§ 15 Absatz 1 Satz 1 Nummer 1 UStG) sowie in den Zeilen 42 und 43 enthalten)",
+          "section": "I. Ergänzende Angaben zu Minderungen nach § 17 Absatz 1 Sätze 1 und 2 in Verbindung mit Absatz 2 Nummer 1 Satz 1 UStG",
+          "type": "tax",
+          "nonNegative": true,
+          "info": true,
+          "sign": 0,
+          "line": 52
+        },
+        {
+          "kz": "29",
+          "label": "Verrechnung des Erstattungsbetrags erwünscht / Erstattungsbetrag ist abgetreten",
+          "section": "J. Sonstige Angaben",
+          "type": "flag",
+          "values": {"1": "Ja"},
+          "note": "Nur zulässig, wenn Kz 83 < 0 oder Kz 10 = 1",
+          "sign": 0,
+          "line": 53
+        },
+        {
+          "kz": "26",
+          "label": "Das SEPA-Lastschriftmandat soll ausnahmsweise für diesen Voranmeldungszeitraum nicht verwendet werden",
+          "section": "J. Sonstige Angaben",
+          "type": "flag",
+          "values": {"1": "Ja"},
+          "sign": 0,
+          "line": 54
+        },
+        {
+          "kz": "500",
+          "label": "Ergänzende Angaben zur Steueranmeldung",
+          "section": "J. Sonstige Angaben",
+          "type": "flag",
+          "values": {
+            "1": "Steuererhebliche Sachverhalte konnten nicht erklärt werden",
+            "2": "Bewusst von der Verwaltungsauffassung abweichende Rechtsauffassung",
+            "3": "Sachverhalte sollen personell vertieft geprüft werden",
+            "4": "Mehrere der vorgenannten Gründe"
+          },
+          "textElement": "Kz500_Begruendung (höchstens 180 Zeichen, nur gemeinsam mit Kz 500)",
+          "sign": 0,
+          "line": 55
+        }
+      ],
+      "dauerfristSondervorauszahlung": [
+        {"kz": "10", "label": "Berichtigte Anmeldung", "section": "Kopf", "type": "flag", "values": {"1": "Ja"}, "sign": 0, "line": 7},
+        {
+          "kz": "38",
+          "label": "Davon 1/11 = Sondervorauszahlung (volle Euro)",
+          "section": "Sondervorauszahlung",
+          "type": "base",
+          "nonNegative": true,
+          "required": true,
+          "result": true,
+          "sign": 0,
+          "line": 9
+        },
+        {
+          "kz": "29",
+          "label": "Verrechnung des Erstattungsbetrags erwünscht / Erstattungsbetrag ist abgetreten",
+          "section": "Sonstige Angaben",
+          "type": "flag",
+          "values": {"1": "Ja"},
+          "note": "Nur gemeinsam mit Kz 10",
+          "sign": 0,
+          "line": 10
+        },
+        {
+          "kz": "26",
+          "label": "SEPA-Lastschriftmandat für die Sondervorauszahlung nicht verwenden",
+          "section": "Sonstige Angaben",
+          "type": "flag",
+          "values": {"1": "Ja"},
+          "sign": 0,
+          "line": 11
+        },
+        {"kz": "500", "label": "Ergänzende Angaben zur Steueranmeldung", "section": "Sonstige Angaben", "type": "flag", "sign": 0, "line": 12}
+      ]
+    },
+    "2027": {
+      "source": {
+        "title": "BMF-Schreiben vom 18.12.2026, III C 3 - S 7344/00039/008/033, Vordruckmuster 2027 (veröffentlicht 22.12.2026)",
+        "url": "https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Umsatzsteuer/2026-12-22-vordruckmuster-USt-voranmeldung-2027.pdf?__blob=publicationFile&v=5"
+      },
+      "xml": {
+        "datenartVersion": "UStVA_2027",
+        "namespace": "http://finkonsens.de/elster/elsteranmeldung/ustva/v2027",
+        "verified": "secondary",
+        "note": "Schema 2027 nicht selbst gelesen (ERiC-Dokumentation nur hinter dem Entwickler-Login). Namespace, datenartVersion und unveränderter Aufbau belegt durch Tests des AGPL-Projekts Speicherstadt/haben gegen ERiC 45. Vor dem Echtversand mit EricCheckXML prüfen.",
+        "elementOrder": [
+          "Jahr",
+          "Zeitraum",
+          "Steuernummer",
+          "WIdNr",
+          "Kz09",
+          "Kz10",
+          "Kz21",
+          "Kz22",
+          "Kz26",
+          "Kz29",
+          "Kz35",
+          "Kz36",
+          "Kz37",
+          "Kz39",
+          "Kz41",
+          "Kz42",
+          "Kz43",
+          "Kz44",
+          "Kz45",
+          "Kz46",
+          "Kz47",
+          "Kz48",
+          "Kz49",
+          "Kz50",
+          "Kz59",
+          "Kz60",
+          "Kz61",
+          "Kz62",
+          "Kz63",
+          "Kz64",
+          "Kz65",
+          "Kz66",
+          "Kz67",
+          "Kz69",
+          "Kz70",
+          "Kz73",
+          "Kz74",
+          "Kz76",
+          "Kz77",
+          "Kz80",
+          "Kz81",
+          "Kz83",
+          "Kz84",
+          "Kz85",
+          "Kz86",
+          "Kz87",
+          "Kz89",
+          "Kz91",
+          "Kz93",
+          "Kz90",
+          "Kz94",
+          "Kz95",
+          "Kz96",
+          "Kz98",
+          "Kz500",
+          "Kz500_Begruendung"
+        ]
+      },
+      "kennzahlen": [
+        {"kz": "10", "label": "Berichtigte Anmeldung", "section": "Kopf", "type": "flag", "values": {"1": "Ja"}, "sign": 0, "line": 10},
+        {
+          "kz": "22",
+          "label": "Belege (z. B. Verträge, Rechnungen) sind beigefügt bzw. werden gesondert eingereicht",
+          "section": "Kopf",
+          "type": "flag",
+          "values": {"1": "Ja"},
+          "sign": 0,
+          "line": 11
+        },
+        {
+          "kz": "70",
+          "label": "Wechsel von der Kleinunternehmer-Regelung (§ 19 UStG) zur Regelbesteuerung: Datum des Wechsels",
+          "section": "Kopf",
+          "type": "flag",
+          "format": "TT.MM.JJJJ, Jahr muss dem Anmeldungsjahr entsprechen",
+          "sign": 0,
+          "line": 12
+        },
+        {
+          "kz": "81",
+          "label": "Steuerpflichtige Umsätze zum Steuersatz von 19 %",
+          "section": "A. Steuerpflichtige Lieferungen, sonstige Leistungen und unentgeltliche Wertabgaben",
+          "type": "base",
+          "rate": 19,
+          "sign": 1,
+          "line": 13
+        },
+        {
+          "kz": "86",
+          "label": "Steuerpflichtige Umsätze zum Steuersatz von 7 %",
+          "section": "A. Steuerpflichtige Lieferungen, sonstige Leistungen und unentgeltliche Wertabgaben",
+          "type": "base",
+          "rate": 7,
+          "sign": 1,
+          "line": 14
+        },
+        {
+          "kz": "87",
+          "label": "Steuerpflichtige Umsätze zum Steuersatz von 0 %",
+          "section": "A. Steuerpflichtige Lieferungen, sonstige Leistungen und unentgeltliche Wertabgaben",
+          "type": "base",
+          "rate": 0,
+          "sign": 0,
+          "line": 15
+        },
+        {
+          "kz": "35",
+          "label": "Steuerpflichtige Umsätze zu anderen Steuersätzen: Bemessungsgrundlage",
+          "section": "A. Steuerpflichtige Lieferungen, sonstige Leistungen und unentgeltliche Wertabgaben",
+          "type": "base",
+          "taxKz": "36",
+          "sign": 0,
+          "line": 16
+        },
+        {
+          "kz": "36",
+          "label": "Steuerpflichtige Umsätze zu anderen Steuersätzen: Steuer",
+          "section": "A. Steuerpflichtige Lieferungen, sonstige Leistungen und unentgeltliche Wertabgaben",
+          "type": "tax",
+          "baseKz": "35",
+          "sign": 1,
+          "line": 16
+        },
+        {
+          "kz": "77",
+          "label": "Lieferungen land- und forstwirtschaftlicher Betriebe nach § 24 UStG an Abnehmer mit Umsatzsteuer-Identifikationsnummer",
+          "section": "A. Steuerpflichtige Lieferungen, sonstige Leistungen und unentgeltliche Wertabgaben",
+          "type": "base",
+          "sign": 0,
+          "line": 17
+        },
+        {
+          "kz": "76",
+          "label": "Umsätze, für die eine Steuer nach § 24 UStG zu entrichten ist (Sägewerkserzeugnisse, Getränke und alkoholische Flüssigkeiten, z. B. Wein): Bemessungsgrundlage",
+          "section": "A. Steuerpflichtige Lieferungen, sonstige Leistungen und unentgeltliche Wertabgaben",
+          "type": "base",
+          "taxKz": "80",
+          "sign": 0,
+          "line": 18
+        },
+        {
+          "kz": "80",
+          "label": "Umsätze, für die eine Steuer nach § 24 UStG zu entrichten ist: Steuer",
+          "section": "A. Steuerpflichtige Lieferungen, sonstige Leistungen und unentgeltliche Wertabgaben",
+          "type": "tax",
+          "baseKz": "76",
+          "rate": 11.2,
+          "effectiveRateNote": "19 % abzüglich pauschalierter Vorsteuer (§ 24 Abs. 1 Satz 3 UStG: 7,8 %) = 11,2 %; Satz vor jeder Periode prüfen",
+          "sign": 1,
+          "line": 18
+        },
+        {
+          "kz": "41",
+          "label": "Innergemeinschaftliche Lieferungen (§ 4 Nummer 1 Buchstabe b UStG) an Abnehmer mit Umsatzsteuer-Identifikationsnummer",
+          "section": "B. Steuerfreie Lieferungen, sonstige Leistungen und unentgeltliche Wertabgaben",
+          "type": "base",
+          "vatDeduction": true,
+          "zm": "L",
+          "sign": 0,
+          "line": 19
+        },
+        {
+          "kz": "44",
+          "label": "Innergemeinschaftliche Lieferungen neuer Fahrzeuge an Abnehmer ohne Umsatzsteuer-Identifikationsnummer",
+          "section": "B. Steuerfreie Lieferungen, sonstige Leistungen und unentgeltliche Wertabgaben",
+          "type": "base",
+          "vatDeduction": true,
+          "sign": 0,
+          "line": 20
+        },
+        {
+          "kz": "49",
+          "label": "Innergemeinschaftliche Lieferungen neuer Fahrzeuge außerhalb eines Unternehmens (§ 2a UStG)",
+          "section": "B. Steuerfreie Lieferungen, sonstige Leistungen und unentgeltliche Wertabgaben",
+          "type": "base",
+          "vatDeduction": true,
+          "sign": 0,
+          "line": 21
+        },
+        {
+          "kz": "43",
+          "label": "Weitere steuerfreie Umsätze mit Vorsteuerabzug, z. B. Ausfuhrlieferungen, Umsätze nach § 4 Nummer 2 bis 7 UStG, Umsätze nach Verordnungen der EU",
+          "section": "B. Steuerfreie Lieferungen, sonstige Leistungen und unentgeltliche Wertabgaben",
+          "type": "base",
+          "vatDeduction": true,
+          "sign": 0,
+          "line": 22
+        },
+        {
+          "kz": "48",
+          "label": "Steuerfreie Umsätze ohne Vorsteuerabzug, z. B. Umsätze nach § 4 Nummer 8 bis 29 oder § 19 Absatz 1 UStG",
+          "section": "B. Steuerfreie Lieferungen, sonstige Leistungen und unentgeltliche Wertabgaben",
+          "type": "base",
+          "vatDeduction": false,
+          "sign": 0,
+          "line": 23
+        },
+        {
+          "kz": "91",
+          "label": "Steuerfreie innergemeinschaftliche Erwerbe von bestimmten Gegenständen und Anlagegold (§§ 4b und 25c UStG)",
+          "section": "C. Innergemeinschaftliche Erwerbe",
+          "type": "base",
+          "sign": 0,
+          "line": 24
+        },
+        {
+          "kz": "89",
+          "label": "Steuerpflichtige innergemeinschaftliche Erwerbe zum Steuersatz von 19 %",
+          "section": "C. Innergemeinschaftliche Erwerbe",
+          "type": "base",
+          "rate": 19,
+          "sign": 1,
+          "line": 25
+        },
+        {
+          "kz": "93",
+          "label": "Steuerpflichtige innergemeinschaftliche Erwerbe zum Steuersatz von 7 %",
+          "section": "C. Innergemeinschaftliche Erwerbe",
+          "type": "base",
+          "rate": 7,
+          "sign": 1,
+          "line": 26
+        },
+        {
+          "kz": "90",
+          "label": "Steuerpflichtige innergemeinschaftliche Erwerbe zum Steuersatz von 0 %",
+          "section": "C. Innergemeinschaftliche Erwerbe",
+          "type": "base",
+          "rate": 0,
+          "sign": 0,
+          "line": 27
+        },
+        {
+          "kz": "95",
+          "label": "Steuerpflichtige innergemeinschaftliche Erwerbe zu anderen Steuersätzen: Bemessungsgrundlage",
+          "section": "C. Innergemeinschaftliche Erwerbe",
+          "type": "base",
+          "taxKz": "98",
+          "sign": 0,
+          "line": 28
+        },
+        {
+          "kz": "98",
+          "label": "Steuerpflichtige innergemeinschaftliche Erwerbe zu anderen Steuersätzen: Steuer",
+          "section": "C. Innergemeinschaftliche Erwerbe",
+          "type": "tax",
+          "baseKz": "95",
+          "sign": 1,
+          "line": 28
+        },
+        {
+          "kz": "94",
+          "label": "Innergemeinschaftliche Erwerbe neuer Fahrzeuge (§ 1b Absatz 2 und 3 UStG) von Lieferern ohne Umsatzsteuer-Identifikationsnummer zum allgemeinen Steuersatz: Bemessungsgrundlage",
+          "section": "C. Innergemeinschaftliche Erwerbe",
+          "type": "base",
+          "taxKz": "96",
+          "sign": 0,
+          "line": 29
+        },
+        {
+          "kz": "96",
+          "label": "Innergemeinschaftliche Erwerbe neuer Fahrzeuge zum allgemeinen Steuersatz: Steuer",
+          "section": "C. Innergemeinschaftliche Erwerbe",
+          "type": "tax",
+          "baseKz": "94",
+          "sign": 1,
+          "line": 29
+        },
+        {
+          "kz": "46",
+          "label": "Sonstige Leistungen nach § 3a Absatz 2 UStG eines im übrigen Gemeinschaftsgebiet ansässigen Unternehmers (§ 13b Absatz 1 UStG): Bemessungsgrundlage",
+          "section": "D. Leistungsempfänger als Steuerschuldner (§ 13b UStG)",
+          "type": "base",
+          "taxKz": "47",
+          "sign": 0,
+          "line": 30
+        },
+        {
+          "kz": "47",
+          "label": "Sonstige Leistungen nach § 3a Absatz 2 UStG eines im übrigen Gemeinschaftsgebiet ansässigen Unternehmers (§ 13b Absatz 1 UStG): Steuer",
+          "section": "D. Leistungsempfänger als Steuerschuldner (§ 13b UStG)",
+          "type": "tax",
+          "baseKz": "46",
+          "sign": 1,
+          "line": 30
+        },
+        {
+          "kz": "73",
+          "label": "Umsätze, die unter das GrEStG fallen (§ 13b Absatz 2 Nummer 3 UStG): Bemessungsgrundlage",
+          "section": "D. Leistungsempfänger als Steuerschuldner (§ 13b UStG)",
+          "type": "base",
+          "taxKz": "74",
+          "sign": 0,
+          "line": 31
+        },
+        {
+          "kz": "74",
+          "label": "Umsätze, die unter das GrEStG fallen (§ 13b Absatz 2 Nummer 3 UStG): Steuer",
+          "section": "D. Leistungsempfänger als Steuerschuldner (§ 13b UStG)",
+          "type": "tax",
+          "baseKz": "73",
+          "sign": 1,
+          "line": 31
+        },
+        {
+          "kz": "84",
+          "label": "Andere Leistungen (§ 13b Absatz 2 Nummer 1, 2, 4 bis 12 UStG): Bemessungsgrundlage",
+          "section": "D. Leistungsempfänger als Steuerschuldner (§ 13b UStG)",
+          "type": "base",
+          "taxKz": "85",
+          "sign": 0,
+          "line": 32
+        },
+        {
+          "kz": "85",
+          "label": "Andere Leistungen (§ 13b Absatz 2 Nummer 1, 2, 4 bis 12 UStG): Steuer",
+          "section": "D. Leistungsempfänger als Steuerschuldner (§ 13b UStG)",
+          "type": "tax",
+          "baseKz": "84",
+          "sign": 1,
+          "line": 32
+        },
+        {
+          "kz": "42",
+          "label": "Lieferungen des ersten Abnehmers bei innergemeinschaftlichen Dreiecksgeschäften (§ 25b UStG)",
+          "section": "E. Ergänzende Angaben zu Umsätzen",
+          "type": "base",
+          "zm": "D",
+          "sign": 0,
+          "line": 33
+        },
+        {
+          "kz": "60",
+          "label": "Steuerpflichtige Umsätze des leistenden Unternehmers, für die der Leistungsempfänger die Steuer nach § 13b Absatz 5 UStG schuldet",
+          "section": "E. Ergänzende Angaben zu Umsätzen",
+          "type": "base",
+          "sign": 0,
+          "line": 34
+        },
+        {
+          "kz": "21",
+          "label": "Nicht steuerbare sonstige Leistungen gemäß § 18b Satz 1 Nummer 2 UStG",
+          "section": "E. Ergänzende Angaben zu Umsätzen",
+          "type": "base",
+          "zm": "S",
+          "sign": 0,
+          "line": 35
+        },
+        {
+          "kz": "45",
+          "label": "Übrige nicht steuerbare Umsätze (Leistungsort nicht im Inland)",
+          "section": "E. Ergänzende Angaben zu Umsätzen",
+          "type": "base",
+          "sign": 0,
+          "line": 36
+        },
+        {
+          "kz": "66",
+          "label": "Vorsteuerbeträge aus Rechnungen von anderen Unternehmern (§ 15 Absatz 1 Satz 1 Nummer 1 UStG), aus Leistungen im Sinne des § 27 Absatz 40a UStG und aus innergemeinschaftlichen Dreiecksgeschäften (§ 25b Absatz 5 UStG)",
+          "section": "F. Abziehbare Vorsteuerbeträge und Berichtigung des Vorsteuerabzugs",
+          "type": "tax",
+          "sign": -1,
+          "line": 38
+        },
+        {
+          "kz": "61",
+          "label": "Vorsteuerbeträge aus dem innergemeinschaftlichen Erwerb von Gegenständen (§ 15 Absatz 1 Satz 1 Nummer 3 UStG)",
+          "section": "F. Abziehbare Vorsteuerbeträge und Berichtigung des Vorsteuerabzugs",
+          "type": "tax",
+          "sign": -1,
+          "line": 39
+        },
+        {
+          "kz": "62",
+          "label": "Entstandene Einfuhrumsatzsteuer (§ 15 Absatz 1 Satz 1 Nummer 2 UStG)",
+          "section": "F. Abziehbare Vorsteuerbeträge und Berichtigung des Vorsteuerabzugs",
+          "type": "tax",
+          "sign": -1,
+          "line": 40
+        },
+        {
+          "kz": "67",
+          "label": "Vorsteuerbeträge aus Leistungen im Sinne des § 13b UStG (§ 15 Absatz 1 Satz 1 Nummer 4 UStG)",
+          "section": "F. Abziehbare Vorsteuerbeträge und Berichtigung des Vorsteuerabzugs",
+          "type": "tax",
+          "sign": -1,
+          "line": 41
+        },
+        {
+          "kz": "63",
+          "label": "Vorsteuerbeträge, die nach allgemeinen Durchschnittssätzen berechnet sind (§ 23a UStG)",
+          "section": "F. Abziehbare Vorsteuerbeträge und Berichtigung des Vorsteuerabzugs",
+          "type": "tax",
+          "sign": -1,
+          "line": 42
+        },
+        {
+          "kz": "59",
+          "label": "Vorsteuerabzug für innergemeinschaftliche Lieferungen neuer Fahrzeuge außerhalb eines Unternehmens (§ 2a UStG) sowie von Kleinunternehmern im Sinne des § 19 Absatz 1 UStG (§ 15 Absatz 4a UStG)",
+          "section": "F. Abziehbare Vorsteuerbeträge und Berichtigung des Vorsteuerabzugs",
+          "type": "tax",
+          "sign": -1,
+          "line": 43
+        },
+        {
+          "kz": "64",
+          "label": "Berichtigung des Vorsteuerabzugs (§ 15a UStG)",
+          "section": "F. Abziehbare Vorsteuerbeträge und Berichtigung des Vorsteuerabzugs",
+          "type": "tax",
+          "note": "Nachträglich abziehbar positiv, zurückzuzahlen negativ",
+          "sign": -1,
+          "line": 44
+        },
+        {
+          "kz": "65",
+          "label": "Steuer infolge des Wechsels der Besteuerungsform sowie Nachsteuer auf versteuerte Anzahlungen und ähnlichem wegen Steuersatzänderung",
+          "section": "G. Andere Steuerbeträge",
+          "type": "tax",
+          "sign": 1,
+          "line": 46
+        },
+        {
+          "kz": "69",
+          "label": "In Rechnungen unrichtig oder unberechtigt ausgewiesene Steuerbeträge (§ 14c UStG) sowie Steuerbeträge, die nach § 6a Absatz 4 Satz 2, § 17 Absatz 1 Satz 7, § 25b Absatz 2 UStG oder von einem Auslagerer oder Lagerhalter nach § 27 Absatz 40a UStG geschuldet werden",
+          "section": "G. Andere Steuerbeträge",
+          "type": "tax",
+          "sign": 1,
+          "line": 47
+        },
+        {
+          "kz": "39",
+          "label": "Abzug der festgesetzten Sondervorauszahlung für Dauerfristverlängerung (in der Regel nur in der letzten Voranmeldung des Besteuerungszeitraums auszufüllen)",
+          "section": "H. Vorauszahlung/Überschuss",
+          "type": "tax",
+          "nonNegative": true,
+          "sign": -1,
+          "line": 49
+        },
+        {
+          "kz": "83",
+          "label": "Verbleibende Umsatzsteuer-Vorauszahlung (positiv) / verbleibender Überschuss (negativ)",
+          "section": "H. Vorauszahlung/Überschuss",
+          "type": "tax",
+          "required": true,
+          "result": true,
+          "sign": 0,
+          "line": 50
+        },
+        {
+          "kz": "50",
+          "label": "Minderung der Bemessungsgrundlage (in den Zeilen 13 bis 18 enthalten)",
+          "section": "I. Ergänzende Angaben zu Minderungen nach § 17 Absatz 1 Sätze 1 und 2 in Verbindung mit Absatz 2 Nummer 1 Satz 1 UStG",
+          "type": "base",
+          "nonNegative": true,
+          "info": true,
+          "sign": 0,
+          "line": 51
+        },
+        {
+          "kz": "37",
+          "label": "Minderung der abziehbaren Vorsteuerbeträge (in der Zeile 38 aus Rechnungen von anderen Unternehmen (§ 15 Absatz 1 Satz 1 Nummer 1 UStG) sowie in den Zeilen 42 und 43 enthalten)",
+          "section": "I. Ergänzende Angaben zu Minderungen nach § 17 Absatz 1 Sätze 1 und 2 in Verbindung mit Absatz 2 Nummer 1 Satz 1 UStG",
+          "type": "tax",
+          "nonNegative": true,
+          "info": true,
+          "sign": 0,
+          "line": 52
+        },
+        {
+          "kz": "29",
+          "label": "Verrechnung des Erstattungsbetrags erwünscht / Erstattungsbetrag ist abgetreten",
+          "section": "J. Sonstige Angaben",
+          "type": "flag",
+          "values": {"1": "Ja"},
+          "note": "Nur zulässig, wenn Kz 83 < 0 oder Kz 10 = 1",
+          "sign": 0,
+          "line": 53
+        },
+        {
+          "kz": "26",
+          "label": "Das SEPA-Lastschriftmandat soll ausnahmsweise für diesen Voranmeldungszeitraum nicht verwendet werden",
+          "section": "J. Sonstige Angaben",
+          "type": "flag",
+          "values": {"1": "Ja"},
+          "sign": 0,
+          "line": 54
+        },
+        {
+          "kz": "500",
+          "label": "Ergänzende Angaben zur Steueranmeldung",
+          "section": "J. Sonstige Angaben",
+          "type": "flag",
+          "values": {
+            "1": "Steuererhebliche Sachverhalte konnten nicht erklärt werden",
+            "2": "Bewusst von der Verwaltungsauffassung abweichende Rechtsauffassung",
+            "3": "Sachverhalte sollen personell vertieft geprüft werden",
+            "4": "Mehrere der vorgenannten Gründe"
+          },
+          "textElement": "Kz500_Begruendung (höchstens 180 Zeichen, nur gemeinsam mit Kz 500)",
+          "sign": 0,
+          "line": 55
+        }
+      ],
+      "dauerfristSondervorauszahlung": [
+        {"kz": "10", "label": "Berichtigte Anmeldung", "section": "Kopf", "type": "flag", "values": {"1": "Ja"}, "sign": 0, "line": 7},
+        {
+          "kz": "38",
+          "label": "Davon 1/11 = Sondervorauszahlung (volle Euro)",
+          "section": "Sondervorauszahlung",
+          "type": "base",
+          "nonNegative": true,
+          "required": true,
+          "result": true,
+          "sign": 0,
+          "line": 9
+        },
+        {
+          "kz": "29",
+          "label": "Verrechnung des Erstattungsbetrags erwünscht / Erstattungsbetrag ist abgetreten",
+          "section": "Sonstige Angaben",
+          "type": "flag",
+          "values": {"1": "Ja"},
+          "note": "Nur gemeinsam mit Kz 10",
+          "sign": 0,
+          "line": 10
+        },
+        {
+          "kz": "26",
+          "label": "SEPA-Lastschriftmandat für die Sondervorauszahlung nicht verwenden",
+          "section": "Sonstige Angaben",
+          "type": "flag",
+          "values": {"1": "Ja"},
+          "sign": 0,
+          "line": 11
+        },
+        {"kz": "500", "label": "Ergänzende Angaben zur Steueranmeldung", "section": "Sonstige Angaben", "type": "flag", "sign": 0, "line": 12}
+      ]
+    }
+  },
+  "formProcessing": {"09": "nur im XML: Hersteller-ID (fünf Ziffern), Pflicht", "11": "Vordruckfeld der Verwaltung", "30": "Vordruckfeld der Verwaltung"},
+  "calculation": {
+    "base": "Bemessungsgrundlagen nur in vollen Euro ohne Centbeträge: je Kennzahl erst alle Buchungen in Cent summieren, dann die Cent abschneiden (Richtung null).",
+    "baseSource": "Anleitung zur Umsatzsteuer-Voranmeldung 2027: \"Bemessungsgrundlagen bitte nur Beträge in vollen Euro\". Abschneiden Richtung null bei negativen Summen ist die Auslegung von \"ohne Centbeträge\" (nicht ausdrücklich geregelt).",
+    "rateTax": "Kz mit rate: Steuer = volle Euro x rate / 100. Bei 19 % und 7 % entsteht dabei immer ein exakter Centbetrag, es ist nichts zu runden.",
+    "bookedTax": "Alle Steuerkennzahlen (36, 80, 98, 96, 47, 74, 85, 66, 61, 62, 67, 63, 59, 64, 65, 69, 39, 37) mit Cent aus der Buchhaltung übernehmen, kaufmännisch auf Cent gerundet.",
+    "steps": [
+      {"line": 37, "label": "Umsatzsteuer", "formula": "81*0.19 + 86*0.07 + 36 + 80 + 89*0.19 + 93*0.07 + 98 + 96 + 47 + 74 + 85"},
+      {"line": 45, "label": "Verbleibender Betrag", "formula": "Z37 - 66 - 61 - 62 - 67 - 63 - 59 - 64"},
+      {"line": 48, "label": "Umsatzsteuer-Vorauszahlung/Überschuss", "formula": "Z45 + 65 + 69"},
+      {"line": 50, "kz": "83", "label": "Verbleibende Vorauszahlung/Überschuss", "formula": "Z48 - 39"}
+    ],
+    "notes": [
+      "Die Zeilen 37, 45 und 48 haben keine Kennzahl und werden nicht übertragen.",
+      "ERiC rechnet Kz 83 nicht nach, sondern prüft nur, ob sie vorhanden ist. Die Software muss selbst richtig rechnen.",
+      "Weicht die gebuchte Umsatzsteuer von base x rate ab, ist die Differenz eine reine Rundungsdifferenz des Vordrucks; das Konto wird gegen Kz 83 ausgeglichen."
+    ],
+    "example": {
+      "source": "Zahlen aus dem amtlichen Beispiel zur Datenart UStVA 2026",
+      "input": {"35": 10000, "36": 1600.0, "66": 15000.0, "69": 200.0, "81": 150000, "86": 25000},
+      "kz83": 17050.0
+    }
+  },
+  "rules": [
+    {
+      "rule": "Kennzahlenpaare nur gemeinsam angeben (auch mit 0)",
+      "pairs": [["35", "36"], ["46", "47"], ["73", "74"], ["76", "80"], ["84", "85"], ["95", "98"], ["94", "96"]]
+    },
+    {"rule": "Pflicht im XML: Erstellungsdatum, DatenLieferant (Name, Strasse, PLZ, Ort), Jahr, Zeitraum, Steuernummer, Kz09, Kz83"},
+    {"rule": "Kz 29 nur, wenn Kz 83 negativ oder Kz 10 = 1"},
+    {"rule": "Kz 39, 50, 37 und 38 dürfen nicht negativ sein"},
+    {"rule": "Nur Hinweis: Steuer/Bemessungsgrundlage außerhalb 5 bis 19 % (76/80: 5,3 bis 11,2 %; 94/96: 16 bis 19 %; 84/85: 0 bis 19 %), jeweils Toleranz 10 Euro"},
+    {"rule": "Nur Hinweis: Kz 61 ohne Kz 89, 93 oder 95; fehlende W-IdNr; Kz 26 gesetzt; Nullwerte ohne Kz 10"},
+    {"rule": "Je Nachricht genau ein Steuerfall: Umsatzsteuervoranmeldung, Dauerfristverlaengerung oder Umsatzsteuersondervorauszahlung"}
+  ],
+  "rulesSource": "Regeln aus der Jahresdokumentation UStVA 2026 (ERiC 44.1.6.0) sinngemäß; für 2027 nicht geprüft.",
+  "periods": {
+    "codes": {"01-12": "Kalendermonat", "41-44": "I. bis IV. Kalendervierteljahr"},
+    "default": "Kalendervierteljahr (§ 18 Abs. 2 Satz 1 UStG)",
+    "monthlyAbovePriorYearTax": 9000,
+    "exemptionPossibleUpToPriorYearTax": 2000,
+    "monthlyOption": "Überschuss im Vorjahr von mehr als 9.000 Euro: monatliche Abgabe wählbar durch Voranmeldung für Januar bis 10. Februar (§ 18 Abs. 2a UStG)",
+    "founders": "§ 18 Abs. 2 Satz 4 UStG (Neugründer: laufendes und folgendes Kalenderjahr monatlich) war für 2021 bis 2026 ausgesetzt (§ 18 Abs. 2 Satz 6 UStG) und gilt ab dem Besteuerungszeitraum 2027 wieder.",
+    "due": "10. Tag nach Ablauf des Voranmeldungszeitraums (§ 18 Abs. 1 UStG); fällt er auf Sonnabend, Sonntag oder Feiertag: nächster Werktag (§ 108 Abs. 3 AO)",
+    "source": "https://www.gesetze-im-internet.de/ustg_1980/__18.html"
+  },
+  "permanentExtension": {
+    "effect": "Frist für Abgabe und Zahlung einen Monat länger (§ 46 UStDV)",
+    "monthlyFilers": "Sondervorauszahlung = 1/11 der Summe der Vorauszahlungen des Vorjahres (§ 47 Abs. 1 UStDV), also Summe der Kz 83 zuzüglich der angerechneten Sondervorauszahlung (Kz 39); jährlich mit der Frist der ersten Voranmeldung (10. Februar) anzumelden und zu entrichten (§ 48 Abs. 2 UStDV)",
+    "quarterlyFilers": "Keine Sondervorauszahlung, Antrag gilt fort bis zum Widerruf",
+    "partYear": "Tätigkeit nur in einem Teil des Vorjahres: Summe der Vorauszahlungen in eine Jahressumme umrechnen; Neugründung: voraussichtliche Vorauszahlungen des laufenden Jahres (§ 47 Abs. 2 und 3 UStDV)",
+    "deduction": "Kz 39 in der letzten Voranmeldung des Besteuerungszeitraums (§ 48 Abs. 4 UStDV)",
+    "xml": {
+      "Dauerfristverlaengerung": ["Jahr", "Steuernummer", "WIdNr", "Kz09", "Kz500", "Kz500_Begruendung"],
+      "Umsatzsteuersondervorauszahlung": ["Jahr", "Steuernummer", "WIdNr", "Kz09", "Kz10", "Kz26", "Kz29", "Kz38", "Kz500", "Kz500_Begruendung"],
+      "note": "Reihenfolge laut Schema 2026; 2025 mit Kz23 statt Kz500"
+    },
+    "source": "https://www.gesetze-im-internet.de/ustdv_1980/__46.html ff."
+  },
+  "changes": [
+    {"year": 2026, "change": "Kz 23 (Ja) entfällt, neu Kz 500 mit den Werten 1 bis 4"},
+    {"year": 2026, "change": "Kz 43 nennt auch steuerfreie Umsätze nach Verordnungen der EU"},
+    {"year": 2026, "change": "Umsatzsteuerlager (§ 13a Abs. 1 Nr. 6 UStG) abgeschafft; Kz 66 und 69 verweisen auf die Übergangsregel § 27 Abs. 40a UStG"},
+    {"year": 2027, "change": "Keine neue und keine weggefallene Kennzahl; laut BMF nur zeitliche und redaktionelle Anpassungen. Zeilen unverändert."}
+  ]
+}

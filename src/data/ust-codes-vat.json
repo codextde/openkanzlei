@@ -1,0 +1,423 @@
+{
+  "$meta": {
+    "title": "Mehrwertsteuersätze der EU-Mitgliedstaaten für OSS und Fernverkäufe",
+    "checked": "2026-12-28",
+    "validFrom": "2026-07-01",
+    "validOn": ["2026-12-28", "2027-01-01", "2027-07-01"],
+    "status": "Aus der amtlichen Datenbank TEDB der Europäischen Kommission abgefragt. Zwischen 28.12.2026 und 01.07.2027 zeigt die Datenbank keine Änderung.",
+    "source": {
+      "name": "Taxes in Europe Database (TEDB), Europäische Kommission, SOAP-Dienst VatRetrievalService",
+      "url": "https://ec.europa.eu/taxation_customs/tedb/ws/",
+      "wsdl": "https://ec.europa.eu/taxation_customs/tedb/ws/VatRetrievalService.wsdl",
+      "ui": "https://ec.europa.eu/taxation_customs/tedb/"
+    },
+    "licence": "Weiterverwendung nach Beschluss 2011/833/EU der Kommission mit Quellenangabe (Grundregel für Kommissionsinhalte; Angabe auf der TEDB-Seite nicht gesondert geprüft).",
+    "caution": "Die Kommission weist die Sätze aus, die die Mitgliedstaaten gemeldet haben; keine Rechtsverbindlichkeit. Welche Ware unter einen ermäßigten Satz fällt, hängt von nationalen Definitionen und der Warennummer (KN-Code) ab.",
+    "fields": {
+      "standard": "Normalsatz",
+      "reduced": "ermäßigte Sätze",
+      "superReduced": "stark ermäßigte Sätze unter 5 % (Art. 98 Abs. 2, Art. 110 MwStSystRL)",
+      "parking": "Zwischensätze (Art. 118 MwStSystRL)",
+      "regional": "abweichende Sätze in Regionen",
+      "categories": "Sätze, die in der TEDB für diese Warengruppe vorkommen; mehrere Werte = kommt auf die Ware an; fehlt eine Gruppe, ordnet die TEDB sie dort nicht gesondert zu: Satz in der TEDB nachsehen, nicht raten",
+      "confirmedFrom": "letzter vom Mitgliedstaat bestätigter Stand in der TEDB"
+    }
+  },
+  "oss": {
+    "threshold": 10000,
+    "thresholdLaw": "§ 3a Abs. 5 Satz 3, § 3c Abs. 4 UStG: bis 10.000 Euro netto im Jahr (EU-weit, Vorjahr und laufendes Jahr) Besteuerung in Deutschland möglich",
+    "period": "Kalendervierteljahr (EU- und Nicht-EU-Regelung), Kalendermonat (IOSS)",
+    "deadline": "letzter Tag des auf den Zeitraum folgenden Monats",
+    "portal": "BZSt, Mein BOP",
+    "law": "§§ 18i, 18j, 18k UStG"
+  },
+  "rates": [
+    {
+      "code": "AT",
+      "iso": "AT",
+      "name": "Österreich",
+      "standard": 20,
+      "reduced": [10, 13],
+      "superReduced": [4.9],
+      "regional": [{"rate": 19, "region": "Jungholz, Mittelberg (Normalsatz)"}],
+      "categories": {
+        "accommodation": [10],
+        "books": [10],
+        "food": [0, 4.9, 10, 13],
+        "newspapers": [10],
+        "passengerTransport": [0, 13],
+        "periodicals": [10],
+        "pharmaceuticals": [0],
+        "restaurant": [10]
+      },
+      "note": "4,9 % für bestimmte Grundnahrungsmittel (Anlage 3 zu § 10 UStG) seit 01.07.2026",
+      "confirmedFrom": "2027-01-01"
+    },
+    {
+      "code": "BE",
+      "iso": "BE",
+      "name": "Belgien",
+      "standard": 21,
+      "reduced": [6, 12],
+      "parking": [12],
+      "categories": {"accommodation": [12], "books": [0, 6], "food": [0, 6, 12], "medicalEquipment": [6], "passengerTransport": [0, 6], "pharmaceuticals": [0, 6], "restaurant": [12]},
+      "confirmedFrom": "2026-07-01"
+    },
+    {
+      "code": "BG",
+      "iso": "BG",
+      "name": "Bulgarien",
+      "standard": 20,
+      "reduced": [9],
+      "categories": {"accommodation": [9], "books": [9], "food": [9], "pharmaceuticals": [9]},
+      "confirmedFrom": "2027-01-01"
+    },
+    {
+      "code": "CY",
+      "iso": "CY",
+      "name": "Zypern",
+      "standard": 19,
+      "reduced": [5, 9],
+      "superReduced": [3],
+      "parking": [9],
+      "categories": {
+        "accommodation": [9],
+        "books": [3],
+        "food": [5],
+        "medicalEquipment": [3],
+        "newspapers": [3],
+        "passengerTransport": [5, 9],
+        "periodicals": [3],
+        "pharmaceuticals": [5],
+        "restaurant": [9]
+      },
+      "confirmedFrom": "2026-07-01"
+    },
+    {
+      "code": "CZ",
+      "iso": "CZ",
+      "name": "Tschechien",
+      "standard": 21,
+      "reduced": [12],
+      "categories": {
+        "accommodation": [12],
+        "books": [0],
+        "food": [12],
+        "medicalEquipment": [12],
+        "passengerTransport": [0, 12],
+        "periodicals": [12],
+        "pharmaceuticals": [12],
+        "restaurant": [12]
+      },
+      "confirmedFrom": "2026-07-01"
+    },
+    {
+      "code": "DE",
+      "iso": "DE",
+      "name": "Deutschland",
+      "standard": 19,
+      "reduced": [7],
+      "categories": {"accommodation": [7], "books": [7], "food": [7], "medicalEquipment": [7], "newspapers": [7], "passengerTransport": [7], "periodicals": [7], "pharmaceuticals": [7]},
+      "confirmedFrom": "2027-01-01"
+    },
+    {
+      "code": "DK",
+      "iso": "DK",
+      "name": "Dänemark",
+      "standard": 25,
+      "reduced": [],
+      "categories": {"passengerTransport": [0]},
+      "note": "Keine ermäßigten Sätze in der TEDB. Die Abschaffung der Mehrwertsteuer auf Bücher ab 2027 war angekündigt; am 28.12.2026 nicht bestätigt",
+      "confirmedFrom": "2026-07-01"
+    },
+    {
+      "code": "EE",
+      "iso": "EE",
+      "name": "Estland",
+      "standard": 24,
+      "reduced": [9, 13],
+      "categories": {"accommodation": [13], "books": [9], "medicalEquipment": [9], "newspapers": [9], "pharmaceuticals": [9]},
+      "confirmedFrom": "2027-01-01"
+    },
+    {
+      "code": "EL",
+      "iso": "GR",
+      "name": "Griechenland",
+      "standard": 24,
+      "reduced": [6, 13],
+      "superReduced": [4],
+      "parking": [13],
+      "regional": [{"rate": 17, "region": "bestimmte Ägäische Inseln (ermäßigter Normalsatz), siehe TEDB"}],
+      "categories": {
+        "accommodation": [13],
+        "books": [6],
+        "food": [6, 13],
+        "medicalEquipment": [6, 13],
+        "newspapers": [6],
+        "passengerTransport": [13],
+        "pharmaceuticals": [0, 6, 13],
+        "restaurant": [13]
+      },
+      "confirmedFrom": "2026-07-01"
+    },
+    {
+      "code": "ES",
+      "iso": "ES",
+      "name": "Spanien",
+      "standard": 21,
+      "reduced": [10],
+      "superReduced": [4],
+      "regional": [{"rate": 7, "region": "Kanarische Inseln (IGIC, nicht im EU-Mehrwertsteuergebiet, kein OSS)"}],
+      "categories": {"accommodation": [10], "food": [10], "medicalEquipment": [10], "passengerTransport": [10], "pharmaceuticals": [10], "restaurant": [10]},
+      "note": "Die TEDB beschreibt nicht, was unter 4 % fällt; nach spanischem Recht u. a. Grundnahrungsmittel, Bücher und Arzneimittel (nicht geprüft)",
+      "confirmedFrom": "2026-07-01"
+    },
+    {
+      "code": "FI",
+      "iso": "FI",
+      "name": "Finnland",
+      "standard": 25.5,
+      "reduced": [10, 13.5],
+      "categories": {
+        "accommodation": [13.5],
+        "books": [13.5],
+        "food": [13.5],
+        "newspapers": [10],
+        "passengerTransport": [13.5],
+        "periodicals": [10],
+        "pharmaceuticals": [13.5],
+        "restaurant": [13.5]
+      },
+      "note": "13,5 % statt 14 % seit 01.01.2026",
+      "confirmedFrom": "2027-01-01"
+    },
+    {
+      "code": "FR",
+      "iso": "FR",
+      "name": "Frankreich",
+      "standard": 20,
+      "reduced": [5.5, 10],
+      "superReduced": [2.1],
+      "regional": [
+        {"rate": 8.5, "region": "Martinique, Guadeloupe, Réunion (Normalsatz; nicht im EU-Mehrwertsteuergebiet)"},
+        {"rate": 1.05, "region": "dieselben Gebiete, Presse"},
+        {"rate": 0.9, "region": "Korsika, bestimmte Umsätze"},
+        {"rate": 13, "region": "Korsika, Mineralölerzeugnisse"}
+      ],
+      "categories": {
+        "accommodation": [10],
+        "books": [5.5],
+        "food": [5.5],
+        "medicalEquipment": [5.5],
+        "newspapers": [2.1],
+        "passengerTransport": [10],
+        "periodicals": [2.1],
+        "pharmaceuticals": [2.1, 5.5, 10],
+        "restaurant": [10]
+      },
+      "confirmedFrom": "2026-07-01"
+    },
+    {
+      "code": "HR",
+      "iso": "HR",
+      "name": "Kroatien",
+      "standard": 25,
+      "reduced": [5, 13],
+      "categories": {
+        "accommodation": [13],
+        "books": [5],
+        "food": [5],
+        "medicalEquipment": [5],
+        "newspapers": [5, 13],
+        "periodicals": [5],
+        "pharmaceuticals": [5, 13],
+        "restaurant": [13]
+      },
+      "confirmedFrom": "2027-01-01"
+    },
+    {
+      "code": "HU",
+      "iso": "HU",
+      "name": "Ungarn",
+      "standard": 27,
+      "reduced": [5, 18],
+      "categories": {
+        "accommodation": [5],
+        "books": [5],
+        "food": [5, 18],
+        "medicalEquipment": [5],
+        "newspapers": [0],
+        "passengerTransport": [5],
+        "pharmaceuticals": [0, 5],
+        "restaurant": [5]
+      },
+      "confirmedFrom": "2027-01-01"
+    },
+    {
+      "code": "IE",
+      "iso": "IE",
+      "name": "Irland",
+      "standard": 23,
+      "reduced": [9, 13.5],
+      "categories": {"accommodation": [13.5], "books": [0, 9], "food": [0, 9], "medicalEquipment": [0, 13.5], "pharmaceuticals": [0, 13.5], "restaurant": [9]},
+      "confirmedFrom": "2027-01-01"
+    },
+    {
+      "code": "IT",
+      "iso": "IT",
+      "name": "Italien",
+      "standard": 22,
+      "reduced": [5, 10],
+      "superReduced": [4],
+      "categories": {"accommodation": [10], "books": [4], "food": [4, 5, 10], "medicalEquipment": [4, 5], "passengerTransport": [5, 10], "pharmaceuticals": [5, 10], "restaurant": [10]},
+      "confirmedFrom": "2026-07-01"
+    },
+    {
+      "code": "LT",
+      "iso": "LT",
+      "name": "Litauen",
+      "standard": 21,
+      "reduced": [5, 12],
+      "categories": {"accommodation": [12], "books": [5], "medicalEquipment": [5], "newspapers": [5], "passengerTransport": [12], "periodicals": [5], "pharmaceuticals": [5]},
+      "note": "Seit 01.01.2026: 12 % und 5 % statt 9 % und 5 %",
+      "confirmedFrom": "2026-07-01"
+    },
+    {
+      "code": "LU",
+      "iso": "LU",
+      "name": "Luxemburg",
+      "standard": 17,
+      "reduced": [8, 14],
+      "superReduced": [3],
+      "parking": [14],
+      "categories": {"books": [3], "food": [3], "medicalEquipment": [3], "passengerTransport": [0, 3], "pharmaceuticals": [3]},
+      "confirmedFrom": "2027-01-01"
+    },
+    {
+      "code": "LV",
+      "iso": "LV",
+      "name": "Lettland",
+      "standard": 21,
+      "reduced": [5, 12],
+      "categories": {
+        "accommodation": [12],
+        "books": [5],
+        "food": [12],
+        "medicalEquipment": [12],
+        "newspapers": [5],
+        "passengerTransport": [12],
+        "periodicals": [5],
+        "pharmaceuticals": [12]
+      },
+      "note": "12 % für frisches Brot, Milch, Geflügel und Eier vom 01.07.2026 bis 30.06.2027 befristet; danach voraussichtlich wieder 21 %. 5 % für Bücher nur in bestimmten Sprachen",
+      "confirmedFrom": "2027-01-01"
+    },
+    {
+      "code": "MT",
+      "iso": "MT",
+      "name": "Malta",
+      "standard": 18,
+      "reduced": [5, 7],
+      "parking": [12],
+      "categories": {
+        "accommodation": [7],
+        "books": [5],
+        "food": [0, 5],
+        "medicalEquipment": [5],
+        "newspapers": [5],
+        "passengerTransport": [0],
+        "periodicals": [5],
+        "pharmaceuticals": [0, 5]
+      },
+      "confirmedFrom": "2026-07-01"
+    },
+    {
+      "code": "NL",
+      "iso": "NL",
+      "name": "Niederlande",
+      "standard": 21,
+      "reduced": [9],
+      "categories": {"accommodation": [9], "books": [9], "food": [9], "medicalEquipment": [9], "passengerTransport": [9], "pharmaceuticals": [9], "restaurant": [9]},
+      "note": "Unter Beherbergung führt die TEDB 9 % nur noch für Campingplätze",
+      "confirmedFrom": "2027-01-01"
+    },
+    {
+      "code": "PL",
+      "iso": "PL",
+      "name": "Polen",
+      "standard": 23,
+      "reduced": [5, 8],
+      "categories": {
+        "accommodation": [8],
+        "books": [5, 8],
+        "food": [5, 8],
+        "medicalEquipment": [8],
+        "newspapers": [8],
+        "passengerTransport": [8],
+        "periodicals": [5, 8],
+        "pharmaceuticals": [5, 8],
+        "restaurant": [8]
+      },
+      "confirmedFrom": "2026-07-01"
+    },
+    {
+      "code": "PT",
+      "iso": "PT",
+      "name": "Portugal",
+      "standard": 23,
+      "reduced": [6, 13],
+      "parking": [13],
+      "regional": [{"rate": 16, "region": "Azoren (Normalsatz)"}, {"rate": 22, "region": "Madeira (Normalsatz)"}],
+      "categories": {"accommodation": [6], "books": [6], "food": [6, 13], "medicalEquipment": [6], "passengerTransport": [6], "pharmaceuticals": [6], "restaurant": [13]},
+      "note": "TEDB-Stand hier nur vom 01.01.2026",
+      "confirmedFrom": "2026-01-01"
+    },
+    {
+      "code": "RO",
+      "iso": "RO",
+      "name": "Rumänien",
+      "standard": 21,
+      "reduced": [11],
+      "categories": {"accommodation": [11], "books": [11], "food": [11], "medicalEquipment": [0], "pharmaceuticals": [11], "restaurant": [11]},
+      "confirmedFrom": "2026-07-01"
+    },
+    {
+      "code": "SE",
+      "iso": "SE",
+      "name": "Schweden",
+      "standard": 25,
+      "reduced": [6, 12],
+      "categories": {"accommodation": [12], "books": [6], "food": [6], "medicalEquipment": [6], "passengerTransport": [6], "restaurant": [12]},
+      "note": "6 % auf Lebensmittel (am 01.01.2026 noch 12 %)",
+      "confirmedFrom": "2027-01-01"
+    },
+    {
+      "code": "SI",
+      "iso": "SI",
+      "name": "Slowenien",
+      "standard": 22,
+      "reduced": [5, 9.5],
+      "categories": {"accommodation": [9.5], "books": [5], "food": [9.5], "medicalEquipment": [9.5], "passengerTransport": [9.5], "pharmaceuticals": [9.5], "restaurant": [9.5]},
+      "confirmedFrom": "2027-01-01"
+    },
+    {
+      "code": "SK",
+      "iso": "SK",
+      "name": "Slowakei",
+      "standard": 23,
+      "reduced": [5, 19],
+      "categories": {"accommodation": [5], "books": [5], "food": [5, 19], "medicalEquipment": [5], "newspapers": [5], "pharmaceuticals": [5], "restaurant": [5, 19]},
+      "confirmedFrom": "2027-01-01"
+    }
+  ],
+  "other": [
+    {
+      "code": "XI",
+      "name": "Nordirland (nur Waren)",
+      "standard": 20,
+      "reduced": [5],
+      "verified": false,
+      "note": "Britische Sätze, nicht in der TEDB; für Fernverkäufe von Waren nach Nordirland im OSS. Vor Nutzung bei HMRC prüfen."
+    }
+  ]
+}

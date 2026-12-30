@@ -1,0 +1,506 @@
+{
+ "$source": {
+  "title": "Richtsatzsammlung für das Kalenderjahr 2025",
+  "publisher": "Bundesministerium der Finanzen",
+  "date": "2026-06-25",
+  "reference": "IV D 2 - S 1544/00008/021/002",
+  "url": "https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Weitere_Steuerthemen/Betriebspruefung/Richtsatzsammlung/2026-06-25-richtsatzsammlung-2025.html",
+  "note": "Sätze in Prozent des wirtschaftlichen Umsatzes ohne Umsatzsteuer, der Aufschlag in Prozent des Wareneinsatzes; je unterer, oberer und mittlerer Satz. from/to: Umsatzklasse in Euro. Kioske und Verkaufsstände haben keine eigenen Sätze."
+ },
+ "year": 2025,
+ "classes": [
+  {
+   "name": "Ambulante soziale Dienste",
+   "rates": [
+    { "to": 400000, "half": [47, 82, 67], "net": [12, 79, 46] },
+    { "from": 400000, "half": [24, 84, 65], "net": [6, 34, 20] }
+   ]
+  },
+  {
+   "name": "Apotheken",
+   "rates": [
+    { "markup": [27, 39, 33], "gross1": [21, 28, 25], "half": [14, 22, 18], "net": [4, 13, 8] }
+   ]
+  },
+  {
+   "name": "Bäckerei, Konditorei",
+   "rates": [
+    { "to": 500000, "markup": [156, 488, 270], "gross1": [61, 83, 73], "half": [30, 64, 49], "net": [7, 40, 21] },
+    { "from": 500000, "markup": [213, 456, 317], "gross1": [68, 82, 76], "half": [37, 64, 51], "net": [4, 30, 15] }
+   ]
+  },
+  {
+   "name": "Bau- und Heimwerkerbedarf, Anstrichmittel, Einzelhandel",
+   "rates": [
+    { "to": 600000, "markup": [45, 317, 113], "gross1": [31, 76, 53], "half": [15, 50, 33], "net": [6, 37, 21] },
+    { "from": 600000, "markup": [30, 144, 64], "gross1": [23, 59, 39], "half": [12, 38, 25], "net": [3, 18, 10] }
+   ]
+  },
+  {
+   "name": "Bauunternehmen (mit Materiallieferung)",
+   "rates": [
+    { "to": 200000, "gross1": [null, null, 77], "gross2": [47, 89, 67], "half": [17, 62, 41], "net": [17, 56, 38] },
+    { "from": 200000, "to": 500000, "gross1": [null, null, 71], "gross2": [37, 73, 53], "half": [15, 50, 30], "net": [7, 46, 25] },
+    { "from": 500000, "gross1": [null, null, 62], "gross2": [24, 61, 42], "half": [8, 35, 20], "net": [4, 30, 16] }
+   ]
+  },
+  {
+   "name": "Bestattungsunternehmen",
+   "rates": [
+    { "to": 250000, "markup": [194, 1011, 355], "gross1": [66, 91, 78], "half": [29, 65, 47], "net": [15, 58, 37] },
+    { "from": 250000, "markup": [223, 1150, 488], "gross1": [69, 92, 83], "half": [40, 71, 55], "net": [16, 50, 32] }
+   ]
+  },
+  {
+   "name": "Blumen und Pflanzen, Einzelhandel (ohne Gärtnerei)",
+   "rates": [
+    { "markup": [69, 163, 104], "gross1": [41, 62, 51], "half": [23, 49, 37], "net": [7, 32, 19] }
+   ]
+  },
+  {
+   "name": "Bücher, Einzelhandel",
+   "rates": [
+    { "markup": [28, 69, 49], "gross1": [22, 41, 33], "half": [14, 32, 24], "net": [5, 20, 12] }
+   ]
+  },
+  {
+   "name": "Busunternehmen",
+   "rates": [
+    { "to": 400000, "half": [23, 65, 42], "net": [9, 46, 27] },
+    { "from": 400000, "half": [15, 57, 41], "net": [4, 28, 15] }
+   ]
+  },
+  {
+   "name": "Cafés",
+   "rates": [
+    { "to": 250000, "markup": [186, 525, 285], "gross1": [65, 84, 74], "half": [33, 61, 48], "net": [8, 42, 24] },
+    { "from": 250000, "markup": [223, 426, 300], "gross1": [69, 81, 75], "half": [35, 66, 53], "net": [7, 30, 18] }
+   ]
+  },
+  {
+   "name": "Chemische Reinigung und Wäscherei",
+   "rates": [
+    { "to": 200000, "half": [40, 80, 59], "net": [9, 51, 30] },
+    { "from": 200000, "half": [35, 74, 55], "net": [5, 44, 24] }
+   ]
+  },
+  {
+   "name": "Computer und Software, Einzelhandel",
+   "rates": [
+    { "to": 250000, "markup": [41, 567, 127], "gross1": [29, 85, 56], "half": [15, 65, 39], "net": [9, 60, 31] },
+    { "from": 250000, "markup": [35, 285, 96], "gross1": [26, 74, 49], "half": [17, 57, 35], "net": [4, 38, 22] }
+   ]
+  },
+  {
+   "name": "Dachdeckerei und Bauspenglerei",
+   "rates": [
+    { "to": 300000, "gross1": [null, null, 68], "gross2": [36, 77, 56], "half": [15, 55, 34], "net": [12, 51, 30] },
+    { "from": 300000, "gross1": [null, null, 64], "gross2": [29, 56, 42], "half": [9, 35, 21], "net": [5, 31, 17] }
+   ]
+  },
+  {
+   "name": "Dämmung gegen Kälte, Wärme, Schall und Erschütterung",
+   "rates": [
+    { "to": 500000, "gross1": [null, null, 74], "gross2": [41, 86, 62], "half": [18, 57, 36], "net": [14, 55, 33] },
+    { "from": 500000, "gross1": [null, null, 63], "gross2": [23, 63, 42], "half": [8, 34, 22], "net": [5, 31, 17] }
+   ]
+  },
+  {
+   "name": "Drogerien und Parfümerien",
+   "rates": [
+    { "markup": [54, 300, 117], "gross1": [35, 75, 54], "half": [19, 53, 35], "net": [4, 39, 21] }
+   ]
+  },
+  {
+   "name": "Druckereien",
+   "rates": [
+    { "to": 200000, "gross1": [null, null, 72], "gross2": [43, 87, 65], "half": [20, 58, 39], "net": [10, 49, 29] },
+    { "from": 200000, "to": 400000, "gross1": [null, null, 71], "gross2": [40, 74, 57], "half": [16, 53, 33], "net": [8, 39, 22] },
+    { "from": 400000, "gross1": [null, null, 69], "gross2": [34, 70, 52], "half": [12, 38, 24], "net": [4, 26, 14] }
+   ]
+  },
+  {
+   "name": "Eisdielen",
+   "rates": [
+    { "markup": [245, 567, 355], "gross1": [71, 85, 78], "half": [37, 66, 53], "net": [10, 47, 27] }
+   ]
+  },
+  {
+   "name": "Elektroinstallation",
+   "rates": [
+    { "to": 200000, "gross1": [null, null, 68], "gross2": [44, 81, 63], "half": [21, 65, 41], "net": [17, 59, 37] },
+    { "from": 200000, "to": 400000, "gross1": [null, null, 65], "gross2": [37, 70, 51], "half": [18, 46, 34], "net": [15, 40, 27] },
+    { "from": 400000, "gross1": [null, null, 63], "gross2": [27, 53, 41], "half": [13, 38, 24], "net": [7, 31, 19] }
+   ]
+  },
+  {
+   "name": "Elektrotechnische Erzeugnisse, Einzelhandel",
+   "rates": [
+    { "to": 300000, "markup": [49, 317, 108], "gross1": [33, 76, 52], "half": [20, 51, 35], "net": [8, 42, 23] },
+    { "from": 300000, "markup": [37, 223, 75], "gross1": [27, 69, 43], "half": [16, 50, 30], "net": [5, 28, 15] }
+   ]
+  },
+  {
+   "name": "Fahrräder, Einzelhandel",
+   "rates": [
+    { "to": 300000, "markup": [39, 178, 89], "gross1": [28, 64, 47], "half": [20, 49, 33], "net": [7, 35, 21] },
+    { "from": 300000, "markup": [28, 75, 49], "gross1": [22, 43, 33], "half": [15, 34, 25], "net": [4, 25, 14] }
+   ]
+  },
+  {
+   "name": "Fahrschulen",
+   "rates": [
+    { "to": 180000, "half": [37, 74, 57], "net": [19, 62, 40] },
+    { "from": 180000, "half": [38, 72, 57], "net": [10, 48, 28] }
+   ]
+  },
+  {
+   "name": "Fische, Fischerzeugnisse, Einzelhandel",
+   "rates": [
+    { "markup": [56, 150, 92], "gross1": [36, 60, 48], "half": [18, 42, 31], "net": [7, 35, 20] }
+   ]
+  },
+  {
+   "name": "Fitnesszentren",
+   "rates": [
+    { "half": [41, 76, 59], "net": [6, 45, 23] }
+   ]
+  },
+  {
+   "name": "Fleischerei, Metzgerei, Schlachterei",
+   "rates": [
+    { "markup": [75, 178, 117], "gross1": [43, 64, 54], "half": [22, 46, 35], "net": [5, 29, 15] }
+   ]
+  },
+  {
+   "name": "Fotografen (Porträt- und Werbefotografen)",
+   "rates": [
+    { "to": 100000, "half": [38, 81, 60], "net": [27, 77, 51] },
+    { "from": 100000, "half": [34, 81, 59], "net": [14, 76, 44] }
+   ]
+  },
+  {
+   "name": "Friseurgewerbe",
+   "rates": [
+    { "to": 150000, "gross1": [null, null, 91], "gross2": [48, 92, 68], "half": [27, 73, 46], "net": [13, 58, 33] },
+    { "from": 150000, "gross1": [null, null, 90], "gross2": [39, 68, 54], "half": [18, 49, 33], "net": [9, 41, 25] }
+   ]
+  },
+  {
+   "name": "Fußboden-, Fliesen- und Plattenlegerei (mit Materiallieferung)",
+   "rates": [
+    { "to": 150000, "gross1": [null, null, 73], "gross2": [48, 85, 69], "half": [23, 69, 46], "net": [20, 66, 43] },
+    { "from": 150000, "to": 300000, "gross1": [null, null, 71], "gross2": [40, 76, 57], "half": [18, 54, 36], "net": [13, 51, 32] },
+    { "from": 300000, "gross1": [null, null, 68], "gross2": [31, 65, 47], "half": [14, 42, 25], "net": [8, 35, 21] }
+   ]
+  },
+  {
+   "name": "Garten- und Landschaftsbau",
+   "rates": [
+    { "to": 300000, "gross1": [null, null, 79], "gross2": [45, 91, 66], "half": [16, 56, 37], "net": [14, 55, 32] },
+    { "from": 300000, "gross1": [null, null, 74], "gross2": [34, 70, 52], "half": [11, 42, 25], "net": [5, 37, 20] }
+   ]
+  },
+  {
+   "name": "Gast-, Speise- und Schankwirtschaften",
+   "rates": [
+    { "markup": [178, 400, 257], "gross1": [64, 80, 72], "half": [29, 61, 47], "net": [8, 39, 22] }
+   ]
+  },
+  {
+   "name": "Gerüstbau",
+   "rates": [
+    { "to": 400000, "gross2": [55, 92, 73], "half": [23, 62, 43], "net": [16, 56, 36] },
+    { "from": 400000, "gross2": [52, 81, 68], "half": [16, 49, 32], "net": [7, 40, 23] }
+   ]
+  },
+  {
+   "name": "Getränke, Wein und Spirituosen, Einzelhandel",
+   "rates": [
+    { "markup": [30, 92, 52], "gross1": [23, 48, 34], "half": [13, 34, 23], "net": [5, 24, 14] }
+   ]
+  },
+  {
+   "name": "Glas- und Gebäudereinigung",
+   "rates": [
+    { "to": 150000, "gross2": [52, 97, 75], "half": [23, 76, 49], "net": [16, 71, 45] },
+    { "from": 150000, "to": 300000, "gross2": [45, 88, 66], "half": [18, 69, 42], "net": [15, 57, 35] },
+    { "from": 300000, "gross2": [34, 70, 51], "half": [13, 44, 28], "net": [7, 40, 21] }
+   ]
+  },
+  {
+   "name": "Glasergewerbe",
+   "rates": [
+    { "to": 300000, "gross1": [null, null, 66], "gross2": [41, 74, 58], "half": [18, 53, 36], "net": [10, 48, 28] },
+    { "from": 300000, "gross1": [null, null, 61], "gross2": [30, 56, 44], "half": [13, 39, 26], "net": [5, 33, 18] }
+   ]
+  },
+  {
+   "name": "Güterbeförderung mit Kraftfahrzeugen",
+   "rates": [
+    { "to": 200000, "half": [24, 62, 46], "net": [21, 58, 38] },
+    { "from": 200000, "to": 500000, "half": [21, 61, 40], "net": [8, 36, 22] },
+    { "from": 500000, "half": [11, 55, 34], "net": [4, 27, 14] }
+   ]
+  },
+  {
+   "name": "Haushaltsgegenstände, Einzelhandel",
+   "rates": [
+    { "markup": [49, 223, 96], "gross1": [33, 69, 49], "half": [19, 47, 32], "net": [4, 34, 18] }
+   ]
+  },
+  {
+   "name": "Heizungs-, Gas- und Wasserinstallation, Klempnerei, Lüftungs- und Klimatechnik",
+   "rates": [
+    { "to": 200000, "gross1": [null, null, 56], "gross2": [35, 75, 53], "half": [18, 54, 34], "net": [14, 51, 31] },
+    { "from": 200000, "to": 600000, "gross1": [null, null, 55], "gross2": [31, 61, 45], "half": [14, 45, 29], "net": [9, 40, 24] },
+    { "from": 600000, "gross1": [null, null, 54], "gross2": [25, 49, 36], "half": [11, 33, 21], "net": [6, 29, 17] }
+   ]
+  },
+  {
+   "name": "Hotels garnis, Gasthöfe und Pensionen mit Frühstück",
+   "rates": [
+    { "to": 200000, "half": [42, 80, 59], "net": [8, 49, 29] },
+    { "from": 200000, "half": [42, 73, 58], "net": [9, 41, 24] }
+   ]
+  },
+  {
+   "name": "Hotels, Gasthöfe und Pensionen mit Halb- und Vollpension",
+   "rates": [
+    { "markup": [285, 1900, 567], "gross1": [74, 95, 85], "half": [34, 69, 53], "net": [6, 40, 22] }
+   ]
+  },
+  {
+   "name": "Imbissbetriebe mit asiatischem Speiseangebot",
+   "rates": [
+    { "to": 100000, "markup": [203, 525, 285], "gross1": [67, 84, 74], "half": [41, 74, 57], "net": [15, 53, 33] },
+    { "from": 100000, "markup": [213, 400, 285], "gross1": [68, 80, 74], "half": [29, 68, 52], "net": [11, 47, 27] }
+   ]
+  },
+  {
+   "name": "Imbissstuben und Ähnliches",
+   "rates": [
+    { "to": 100000, "markup": [144, 335, 213], "gross1": [59, 77, 68], "half": [30, 60, 45], "net": [10, 50, 29] },
+    { "from": 100000, "markup": [144, 355, 213], "gross1": [59, 78, 68], "half": [21, 60, 48], "net": [8, 39, 24] }
+   ]
+  },
+  {
+   "name": "Kfz-Einzelhandel",
+   "rates": [
+    { "to": 500000, "markup": [14, 156, 47], "gross1": [12, 61, 32], "half": [8, 40, 22], "net": [5, 30, 16] },
+    { "from": 500000, "markup": [10, 72, 28], "gross1": [9, 42, 22], "half": [4, 24, 13], "net": [2, 14, 8] }
+   ]
+  },
+  {
+   "name": "Kfz-Lackiererei",
+   "rates": [
+    { "to": 200000, "gross1": [null, null, 77], "gross2": [52, 88, 71], "half": [25, 61, 46], "net": [12, 50, 31] },
+    { "from": 200000, "to": 400000, "gross1": [null, null, 77], "gross2": [46, 75, 59], "half": [19, 51, 36], "net": [10, 41, 25] },
+    { "from": 400000, "gross1": [null, null, 72], "gross2": [34, 66, 49], "half": [15, 44, 28], "net": [8, 34, 20] }
+   ]
+  },
+  {
+   "name": "Kfz-Reparatur",
+   "rates": [
+    { "to": 300000, "gross1": [null, null, 63], "gross2": [36, 74, 55], "half": [18, 53, 36], "net": [8, 40, 26] },
+    { "from": 300000, "gross1": [null, null, 60], "gross2": [31, 60, 46], "half": [16, 41, 28], "net": [9, 33, 20] }
+   ]
+  },
+  {
+   "name": "Kfz-Zubehörhandel, Einzelhandel",
+   "rates": [
+    { "markup": [30, 186, 75], "gross1": [23, 65, 43], "half": [12, 45, 27], "net": [6, 34, 17] }
+   ]
+  },
+  {
+   "name": "Kosmetiksalons und Nagelstudios",
+   "rates": [
+    { "to": 75000, "gross1": [null, null, 81], "gross2": [62, 95, 79], "half": [32, 82, 56], "net": [20, 68, 40] },
+    { "from": 75000, "gross1": [null, null, 80], "gross2": [47, 89, 66], "half": [24, 66, 43], "net": [15, 53, 31] }
+   ]
+  },
+  {
+   "name": "Kunstgewerbliche Erzeugnisse, Geschenkartikel, Einzelhandel",
+   "rates": [
+    { "markup": [47, 300, 117], "gross1": [32, 75, 54], "half": [14, 52, 34], "net": [6, 38, 21] }
+   ]
+  },
+  {
+   "name": "Maler- und Lackierergewerbe",
+   "rates": [
+    { "to": 100000, "gross1": [null, null, 79], "gross2": [54, 90, 75], "half": [26, 69, 48], "net": [25, 69, 45] },
+    { "from": 100000, "to": 200000, "gross1": [null, null, 80], "gross2": [46, 84, 64], "half": [21, 60, 39], "net": [17, 57, 36] },
+    { "from": 200000, "to": 500000, "gross1": [null, null, 80], "gross2": [39, 66, 52], "half": [16, 45, 28], "net": [11, 39, 24] },
+    { "from": 500000, "gross1": [null, null, 77], "gross2": [32, 61, 47], "half": [12, 34, 23], "net": [7, 29, 18] }
+   ]
+  },
+  {
+   "name": "Möbel und sonstige Einrichtungsgegenstände, Einzelhandel",
+   "rates": [
+    { "markup": [49, 156, 85], "gross1": [33, 61, 46], "half": [18, 42, 30], "net": [5, 27, 15] }
+   ]
+  },
+  {
+   "name": "Nahrungs- und Genussmittel verschiedener Art, Einzelhandel",
+   "rates": [
+    { "to": 400000, "markup": [27, 163, 67], "gross1": [21, 62, 40], "half": [12, 46, 29], "net": [5, 32, 16] },
+    { "from": 400000, "markup": [25, 89, 43], "gross1": [20, 47, 30], "half": [13, 33, 21], "net": [2, 16, 8] }
+   ]
+  },
+  {
+   "name": "Obst, Gemüse, Südfrüchte und Kartoffeln, Einzelhandel",
+   "rates": [
+    { "to": 200000, "markup": [39, 138, 72], "gross1": [28, 58, 42], "half": [15, 39, 27], "net": [7, 35, 21] },
+    { "from": 200000, "markup": [37, 108, 64], "gross1": [27, 52, 39], "half": [14, 42, 27], "net": [5, 28, 16] }
+   ]
+  },
+  {
+   "name": "Optiker",
+   "rates": [
+    { "to": 500000, "markup": [150, 300, 213], "gross1": [60, 75, 68], "half": [38, 59, 49], "net": [17, 43, 30] },
+    { "from": 500000, "markup": [170, 300, 223], "gross1": [63, 75, 69], "half": [38, 61, 49], "net": [10, 40, 23] }
+   ]
+  },
+  {
+   "name": "Pizzerien",
+   "rates": [
+    { "markup": [213, 400, 285], "gross1": [68, 80, 74], "half": [34, 66, 49], "net": [9, 42, 24] }
+   ]
+  },
+  {
+   "name": "Raumausstatter",
+   "rates": [
+    { "to": 150000, "gross1": [null, null, 69], "gross2": [44, 85, 66], "half": [22, 63, 41], "net": [18, 59, 36] },
+    { "from": 150000, "gross1": [null, null, 64], "gross2": [37, 65, 51], "half": [18, 45, 32], "net": [13, 38, 25] }
+   ]
+  },
+  {
+   "name": "Restaurants mit asiatischem Speiseangebot",
+   "rates": [
+    { "markup": [186, 456, 270], "gross1": [65, 82, 73], "half": [35, 65, 51], "net": [11, 42, 25] }
+   ]
+  },
+  {
+   "name": "Säge- und Hobelwerke",
+   "rates": [
+    { "to": 500000, "gross1": [null, null, 69], "gross2": [40, 89, 60], "half": [15, 48, 32], "net": [8, 43, 26] },
+    { "from": 500000, "gross1": [null, null, 50], "gross2": [26, 52, 39], "half": [8, 35, 20], "net": [5, 28, 16] }
+   ]
+  },
+  {
+   "name": "Schlosserei",
+   "rates": [
+    { "to": 250000, "gross1": [null, null, 72], "gross2": [41, 86, 63], "half": [18, 62, 38], "net": [13, 58, 32] },
+    { "from": 250000, "to": 500000, "gross1": [null, null, 72], "gross2": [36, 75, 54], "half": [15, 55, 31], "net": [8, 44, 24] },
+    { "from": 500000, "gross1": [null, null, 70], "gross2": [32, 64, 46], "half": [13, 46, 26], "net": [7, 36, 19] }
+   ]
+  },
+  {
+   "name": "Schreib- und Papierwaren, Schul- und Büroartikel, Einzelhandel",
+   "rates": [
+    { "markup": [32, 133, 67], "gross1": [24, 57, 40], "half": [17, 43, 28], "net": [4, 26, 13] }
+   ]
+  },
+  {
+   "name": "Schreinerei, Tischlerei (auch Bautischlerei und Bauschlosserei)",
+   "rates": [
+    { "to": 150000, "gross1": [null, null, 61], "gross2": [43, 83, 62], "half": [22, 60, 40], "net": [14, 54, 33] },
+    { "from": 150000, "to": 300000, "gross1": [null, null, 64], "gross2": [36, 72, 53], "half": [17, 50, 34], "net": [11, 43, 28] },
+    { "from": 300000, "gross1": [null, null, 58], "gross2": [27, 54, 40], "half": [11, 35, 23], "net": [5, 29, 17] }
+   ]
+  },
+  {
+   "name": "Schuhe und Schuhwaren, Einzelhandel",
+   "rates": [
+    { "markup": [59, 138, 89], "gross1": [37, 58, 47], "half": [22, 46, 34], "net": [4, 28, 16] }
+   ]
+  },
+  {
+   "name": "Solarien",
+   "rates": [
+    { "half": [40, 81, 60], "net": [5, 46, 24] }
+   ]
+  },
+  {
+   "name": "Spielhallen und Betrieb von Spielautomaten",
+   "rates": [
+    { "half": [29, 69, 48], "net": [7, 43, 25] }
+   ]
+  },
+  {
+   "name": "Spielwaren, Einzelhandel",
+   "rates": [
+    { "markup": [37, 138, 72], "gross1": [27, 58, 42], "half": [13, 41, 27], "net": [4, 28, 15] }
+   ]
+  },
+  {
+   "name": "Sport- und Campingartikel, Einzelhandel",
+   "rates": [
+    { "markup": [39, 138, 75], "gross1": [28, 58, 43], "half": [16, 41, 28], "net": [4, 27, 15] }
+   ]
+  },
+  {
+   "name": "Steinbildhauerei und Steinmetzerei",
+   "rates": [
+    { "to": 200000, "gross1": [null, null, 71], "gross2": [46, 79, 64], "half": [28, 61, 42], "net": [19, 52, 34] },
+    { "from": 200000, "gross1": [null, null, 72], "gross2": [43, 72, 56], "half": [18, 49, 34], "net": [10, 41, 26] }
+   ]
+  },
+  {
+   "name": "Tabakwaren und Zeitschriften, Einzelhandel",
+   "rates": [
+    { "markup": [16, 61, 32], "gross1": [14, 38, 24], "half": [9, 27, 18], "net": [3, 18, 11] }
+   ]
+  },
+  {
+   "name": "Taxigewerbe und Mietwagen mit Fahrer",
+   "rates": [
+    { "to": 75000, "half": [27, 68, 51], "net": [20, 68, 44] },
+    { "from": 75000, "to": 200000, "half": [30, 69, 53], "net": [15, 56, 37] },
+    { "from": 200000, "half": [28, 68, 52], "net": [7, 39, 21] }
+   ]
+  },
+  {
+   "name": "Telekommunikationsgeräte und Mobiltelefone, Einzelhandel",
+   "rates": [
+    { "to": 300000, "markup": [59, 1329, 178], "gross1": [37, 93, 64], "half": [22, 75, 47], "net": [8, 50, 29] },
+    { "from": 300000, "markup": [49, 614, 122], "gross1": [33, 86, 55], "half": [21, 63, 38], "net": [6, 39, 22] }
+   ]
+  },
+  {
+   "name": "Textilwaren verschiedener Art und Oberbekleidung, Einzelhandel",
+   "rates": [
+    { "markup": [61, 186, 100], "gross1": [38, 65, 50], "half": [23, 50, 36], "net": [7, 34, 20] }
+   ]
+  },
+  {
+   "name": "Uhren, Edelmetall- und Schmuckwaren, Einzelhandel",
+   "rates": [
+    { "to": 300000, "markup": [82, 285, 144], "gross1": [45, 74, 59], "half": [26, 60, 42], "net": [8, 42, 25] },
+    { "from": 300000, "markup": [37, 178, 92], "gross1": [27, 64, 48], "half": [15, 49, 33], "net": [5, 34, 18] }
+   ]
+  },
+  {
+   "name": "Unterhaltungselektronik, Einzelhandel",
+   "rates": [
+    { "to": 300000, "markup": [43, 223, 82], "gross1": [30, 69, 45], "half": [18, 43, 30], "net": [9, 32, 20] },
+    { "from": 300000, "markup": [35, 156, 67], "gross1": [26, 61, 40], "half": [14, 45, 27], "net": [4, 25, 14] }
+   ]
+  },
+  {
+   "name": "Versicherungsmakler und Versicherungsvertreter",
+   "rates": [
+    { "to": 200000, "half": [61, 87, 74], "net": [44, 79, 62] },
+    { "from": 200000, "half": [57, 87, 75], "net": [38, 77, 56] }
+   ]
+  },
+  {
+   "name": "Zimmerei (mit Materiallieferung)",
+   "rates": [
+    { "to": 200000, "gross1": [null, null, 62], "gross2": [41, 73, 58], "half": [15, 54, 35], "net": [12, 52, 32] },
+    { "from": 200000, "to": 400000, "gross1": [null, null, 59], "gross2": [32, 56, 45], "half": [12, 41, 26], "net": [9, 34, 23] },
+    { "from": 400000, "gross1": [null, null, 58], "gross2": [26, 53, 39], "half": [9, 32, 20], "net": [6, 28, 16] }
+   ]
+  }
+ ]
+}
