@@ -18,10 +18,11 @@ test('reads stored and packed files, without folders and system files', () => {
 })
 
 test('counts what is really unpacked, not what the archive says', () => {
-  const zip = lie(zipSync({ 'a.txt': new Uint8Array(60 * mb) }), 10)
+  const zip = lie(zipSync({ 'a.txt': new Uint8Array(300 * mb) }), 10)
   const before = process.memoryUsage().rss
   expect(() => unzipLimited(zip, { budget: zipBudget(20) })).toThrow('größer als 20 MB')
-  expect(process.memoryUsage().rss - before).toBeLessThan(40 * mb)
+  // Far from both, because the memory of a process is no exact measure.
+  expect(process.memoryUsage().rss - before).toBeLessThan(150 * mb)
 })
 
 test('one budget for all archives of an upload and for archives inside archives', () => {
