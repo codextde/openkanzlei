@@ -233,9 +233,11 @@ export const payrollSchema = [
   `ALTER TABLE payAnswers ADD COLUMN papers TEXT;
    UPDATE payAnswers SET papers = json_extract(data, '$.papers') WHERE json_valid(data) AND state = 'open' AND kind IN ('a1','clearance') AND json_array_length(data, '$.papers') > 0;
    UPDATE payAnswers SET papers = json_array(json_extract(data, '$.paper')) WHERE json_valid(data) AND state = 'open' AND kind = 'audit' AND json_extract(data, '$.paper') IS NOT NULL;
-   UPDATE payAnswers SET data = json_set(data, '$.papers', CASE WHEN papers IS NULL THEN json('[]') ELSE (SELECT json_group_array('') FROM json_each(papers)) END) WHERE json_valid(data) AND kind IN ('a1','clearance');
+   UPDATE payAnswers SET data = json_set(data, '$.papers', json(CASE WHEN papers IS NULL THEN '[]' ELSE (SELECT json_group_array('') FROM json_each(papers)) END)) WHERE json_valid(data) AND kind IN ('a1','clearance');
    UPDATE payAnswers SET data = json_set(data, '$.paper', CASE WHEN papers IS NULL THEN NULL ELSE '' END) WHERE json_valid(data) AND kind = 'audit';
    UPDATE documents SET kind = 'payroll' WHERE source = 'sv' AND kind = 'assessment' AND finalAt IS NULL;`,
   // Benefits taxed at 30 percent have two wage types now: what comes every month is regular pay (§ 23a Abs. 1 Satz 2 Nr. 3 SGB IV). A client's own version of the old one keeps its rules.
   `UPDATE payRecurring SET nr = '3071' WHERE nr = '3070' AND months IS NULL AND NOT EXISTS (SELECT 1 FROM wageTypes w WHERE w.clientId = payRecurring.clientId AND w.nr = '3070' AND w.data <> '');`,
+  // On Linux version 0.3.0 wrote the list of papers as a text.
+  `UPDATE payAnswers SET data = json_set(data, '$.papers', json(json_extract(data, '$.papers'))) WHERE json_valid(data) AND kind IN ('a1','clearance') AND json_type(data, '$.papers') = 'text' AND json_valid(json_extract(data, '$.papers'));`,
 ]

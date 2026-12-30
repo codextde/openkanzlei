@@ -88,4 +88,13 @@ describe('Dokumente in Rückmeldungen', () => {
     const views = await p.call('answers')
     expect(views.map((v: { options: unknown[] }) => v.options.length).sort()).toEqual([0, 0, 1, 1])
   })
+  test('als Text gespeicherte Listen (0.3.0 unter Linux) werden wieder lesbar', async () => {
+    const { payrollSchema } = await import('../../src/server/modules/payroll/schema.ts')
+    const p = make()
+    await p.upload(clearance('a', pdf()))
+    w.db.run("UPDATE payAnswers SET data = json_set(data, '$.papers', '[\"\"]') WHERE clientId = ?", [p.clientId])
+    expect((await p.call('answers'))[0].options).toEqual([])
+    w.db.raw.run(payrollSchema.find((s) => s.includes("json_type(data, '$.papers') = 'text'"))!)
+    expect((await p.call('answers'))[0].options).toHaveLength(1)
+  })
 })
