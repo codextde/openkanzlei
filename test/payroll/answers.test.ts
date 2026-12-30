@@ -1,5 +1,6 @@
 /** Answers of the insurers go to their record and change nothing until somebody takes them over. */
 import { beforeAll, describe, expect, test } from 'bun:test'
+import { formatEuro } from '../../src/core/money.ts'
 import { newPensionPart } from '../../src/core/payroll/pensionKinds.ts'
 import type { RecordInput } from '../../src/core/payroll/record.ts'
 import { type FieldValues, latin1Bytes } from '../../src/core/payroll/recordFormat.ts'
@@ -8,7 +9,8 @@ import { svLine } from '../../src/core/payroll/svRecords.ts'
 import type { Client } from '../../src/server/module.ts'
 import { saveClientSetting } from '../../src/server/modules/clients/index.ts'
 import { type AnswerView, answerViews, decideAnswer, importAnswers } from '../../src/server/modules/payroll/answers.ts'
-import { employee } from '../../src/server/modules/payroll/service.ts'
+import { listPensionNotices, refreshPensionNotices } from '../../src/server/modules/payroll/pensionNotices.ts'
+import { changeEmployee, employee } from '../../src/server/modules/payroll/service.ts'
 import { payrollSettings } from '../../src/server/modules/payroll/settings.ts'
 import { type SvItem, svItems, writeSvFile } from '../../src/server/modules/payroll/svFiles.ts'
 import { type World, world } from '../helpers.ts'
@@ -99,7 +101,7 @@ describe('taking an answer over', () => {
     p.read(total(5512_50))
     expect(stored()).toBeNull()
     p.take('pay')
-    expect(stored()).toEqual({ totalKv: 5512_50, totalRv: 6200_00, onceKv: null, onceRv: null, otherOnce: 0 })
+    expect(stored()).toEqual({ totalKv: 5512_50, totalRv: 6200_00, onceKv: null, onceRv: null, otherOnce: 0, days: 30 })
     p.read(total(5000_00))
     expect(p.only().facts).toContainEqual(['Bisher eingetragen', '5.512,50 € und 6.200,00 €'])
     p.take('pay')
@@ -129,7 +131,25 @@ describe('taking an answer over', () => {
     const item = p.send('2026-01', 'refund')
     p.read(svLine({ name: 'DSRA', values: { ...frame('AAGER'), bbnrag: '12345671', gd: 1, kennzst: 'N', 'ds-id': item.id, DBRA: [{ 'ezeit-vom': '2026-01-12', 'ezeit-bis': '2026-01-16', 'beb-u': 600_00, 'feb-u': 0, gab: '15', kennf: 3 }], DBAP: [{ 'anr-ap': 'W', 'name-ap': 'Muster', 'tel-ap': '1', name1: 'Kasse', plz: '70173', ort: 'Stuttgart' }], ...people } }))
     expect(p.only().facts[0]).toEqual(['Antrag', item.title])
-    expect((await w.call('payroll.levyClaims', { clientId: p.client.id, year: 2026 })).map((r: { decision: string }) => r.decision)).toEqual(['none'])
+    const decision = async () => (await w.call('payroll.levyClaims', { clientId: p.client.id, year: 2026 })).map((r: { decision: string }) => r.decision)
+    expect(await decision()).toEqual(['none'])
+  })
+  test('a refund with another amount than claimed is no full one, whatever the file calls it', async () => {
+    const p = firm()
+    saveClientSetting(w.db, p.client.id, 'payroll', { ...payrollSettings(p.client), insurers: { '67450665': { u1: 80 } } })
+    await w.call('hr.addAbsence', { clientId: p.client.id, employeeId: p.employeeId, kind: 'sick', start: '2026-01-12', end: '2026-01-16' })
+    p.lock('2026-01')
+    const claimed = () => w.call('payroll.levyClaims', { clientId: p.client.id, year: 2026 })
+    const [{ refund }] = await claimed()
+    const item = p.send('2026-01', 'refund')
+    const answer = (n: number, amount: number) => p.read(svLine({ name: 'DSRA', values: { ...frame('AAGER'), bbnrag: '12345671', gd: 1, kennzst: 'N', 'ds-id': item.id, DBRA: [{ 'ezeit-vom': '2026-01-12', 'ezeit-bis': '2026-01-16', 'beb-u': amount, 'feb-u': amount, gab: '', kennf: 1 }], DBAP: [{ 'anr-ap': 'W', 'name-ap': 'Muster', 'tel-ap': String(n), name1: 'Kasse', plz: '70173', ort: 'Stuttgart' }], ...people } }))
+    answer(1, refund - 50_00)
+    const { facts, hint } = p.only()
+    expect(facts.slice(1)).toEqual([['Entscheidung', 'Zum Teil erstattet'], ['Beantragt', formatEuro(refund)], ['Laut Kasse beantragt', formatEuro(refund - 50_00)], ['Erstattet', formatEuro(refund - 50_00)]])
+    expect(hint).toContain('Krankenkasse nachfragen')
+    expect((await claimed())[0].decision).toBe('part')
+    answer(2, refund)
+    expect((await claimed())[0].decision).toBe('full')
   })
   test('sick note: noted, with or without the new end; an insurer that takes it back', async () => {
     const p = firm()
@@ -151,7 +171,7 @@ describe('taking an answer over', () => {
   })
   test('earlier illnesses and the amount of the sick pay', async () => {
     const p = firm()
-    for (const [start, end] of [['2026-09-01', '2026-09-11'], ['2026-11-02', '2026-11-20']]) await w.call('hr.addAbsence', { clientId: p.client.id, employeeId: p.employeeId, kind: 'sick', start, end })
+    for (const [start, end] of [['2026-09-01', '2026-09-11'], ['2026-11-02', '2026-11-20']]) await w.call('hr.addAbsence', { clientId: p.client.id, employeeId: p.employeeId, kind: 'sick', start, end, certificate: 'received' })
     w.db.insert('payRequests', { clientId: p.client.id, employeeId: p.employeeId, kind: 'prior', start: '2026-11-02', end: '2026-11-02', createdAt: '2026-11-20T08:00:00Z' })
     const item = p.send('2026-11', 'benefit')
     const row = (id: string, abgabegrund: number, blocks: FieldValues) => svLine({ name: 'DSLW', values: { ...frame('LEIST', 'kennung'), geburtsdat: '1985-06-07', 'bbnr-vu': '12345671', 'datensatz-id': id, rueckmeldung: 'J', abgabegrund, ...people, DBID: [{ 'aktenzeichen-verursacher': String(item.about.number), 'referenz-id': item.id }], ...blocks } })
@@ -162,7 +182,8 @@ describe('taking an answer over', () => {
     w.db.insert('payRecurring', { employeeId: p.employeeId, clientId: p.client.id, nr: '6031', rate: 50_00, start: '2026-12-01' })
     p.read(row('l2', 71, { DBHE: [{ 'zahl-beginn': '2026-12-14', 'eel-brutto': 65_33, 'eel-netto': 57_38 }] }))
     p.take('rate')
-    expect(w.db.all('SELECT rate, start, "end" FROM payRecurring WHERE employeeId = ? ORDER BY start', [p.employeeId])).toEqual([{ rate: 50_00, start: '2026-12-01', end: '2026-12-13' }, { rate: 65_33, start: '2026-12-14', end: null }])
+    // The net amount is for the limit of § 23c SGB IV.
+    expect(w.db.all('SELECT nr, rate, start, "end" FROM payRecurring WHERE employeeId = ? ORDER BY nr, start', [p.employeeId])).toEqual([{ nr: '6031', rate: 50_00, start: '2026-12-01', end: '2026-12-13' }, { nr: '6031', rate: 65_33, start: '2026-12-14', end: null }, { nr: '6032', rate: 57_38, start: '2026-12-14', end: null }])
   })
   describe('the amount of the sick pay holds from its day on', () => {
     const lines = (p: ReturnType<typeof firm>) => w.db.all('SELECT rate, start, "end" FROM payRecurring WHERE employeeId = ? ORDER BY start', [p.employeeId])
@@ -229,14 +250,40 @@ describe('taking an answer over', () => {
     expect(w.db.all('SELECT d.name, e.folder, e.visible FROM employeeDocuments e JOIN documents d ON d.id = e.documentId WHERE e.employeeId = ?', [p.employeeId])).toEqual([{ name: expect.stringContaining('A1-Bescheinigung'), folder: 'Bescheinigungen', visible: 0 }])
     expect(w.db.value<string>('SELECT data FROM payAnswers WHERE clientId = ?', [p.client.id])).toContain('"papers":[]')
     importAnswers(w.db, p.client, readAnswers(new TextEncoder().encode(file.replace(/<A1_Bewilligung>.*<\/A1_Bewilligung>/, decision('A1_Ablehnung', 'x2', '<Ablehnungsgrund>51</Ablehnungsgrund>')))), 1)
-    expect(p.only().facts).toContainEqual(['Grund', 'Die Entsendung dauert mit früheren Zeiten über 24 Monate'])
+    expect(p.only().facts).toContainEqual(['Grund', '51 Entsendung über 24 Monate (unter Berücksichtigung vorheriger Beschäftigungszeiten)'])
+  })
+  test('answers without an id, or with the same one twice, are told apart by what they say', () => {
+    const p = firm({ kind: 'companyPension', start: '2026-01-01', birthDate: '1960-02-11', salary: 0, pension: { cover: 'compulsory', list: [{ ...newPensionPart('2026-01-01', 'BR-1'), amount: 500_00, firstMonth: 500_00 }] } })
+    const answer = (id: string, vbmax: number) => p.read(svLine({ name: 'DSVZ', values: { ...frame('ZAHLS'), bbnrvu: '10700001', azvu: 'BR-1', bbnrkk: '67450665', azkk: 'KK-9', gd: 2, 'datensatz-id': id, vsnr: '15070685C108', ...people, DBKZ: [{ kennzst: 'N', gd: 2, kennzabf: 2, abfaen: '2026-09-01', kennzmfb: 2, vbmax, kennzaen: 'J', kennzfb: 2 }] } }))
+    const count = () => answerViews(w.db, p.client).length
+    answer('', 900_00)
+    answer('', 1300_00)
+    expect(count()).toBe(2)
+    // The same file once more, whenever that is.
+    answer('', 900_00)
+    answer('', 1300_00)
+    expect(count()).toBe(2)
+    answer('one', 900_00)
+    answer('one', 1300_00)
+    expect(count()).toBe(4)
   })
   test('pension: what the insurer decided about contributions', () => {
     const p = firm({ kind: 'companyPension', start: '2026-01-01', birthDate: '1960-02-11', salary: 0, pension: { cover: 'compulsory', list: [{ ...newPensionPart('2026-01-01', 'BR-1'), amount: 500_00, firstMonth: 500_00 }] } })
     p.read(svLine({ name: 'DSVZ', values: { ...frame('ZAHLS'), bbnrvu: '10700001', azvu: 'BR-1', bbnrkk: '67450665', azkk: 'KK-9', gd: 2, 'datensatz-id': 'vz1', vsnr: '15070685C108', ...people, DBKZ: [{ kennzst: 'N', gd: 1, kennzabf: 2, abfbg: '2026-01-01', kennzmfb: 2, vbmax: 1500_00, kennzaen: 'J', kennzfb: 3, fb: 97_50 }] } }))
     expect(p.me().pension!.list[0]!.answer).toBeNull()
     p.take('answer')
-    expect(p.me().pension!.list[0]!.answer).toEqual({ duty: 'both', max: 1500_00, multiple: 'above', allowance: 'part', allowanceAmount: 97_50, changes: true, ref: 'KK-9' })
+    expect(p.me().pension!.list[0]!.answer).toEqual({ duty: 'both', max: 1500_00, multiple: 'above', allowance: 'part', allowanceAmount: 97_50, changes: true, ref: 'KK-9', fromFile: true })
+  })
+  test('pension: the insurer knows of the death, so it gets no notice about the end (§ 202 Abs. 1 SGB V)', () => {
+    const p = firm({ kind: 'companyPension', start: '2026-01-01', birthDate: '1960-02-11', salary: 0, pension: { cover: 'compulsory', list: [{ ...newPensionPart('2026-01-01', 'BR-1'), amount: 500_00, firstMonth: 500_00 }] } })
+    p.read(svLine({ name: 'DSVZ', values: { ...frame('ZAHLS'), bbnrvu: '10700001', azvu: 'BR-1', bbnrkk: '67450665', gd: 2, 'datensatz-id': 'vz9', vsnr: '15070685C108', ...people, DBKZ: [{ kennzst: 'N', gd: 9, abfen: '2026-11-17', kennzaen: 'J' }] } }))
+    p.lock('2026-10')
+    p.take('death')
+    expect(p.me()).toMatchObject({ end: '2026-11-17', endReason: 'death', pension: { deathReported: true } })
+    const titles = () => (refreshPensionNotices(w.db, p.client), listPensionNotices(w.db, p.client).map((n) => n.title))
+    expect(titles()).toEqual([])
+    changeEmployee(w.db, p.client.id, p.employeeId, { pension: { ...p.me().pension!, deathReported: false } }, { validFrom: '2026-11-17' })
+    expect(titles()).toEqual(['Ende des Versorgungsbezugs'])
   })
   test('pension: an answer is compared with its own day, and a later one stays', () => {
     const p = firm({ kind: 'companyPension', start: '2026-01-01', birthDate: '1960-02-11', salary: 0, pension: { cover: 'compulsory', list: [{ ...newPensionPart('2026-01-01', 'BR-1'), amount: 500_00, firstMonth: 500_00 }] } })

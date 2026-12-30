@@ -41,6 +41,7 @@ export function PartialRetirementFields({ r, set, disabled, from }: FormProps) {
       </Fields>
       <div className="mt-3 max-w-[640px]">
         <Switch checked={p.all} disabled={disabled} onChange={(all) => change({ all })} label="Auch voll gezahlte Bezüge aufstocken" hint="Zum Beispiel ein Firmenwagen, der nicht halbiert wird (§ 3 Abs. 1a AltTZG)" />
+        <Switch checked={p.sickPension ?? false} disabled={disabled} onChange={(sickPension) => change({ sickPension })} label="Zusätzliche Rentenbeiträge auch während des Krankengelds" hint="Nur, wenn der Vertrag oder Tarifvertrag sie zusagt. Bei privat Versicherten nur mit Rentenversicherung auf Antrag (§ 4 Abs. 3 SGB VI)" />
         {block && <Switch checked={p.further} disabled={disabled} onChange={(further) => change({ further })} label="Danach folgt eine weitere Beschäftigung" hint="Dann gilt auch in der Freistellung der allgemeine Beitrag zur Krankenversicherung" />}
         {block && <Switch checked={p.carried !== null} disabled={disabled} onChange={(on) => change({ carried: on ? emptyCredit : null })} label="Wertguthaben aus einem anderen Lohnprogramm" hint="Stand vor dem ersten Monat, der hier abgerechnet wird" />}
       </div>

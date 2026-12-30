@@ -7,6 +7,10 @@
     {
       "title": "Elektronischer Lohnnachweis, Anlage 3, DSAS, Version 2.4",
       "url": "https://www.dguv.de/medien/inhalt/versicherung/uv-meldeverfahren/verfahrensbeschreibung_neu/verfahrensbeschreibung_2-4/vb-ln_anlage3_dsas_2_4.pdf"
+    },
+    {
+      "title": "Elektronischer Lohnnachweis, Anlage 4, DSSD, Version 2.4",
+      "url": "https://www.dguv.de/medien/inhalt/versicherung/uv-meldeverfahren/verfahrensbeschreibung_neu/verfahrensbeschreibung_2-4/vb-ln_anlage4_dssd_2_4.pdf"
     }
   ],
   "records": {
@@ -82,6 +86,42 @@
       {"name":"mmdbap","kind":"text","length":1,"must":true,"pattern":"N|J","codes":{"value":"DSAS249"}},
       {"name":"afgrund","kind":"text","length":4,"must":true,"pattern":"UV10","codes":{"value":"DSAS250"}},
       {"name":"DBAP","kind":"block","length":0,"count":"mmdbap","use":"DBAP"}
+    ],
+    "DSSD": [
+      {"name":"ke","kind":"fixed","length":4,"must":true,"value":"DSSD"},
+      {"name":"vf","kind":"text","length":5,"must":true},
+      {"name":"absn","kind":"text","length":15,"must":true},
+      {"name":"epnr","kind":"text","length":15,"must":true},
+      {"name":"vernrsd","kind":"number","length":2,"must":true},
+      {"name":"reserve1","kind":"text","length":2,"blank":true},
+      {"name":"reserve2","kind":"text","length":2,"blank":true},
+      {"name":"ed","kind":"number","length":20,"must":true,"check":"stamp"},
+      {"name":"reserve3","kind":"text","length":100,"blank":true},
+      {"name":"ds-id","kind":"text","length":32,"must":true},
+      {"name":"vo-id","kind":"text","length":32,"must":true},
+      {"name":"reserve4","kind":"text","length":35,"blank":true},
+      {"name":"end-zust","kind":"text","length":1,"must":true},
+      {"name":"reserve5","kind":"text","length":3,"blank":true},
+      {"name":"unrs","kind":"number","length":15,"must":true},
+      {"name":"unrsvon","kind":"number","length":8,"must":true},
+      {"name":"unrsbis","kind":"number","length":8,"must":true},
+      {"name":"reserve6","kind":"text","length":30,"blank":true},
+      {"name":"bbnrlb","kind":"text","length":15,"must":true},
+      {"name":"bbnras","kind":"text","length":15,"must":true},
+      {"name":"lfdnr","kind":"number","length":3,"must":true},
+      {"name":"bbnruv","kind":"text","length":15,"must":true},
+      {"name":"mnr","kind":"text","length":20},
+      {"name":"mnrgvon","kind":"date","length":8},
+      {"name":"mnrgbis","kind":"date","length":8},
+      {"name":"jahr","kind":"number","length":4,"must":true},
+      {"name":"uvname1","kind":"text","length":30},
+      {"name":"uvname2","kind":"text","length":30},
+      {"name":"uvname3","kind":"text","length":30},
+      {"name":"uvname4","kind":"text","length":30},
+      {"name":"uvort","kind":"text","length":30},
+      {"name":"beitrag","kind":"number","length":1,"must":true},
+      {"name":"anzgtst","kind":"number","length":2,"must":true},
+      {"name":"list","kind":"block","length":0,"count":"anzgtst","fields":[{"name":"bbnrgt","kind":"text","length":15,"must":true},{"name":"gtst","kind":"text","length":8,"must":true},{"name":"gtstname","kind":"text","length":50,"must":true},{"name":"gtstvon","kind":"date","length":8,"must":true},{"name":"gtstbis","kind":"date","length":8,"must":true}]}
     ]
   },
   "blocks": {

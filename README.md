@@ -83,15 +83,15 @@ Some last steps belong to authorities or other companies. The program prepares e
 
 - **Sending to ELSTER** needs the ERiC library, a manufacturer ID and a certificate from the tax administration. ERiC is not free software, so it is not part of this repository. VAT returns, EC sales list, wage tax return and E-Bilanz are built for it, but have not been sent through a real ERiC yet.
 - **Income, corporation and trade tax returns** come out as an entry aid (PDF and CSV) laid out like the official form. The field codes for sending them are not public.
-- **Payroll reports to the health insurers** need the ITSG system test. Until then you enter them in the SV-Meldeportal; the program gives you the figures.
+- **Payroll reports to the health insurers** need the ITSG system test and a certificate. Signing, encrypting, sending and fetching answers are built, but have never reached a real server. Until then you enter the reports in the SV-Meldeportal; the program gives you the figures.
 - **Bank access by EBICS** needs a contract with your bank. Statements as CAMT, MT940 or CSV and payment files work without one. The EBICS client has not been tested with a real bank.
 - **Unternehmensregister, beA and Peppol** need your own registration or an access point.
 
 ## Before you rely on it
 
-This is version 0.2, and nobody has used it in a real firm yet. The calculations are tested against official figures where they exist: the wage tax tables of the BMF, the BMF calculators for income tax and inheritance tax, the KoSIT validator for e-invoices, the public taxonomy for the E-Bilanz. Run it beside your present software first and compare.
+This is version 0.3, and nobody has used it in a real firm yet. The calculations are tested against official figures where they exist: the wage tax tables of the BMF, the BMF calculators for income tax and inheritance tax, the KoSIT validator for e-invoices, the public taxonomy for the E-Bilanz. Run it beside your present software first and compare.
 
-**Don't pay real wages with version 0.2 yet.** On 30 December 2026 we compared the payroll part with the full requirements the social insurance sets for payroll programs (version 2027.1). Ordinary cases are right; special cases are not all: changes within a month, short-time work with later bonuses, voluntary members whose employer pays the whole contribution, pensions paid by the quarter, and several certificates and reports. The fixes come with version 0.3.
+**Payroll** was compared with the full requirements the social insurance sets for payroll programs (version 2027.1), and the 63 official test tasks for 2025 and 2026 were entered and calculated month by month. Contributions agree with our own calculation from the law in 399 of 402 months, and all 279 expected notices come out right; the official solutions are not public. Three months depend on how the subsidy to private insurance is divided in part of a month. The program is not certified, so it may not send anything to the insurers yet. Jobs by the day (person groups 117 and 118) and mining firms are not covered; the program stops and says so.
 
 Texts for contracts, letters and notices are templates and no legal advice.
 

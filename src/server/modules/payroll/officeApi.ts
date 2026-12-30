@@ -1,26 +1,32 @@
 import { z } from 'zod'
 import { endOfMonth, formatDate, formatMonth, today } from '../../../core/dates.ts'
 import { formatEuro } from '../../../core/money.ts'
+import { isCompanyNumber } from '../../../core/payroll/checks.ts'
 import { dueBy } from '../../../core/payroll/due.ts'
-import { insurerList, insurerName, payrollYears, yearParams } from '../../../core/payroll/params.ts'
+import { farmFund, insurerList, insurerName, insurerRates, payrollYears, receivingOffice, yearParams } from '../../../core/payroll/params.ts'
 import { pensionDuty } from '../../../core/payroll/pension.ts'
-import { churches, type EmployeeRecord } from '../../../core/payroll/record.ts'
+import { fundList } from '../../../core/payroll/professionalFunds.ts'
+import { churches, type EmployeeRecord, fullName } from '../../../core/payroll/record.ts'
+import { accidentOffices } from '../../../core/payroll/svBuild.ts'
 import { getClient, visibleClients } from '../../access.ts'
 import type { Db } from '../../db.ts'
-import { client, firm, zDate, zId, zMonth } from '../../module.ts'
+import { AppError, client, firm, zDate, zId, zMonth } from '../../module.ts'
 import { saveClientSetting } from '../clients/index.ts'
 import { placeOf } from '../practice/place.ts'
 import { refundDecisions } from './answers.ts'
+import { changeSettings } from './dated.ts'
 import { fileWageTax, statementDates, statements, submitStatement, wageTaxReturnOf } from './authorities.ts'
 import { lastLocked, nameOf, nextMonth, runs } from './run.ts'
-import { levyClaims } from './levies.ts'
-import { listNotices, refreshNotices, submitNotice } from './notices.ts'
+import { cancelClaim, claimRows, closeCancellation, keepClaim, noteOldClaims, oldClaims, reopenClaim, submitClaims } from './levyRegister.ts'
+import { decideReview, listNotices, noticeReviews, refreshNotices, submitNotice } from './notices.ts'
 import { handOver, socialPayments } from './payments.ts'
 import { findingsOf } from './peopleApi.ts'
+import { changedNumbers, mustBeFree, reportNumbers } from './reportNumbers.ts'
 import { changeEmployee, changes, type Employee, employee, employees, recordAt } from './service.ts'
-import { payrollSettings, payTo, zSettings } from './settings.ts'
-import { claimKind } from './svFiles.ts'
-import { accidentProof } from './accidentProof.ts'
+import { datedFields, accidentCap, type FirmEvent, firmEvents, payrollSettings, payTo, svFileSettings, zSettings } from './settings.ts'
+import { accidentProofs } from './accidentProof.ts'
+import { addFirmEvent, removeFirmEvent } from './firmEvents.ts'
+import { correctProof, listProofs, refreshProofs, submitProof } from './accidentLog.ts'
 import { certificateFiling, certificates, fileCertificates } from './yearEnd.ts'
 
 const zYear = z.number().int().min(2020).max(2100)
@@ -56,7 +62,7 @@ const decemberInsurers = (db: Db, clientId: number, month: string): string[] =>
   month.slice(5) > '03' ? [] : db.all<{ id: string }>("SELECT DISTINCT json_extract(l.value, '$.insurer') AS id FROM payslips s JOIN payRuns r ON r.id = s.runId, json_each(s.data, '$.sv.lines') l WHERE s.clientId = ? AND s.payMonth = ? AND r.status = 'locked' AND json_extract(l.value, '$.insurer') IS NOT NULL", [clientId, month]).map((r) => r.id)
 /** How many insurers get a statement for the month, and how many have it. */
 const statementCount = (db: Db, clientId: number, people: Employee[], month: string) => ({
-  sent: db.value<number>('SELECT COUNT(*) FROM payStatements WHERE clientId = ? AND month = ?', [clientId, month]) ?? 0,
+  sent: db.value<number>('SELECT COUNT(*) FROM payStatements WHERE clientId = ? AND month = ? AND submittedAt IS NOT NULL', [clientId, month]) ?? 0,
   all: new Set([...decemberInsurers(db, clientId, month), ...people.flatMap((e) => (e.personGroup && e.contributionGroup !== '0000' ? [payTo(e)] : e.kind === 'companyPension' && e.pension?.list.some((p) => pensionDuty(e.pension!.cover, p.answer) !== 'none') ? [`${e.insurer}Z`] : []))]).size,
 })
 
@@ -84,13 +90,49 @@ export const officeApi = {
   levyClaims: client('lohn:read', { year: zYear }, (c, i) => {
     const decisions = refundDecisions(c.db, c.clientId)
     const numbers = new Map(decisions.size ? c.db.all<{ id: number; number: number }>('SELECT id, number FROM employees WHERE clientId = ?', [c.clientId]).map((e) => [e.id, e.number]) : [])
-    return levyClaims(c.db, c.client, i.year).map((r) => ({ ...r, decision: decisions.get([numbers.get(r.employeeId), claimKind(r), r.month].join(':')) ?? null }))
+    const decision = (r: ReturnType<typeof claimRows>[number]) => {
+      const key = [numbers.get(r.employeeId), r.type, r.month].join(':')
+      return r.state === 'open' && r.round ? null : (decisions.get(`${key}:${r.start}`) ?? decisions.get(`${key}:`) ?? null)
+    }
+    return claimRows(c.db, c.client, i.year).map((r) => ({ ...r, decision: decision(r) }))
+  }),
+  submitLevyClaims: client('lohn:commit', { keys: z.array(z.object({ employeeId: zId, month: zMonth, kind: z.enum(['sick', 'ban', 'maternity']), start: zDate })).min(1).max(500), ticket, date: zDate }, (c, i) => {
+    submitClaims(c.db, c.client, i.keys, { date: i.date, ticket: i.ticket, userId: c.user.id })
+    c.audit('submit', 'payLevyClaim', i.keys.map((k) => `${k.employeeId}:${k.kind}:${k.start}`).join(','), { ticket: i.ticket })
+  }),
+  oldLevyClaims: client('lohn:read', {}, (c) => oldClaims(c.db, c.client)),
+  noteOldLevyClaims: client('lohn:commit', { until: zMonth }, (c, i) => {
+    const count = noteOldClaims(c.db, c.client, i.until, { date: today(), userId: c.user.id })
+    c.audit('submit', 'payLevyClaim', null, { until: i.until, count })
+  }),
+  /** Withdraws a claim that is out, so that it can be made again. */
+  cancelLevyClaim: client('lohn:write', { id: zId }, (c, i) => {
+    cancelClaim(c.db, c.clientId, i.id)
+    c.audit('cancel', 'payLevyClaim', i.id)
+  }),
+  closeLevyCancellation: client('lohn:commit', { id: zId, ticket, date: zDate }, (c, i) => {
+    closeCancellation(c.db, c.clientId, i.id, { date: i.date, ticket: i.ticket })
+    c.audit('submit', 'payLevyClaim', i.id, { cancelled: true, ticket: i.ticket })
+  }),
+  keepLevyClaim: client('lohn:write', { id: zId }, (c, i) => {
+    keepClaim(c.db, c.client, i.id)
+    c.audit('keep', 'payLevyClaim', i.id)
+  }),
+  reopenLevyClaim: client('lohn:write', { id: zId }, (c, i) => {
+    reopenClaim(c.db, c.clientId, i.id)
+    c.audit('reopen', 'payLevyClaim', i.id)
   }),
 
   /** Brings the list up to date first: a new employee or a changed insurer may need a notice right away. */
   notices: client('lohn:read', {}, (c) => {
     c.db.tx(() => refreshNotices(c.db, c.client))
     return listNotices(c.db, c.client)
+  }),
+  /** Notices that are out and that the program would report differently today, without a change of the data. */
+  noticeReviews: client('lohn:read', {}, (c) => noticeReviews(c.db, c.client)),
+  decideNoticeReview: client('lohn:write', { ids: z.array(zId).min(1).max(500), correct: z.boolean() }, (c, i) => {
+    decideReview(c.db, c.client, i.ids, i.correct)
+    c.audit(i.correct ? 'correct' : 'keep', 'payNotice', i.ids.join(','))
   }),
   submitNotice: client('lohn:commit', { ids: z.array(zId).min(1).max(500), ticket, date: zDate }, (c, i) => {
     c.db.tx(() => i.ids.forEach((id) => submitNotice(c.db, c.client, id, { ticket: i.ticket, date: i.date, userId: c.user.id })))
@@ -115,16 +157,25 @@ export const officeApi = {
   }),
 
   year: client('lohn:read', { year: zYear }, (c, i) => {
+    c.db.tx(() => refreshProofs(c.db, c.client))
     const last = lastLocked(c.db, c.clientId)
     const place = placeOf(c.db, c.clientId)
     const settled = c.db.all<{ data: string }>("SELECT s.data FROM payslips s JOIN payRuns r ON r.id = s.runId WHERE s.clientId = ? AND s.month = ? AND r.status = 'locked'", [c.clientId, `${i.year}-12`])
     return {
-      certificates: certificates(c.db, c.client, i.year), filing: certificateFiling(c.db, c.client, i.year), accident: accidentProof(c.db, c.client, i.year),
+      certificates: certificates(c.db, c.client, i.year), filing: certificateFiling(c.db, c.client, i.year), accident: accidentProofs(c.db, c.client, i.year).map((p) => ({ ...p, people: p.people.map(({ months: _, ...x }) => x) })), proofs: listProofs(c.db, c.client, i.year),
       settlement: { mode: payrollSettings(c.client).yearSettlement, people: employees(c.db, c.clientId, { date: `${i.year}-12-31`, who: 'paid' }).length, done: settled.filter((s) => { const t = (JSON.parse(s.data) as { tax: { settled?: { wage: number } } }).tax.settled; return Boolean(t && t.wage) }).length },
       // § 41b Abs. 1 Satz 2 EStG and § 99 SGB IV.
       dates: { certificates: dueBy(endOfMonth(`${i.year + 1}-02-01`), place), accident: dueBy(`${i.year + 1}-02-16`, place) },
       last, points: [...openPoints(i.year), ...openPoints(i.year + 1).map((p) => ({ ...p, title: `${i.year + 1}: ${p.title}` }))], newYear: newYear(i.year), bg: payrollSettings(c.client).bg,
     }
+  }),
+  submitProof: client('lohn:commit', { id: zId, ticket, date: zDate }, (c, i) => {
+    submitProof(c.db, c.client, i.id, { ticket: i.ticket, date: i.date, userId: c.user.id })
+    c.audit('submit', 'payAccidentProof', i.id, { ticket: i.ticket })
+  }),
+  correctProof: client('lohn:commit', { id: zId }, (c, i) => {
+    c.db.tx(() => correctProof(c.db, c.client, i.id))
+    c.audit('correct', 'payAccidentProof', i.id)
   }),
   fileCertificates: client('lohn:commit', { year: zYear }, (c, i) => ({ id: fileCertificates(c.db, c.client, i.year, c.user.id) })),
 
@@ -134,13 +185,45 @@ export const officeApi = {
     // One-time pay until March can belong to the insurer of December.
     const december = `${Number(today().slice(0, 4)) - 1}-12-31`
     const used = new Set([...people.flatMap(of), ...people.flatMap((e) => (e.start <= december ? of(recordAt(changes(c.db, e.id), december)) : []))])
-    return { settings: payrollSettings(c.client), insurers: [...used].map((id) => ({ id, name: insurerName(id) })).sort((a, b) => a.name.localeCompare(b.name, 'de')), taxNumber: c.client.taxNumber, employees: employees(c.db, c.clientId).length }
+    const settings = payrollSettings(c.client)
+    // Members of the agricultural fund: another insurer takes the levies.
+    const farm = [...used].some(farmFund)
+    if (farm && settings.levyInsurer) used.add(settings.levyInsurer)
+    const { office, firm: firmNumber } = svFileSettings(c.client).accident
+    const year = Number(today().slice(0, 4))
+    return {
+      accident: { office: office.trim(), firm: firmNumber, offices: accidentOffices, caps: [year, year + 1].flatMap((y) => { const cap = accidentCap({ bg: { ...payrollSettings(c.client).bg, caps: [] } }, y, office.trim()); return cap === null ? [] : [{ year: y, cap }] }) },
+      settings, farm, last: lastLocked(c.db, c.clientId), dated: datedFields, insurers: [...used].map((id) => { const k = insurerRates(id, today()); return { id, name: insurerName(id), pool: k?.pool ?? null, u1: k?.u1 ?? [] } }).sort((a, b) => a.name.localeCompare(b.name, 'de')), taxNumber: c.client.taxNumber, employees: employees(c.db, c.clientId).length,
+    }
   }),
-  saveSettings: client('lohn:write', { settings: zSettings }, (c, i) => {
-    saveClientSetting(c.db, c.clientId, 'payroll', i.settings)
-    c.audit('update', 'payrollSettings', c.clientId)
+  /** `from`: the month amounts change from; without it the first open one. */
+  saveSettings: client('lohn:write', { settings: zSettings, from: zMonth.nullable().optional() }, (c, i) => {
+    const before = payrollSettings(c.client)
+    if (i.settings.companyNumber && i.settings.companyNumber !== before.companyNumber && !isCompanyNumber(i.settings.companyNumber)) throw new AppError('Das ist keine gültige Betriebsnummer. Bitte mit dem Schreiben der Bundesagentur für Arbeit vergleichen.', 'companyNumber')
+    if (i.settings.companyNumber !== before.companyNumber && insurerList.some((k) => k.id === i.settings.companyNumber || receivingOffice(k.id) === i.settings.companyNumber)) throw new AppError('Das ist die Betriebsnummer einer Krankenkasse oder Annahmestelle, nicht die des Arbeitgebers.', 'companyNumber')
+    const { sites } = i.settings
+    if (new Set([i.settings.companyNumber, ...sites.map((s) => s.number)]).size !== sites.length + 1) throw new AppError('Jede Betriebsnummer kommt nur einmal vor. Die Hauptbetriebsnummer steht oben und nicht noch einmal unter den Betriebsstätten.', 'sites')
+    for (const lost of before.sites.filter((s) => !sites.some((x) => x.number === s.number))) {
+      const there = employees(c.db, c.clientId, { who: 'active' }).find((e) => e.site === lost.number)
+      if (there) throw new AppError(`In der Betriebsstätte „${lost.name}“ arbeitet noch ${fullName(there)}. Bitte zuerst dort umstellen.`, 'sites')
+    }
+    const [old, next] = [reportNumbers(c.client, before), reportNumbers(c.client, i.settings)]
+    mustBeFree(c, next, old)
+    c.db.tx(() => saveClientSetting(c.db, c.clientId, 'payroll', { ...changeSettings(c.db, c.clientId, before, i.settings, i.from), events: before.events }))
+    c.audit('update', 'payrollSettings', c.clientId, changedNumbers(old, next))
+  }),
+  /** Events have effects on the people, so they do not come with the other settings. */
+  addFirmEvent: client('lohn:commit', { kind: z.enum(Object.keys(firmEvents) as [FirmEvent]), day: zDate }, (c, i) => {
+    const left = addFirmEvent(c.db, c.client, i, c.user.id)
+    c.audit('create', 'payrollEvent', i.kind, { day: i.day, ended: left.length })
+    return { left }
+  }),
+  removeFirmEvent: client('lohn:commit', { kind: z.enum(Object.keys(firmEvents) as [FirmEvent]) }, (c, i) => {
+    removeFirmEvent(c.db, c.client, i.kind)
+    c.audit('delete', 'payrollEvent', i.kind)
   }),
   insurers: client('lohn:read', {}, () => insurerList),
+  professionalFunds: client('lohn:read', {}, () => fundList().map(({ id, nr, name, off }) => ({ id, nr, name, off: off === true }))),
 
   /** All clients with payroll in one month: who still has to be calculated, reported, paid. */
   firmMonth: firm('lohn:read', { month: zMonth }, (c, i) =>

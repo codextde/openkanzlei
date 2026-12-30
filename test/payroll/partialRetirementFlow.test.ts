@@ -34,6 +34,16 @@ describe('partial retirement from the agreement to the early end', () => {
     for (const path of [`retirement/${p.employeeId}?month=2026-04`, 'retirement-provision?month=2026-03', 'retirement-provision?month=2026-03&format=xlsx']) expect([path, (await w.fetch(`payroll/${clientId}/${path}`)).status]).toEqual([path, 200])
 
   })
+  test('an allowance paid now and then is no regular pay: no top-up and no extra pension contributions on it (§ 6 Abs. 1 Satz 2 AltTZG)', async () => {
+    const p = person(w.db, { record: { birthDate: '1964-03-10', parent: true, partialRetirement: newPartialRetirement('2026-01-01', '2027-08-01', '2029-01-31', 40) } })
+    const extra = (month: string) => p.lock(month, [{ nr: '1320', quantity: null, amount: 100_00, rate: null }])
+    const of = ({ slip, line }: ReturnType<typeof extra>) => [slip.sv.regular, line('6050')!.amount, slip.partialRetirement!.extraBase]
+    // 20 and 80 percent of 2,000; the 100 bear the ordinary contributions.
+    for (const m of ['2026-01', '2026-02', '2026-03']) expect(of(extra(m))).toEqual([2_100_00, 400_00, 1_600_00])
+    // Paid in each of the three months before, it has become regular (circular of 2 November 2010, 2.2).
+    expect(of(extra('2026-04'))).toEqual([2_100_00, 420_00, 1_680_00])
+    expect(of(p.lock('2026-05'))).toEqual([2_000_00, 400_00, 1_600_00])
+  })
   test('death in the leave phase: half a month by calendar days, the rest of the credit with the contributions of the room left', async () => {
     const carried = { credit: 36_000_00, health: 50_000_00, unemployment: 90_000_00, pension: 7_000_00 }
     const p = person(w.db, { record: { birthDate: '1962-03-10', parent: true, partialRetirement: { ...newPartialRetirement('2024-07-01', '2026-01-01', '2027-06-30', 40), carried } } })
@@ -61,6 +71,24 @@ describe('partial retirement from the agreement to the early end', () => {
     p.lock('2026-04')
     expect(() => addMovement(w.db, p.client.id, { employeeId: p.employeeId, month: '2026-05', nr: '6052', amount: 1_00, ref: `retirement:${p.employeeId}` })).toThrow('April 2026 schon abgerechnet')
     expect(paid()).toEqual(['2026-04'])
+  })
+  test('extra pension contributions beside Krankengeld, where the agreement promises them: on their own line and in a report of their own (§ 163 Abs. 5 Satz 2 SGB VI)', async () => {
+    const months = async (sickPension: boolean) => {
+      const p = person(w.db, { record: { birthDate: '1964-03-10', parent: true, partialRetirement: { ...newPartialRetirement('2026-01-01', '2027-08-01', '2029-01-31', 40), sickPension } }, settings: { since: '2026-01' } })
+      // Six weeks until 11 August, then Krankengeld for 20 days in August, all of September and 5 days in October.
+      await w.call('hr.addAbsence', { clientId: p.client.id, employeeId: p.employeeId, kind: 'sick', start: '2026-07-01', end: '2026-10-05' })
+      const slips = ['2026-07', '2026-08', '2026-09', '2026-10'].map((m) => p.lock(m).slip)
+      const notices = w.db.all<{ reason: string; data: string }>("SELECT reason, data FROM payNotices WHERE employeeId = ? AND reason IN ('51', '56') ORDER BY reason", [p.employeeId]).map((n) => { const d = JSON.parse(n.data); return [n.reason, d.start, d.end, d.pay] })
+      return { own: slips.map((s) => s.sv.lines.filter((l) => l.credit).map((l) => [l.branch, l.basis, l.arbeitnehmer, l.arbeitgeber])), notices }
+    }
+    // 80 percent of 2,000 for 30 days, twice 9.3 percent of it by the employer alone.
+    const { own, notices } = await months(true)
+    expect(own).toEqual([[], [['rv', 1_066_67, 0, 198_40]], [['rv', 1_600_00, 0, 297_60]], [['rv', 266_67, 0, 49_60]]])
+    const without = await months(false)
+    expect(without.own).toEqual([[], [], [], []])
+    expect(notices.filter(([r]) => r === '51')).toEqual(without.notices)
+    // 2,933.34 for the whole time.
+    expect(notices.filter(([r]) => r === '56')).toEqual([['56', '2026-08-12', '2026-10-05', 2_933]])
   })
   test('nobody else sees or ends it', async () => {
     const p = person(w.db, { record: { birthDate: '1964-03-10', partialRetirement: newPartialRetirement('2026-02-01', '2027-08-01', '2029-01-31', 40) } })

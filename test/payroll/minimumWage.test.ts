@@ -13,5 +13,8 @@ test('the minimum wage is asked of employees only', async () => {
   expect(warning({ kind: 'owner', personGroup: '', contributionGroup: '0000', salary: 8_000_00 })).toBeNull()
   expect(warning({ kind: 'trainee', personGroup: '102' })).toBeNull()
   expect(warning({ kind: 'intern', personGroup: '190', contributionGroup: '0000' })).toBeNull()
+  // Volunteers are no employees (§ 22 Abs. 3 MiLoG).
+  expect(warning({ kind: 'volunteer', personGroup: '123', salary: 450_00 })).toBeNull()
+  expect(warning({ personGroup: '123', salary: 450_00 })).toBeNull()
   expect(warning({ birthDate: '2009-01-10' })).toContain('nur mit abgeschlossener Berufsausbildung')
 })

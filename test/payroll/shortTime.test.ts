@@ -129,7 +129,7 @@ describe('seasonal short-time work', () => {
 })
 
 test('over the API: list, PDF and Excel', async () => {
-  const p = person(db, { settings: { construction: { ...noConstruction, fund: 'bau' } }, record: { construction: newConstruction() } })
+  const p = person(db, { settings: { companyNumber: approval().companyNumber, construction: { ...noConstruction, fund: 'bau' } }, record: { construction: newConstruction() } })
   await w.call('payroll.saveShortTime', { clientId: p.client.id, id: null, data: approval() })
   p.lock('2026-02', [{ nr: '6000', quantity: 40 }])
   const { claims: list } = await w.call('payroll.shortTime', { clientId: p.client.id, year: 2026 })
@@ -146,9 +146,15 @@ test('over the API: list, PDF and Excel', async () => {
 describe('sick pay at the level of Kurzarbeitergeld', () => {
   const ill = (start: string) => {
     const p = person(db, { record: { salary: 3_000_00 } })
+    saveCase(db, p.client.id, null, approval(), 1)
     setAbsence(db, p.client.id, { employeeId: p.employeeId, kind: 'sick', start, end: '2026-02-06' })
     return p
   }
+  test('whole days with this benefit are no days of insurance (§ 224 Abs. 1 SGB V)', () => {
+    // Ill until Friday 6 February: the 4th to the 6th, or from Friday the 30th on with a weekend.
+    const lost = (hours: number) => ill('2026-01-28').lock('2026-02', [{ nr: '6000', quantity: 80 }, { nr: '6002', quantity: hours }]).slip.days.sv
+    expect([lost(24), lost(20), lost(40)]).toEqual([25, 26, 23])
+  })
   test('the insurer refunds the hours of the illness, the Agentur the others', () => {
     const p = ill('2026-01-28')
     const other = person(db, { record: { salary: 3_000_00 } }).lock('2026-02', [{ nr: '6000', quantity: 64 }])

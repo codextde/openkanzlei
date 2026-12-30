@@ -427,6 +427,7 @@
         "mitarbeiterbeteiligungJahr": 200000,
         "bavSteuerfreiJahr": 772800,
         "bavSvFreiJahr": 386400,
+        "direktversicherungAltJahr": 175200,
         "bavPflichtzuschuss": 15,
         "umlagefinanzierteBavJahr": 386400,
         "bavFoerderbetrag": {
@@ -862,6 +863,7 @@
         "mitarbeiterbeteiligungJahr": 200000,
         "bavSteuerfreiJahr": 811200,
         "bavSvFreiJahr": 405600,
+        "direktversicherungAltJahr": 175200,
         "bavPflichtzuschuss": 15,
         "umlagefinanzierteBavJahr": 405600,
         "bavFoerderbetrag": {
@@ -1362,6 +1364,7 @@
         "mitarbeiterbeteiligungJahr": 200000,
         "bavSteuerfreiJahr": 849600,
         "bavSvFreiJahr": 424800,
+        "direktversicherungAltJahr": 175200,
         "bavPflichtzuschuss": 15,
         "umlagefinanzierteBavJahr": 424800,
         "bavFoerderbetrag": {

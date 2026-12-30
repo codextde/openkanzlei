@@ -3,6 +3,7 @@ import { addDays, formatDate, localDay, makeDate, today, year as yearOf } from '
 import { workingDays } from '../../../core/hr/days.ts'
 import { maternity, parentalLeave } from '../../../core/hr/maternity.ts'
 import { certificateDue } from '../../../core/hr/sick.ts'
+import { sickCauses, type SickCause } from '../../../core/payroll/kinds.ts'
 import { holidays, isWorkday } from '../../../core/tax/deadlines.ts'
 import personal from '../../../data/personal.json' with { type: 'json' }
 import { type Db } from '../../db.ts'
@@ -15,7 +16,7 @@ import { hrSettings, placeOf } from './settings.ts'
 const kinds = z.enum(Object.keys(leaveKinds) as [keyof typeof leaveKinds])
 const note = z.string().trim().max(500).nullable().optional()
 export const zAbsenceData = z.object({
-  child: z.string().trim().max(60).optional(), alone: z.boolean().optional(), occasion: z.string().trim().max(120).optional(),
+  cause: z.enum(Object.keys(sickCauses) as [SickCause]).optional(), pay: z.enum(['law', 'none', 'until']).optional(), paidUntil: zDate.optional(), reported: z.boolean().optional(), certifiedUntil: zDate.nullable().optional(), child: z.string().trim().max(60).optional(), alone: z.boolean().optional(), occasion: z.string().trim().max(120).optional(),
   expected: zDate.optional(), born: zDate.nullable().optional(), twelveWeeks: z.boolean().optional(), childBorn: zDate.optional(), asked: zDate.optional(), partTime: z.boolean().optional(), cut: z.boolean().optional(),
 })
 const zAbsence = { kind: kinds, start: zDate, end: zDate, halfStart: z.boolean().default(false), halfEnd: z.boolean().default(false), note, illness: note, certificate: z.enum(['none', 'asked', 'received']).optional(), data: zAbsenceData.default({}) }

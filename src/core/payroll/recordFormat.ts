@@ -11,6 +11,10 @@ export interface RecordField {
   pattern?: string
   range?: [number, number]
   check?: 'company' | 'sender' | 'stamp' | 'mail'
+  /** A sign of somebody else that goes back as it came, with every blank. */
+  asis?: true
+  /** A day that may be all nines: there is none, or none yet. */
+  nines?: true
   /** Not in use: nothing may stand here. */
   blank?: true
   /** "vosz:absn": has to be what the record before says. */
@@ -74,7 +78,8 @@ export function writeFields(fields: RecordField[], values: FieldValues, zeros = 
     }
     const text = String(value ?? '')
     // Some days are text by the rules.
-    return latin1(f.length === 8 && isDate(text) ? text.replaceAll('-', '') : text).slice(0, f.length).padEnd(f.length)
+    const written = f.asis ? [...text].map((c) => latin1(c)).join('') : latin1(f.length === 8 && isDate(text) ? text.replaceAll('-', '') : text)
+    return written.slice(0, f.length).padEnd(f.length)
   }
   for (const key in values) if (!fields.some((f) => f.name === key)) throw new RangeError(`${fields[0]!.value ?? ''}: no field ${key}`)
   const lists = new Map(fields.filter((f) => f.kind === 'block').map((b) => [b.count!, (values[b.name] as FieldValues[] | undefined) ?? []]))
@@ -101,6 +106,7 @@ function problemOf(f: RecordField, raw: string, first: FieldValues, zeros: boole
   if (f.blank) return /^[ 0]*$/.test(raw) ? null : is('blank', 'muss leer bleiben')
   if (zeros && f.kind === 'date' && /^0+$/.test(raw)) return f.must ? is('date', 'fehlt') : null
   if (!text) return f.must && !(f.pattern && new RegExp(`^(?:${f.pattern})$`).test(raw)) ? is('must', 'fehlt') : zeros && f.kind !== 'text' ? is(f.kind === 'date' ? 'date' : 'number', 'darf nur Ziffern enthalten') : null
+  if (f.nines && /^9+$/.test(raw)) return null
   if (f.kind === 'date') return /^\d{8}$/.test(raw) && isDate(iso(raw)) ? null : is('date', 'ist kein Datum')
   if (f.kind === 'number' && !/^\d+$/.test(raw)) return is('number', 'darf nur Ziffern enthalten')
   if (f.pattern && !new RegExp(`^(?:${f.pattern})$`).test(raw)) return is('value', `hat den unzulässigen Wert „${text}“`)

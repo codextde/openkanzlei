@@ -1,7 +1,9 @@
 import answers from '../../data/lohn/antworten.json' with { type: 'json' }
+import account from '../../data/lohn/arbeitgeberkonto.json' with { type: 'json' }
 import bea from '../../data/lohn/bea.json' with { type: 'json' }
 import proof from '../../data/lohn/lohnnachweis.json' with { type: 'json' }
 import data from '../../data/lohn/meldesaetze.json' with { type: 'json' }
+import schemes from '../../data/lohn/versorgungswerk.json' with { type: 'json' }
 import pensions from '../../data/lohn/zahlstellen.json' with { type: 'json' }
 import { type DataRecord, type FieldValues, latin1, type Parsed, readFields, type RecordField, type RecordFinding, writeFields } from './recordFormat.ts'
 import { checkRecord } from './svRules.ts'
@@ -16,19 +18,21 @@ const known = new Map<string, RecordField[]>()
 const agencyMark = 'AGTBA'
 export function layoutOf(name: string, mark = ''): RecordField[] | null {
   const own = mark === agencyMark
-  const sets = [own ? bea : data, proof, pensions, answers] as unknown as Layouts[]
+  const sets = [own ? bea : data, proof, pensions, account, schemes, answers] as unknown as Layouts[]
   const set = sets.find((x) => x.records[name])
   const stored = set?.records[name]
   const key = `${own ? 'bea ' : ''}${name}`
   if (stored && !known.has(key)) known.set(key, whole({ ...sets[0]!.blocks, ...set!.blocks }, stored))
   return known.get(key) ?? null
 }
-export const svSources = [...data.sources, ...bea.sources, ...proof.sources, ...pensions.sources, ...answers.sources]
+export const svSources = [...data.sources, ...bea.sources, ...proof.sources, ...pensions.sources, ...account.sources, ...schemes.sources, ...answers.sources]
 
 /** `mark`: Verfahrensmerkmal of the file; `name`: Verfahren in its records; `version`: of the records. */
 export const svProcedures = {
   notices: { mark: 'AGDEU', name: 'DEUEV', title: 'Meldungen zur Sozialversicherung (DEÜV)' },
-  instant: { mark: 'AGTRV', name: 'DEUEV', title: 'Sofortmeldungen und Versicherungsnummern' },
+  instant: { mark: 'AGTRV', name: 'DEUEV', title: 'Sofortmeldungen' },
+  numberQuery: { mark: 'AGTRV', name: 'DEUEV', title: 'Abfrage der Versicherungsnummer' },
+  payerNumberQuery: { mark: 'ZSTRV', name: 'DEUEV', title: 'Abfrage der Versicherungsnummer, Zahlstelle' },
   statement: { mark: 'BWNAC', name: 'BWNAC', title: 'Beitragsnachweise' },
   pensionStatement: { mark: 'BWBNV', name: 'BWBNV', title: 'Beitragsnachweise der Zahlstelle' },
   pensionNotices: { mark: 'AGDAZ', name: 'ZAHLS', title: 'Meldungen der Zahlstelle (Versorgungsbezüge)' },
@@ -36,10 +40,13 @@ export const svProcedures = {
   benefit: { mark: 'AGEEL', name: 'LEIST', title: 'Entgeltbescheinigungen (EEL)' },
   accidentQuery: { mark: 'UNUVS', name: 'UVSDD', title: 'Stammdatenabruf der Unfallversicherung' },
   accidentProof: { mark: 'UNUVL', name: 'UVELN', title: 'Lohnnachweis für die Unfallversicherung' },
+  schemeNotices: { mark: 'AGBVD', name: 'DEUEV', title: 'Meldungen an das Versorgungswerk (DEÜV)' },
+  fundNotices: { mark: 'AGTGE', name: 'DEUEV', title: 'Meldungen an die Sozialkasse (DEÜV)' },
+  schemePay: { mark: 'AGBVB', name: 'BVBEI', title: 'Beitragserhebung der Versorgungswerke' },
   agency: { mark: agencyMark, name: 'ALG', title: 'Bescheinigungen für die Arbeitsagentur (BEA)' },
 } as const
 export type SvProcedure = keyof typeof svProcedures
-export const recordVersions: Record<string, string> = { DSME: '11', DSFZ: '01', DSVV: '02', BW02: '13', BW03: '12', DSER: '06', DSLW: '13', DSAB: '04', DSNE: '04', DSLN: '02', DSAS: '02', DSVZ: '05', DSZK: '01' }
+export const recordVersions: Record<string, string> = { DSME: '11', DSFZ: '01', DSVV: '02', BW02: '13', BW03: '12', DSER: '06', DSLW: '13', DSAB: '04', DSNE: '04', DSEU: '04', DSLN: '02', DSAS: '02', DSVZ: '05', DSZK: '01', DSAK: '03', DSBE: '05' }
 
 /** Sender of a file: who made it and whom the receiver can ask. */
 export interface SvSender {
@@ -114,6 +121,13 @@ export function checkSvFile(file: string, today: string): { records: Parsed[]; f
     records.push({ name, line, values })
     checkRecord({ name, line, values }, first, today, say)
   })
+  const seen = new Map<string, number>()
+  for (const { name, line, values } of records) {
+    const id = String(values['ds-id'] ?? values['datensatz-id'] ?? '').trim()
+    const before = seen.get(id)
+    if (id && before !== undefined) findings.push({ record: name, line, who: String(values['az-vu'] || values.vsnr || '') || null, field: values['ds-id'] ? 'DS-ID' : 'DATENSATZ-ID', code: '', text: `steht schon in Zeile ${before}` })
+    else seen.set(id, line)
+  }
   const frame = (name: string, at: number) => {
     const found = records.filter((r) => r.name === name)
     if (found.length !== 1 || records.at(at) !== found[0]) findings.push({ record: name, line: found[0]?.line ?? 0, who: null, field: 'KE', code: '', text: found.length ? 'steht an der falschen Stelle' : 'fehlt' })

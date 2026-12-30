@@ -3,7 +3,8 @@ import { dayValue, eachDay, shareOf, workingDays } from '../../../core/hr/days.t
 import { maternity, wholeCalendarMonths } from '../../../core/hr/maternity.ts'
 import { type SickPay, sickPay } from '../../../core/hr/sick.ts'
 import { carryUntil, type Leave, type LeaveAccount, leaveAccounts, leaveOf } from '../../../core/hr/vacation.ts'
-import type { AbsenceKind } from '../../../core/payroll/record.ts'
+import { freeBetween } from '../../../core/payroll/gaps.ts'
+import type { AbsenceKind, SickCause } from '../../../core/payroll/kinds.ts'
 import { writeAudit } from '../../access.ts'
 import { type Db, json } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
@@ -15,22 +16,41 @@ import { hrSettings } from './settings.ts'
 /** ask: the employee asks for it. report: the employee tells it, nobody has to agree. staff: only the employer enters it. */
 export const leaveKinds = {
   vacation: { label: 'Urlaub', payroll: 'vacation', by: 'ask' },
-  flex: { label: 'Überstunden abbauen', payroll: null, by: 'ask' },
+  flex: { label: 'Überstunden abbauen', payroll: 'flex', by: 'ask' },
   special: { label: 'Sonderurlaub', payroll: 'special', by: 'ask' },
   unpaid: { label: 'Unbezahlter Urlaub', payroll: 'unpaid', by: 'ask' },
   parental: { label: 'Elternzeit', payroll: 'parental', by: 'ask' },
+  care: { label: 'Pflegezeit', payroll: 'care', by: 'ask' },
   training: { label: 'Fortbildung', payroll: 'training', by: 'ask' },
   sick: { label: 'Krank', payroll: 'sick', by: 'report' },
   childSick: { label: 'Kind krank', payroll: 'childSick', by: 'report' },
   maternity: { label: 'Mutterschutz', payroll: 'maternity', by: 'staff' },
+  ban: { label: 'Beschäftigungsverbot', payroll: 'ban', by: 'staff' },
+  quarantine: { label: 'Quarantäne', payroll: 'quarantine', by: 'staff' },
+  workBan: { label: 'Tätigkeitsverbot (Infektionsschutz)', payroll: 'workBan', by: 'staff' },
+  careShort: { label: 'Kurze Pflege mit Pflegeunterstützungsgeld', payroll: 'careShort', by: 'staff' },
+  escort: { label: 'Begleitung im Krankenhaus', payroll: 'escort', by: 'staff' },
+  sickEnded: { label: 'Krankengeld ausgelaufen', payroll: 'sickEnded', by: 'staff' },
+  jobless: { label: 'Arbeitslosengeld nach dem Krankengeld', payroll: 'jobless', by: 'staff' },
+  released: { label: 'Unwiderruflich freigestellt', payroll: 'released', by: 'staff' },
+  strike: { label: 'Streik oder Aussperrung', payroll: 'strike', by: 'staff' },
+  military: { label: 'Wehrdienst oder Reservedienst', payroll: 'military', by: 'staff' },
   unexcused: { label: 'Unentschuldigt', payroll: 'unexcused', by: 'staff' },
-} as const satisfies Record<string, { label: string; payroll: AbsenceKind | null; by: 'ask' | 'report' | 'staff' }>
+} as const satisfies Record<string, { label: string; payroll: AbsenceKind; by: 'ask' | 'report' | 'staff' }>
 export type LeaveKind = keyof typeof leaveKinds
 
 export interface AbsenceData {
-  /** Child sick: name of the child; alone: single parent. */
+  /** Child sick: name of the child; alone: single parent; `cause` accident: hurt in the nursery, at school or on the way. */
   child?: string
   alone?: boolean
+  /** Sick: what the note is for; it decides who pays after six weeks. */
+  cause?: SickCause
+  /** Sick: six weeks by law, no pay at all, or pay until a day. Child sick: no pay unless `until`. */
+  pay?: 'law' | 'none' | 'until'
+  paidUntil?: string
+  /** Sickness: the person has said so (§ 5 Abs. 1 EFZG), and the last day of the doctor's note. */
+  reported?: boolean
+  certifiedUntil?: string | null
   /** Special leave: what for. */
   occasion?: string
   /** Maternity: expected day, day of birth, twelve instead of eight weeks. */
@@ -111,6 +131,8 @@ export function leaveDays(p: Person, a: AbsenceEntry, all: AbsenceEntry[]): { da
 
 const total = (list: { days: number }[]) => list.reduce((n, d) => n + d.days, 0)
 const ref = (id: number) => `leave:${id}`
+/** Last day with pay as entered: without any pay the day before. */
+const paidUntil = (a: AbsenceEntry): IsoDate | null => (a.kind === 'childSick' ? (a.data.pay === 'until' ? (a.data.paidUntil ?? null) : null) : a.kind !== 'sick' ? null : a.data.pay === 'none' ? addDays(a.start, -1) : a.data.pay === 'until' ? (a.data.paidUntil ?? null) : null)
 
 const countDays = (p: Person, a: AbsenceEntry, all: AbsenceEntry[]) => (a.kind === 'vacation' ? total(leaveDays(p, a, all)) : workingDays(spanOf(a), p.calendar))
 /** Counts the days again: weekly hours and holidays may have changed since they were stored. */
@@ -124,9 +146,23 @@ function refresh(db: Db, p: Person, a: AbsenceEntry, userId: number | null): voi
   const all = listAbsences(db, p.client.id, { employeeId: p.e.id })
   const days = countDays(p, a, all)
   if (days !== a.days) db.update('hrAbsences', a.id, { days })
-  const kind = leaveKinds[a.kind].payroll
-  if (kind && a.status === 'approved') setAbsence(db, p.client.id, { employeeId: p.e.id, kind, start: a.start, end: a.end, days, note: a.note, ref: ref(a.id), userId })
-  else removeAbsence(db, p.client.id, { ref: ref(a.id) })
+  // Work in part-time during the parental leave is paid like any other: the new hours stand in the record.
+  if (a.status === 'approved' && !(a.kind === 'parental' && a.data.partTime)) {
+    const group = groupOf(a)
+    const same = group ? all.filter((x) => groupOf(x) === group) : []
+    const cause = a.kind === 'sick' || (a.kind === 'childSick' && a.data.cause === 'accident') ? (a.data.cause ?? null) : null
+    // The paid days of a child add up over the year; a child without a second time off has a number too, others may not count.
+    setAbsence(db, p.client.id, { employeeId: p.e.id, kind: leaveKinds[a.kind].payroll, cause, paidUntil: paidUntil(a), sameRef: same.length > (a.kind === 'childSick' ? 0 : 1) ? ref(Math.min(...same.map((x) => x.id))) : null, start: a.start, end: a.end, days, note: a.note, ref: ref(a.id), userId })
+  } else removeAbsence(db, p.client.id, { ref: ref(a.id) })
+}
+/** Times for the same illness, or for the same child. */
+function groupOf(a: Pick<AbsenceEntry, 'kind' | 'status' | 'illness' | 'data'>): string | null {
+  const name = (a.kind === 'sick' ? a.illness : a.kind === 'childSick' ? a.data.child : null)?.trim().toLowerCase()
+  return name && a.status === 'approved' ? `${a.kind}:${name}` : null
+}
+/** All times of an illness share the six weeks of pay: payroll learns when one more or one less belongs together. */
+function refreshGroup(db: Db, p: Person, groups: (string | null)[], userId: number | null) {
+  for (const a of listAbsences(db, p.client.id, { employeeId: p.e.id })) if (groupOf(a) && groups.includes(groupOf(a))) refresh(db, p, a, userId)
 }
 /** Leave around a sick note changes with it. */
 function refreshLeaveAround(db: Db, p: Person, from: IsoDate, to: IsoDate, userId: number | null) {
@@ -153,6 +189,8 @@ function check(db: Db, p: Person, i: AbsenceInput, id: number | null) {
   if (i.end < i.start) throw new AppError('Das Ende liegt vor dem Beginn.', 'end')
   if (i.start < p.e.start || (p.e.end && i.end > p.e.end)) throw new AppError('Die Zeit liegt außerhalb des Arbeitsverhältnisses.', 'start')
   if (addDays(i.start, 366 * 3) < i.end) throw new AppError('Bitte höchstens drei Jahre auf einmal eintragen.', 'end')
+  if ((i.kind === 'sick' || i.kind === 'childSick') && i.data?.pay === 'until' && !i.data.paidUntil) throw new AppError('Bitte den letzten Tag mit Lohn eintragen.', 'data.paidUntil')
+  if (i.kind === 'childSick' && i.data?.pay === 'until' && (i.data.paidUntil! < i.start || i.data.paidUntil! > i.end)) throw new AppError('Der letzte Tag mit Lohn liegt außerhalb dieser Zeit.', 'data.paidUntil')
   const other = listAbsences(db, p.client.id, { employeeId: p.e.id, from: i.start, to: i.end, status: ['requested', 'approved'] }).find((a) => a.id !== id && !mayOverlap(i.kind, a.kind))
   if (other) throw new AppError(`Vom ${formatDate(other.start)} bis ${formatDate(other.end)} ist schon „${leaveKinds[other.kind].label}“ eingetragen.`, 'start')
   if (['vacation', 'flex', 'special', 'unpaid', 'childSick', 'training'].includes(i.kind) && workingDays({ from: i.start, to: i.end }, p.calendar) === 0) throw new AppError('In dieser Zeit wird ohnehin nicht gearbeitet.', 'start')
@@ -189,6 +227,7 @@ export function addAbsence(db: Db, client: Client, input: AbsenceInput, o: { use
     })
     const a = getAbsence(db, client.id, id)
     refresh(db, p, a, o.userId)
+    refreshGroup(db, p, [groupOf(a)], o.userId)
     if (i.kind === 'sick') refreshLeaveAround(db, p, i.start, i.end, o.userId)
     if (o.by === 'employee' && i.kind === 'vacation') {
       const accounts = leaveAccount(db, p, today(), true)
@@ -213,10 +252,13 @@ export function changeAbsence(db: Db, client: Client, id: number, input: Partial
     if (before.status === 'cancelled' || before.status === 'rejected') throw new AppError('Dieser Eintrag ist nicht mehr gültig.')
     const p = person(db, client, before.employeeId)
     const merged = { ...before, ...input, data: { ...before.data, ...input.data } }
+    // Ill for longer than the note says: the next one is asked for from then on.
+    if (before.certificate === 'received' && merged.end > before.end && !merged.data.certifiedUntil) merged.data.certifiedUntil = before.end
     const next = before.kind === 'maternity' && merged.data.expected ? { ...merged, ...maternitySpan(merged.data) } : merged
     check(db, p, next, id)
     db.update('hrAbsences', id, { start: next.start, end: next.end, halfStart: next.halfStart, halfEnd: next.start !== next.end && next.halfEnd, note: next.note, illness: next.illness, certificate: next.certificate, documentId: next.documentId, data: JSON.stringify(next.data) })
     refresh(db, p, getAbsence(db, client.id, id), userId)
+    refreshGroup(db, p, [groupOf(before), groupOf(getAbsence(db, client.id, id))], userId)
     if (before.kind === 'sick') refreshLeaveAround(db, p, before.start < next.start ? before.start : next.start, before.end > next.end ? before.end : next.end, userId)
     writeAudit(db, userId, client.id, 'update', 'absence', id, { before, after: next })
   })
@@ -258,6 +300,7 @@ export function cancelAbsence(db: Db, client: Client, id: number, o: { userId: n
     }
     db.update('hrAbsences', id, { status: 'cancelled', decidedAt: new Date().toISOString(), decidedBy: o.userId, reason: o.reason })
     refresh(db, p, getAbsence(db, client.id, id), o.userId)
+    refreshGroup(db, p, [groupOf(a)], o.userId)
     if (a.kind === 'sick') refreshLeaveAround(db, p, a.start, a.end, o.userId)
     if (o.by === 'employer') tellEmployee(db, p, `${label} ab ${formatDate(a.start)} wurde gestrichen`, '/urlaub', o.reason ?? undefined)
     writeAudit(db, o.userId, client.id, 'cancel', 'absence', id)
@@ -326,8 +369,8 @@ export const accountOf = (db: Db, p: Person, year: number, asOf: IsoDate = today
 
 /** Continued pay for every sickness of an employee. */
 export function sickPayOf(p: Person, all: AbsenceEntry[]): Map<number, SickPay> {
-  const spells = all.filter((a) => a.kind === 'sick' && a.status === 'approved').map((a) => ({ id: a.id, from: a.start, to: a.end, illness: a.illness }))
-  return new Map(sickPay(spells, p.e.start).map((s) => [s.id, s]))
+  const spells = all.filter((a) => a.kind === 'sick' && a.status === 'approved').map((a) => ({ id: a.id, from: a.start, to: a.end, illness: a.illness, cause: a.data.cause, paid: paidUntil(a) }))
+  return new Map(sickPay(spells, p.e.start, (from, to) => freeBetween(p.e, from, to)).map((s) => [s.id, s]))
 }
 
 /** Absences of a person as others may see them. */

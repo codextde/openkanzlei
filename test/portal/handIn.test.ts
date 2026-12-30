@@ -248,7 +248,8 @@ const taxReturn = async (): Promise<number> => (await w.call('taxes.open', { cli
 /** Routes that take a file but are not a way a client hands papers to the firm: what is there instead. */
 const elsewhere: Record<string, string> = {
   'POST /documents/:clientId/:id/version': 'firm only',
-  'POST /payroll/:clientId/import/movements': 'fills the pay data of the month', 'POST /payroll/:clientId/import/people': 'fills the staff list', 'POST /payroll/:clientId/import/answers': 'fills the staff list',
+  'POST /payroll/:clientId/import/movements': 'fills the pay data of the month', 'POST /payroll/:clientId/import/people': 'fills the staff list', 'POST /payroll/:clientId/import/answers': 'fills the staff list', 'POST /payroll/:clientId/import/sv-certificate': 'certificate of the sender', 'POST /payroll/:clientId/import/sv-offices': 'firm only', 'POST /payroll/:clientId/import/sv-revoked': 'firm only',
+  'POST /payroll/:clientId/import/clearance-proof': 'signed power of attorney beside the application',
   'POST /hr/file/:clientId/:employeeId': 'personnel file', 'POST /hr/receipt/:clientId': 'belongs to the trip being written', 'POST /hr/applicant/:clientId/:id': 'file of the applicant', 'POST /hr/me/upload/:job': 'trip or sick note of an employee',
   'POST /bank/:clientId/import': 'becomes the lines of the bank list', 'POST /bank/:clientId/archive': 'archive of the bank', 'POST /public/:clientId/bank': 'becomes the lines of the municipal cash office',
   'POST /cash/:clientId/:bookId/import': 'closings in the cash book', 'POST /cash/:clientId/import': 'archive of the till', 'POST /industry/retail/:clientId/import': 'becomes the settlements',

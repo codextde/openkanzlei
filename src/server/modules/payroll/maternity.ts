@@ -3,12 +3,15 @@ import type { Cents } from '../../../core/money.ts'
 import { certifiedNet } from '../../../core/payroll/calculate.ts'
 import { countsForMaternity, dailyNet, type PayBase, type ReferenceMonth, type Subsidy } from '../../../core/payroll/maternity.ts'
 import { type MonthAbsence, monthDays } from '../../../core/payroll/month.ts'
-import { weekHours } from '../../../core/payroll/record.ts'
+import { type Job, weekHours } from '../../../core/payroll/record.ts'
 import { type PayLine, type Slip, sumLines } from '../../../core/payroll/slip.ts'
 import type { Case, Fiction } from './compute.ts'
 
 const excused = (a: MonthAbsence) => a.kind !== 'unexcused'
 const regular = (l: PayLine) => (l.kind === 'earning' || l.kind === 'benefit') && countsForMaternity(l)
+
+/** Net pay of another job: as entered; a Minijob has no deductions, with pension insurance those of the employee. */
+const netOf = (j: Job): Cents | null => j.net ?? (/^[60][05]/.test(j.contributionGroup) && !j.contributionGroup.startsWith('0000') ? j.pay : j.contributionGroup.startsWith('61') ? j.pay - Math.round(j.pay * 0.036) : null)
 
 /** The protection may be entered in parts, before and after the birth. */
 export function protectionStart(absences: MonthAbsence[], day: IsoDate): IsoDate {
@@ -71,9 +74,12 @@ export function maternitySubsidy({ person, absences, month, from, to, days, chan
   const first = [...person.known.keys()].sort()[0]
   if (!months.length) warnings.push('Zuschuss zum Mutterschaftsgeld: Vor der Schutzfrist ist hier kein Monat abgerechnet. Gerechnet ist mit dem vereinbarten Entgelt, bitte prüfen.')
   else if (months.length < 3 && first && e.start < `${first}-01`) warnings.push(`Zuschuss zum Mutterschaftsgeld: Vor der Schutzfrist ${months.length === 1 ? 'ist hier nur ein Monat' : 'sind hier nur zwei Monate'} abgerechnet. Bitte mit den Abrechnungen davor vergleichen.`)
-  if (e.otherJobs || e.jobs.some((j) => j.start <= to && (!j.end || j.end >= from))) warnings.push('Zuschuss zum Mutterschaftsgeld: Bei mehreren Arbeitgebern teilen sich die 13,00 € am Tag nach dem Nettoentgelt auf (§ 20 Abs. 2 MuSchG). Gerechnet ist ohne die anderen, bitte prüfen.')
+  const jobs = (e.jobs ?? []).filter((j) => j.start <= to && (!j.end || j.end >= from))
+  const nets = jobs.map(netOf)
+  if (nets.includes(null) || (e.otherJobs && !jobs.length)) warnings.push('Zuschuss zum Mutterschaftsgeld: Bei mehreren Arbeitgebern teilen sich die 13,00 € am Tag nach dem Nettoentgelt auf (§ 20 Abs. 2 MuSchG). Bitte bei den weiteren Beschäftigungen das Netto im Monat eintragen, bis dahin zählen sie nicht mit.')
+  const others = Math.round(nets.reduce((n: number, net) => n + (net ?? 0), 0) / 30)
   if (e.commuter) warnings.push('Zuschuss zum Mutterschaftsgeld: Wer im Ausland wohnt und den Zuschuss dort versteuert, bei dem zählen nur die Beiträge zur Sozialversicherung als Abzug, sonst auch die deutschen Steuern (§ 20 Abs. 4 MuSchG). Bitte prüfen.')
   const before = months.length ? person.recordOn(endOfMonth(`${addMonths(`${months.at(-1)!}-01`, -1).slice(0, 7)}-01`)) : e
   if (person.recordOn(to).salary < before.salary && person.recordOn(to).payKind === before.payKind) warnings.push('Zuschuss zum Mutterschaftsgeld: Das Entgelt ist gesunken. Nach Teilzeit in der Elternzeit zählt das höhere Entgelt davor (§ 21 Abs. 2 Nr. 3 MuSchG), bitte prüfen.')
-  return { parts: parts.map((p) => ({ ...p, daily: p.daily! })), how: months.length ? `Durchschnitt aus ${[...months].reverse().map(formatMonth).join(', ')} ohne Einmalzahlungen und unverschuldete Ausfälle (§ 21 MuSchG)` : 'Aus dem vereinbarten Entgelt (§ 21 MuSchG)', warnings, benefits: [...benefits] }
+  return { parts: parts.map((p) => ({ ...p, daily: p.daily! })), others, how: months.length ? `Durchschnitt aus ${[...months].reverse().map(formatMonth).join(', ')} ohne Einmalzahlungen und unverschuldete Ausfälle (§ 21 MuSchG)` : 'Aus dem vereinbarten Entgelt (§ 21 MuSchG)', warnings, benefits: [...benefits] }
 }

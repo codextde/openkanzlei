@@ -17,6 +17,7 @@ ask "lib/AAG.jar" de.bitmarckservice.kernpruefung.aag.KernpruefungAAGImpl "" $f/
 ask "lib/EEL.jar" de.aoksystems.da.kernpruefung.eel13.KernpruefungEEL13Impl "" $f/benefit-*
 ask "lib/ALG/*:lib/ALG:lib/ALG/data" de.arbeitsagentur.alg.kernpruefung.KernpruefungALG DSAB $f/agency-*
 ask "lib/ALG/*:lib/ALG:lib/ALG/data" de.arbeitsagentur.alg.kernpruefung.KernpruefungALG DSNE $f/agency-*
+ask "lib/ALG/*:lib/ALG:lib/ALG/data" de.arbeitsagentur.alg.kernpruefung.KernpruefungALG DSEU $f/agency-*
 for r in DSKO DSAS DSLN; do ask "lib/UVL/*" de.werum.uvkp.plausi.Kernpruefung$r $r $f/accident*; done
 ask "lib/ZMV.jar:$B" de.kbs.kd0020jc.business.kernpruefung.KernpruefungZMVImpl "" $f/pensionNotices-*
 ask "lib/A1V.jar:$B" $K.a1.KernpruefungA1 A1A $f/a1-*

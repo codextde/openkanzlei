@@ -25,7 +25,7 @@ Not read, because they are not public: the test specification (Pflichtenheft) of
 | Gross to net, pay slip, Lohnkonto, Lohnjournal, SEPA file, posting | No rule found that requires it [J] | Built in |
 | Lohnsteuer-Anmeldung, Lohnsteuerbescheinigung, ELStAM | No ITSG check. A manufacturer ID and ERiC, see elster.md | Built in through ERiC |
 | DEÜV reports, Beitragsnachweis, AAG refunds, eAU, EEL, A1, rvBEA, BA-BEA, UV-Lohnnachweis | Yes: certified program **or** certified fill-in tool, § 95b Abs. 1 SGB IV [O] | A person types the values into the SV-Meldeportal, or certified payroll software takes over |
-| euBP (audit data) | To send it: yes, certified program only, § 28p Abs. 6a SGB IV [O]. To build and check the files: no | Built in as files, checked against the published field rules. Exemption from sending on request, see 6 |
+| euBP (audit data) | To send it: yes, certified program only, § 28p Abs. 6a SGB IV [O]. To build and check the files: no | Built in as files, checked against the published field rules, and connected to the way out in 5.5. Exemption from sending on request, see 6 |
 
 ### 1.1 What "systemgeprüft" means
 
@@ -46,7 +46,7 @@ A relief exists for "Eigenentwickler": no pilot check, and single requirements c
 - The approval belongs to one manufacturer and one checked version. Somebody who changes the calculation or the reports runs a different, unchecked program. A fork must therefore not send with our Prod-ID and Mod-ID [J].
 - The licence is no obstacle in the rules we read: they ask for a responsible software manufacturer, not for closed source [J].
 - Realistic path: one legal entity applies as manufacturer, releases signed builds, and the program sends only if the build is the checked one. Everything else runs in the mode of section 1.3.
-- The transport is separate work: a certificate of the ITSG Trust Center per sender and the GKV-Kommunikationsserver. We did not research it in detail [?].
+- The transport needs a certificate of the ITSG Trust Center per sender and the communication servers of the GKV and the DSRV. It is built, see 5.5, and never tried on a real server.
 - Costs and duration of the check: not found in a public source [?]. Ask ITSG before promising a date.
 
 ### 1.3 SV-Meldeportal: typing only, no upload
@@ -72,7 +72,7 @@ Movement data can go to DATEV LODAS or Lohn und Gehalt as a file (formats.md 2).
 
 § 95b Abs. 1 with § 98a SGB IV: programs must use the official master data file [O]. It contains the health insurance rates, U1/U2 rates, receiving offices and the calculation values. It must be refreshed before the first real payroll run of a month. Version 3.0.0: [description](https://gkv-ag.de/beitragssaetze/stammdatendatei), [download](https://stammdatendatei.gkv-ag.de/). `kassen.json` is built from it and from the official rate list; the additional rates of all 91 funds in both sources were identical on 28 December 2026 [T].
 
-The [terms of use](https://download.gkv-ag.de/Content/Stammdatendatei_Nutzungsbedingungen.pdf) allow free use for payroll software and forbid alteration and publication for other purposes. Whether an extract may lie in a public repository is not clearly answered [?]. Safe variant: ship the loader, and let every installation download the file.
+The [terms of use](https://download.gkv-ag.de/Content/Stammdatendatei_Nutzungsbedingungen.pdf) allow free use for payroll software and forbid alteration and publication for other purposes. Whether an extract may lie in a public repository is not clearly answered [?]. Every installation therefore loads the file itself: `masterData.ts` fetches it each day, or somebody reads in the ZIP. `masterFile.ts` takes from it the rates, levies, receiving offices, mergers and names of all insurers and compares the calculation values; `kassen.json` is only the state before the first download. Closed months keep their rates, `recheck.ts` shows what they would be today.
 
 ## 2. From gross to payout
 
@@ -102,7 +102,7 @@ Traps:
 - **January 2027 uses the 2026 PAP.** The BMF ordered this in its letter of 4 December 2026 until the final 2027 plan is published [O]. `pap(2027, …)` does that. The plan therefore still contains 2026 ceilings and the childless surcharge of 0.6 %, while the real contributions use the 2027 values. This is intended. When the final plan appears, wage tax changes from the date named there, and earlier months may have to be recalculated.
 - The PAP estimates the contributions on its own. Do not feed the real contributions of step 9 into it.
 - `sonstige Bezüge` need the expected annual wage (`JRE4`). Without the certificate of the previous employer, mark the Lohnkonto with `S`.
-- Kurzarbeit and Altersteilzeit need fictitious pay as a base. `sv.ts` does not calculate that yet.
+- A change of insurer, person group or contribution group inside a month makes two periods with ceilings of their own (`monthParts.ts`).
 - A correction of a past month recalculates with the values of that month, and the difference goes into the current Beitragsnachweis or into a cancelled and newly sent one.
 
 ## 3. DEÜV reports
@@ -163,7 +163,7 @@ Sectors with an immediate report: construction, hotels and restaurants, passenge
 | 6 | Minijob flat rate | – | – | – |
 | 9 | voluntary, employer pays | – | – | – |
 
-**Person group** decides about special rules. `sv.ts` calculates 101 (normal), 102 (trainee), 103 (Altersteilzeit, without top-ups), 105 (intern), 106 (working student), 109 (Minijob), 110 (short-term), 119 and 120 (pensioners), 121 (trainee under the Geringverdiener limit), 123 (voluntary year), 190 (accident insurance only), 209 and 210 (private household). All others stop with an error instead of a wrong result.
+**Person group** decides about special rules. `sv.ts` calculates 101 (normal), 102 (trainee), 103 (Altersteilzeit), 105 (intern), 106 (working student), 107 and 111 (workshops for disabled people, youth welfare), 109 (Minijob), 110 (short-term), 112 to 114 (farm), 119 and 120 (pensioners), 121 (trainee under the Geringverdiener limit), 122 (training outside a firm), 123 (voluntary service), 127 (Inklusionsbetrieb), 190 (accident insurance only), 209 and 210 (private household). `keys.ts` knows what fits together; all others stop the run with a sentence instead of a wrong result.
 
 ### 3.4 Record structure
 
@@ -301,26 +301,43 @@ For the typing mode, OpenKanzlei needs the values and a reminder for each of the
 
 ### 5.1 The records as files
 
-`/lohn-meldungen`, tab Dateien, builds the records from what is open and checks them with the published field rules. After the ITSG test only the sending is new.
+`/lohn-meldungen`, tab Dateien, builds the records from what is open and checks them with the published field rules. Sending them is built and waits for the ITSG test, see 5.5.
 
 | Records | Rules from | Built by |
 |---|---|---|
 | VOSZ, DSKO, NCSZ, DSME with its blocks, DSVV, DSFZ, BW02, BW03, DSER, DSLW with its blocks | gkv-datenaustausch.de, the documents in `meldesaetze.json` [O] | `tools/svRecords.ts` |
-| DSAB (Arbeitsbescheinigung), DSNE (Nebeneinkommen) | arbeitsagentur.de, version 4.6, `bea.json` [O] | `tools/svRecords.ts … bea` |
+| DSAB (Arbeitsbescheinigung), DSNE (Nebeneinkommen), DSEU (Arbeitsbescheinigung for other states) | arbeitsagentur.de, version 4.6, `bea.json` [O] | `tools/svRecords.ts … bea` |
+| DSTV (Teilarbeitslosengeld, voluntary unemployment insurance, XML 1.0.0, code AXL) | [Schemas](https://www.arbeitsagentur.de/datei/xsd-dateien-dstv-1-0-0-ab-01-01-2025_ba050786.zip) of the Bundesagentur, `sv-schemas.json` [O] | `tools/svSchemas.ts` |
 | DSAS (master data query), DSLN (Lohnnachweis) | [DGUV, Verfahrensbeschreibung 2.4](https://www.dguv.de/medien/inhalt/versicherung/uv-meldeverfahren/verfahrensbeschreibung_neu/verfahrensbeschreibung_2-4/vb-ln_2_4.pdf) with Anlagen 1 to 3, `lohnnachweis.json` [O] | `tools/svRecords.ts … uv` |
 | DSVZ (pensions paid by the firm, 5.03), DSZK (account of the payer, from 2027) | gkv-datenaustausch.de, `zahlstellen.json` [O] | `tools/svRecords.ts … zmv` |
-| A1 with the exception agreement (3.0.0), DXEB of rvBEA (3.0.0), DXBD (1.0.0), request for a sick note (eAU 3.0.0), claim for Kurzarbeitergeld ([KEA 1.0.2](https://www.arbeitsagentur.de/datei/unterlagen-kea-datensatz-1-0-2_ba054773.zip)) | The published XML schemas, `sv-schemas.json` [O] | `tools/svSchemas.ts` |
+| Number of children for the care insurance (DaBPV 1.0.0): subscription, its end, question about the past | [Schemas](https://www.dsrv.info/PUEG) of the Datenstelle, [Grundsätze, Verfahrensbeschreibung 01.00.00 and Fehlerkatalog V04](https://www.gkv-datenaustausch.de/abrufverfahren/elterneigenschaft/elterneigenschaft.jsp) [O] | `tools/svSchemas.ts` |
+| Applications for A1 of every kind (3.0.0) with exception agreement and cancellation | [Schemas and error lists](https://www.gkv-datenaustausch.de/media/dokumente/arbeitgeber/entsendung_a1/xml_schemata_fehlerkataloge/A1A-106_V_3_0_0_Stand_30072026.zip), `sv-schemas.json` [O] | `tools/svSchemas.ts` |
+| Applications under the social security treaties (SVA, § 106c SGB IV, 2.0.0): 23 states and Québec | [Schemas](https://www.gkv-datenaustausch.de/media/dokumente/arbeitgeber/sva_verfahren/xml_schemata_fehlerkataloge_1/106c_V_2_0_0.zip) [O] | `tools/svSchemas.ts` |
+| Unbedenklichkeitsbescheinigung | [Schemas of 1 July 2026](https://www.gkv-datenaustausch.de/media/dokumente/arbeitgeber/unbedenklichkeitsbescheinigung/vb_anlagen_1/UB_20260701.zip) [O] | `tools/svSchemas.ts` |
+| Query of the insurer in charge (§ 28a Abs. 3e SGB IV, 1.0.0) | [Schemas](https://www.gkv-datenaustausch.de/media/dokumente/arbeitgeber/abfrage_krankenkassen/xml_2/XML_Schemata_GG.zip) [O] | `tools/svSchemas.ts` |
+| Pay data on request, DXEB of rvBEA (3.0.0) in its head AGTOSV | [Schemas](https://www.dsrv.info/SharedDocs/Downloads/DE/20_Unsere_Verfahren/01_nationaler_Datenaustausch/03_Arbeitgeber/10_Downloads_Services/02_A1_GML_rvBEA/rvBEA_Schemata_ab_01_01_2025) and Datenfeldbeschreibung of the DSRV [O] | `tools/svSchemas.ts` |
+| DXBD (1.0.0), request for a sick note (eAU 3.0.0), claim for Kurzarbeitergeld ([KEA 1.0.2](https://www.arbeitsagentur.de/datei/unterlagen-kea-datensatz-1-0-2_ba054773.zip)) | The published XML schemas, `sv-schemas.json` [O] | `tools/svSchemas.ts` |
 
 - **Checks.** Every finding carries the error number of the catalogue. Rules only the receiver can check are left out: its own numbers, earlier messages, official addresses.
-- **Left empty.** `PROD-ID` and `MOD-ID` in every record: the ITSG gives them out after its test.
+- **Left empty.** `PROD-ID` and `MOD-ID` in every record: the ITSG gives them out after its test. Sending puts them in once they are in the settings.
 - **DSBD** is gone since 1 January 2027, DXBD takes its place. **DSAE** and **DSKK** never come from an employer: benefit payers and insurers send them.
-- **Not built.** DSEU (certificate for EU law) has a public layout and is optional. DSTV has no public schema. Nothing closes the account of a payer: DSZK of 18 August 2026 knows a first notice (01), a change (02) and the withdrawal of either.
-- **rvBEA.** The annex for Elterngeld already names version 4.0.0 of DXEB. The public schema is 3.0.0.
-- **DVKA.** The Absendernummer for exception agreements stands in no published list; it is a setting.
+- **Not built.** Nothing closes the account of a payer: DSZK of 18 August 2026 knows a first notice (01), a change (02) and the withdrawal of either.
+- **rvBEA** ([Verfahrensbeschreibung](https://www.dsrv.info/SharedDocs/Downloads/DE/20_Unsere_Verfahren/01_nationaler_Datenaustausch/03_Arbeitgeber/10_Downloads_Services/02_A1_GML_rvBEA/Verfahrensbeschreibung_rvBEA), Grundsätze for §§ 108 and 108a SGB IV valid from 1 January 2026). The request (DXAR) names the months and the values, the answer repeats its id, insurance number, company number and version, and gives every value asked for, zero included. A month without values gets a reason, one reason may cover the whole request; which reasons are allowed depends on the use. Time: one working day, for Elterngeld the next payroll. After 30 days (Elterngeld 42) nothing is taken any more. No cancellation. The employer has to look for requests once a week. A registration was needed in the pilot of 2021 and 2022 only. The annex for Elterngeld already names version 4.0.0 of DXEB; the public schema is 3.0.0.
+- **GML57.** The same record asks for the notice with reason 57. The answer is the notice, or a reason when there can be none.
+- **A1, who gets it.** The insurer for everybody with statutory health insurance, Minijobs too; otherwise the pension insurance or the professional scheme (ABV). Several states and exception agreements go to the DVKA, 93121302.
+- **SVA.** What is asked differs by treaty, `svaKinds.ts`. A posting goes to the insurer that collects the pension contributions, without such contributions to the DVKA for eleven of the states and on paper to the Deutsche Rentenversicherung Bund for the others; exception agreements and extensions go to the DVKA. The reasons the receiver would refuse for are shown before, in its words (`ablehnungen-ausland.json`): the rules want them shown word for word.
+- **EEL, which month.** The last settled month before the benefit; ill in a month with short-time work or Qualifizierungsgeld: the last one without it, whose two forerunners stay as they were (Verfahrensbeschreibung 13.4, 3.5.3). The Rentenversicherung gets the month before short-time work only for a fixed salary. A certificate for sick leave of a child names the days off and the pay lost on them alone.
+- **EEL, cancellation.** Reason 88 names the id and the file number of the first record, carries the name in DBSD and has no other block, not even DBNA (Anlage 2, DSLW214). A change of the tax class alone, or a notice given later, cancels nothing (3.4.4). What was sent is compared with today, `requestChanges.ts`; somebody decides.
+- **EEL, not built:** mark 3 with DBTK for Transfer-Kurzarbeitergeld, because the pay run does not know it. Qualifizierungsgeld has mark 4.
+- **Receivers of EEL.** The Unfallversicherung is reached through 22672327 with the Institutionskennzeichen in `unfalltraeger.json`, the farmers' insurance through 47056789, the Rentenversicherung through 66667777, the Bundesagentur through 76641777.
+- **BEA** ([Verfahrensbeschreibung](https://www.arbeitsagentur.de/datei/verfahrensbeschreibung-ba-bea-ab-2025_ba051449.pdf) of 1 September 2026). No cancellation: a later record replaces the first. DSAB lists the pay liable to unemployment insurance for twelve months, 24 when fewer than 150 days of them had pay or the employee asks for it; DSEU the whole gross pay in the months of the letter, parted at every day without pay. During Krankengeld and longer absences there is no pay to report. KNAPPRV stays empty in DSEU and DSNE.
+- **Same illness (§ 3 Abs. 1 EFZG).** Payroll and staff department count alike, `core/hr/sick.ts`: six weeks in all until six months without this illness or twelve months since its first day. With Kurzarbeitergeld in the month only the hours that were paid count for the refund (§ 4 Abs. 3 EFZG, § 1 AAG).
+- **AAG.** One claim for each illness, ban or protection period. The claim to a farmers' insurance goes to the insurer that collects the levies. Changed pay cancels the old claim (DSER, KENNZV 1) and makes a new one.
 - **KEA** asks for the day a notice was given, an agreement made or a pension applied for. The employee's record has a field for it.
 - **Corrected claims in KEA** (Grundsätze 1.0.2, 4.3) name everybody of the last list again and mark whose data changed. Somebody claimed by mistake stays on the list with zero. The program keeps the list of each claim (`payShortTimeClaims.list`) and compares. A claim noted before has none and is corrected with the Agentur.
 - **Withdrawing a request for a sick note** (Verfahrensbeschreibung eAU 3.1.3) is allowed until the last answer; 4, 7 and 9 are interim. The program offers it for 28 days when the illness is gone or began on another day. After an interim answer a new request waits 14 days (4) or 28 days (7).
-- **Account of the payer.** A change names the day it holds from; the settings of the files ask for it. The account is withdrawn when every notice to that insurer was.
+- **Account of the payer.** A change names the day it holds from; the settings of the files ask for it, a day that has passed becomes the day of the file. Only the parts that changed go out, also the postal address (DBKO) and the mandate (DBSL, which ends after six days at the earliest). The account is withdrawn when every notice to that insurer was.
+- **DaBPV** (§ 55a SGB XI). One subscription per person and employer, for everybody who pays into the care insurance here, and for recipients of a pension once the insurer has told the payer to. The Bundeszentralamt tells every change until it is ended. Sender, employer, tax number or birth date changed: the old one ends first, the new one follows a day later (Grundsätze 2.7). A file holds 100. Nothing is asked for a time without contributions here, and nothing before July 2023. An answer is taken over only when somebody says so; what the program has already is noted by itself. Own proofs come first (3.2.2).
 - **Moments** in records and in the files for the audit are German time, without a zone (`localTime` in `src/core/dates.ts`).
 
 ### 5.2 Lohnnachweis for the accident insurance
@@ -338,14 +355,14 @@ From the Verfahrensbeschreibung 2.4, chapter 3 [O]:
 
 The insurers, the pension insurance, the accident insurance and the Bundesagentur publish the programs that check incoming records. They are free and need no registration: `download.gkv-ag.de` offers them to software makers to build in, the pension insurance grants a right of use without limit or charge [O]. Handing them on is not allowed, so they never go into this repository.
 
-**Result on 30 December 2026 [T].** Every file of the demo passes, and the files of the tests except those that are wrong on purpose or bear a later day. Before that the programs had found these mistakes, now fixed: fields of the A1 applications that `tools/svSchemas.ts` had lost, the mark for the Übergangsbereich in DXEB, three fields of the yearly notice for the accident insurance (reason 92), activity keys that do not exist.
+**Result on 30 December 2026 [T].** Every file of the demo passes, and the files of the tests except those that are wrong on purpose or bear a later day. Before that the programs had found these mistakes, now fixed: the block with the name in a cancelled DSLW, KNAPPRV in DSEU, fields of the A1 applications that `tools/svSchemas.ts` had lost, the mark for the Übergangsbereich in DXEB, three fields of the yearly notice for the accident insurance (reason 92), activity keys that do not exist.
 
 | Archive | Version | Records |
 |---|---|---|
 | `DUA.jar` | 5.1.2 | DSME, DSKO |
 | `BNA.jar`, `BNZ.jar` | 5.1.0, 2.6.6 | BW02, BW03 |
 | `AAG.jar`, `EEL.jar`, `ZMV.jar` | 2.4, 13.0.5, 7.0.1 | DSER, DSLW, DSVZ and DSZK |
-| `ALG/` with `Kernpruefung.jar` and `data` | 260801 | DSAB, DSNE |
+| `ALG/` with `Kernpruefung.jar` and `data` | 260801 | DSAB, DSEU, DSNE |
 | `UVL/` | Kernprüfung for the Lohnnachweis | DSAS, DSLN |
 | `A1V.jar`, `XBD.jar`, `rvBEA.jar` | 5.1.2, 5.1.3, 5.1.0 | A1, DXBD, DXEB |
 | `EAU.jar` | 3.0.0 | request for a sick note |
@@ -383,13 +400,47 @@ The tab Dateien reads the files the receivers send back, decrypted. `src/core/pa
 | DSRA | [AAG, Anlage 4, 1.8](https://www.gkv-datenaustausch.de/media/dokumente/arbeitgeber/aag/VB_AAG_Vers.1.8_Anlage_4.pdf), `antworten.json` [O] | Nothing; the decision stands beside the refund |
 | DSLW (61, 62, 66, 67, 71, 72, 88) | EEL, Anlage 1 [O] | The same illness for periods that count, the daily sick pay for wage type 6031 |
 | eAU 3.0.0 | Schema SVTOAG, `sv-answers.json` [O] | Note received, new end of the illness |
+| Answers to SVA | Schema SVTOAG, [Hinweistexte of the refusal](https://www.gkv-datenaustausch.de/media/dokumente/arbeitgeber/sva_verfahren/verfahrensbeschreibung_4/Anlage_2_-_Ablehnungsgruende__106c_SGB_IV.pdf) in `ablehnungen-ausland.json` [O] | The certificate goes to the documents of the person |
+| Unbedenklichkeitsbescheinigung 2.0.0, query of the insurer 1.0.0 | Schemas SVTOAG [O] | The certificate as PDF; the insurer goes into the record of the person |
+| Requests of rvBEA (DXAR 3.0.0) | Schema SVTOAG of the DSRV [O] | The certificate is prepared at once, or the notice 57; a reason goes back when nobody fits |
 | A1 3.0.0 | Schema SVTOAG, [Hinweistexte](https://www.gkv-datenaustausch.de/media/dokumente/arbeitgeber/entsendung_a1/106/verfahrensbeschreibung_11/Anlage_-_Hinweistexte_Ablehnung_A1_ab_20250101.pdf) [O] | The certificate goes to the documents of the person |
 | DXBE (B01 to B06), since 2027 instead of the answers to DSBD | Schema of the Bundesagentur [O] | Notice closed, Wirtschaftsunterklasse |
 | DSVZ with DBKZ | Zahlstellen-Meldeverfahren 5.03 [O] | Duty to pay contributions, highest amount, allowance |
+| Answers of the DaBPV (RPA) | Schema SVTOAG of the Datenstelle, `sv-answers.json` [O] | Number of children and parenthood from a day on (`childCount`), with the closed months calculated again |
 
 - **ELStAM.** Mein ELSTER shows the list and changes on screen. Neither the pages for employers nor the FAQ of elster.de (24 August 2021) name a file to export; the schema of the change list is part of ERiC, behind a login. So no list is read, the comparison by hand stays. Checked on 30 December 2026.
 - **KEA and the accident insurance.** The Bundesagentur describes its answers to KEA in words only. Answers with the master data (DSSD) are not read.
-- **Encryption.** Files come in PKCS#7. Decrypting needs the certificate of the trust centre and stays outside the program.
+- **Encryption.** Files come in PKCS#7. The program decrypts them if the certificate of the sender is stored in it, see 5.5.
+
+### 5.5 The way out and back
+
+Built from the published documents, tested against our own counterpart and the openssl command line. **No message has ever gone to a real server, a test server included.** Sending stays off until both numbers of the ITSG, a certificate and the list of receivers are there.
+
+| Part | Document | Version | Code |
+|---|---|---|---|
+| Order record, 348 characters | [Anlage 2, Auftragsdatei](https://www.gkv-datenaustausch.de/media/dokumente/standards_und_normen/technische_spezifikationen/Anlage_2_-_Auftragsdatei.pdf) [O] | valid from 1 January 2025, as of 10 October 2024 | `orderRecord.ts` |
+| Signing and encrypting | [Anlage 16, Security-Schnittstelle](https://www.gkv-datenaustausch.de/media/dokumente/standards_und_normen/technische_spezifikationen/Anlage_16_-_Security_Schnittstelle.pdf) [O] | valid from 1 January 2026, as of 2 September 2025; the one in force on 1 January 2027 | `cms.ts`, `certificates.ts` |
+| Envelope eXTra | [Anlage 3](https://www.gkv-datenaustausch.de/media/dokumente/standards_und_normen/technische_spezifikationen/Anlage_3_-_eXTra.pdf) and the [schemas](https://www.gkv-datenaustausch.de/media/dokumente/standards_und_normen/technische_spezifikationen/Anlage_13_-_Anhang_Schemadaten.zip) of Anlage 13 [O] | valid from 1 January 2027, as of 25 September 2026; schemas 1.0.2 | `extra.ts` |
+| Codes of the procedures | [Anlage 4](https://www.gkv-datenaustausch.de/media/dokumente/standards_und_normen/technische_spezifikationen/Anlage_4_-_Verfahrenskennungen.pdf) [O] | valid from 1 January 2027, as of 25 September 2026 | `procedures.ts` |
+| Servers | [Anlage 13, GKV](https://www.gkv-datenaustausch.de/media/dokumente/standards_und_normen/technische_spezifikationen/Anlage_13_-_GKV-Kommunikationsserver.pdf) and [Anlage 17, DSRV](https://www.gkv-datenaustausch.de/media/dokumente/standards_und_normen/technische_spezifikationen/Anlage_17_-_KomServer_RV.pdf) [O] | valid from 1 January 2027, as of 25 September 2026 | `procedures.ts`, `post.ts`, `fetch.ts` |
+| Certificate request, key list | [Trust Center](https://www.itsg.de/produkte/trust-center/zertifikat-beantragen/), short guide for OpenSSL, [public lists](https://www.itsg.de/produkte/trust-center/oeffentliche-zertifikate-und-verzeichnisse/) [O] | read on 30 December 2026; list annahme-rsa4096.agv of 4 December 2025 | `request.ts`, `trustcenter.json` |
+
+The code lies in `src/core/payroll/transport` and `src/server/modules/payroll/transport`. The documents and schemas are not in the repository: they name no licence that would allow it.
+
+- **Algorithms.** RSA with 4096 bits, signature RSASSA-PSS and key transport RSAES-OAEP, both with SHA-256, content AES-256-CBC. Order: gzip, sign, encrypt. Anlage 16a (post-quantum) is for trials only; productive certificates follow from 1 December 2028.
+- **Chain.** The certificates of the root (PCA 50 and 5A) are pinned by fingerprint. The published list was read with all 44 certificates, and each of its 39 receivers leads to one of them.
+- **Revocation list.** The Trust Center publishes it as a file, [sperrliste-ag-rsa4096.crl](https://trustcenter-data.itsg.de/agv/sperrliste-ag-rsa4096.crl), signed with RSASSA-PSS and new every week [O]. An administrator reads it in; an older one replaces no newer one. The same holds for the list of receivers. Nothing is fetched by itself.
+- **The certificate belongs to a Betriebsnummer.** The one of the firm serves only clients an administrator has released, and only for the numbers the client had then. The key never leaves the server and is stored sealed. An older certificate loses its force once a newer one is issued (Anlage 13, 3.2.6, error E305) [O].
+- **Never twice.** The sending is written down before the call. Without a clear answer it counts as open, is not repeated, and somebody decides after asking the receiver. The database allows one live sending per file. Only an E code of eXTra or a SOAP fault of the client counts as a clear refusal; everything else stays open.
+- **What went out is kept as it was.** At the moment of sending the program copies every record. The mark, a later change, a refusal and a cancellation work from the copy. A record that is out does not go into the next file, unless it was refused or somebody asks for it once more; then it gets a new id.
+- **After a backup is brought back** nobody knows what went out since. Live sending waits until an administrator confirms the last number of every row of files.
+- **Fetching.** An answer is decrypted and stored first and acknowledged after that. Between two queries the server wants 15 minutes, in the test one. Answers stay there for 42 days. The DSRV hands out ten files at a time. The answers to eAU lie in a box of their own. The receipt names the response ID of the package (Anlage 17, 1.4.1), the plug-in BusinessProcess the file of ours it belongs to. Messages to the DSRV carry `Procedure` and `DataType` in the transport header too (Anlage 17, table 1) [O].
+- **Whose answer it is.** First by our own record or the tracking ID, then by a company number an administrator has released for exactly one client. Everything else waits in a list of the firm; its content goes after 90 days.
+- **Files of strangers** are decrypted, checked, unpacked (30 MB, one file) and read in the thread for such files, with its limits. The signer has to be in the list of receivers and be the sender the file names. A file that does not open is kept as it came and stops no other.
+- **Two offices cannot be reached.** The list of receivers has no certificate for 22672327 (DGUV) and 76641777 (Bundesagentur, benefits), as of 30 December 2026. It has 95783331 and 76665732; whether they take the files for the first two is open [?]. The page says so.
+- **Checked with xmllint** against the published schemas 1.0.2: every request we build, the answer to a sending and the answer to a status query.
+- **One published schema does not compile.** `Statusanfrage_res-plugins-1.0.2.xsd`, in the ZIP for Anlage 13 and in the common profile on extra-standard.de alike, and with it `Statusanfrage-response-envelope-1.0.2.xsd`. Reason: lines 104 to 110, type `ContactsType`, an extension with `<xs:attribute name="version" use="prohibited">` that gives this attribute a type of its own. xmllint (libxml2) says "The content is not valid. Expected is (annotation?)". Without these seven lines, in a private copy, it compiles, and both published samples and the answers of our counterpart are valid. No other validator was tried. `test/payroll/transport.test.ts` does this when `SV_XSD` names the folder `xsd_mtom`.
+- **Open [?].** Whether the servers show a TLS certificate of a public authority. Whether gaps in the file numbers matter when a file was written and not sent.
 
 ## 6. euBP: digital audit
 
@@ -406,9 +457,23 @@ What the documents say:
 |---|---|
 | Form | Text with fixed positions, one record per line, at most 100 MB and 500 people per file. Wages and books in separate files, books one file per fiscal year |
 | Books | Part of the procedure (no. 2.4.2): the fiscal years that cover the audit period. They have to come through a certified payroll program, interface or module too (no. 3.2) |
-| What only a certified program can fill | `PROD-ID` and `MOD-ID` in record DSKO, given out by the ITSG. The files of OpenKanzlei leave them empty and are complete otherwise |
+| What only a certified program can fill | `PROD-ID` and `MOD-ID` in record DSKO, given out by the ITSG. The files of OpenKanzlei leave them empty and are complete otherwise. When a file goes out, the numbers from the settings are filled in |
 | When | Audit announced; also on a change of the program or the provider (§ 28p Abs. 6b SGB IV) |
 | Character set | Not named in the public documents. We write ISO 8859-1, one byte per position [J] |
+
+**The way out.** Public, and the same as in 5.5: server of the DSRV, codes `EBE` for wages and `EBF` for the books (Anlage 4 and 17) [O]. The rules of their own, from the Grundsätze (6.3 to 6.6) and Anlage 5 (4.1, 7.1, 8.4):
+
+| Rule | Source |
+|---|---|
+| Several files are one shipment. All name the whole period, only the last one has `KENNZSEKO` = J. The books of all years belong into one shipment | Anlage 5, 4.1 [O]. The example in Grundsätze 6.3.3.2 names a period of its own for each year of the books; we follow the text of Anlage 5, with which a cancellation has one period to name [?] |
+| A shipment is told apart by procedure, sender and employer. We count the file numbers the same way, for each client by itself | Anlage 5, 4.1 for the shipment [O]; for the numbers our reading, Anlage 1 says "without a gap for each receiving office" [J] |
+| A cancellation and a refused file use up a number as well | Grundsätze 6.6 [O] |
+| After an error on VOSZ, such as a wrong number, the count begins at 1 again | [J] |
+| Once a shipment is complete, only a cancellation is taken (`DAFE253`), until the data are deleted there (status E/F 90, 91, 92, 95) | Anlage 5, 7.1 and 8.4 [O] |
+| A refused last file deletes the whole shipment. A refused file before it needs a cancellation first (`DAFE254`) | Anlage 5, 8.4 [O] |
+| A cancellation consists of VOSZ, DSKO, DSST and NCSZ, with the period, the numbers and the reason of the shipment | Grundsätze 6.6, Anlage 5, 4.1 [O] |
+
+The program holds to this order, before writing and again before sending (`transport/audit.ts`). It reads the protocol, the status messages with the corrections of notices, and files the result of the audit (PDF, code `EBP`) with the documents. Tested against our own counterpart only.
 
 **Exemption.** On request the pension insurance does without the transmission, by the Grundsätze for periods until 31 December 2026 (§ 126 SGB IV). It [announced on 21 December 2026](https://www.deutsche-rentenversicherung.de/RheinlandPfalz/DE/Presse/Meldungen/2026-12-21_euBP_Fristverlaengerung) that this is extended by one year to 31 December 2027 and that existing exemptions need no new application. The law (Pflegeneuordnungsgesetz) had passed the Bundesrat on 18 December 2026 but was not in the Bundesgesetzblatt when we checked. Employers whose payroll runs only in OpenKanzlei need this exemption. Once it ends, the data have to go out through a certified program: either OpenKanzlei passes the check of the ITSG, or the payroll moves to a program that has. The contents of the files are not the obstacle.
 
@@ -609,9 +674,9 @@ Every block in `params.json` has its own `status` and `source`.
 2. Final 2027 PAP and the changeover date.
 3. Notice about the Ausgleichsabgabe 2027.
 4. Church tax caps and flat rates: checked officially only for Saxony and Baden-Württemberg, the other states come from publishers [2].
-5. ITSG: cost, duration and conditions for an open source manufacturer.
+5. ITSG: cost, duration and conditions for an open source manufacturer. Then a first test message to the communication servers, see 5.5.
 6. Permission to publish an extract of the Stammdatendatei.
-7. Not calculated yet: miners' insurance, agricultural funds, base pay for Kurzarbeit, top-ups in Altersteilzeit, several employments of one person.
+7. Not calculated: firms in mining (their contribution statement is not public), jobs by the day (117, 118), credits of working time saved before 2009.
 8. Everything marked [?] above, before the feature that depends on it is built.
 
 ## 13. Special pay, read on 29 and 30 December 2026
@@ -635,6 +700,8 @@ Contributions follow the average pay of the position (Durchschnittsheuer) in the
 | [Malerkasse](https://www.malerkasse.de/arbeitgeber/urlaub-und-erstattung) | An account in money: 9.5, 10.6 or 11.4 %, 38.35 € for a full week lost, 15 % extra pay, valid for two years | none |
 | ZVK Steinmetz, Garten- und Landschaftsbau | none | Rates only in the letter of the fund, typed in |
 
+Reports to SOKA-BAU from January 2027 (§ 110 SGB IV) [O]: the [procedure](https://www.soka-bau.de/soka-bau-a-z/meldeverfahren-gemeinsamer-einrichtungen) with principles, schemas UKV 1.1.1 (sent) and UKR 1.2.1 (answers) and the list of checks. Three kinds of files: ANMEL (person), URMEL (month), RAMEL (rest of leave), each with the number S… of the program in the group of the firm. Copies of the DEÜV notices go to the same office with the mark AGTGE and the block DBGE (Gemeinsame Grundsätze § 28b SGB IV, 2.7). Receiver 74876566. The names of the fields in the holiday account leave open which amounts are claims, so the program takes them over only when earned less taken gives the open amount. Reports for the extension of a training (53, 54), for leave paid out (22) and for travel costs of trainees are not written.
+
 ### 13.4 Public service: pay above the limits [O]
 
 [VBL statutes, 35th amendment, § 82](https://www.vbl.de/documents/d/vbl/vbl-satzung-35) and [amounts for 2027](https://www.vbl.de/documents/d/vbl/rechengroessen_2027_west): 8 percent into the voluntary insurance for pay above 1.181 times E 15 step 5 (Bund), for employers of the Bund and the TdL. 9 percent additional levy above 1.133 times E 15 step 6 (VKA) for people who had it before 2002. The levy is tax-free, taxed at a flat rate or taxed in full in this order (§ 3 Nr. 56, § 40b EStG), and part of it counts for contributions (§ 1 Abs. 1 Satz 3 SvEV). It is reported with the mark 17.
@@ -650,3 +717,22 @@ BMF letter of 12 December 2023, marginal numbers 317 to 322: a hypothetical tax 
 ### 13.6 Driving logs for the tax audit [O]
 
 DLS package 2027.1 of the [Bundeszentralamt für Steuern](https://www.bzst.de), for logs from 1 January 2027: vehicle, drivers, journeys, corrections. The tables for costs and fuel stay empty, the program does not keep them per vehicle.
+
+### 13.7 Contributions of special cases, read on 30 December 2026 [O]
+
+Every rule has a test with a figure by hand; the paragraph stands there.
+
+- **Voluntary members, employer pays (group 9).** Base is the ceiling whatever the pay is, one-time pay does not count, health and additional contribution are rounded once each (§ 7 and § 9 Beitragsverfahrensgrundsätze Selbstzahler). In months with Kurzarbeitergeld lower contributions count only after an application of the firm. The subsidy follows § 257 SGB V.
+- **Several jobs.** Ceilings by proportion (§ 22 Abs. 2 SGB IV), Übergangsbereich by the circular of 20 December 2022. When the pay elsewhere is unknown there is no Übergangsbereich and no smaller minimum base.
+- **Pay beside a benefit (§ 23c SGB IV).** Free up to the lost net pay plus 50 euros. Until the insurer has named the amount the payment stays free, with a hint; without the amount of a private insurance it is charged.
+- **Infection law (§§ 56, 57 IfSG).** The employer pays the lost net pay for six weeks and all contributions on the lost gross pay, for the state. In a quarantine all branches go on, in a ban on work the pension insurance only. The claim is open for two years (§ 56 Abs. 11).
+- **Open [?]: quarantine in the Übergangsbereich.** Whether the formulas take only the pay that was earned or the compensated pay as well stands in none of the sources read (§ 20 Abs. 2a SGB IV, § 57 IfSG, circular of 20 December 2022). The program takes the pay that was earned: with 927.27 € of pay out of 1,200.00 € the base follows from 927.27 €. The insurer has to be asked.
+- **A month with a change inside it.** Another insurer, group or kind of job splits the month into periods with their own days, ceilings, tax and statement (§ 1 Abs. 2 BVV). Together they have 30 days when the insurance has no gap (§ 223 Abs. 2 Satz 2 SGB V).
+- **Private insurance for a part of the month.** The subsidy is at most half of the premium for the insured days, on joining, on leaving and after a change alike (§ 257 Abs. 2 Satz 2 SGB V, § 61 Abs. 2 SGB XI). The law does not name parts of a month; the [Ministry of Finance of North Rhine-Westphalia](https://kirchenrecht-ekir.de/document/2647) applies § 223 Abs. 1 and 2 SGB V to them: calendar days, the month with thirty [J].
+- **Benefits taxed at 30 percent (§ 37b EStG).** Given every month they are regular pay with U1 and U2, otherwise one-time pay (§ 23a Abs. 1 Satz 2 Nr. 3 SGB IV).
+- **Insolvency.** The levy ends the day before the opening (§ 358 SGB III).
+- **Levies.** Managing directors do not count for U1 (Hinweise of the GKV-Spitzenverband of 19 November 2019 on the AAG). Employer contributions to a company pension are refunded and stand in a field of their own, without Sanierungsgeld.
+- **Altersteilzeit.** The Übergangsbereich counts for the halved pay (BSG of 15 August 2018, B 12 R 4/18 R). Irregular allowances are no Regelarbeitsentgelt (§ 6 AltTZG).
+- **Qualifizierungsgeld (§§ 82a to 82c SGB III).** 60 or 67 percent of the net difference in the month of reference, fixed for the whole training, by the day with 30 in a month. Contributions like Kurzarbeitergeld. Rules: Fachliche Weisungen of the Bundesagentur of 21 October 2026.
+- **107, 111, 127.** Pension contributions from at least 80 percent of the Bezugsgröße, for 111 at least 20 percent in every branch; up to 20 percent the institution bears all (§ 162 Nr. 2 and 3, § 168 SGB VI, §§ 235, 251 SGB V).
+- **Company pension.** § 3 Nr. 63 and § 100 EStG only in the first job. The room of § 40b in its old form lowers the tax-free amount (§ 52 Abs. 4 EStG); promises from before 2005 do not fit anybody born after 1989.

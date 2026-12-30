@@ -14,7 +14,7 @@ export type Answers = Omit<Form, 'birthDate' | 'truth' | 'children' | 'taxId' | 
 export const emptyAnswers = (offer: Offer): Answers => {
   const [first = '', ...rest] = offer.name.split(' ')
   return {
-    firstName: rest.length ? first : '', lastName: rest.join(' ') || first, birthName: null, birthDate: null, birthPlace: null, nationality: 'DE', sex: 'x', street: '', zip: '', city: '', email: offer.email, phone: null, permit: null, permitUntil: null, disability: null,
+    firstName: rest.length ? first : '', lastName: rest.join(' ') || first, birthName: null, birthDate: null, birthPlace: null, nationality: '', sex: 'x', street: '', zip: '', city: '', email: offer.email, phone: null, permit: null, permitUntil: null, disability: null,
     school: 'none', training: 'none', status: 'none', taxId: '', mainJob: offer.offer.kind !== 'minijob', svNumber: '', insurer: '', insurance: 'public', children: [], otherJobs: [], pensionOptOut: false, iban: '', accountHolder: null,
   }
 }
@@ -35,7 +35,7 @@ const nations = letters.flatMap((x) => letters.map((y) => x + y)).filter((c) => 
 
 const person: Step = {
   title: 'Zur Person', fields: ['firstName', 'lastName', 'birthDate', 'street', 'zip', 'city', 'email', 'phone', 'nationality', 'permit'],
-  check: (a) => need(a, ['firstName', 'lastName', 'birthDate', 'street', 'zip', 'city']),
+  check: (a) => need(a, ['firstName', 'lastName', 'birthDate', 'street', 'zip', 'city', 'nationality']),
   view: (a, set, errors) => (
     <>
       <Fields>
@@ -46,8 +46,8 @@ const person: Step = {
       <Field label="Straße und Hausnummer" error={errors.street}><TextInput autoComplete="street-address" value={a.street} onChange={(street) => set({ street })} /></Field>
       <div className="grid grid-cols-[100px_1fr] gap-3"><Field label="PLZ" error={errors.zip}><TextInput inputMode="numeric" autoComplete="postal-code" value={a.zip} onChange={(zip) => set({ zip })} /></Field><Field label="Ort" error={errors.city}><TextInput autoComplete="address-level2" value={a.city} onChange={(city) => set({ city })} /></Field></div>
       <Fields><Field label="Telefon"><TextInput type="tel" autoComplete="tel" value={a.phone} onChange={(phone) => set({ phone })} /></Field><Field label="E-Mail" error={errors.email}><TextInput type="email" autoComplete="email" value={a.email} onChange={(email) => set({ email })} /></Field></Fields>
-      <Field label="Staatsangehörigkeit"><Select value={a.nationality} onChange={(nationality) => set({ nationality })} options={nations} /></Field>
-      {a.nationality !== 'DE' && <Fields><Field label="Aufenthaltstitel, wenn Sie einen brauchen" hint="Bürger der EU, aus Island, Liechtenstein, Norwegen und der Schweiz brauchen keinen."><TextInput value={a.permit} onChange={(permit) => set({ permit })} placeholder="Aufenthaltserlaubnis" /></Field><Field label="Gültig bis"><DateInput value={a.permitUntil} onChange={(permitUntil) => set({ permitUntil })} /></Field></Fields>}
+      <Field label="Staatsangehörigkeit" error={errors.nationality}><Select value={a.nationality} onChange={(nationality) => set({ nationality })} options={nations} /></Field>
+      {a.nationality && a.nationality !== 'DE' && <Fields><Field label="Aufenthaltstitel, wenn Sie einen brauchen" hint="Bürger der EU, aus Island, Liechtenstein, Norwegen und der Schweiz brauchen keinen."><TextInput value={a.permit} onChange={(permit) => set({ permit })} placeholder="Aufenthaltserlaubnis" /></Field><Field label="Gültig bis"><DateInput value={a.permitUntil} onChange={(permitUntil) => set({ permitUntil })} /></Field></Fields>}
     </>
   ),
 }

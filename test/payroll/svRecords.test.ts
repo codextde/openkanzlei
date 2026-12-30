@@ -42,6 +42,11 @@ describe('DEÜV', () => {
     expect(codes(text)).toEqual([])
     expect(checkSvFile(text, '2027-02-05').findings.map((f) => f.code)).toEqual(['DSKOv82', 'DSKOv84', 'DSME635', 'DSME640'])
   })
+  test('two records must not have one id: the office takes the second for a repetition', () => {
+    const two = (id: string) => checkSvFile(file('notices', '64672791', [yearly({}, { 'ds-id': 'A1' }), yearly({}, { 'ds-id': id })]), '2027-02-05').findings.filter((f) => f.field === 'DS-ID')
+    expect(two('A2')).toEqual([])
+    expect(two('A1')).toMatchObject([{ record: 'DSME', line: 4, text: 'steht schon in Zeile 3' }])
+  })
   test('names the published error number of each breach', () => {
     const broken = (me: FieldValues, top: FieldValues = {}) => codes(file('notices', '64672791', [yearly(me, top)]))
     expect(broken({ zren: '2026-12-30' })).toEqual(['DSME ZREN DBME061'])

@@ -1,9 +1,12 @@
 import { addDays, addMonths, endOfMonth, isDate } from '../dates.ts'
-import { isActivityKey, isCompanyNumber, isFirmNumber, isSenderNumber, isSvNumber } from './checks.ts'
+import { isActivityKey, isCompanyNumber, isFirmNumber, isSenderNumber, isAreaNumber, isSvNumber } from './checks.ts'
 import type { FieldValues, Parsed, Say } from './recordFormat.ts'
 import { benefitRules } from './svRulesBenefit.ts'
 import { agencyRules } from './svRulesAgency.ts'
 import { accidentProofRules } from './svRulesProof.ts'
+import { employerAccountRules } from './employerAccount.ts'
+import { fundOf, isMemberNumber } from './professionalFunds.ts'
+import { schemePayRules } from './schemeRecord.ts'
 import { pensionNoticeRules } from './svRulesPension.ts'
 import { refundRules } from './svRulesRefund.ts'
 
@@ -29,11 +32,10 @@ export const day = (v: FieldValues, field: string): string | null => {
 }
 export const reasonOf = (v: FieldValues): string => text(v, 'gd')
 
-const areas = new Set([2, 3, 4, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 23, 24, 25, 26, 28, 29, 38, 39, 40, 42, 43, 44, ...Array.from({ length: 14 }, (_, i) => 48 + i), 63, 64, 65, 66, 68, 69, 78, 79, 80, 81, 82, 89])
 /** Insurance number: area, check digit. */
 export function numberRules(nr: string, say: Say, codes: { area: string; digit: string }) {
   if (!nr) return
-  if (!areas.has(Number(nr.slice(0, 2)))) say('VSNR', codes.area, `hat die unbekannte Bereichsnummer ${nr.slice(0, 2)}`)
+  if (!isAreaNumber(nr)) say('VSNR', codes.area, `hat die unbekannte Bereichsnummer ${nr.slice(0, 2)}`)
   if (!isSvNumber(nr)) say('VSNR', codes.digit, 'hat eine falsche Prüfziffer oder ein falsches Geburtsdatum')
 }
 /** Day of birth inside an insurance number, for somebody who worked on `at`. */
@@ -124,6 +126,9 @@ function blocksOf(gd: string, known: boolean): Record<string, boolean> {
 /** Notices after the DEÜV. */
 function noticeRules({ v, first, say }: RuleCase) {
   const [gd, group, mark] = [reasonOf(v), text(v, 'persgr'), text(first, 'vfmm')]
+  // The professional schemes have rules of their own beside these (ABV-Rundschreiben Meldeverfahren, 3.7 to 3.10).
+  const scheme = mark === 'AGBVD'
+  const dummy = scheme && text(v, 'az-kk').startsWith('?')
   const at = block(v, 'DBME')
   const instant = block(v, 'DBSO')
   const health = block(v, 'DBKV')
@@ -135,7 +140,7 @@ function noticeRules({ v, first, say }: RuleCase) {
   if (num(v, 'fean')) say('FEAN', 'DSME072', 'muss 0 sein')
   if (!isCompanyNumber(text(v, 'bbnrvu'))) say('BBNRVU', 'DSME142', 'ist keine gültige Betriebsnummer')
   if (!isCompanyNumber(text(v, 'habbnr'))) say('HABBNR', 'DSME700', 'ist keine gültige Betriebsnummer')
-  if (mark === 'AGDEU' && v.bbnrkk !== v.epnr) say('BBNRKK', 'DSME176', 'muss dem Empfänger entsprechen')
+  if ((mark === 'AGDEU' || scheme) && v.bbnrkk !== v.epnr) say('BBNRKK', 'DSME176', 'muss dem Empfänger entsprechen')
   if (!v.vsnr && !isStart(gd) && gd !== '20') say('VSNR', 'DSME246', 'fehlt')
   numberRules(text(v, 'vsnr'), say, { area: 'DSME084', digit: 'DSME088' })
   if (v.vsnr && isSvNumber(text(v, 'vsnr')) && block(v, 'DBGB')) {
@@ -151,13 +156,13 @@ function noticeRules({ v, first, say }: RuleCase) {
   if (gd === '58' && ['109', '110', '117', '190'].includes(group)) say('GD', 'DSME231', `ist für die Personengruppe ${group} nicht zulässig`)
   const national = text(v, 'sasc')
   if (gd === '92' || (gd === '20' && v.vsnr) ? national : !/^\d{3}$/.test(national)) say('SASC', gd === '92' || gd === '20' ? 'DSME250' : 'DSME252', national ? 'muss leer bleiben' : 'fehlt')
-  if (Object.entries(blocksOf(gd, Boolean(v.vsnr))).some(([flag, needed]) => (v[flag] === 'J') !== needed)) say('GD', 'DSME248', 'passt nicht zu den Datenbausteinen')
+  if (Object.entries(blocksOf(gd, Boolean(v.vsnr) && !dummy)).some(([flag, needed]) => (v[flag] === 'J') !== needed)) say('GD', 'DSME248', 'passt nicht zu den Datenbausteinen')
   if (v.mmso === 'J' && mark !== 'AGTRV') say('MMSO', 'DSME388', 'ist hier nicht zulässig')
   if (/[12]/.test(text(v, 'kennzsta')) && gd !== '10' && gd !== '40') say('KENNZSTA', 'DSME401', 'gibt es nur bei der Anmeldung')
   if (v.mmst === 'J' && (!['109', '190'].includes(group) || !['98000006', '98094032'].includes(text(v, 'epnr')))) say('MMST', 'DSME628', 'gibt es nur für geringfügig Beschäftigte bei der Minijob-Zentrale')
   if (v.mmst === 'J' && ['20', '56', '58', '59', '92'].includes(gd)) say('MMST', 'DSME629', 'ist bei diesem Abgabegrund nicht zulässig')
   const sea = ['140', '141', '142', '143', '144', '149', '150'].includes(group)
-  if (sea && v.mmks !== 'J') say('MMKS', 'DSME325', 'muss bei Seeleuten „J“ sein')
+  if (sea && !scheme && v.mmks !== 'J') say('MMKS', 'DSME325', 'muss bei Seeleuten „J“ sein')
   if (sea && !/^(099|99[012])/.test(text(v, 'bbnrvu'))) say('PERSGR', 'DSME209', 'gibt es nur unter einer Betriebsnummer der See-Sozialversicherung')
   if (v.mmks === 'J' && !/^(09[89]|98[01]|99[012])/.test(text(v, 'bbnrvu'))) say('MMKS', 'DSME324', 'passt nicht zur Betriebsnummer')
   if (!cancels && !v['prod-id']) say('PROD-ID', 'DSME635', 'fehlt')
@@ -167,13 +172,24 @@ function noticeRules({ v, first, say }: RuleCase) {
   if (cancels && !v.dsid_ur) say('DSID_UR', 'DSME682', 'fehlt bei einer Stornierung')
   const cover = num(v, 'kennzkv')
   if (group === '110' && (gd === '10' || gd === '40') ? cover < 1 : cover > 0) say('KENNZKV', cover ? 'DSME714' : 'DSME712', cover ? 'gibt es nur bei der Anmeldung kurzfristig Beschäftigter' : 'fehlt bei der Anmeldung kurzfristig Beschäftigter')
-  if (at) payRules(v, at, say)
+  if (scheme) schemeRules(v, at, say)
+  if (at) payRules(v, at, say, scheme)
   const accident = block(v, 'DBUV')
   if (accident) for (const u of accident.list as FieldValues[]) accidentRules(u, say)
   if (health) healthRules(health, say)
 }
 
-function payRules(v: FieldValues, at: FieldValues, say: Say) {
+function schemeRules(v: FieldValues, at: FieldValues | null, say: Say) {
+  const number = text(v, 'az-kk')
+  const fund = fundOf(text(v, 'bbnrkk'))
+  if (!fund || fund.off) say('BBNRKK', fund ? 'DSMEX23' : 'DSMEX22', fund ? 'nimmt an diesem Verfahren nicht teil' : 'ist kein Versorgungswerk')
+  if (!number) say('AZ-KK', 'DSMEX81', 'fehlt')
+  else if (fund && !isMemberNumber(fund, number)) say('AZ-KK', 'DSMEX82', `passt nicht zum Versorgungswerk (${fund.name}): In der Mitgliedsnummer steht vor der letzten Ziffer die ${fund.nr}`)
+  if (number.startsWith('?') && !isStart(reasonOf(v)) && reasonOf(v) !== '40') say('AZ-KK', 'DSMEX87', 'ist bei dieser Meldung nötig, eine Ersatznummer reicht nur zur Anmeldung')
+  if (at && text(at, 'bygr')[1] !== '0') say('BYGR', '', 'muss in der Rentenversicherung 0 sein')
+}
+
+function payRules(v: FieldValues, at: FieldValues, say: Say, scheme = false) {
   const [gd, group, bygr, midi] = [reasonOf(v), text(v, 'persgr'), text(at, 'bygr'), text(at, 'kennzmidi')]
   const [from, to] = [day(at, 'zrbg'), day(at, 'zren')]
   const [pay, pension] = [num(at, 'eg'), num(at, 'egrb')]
@@ -195,7 +211,7 @@ function payRules(v: FieldValues, at: FieldValues, say: Say) {
     }
     if (gd === '34' && !pay && !['110', '190'].includes(group) && addDays(addMonths(from, 2), -1) < to && !cancels) say('EG', 'DBME101', 'ohne Entgelt darf der Zeitraum höchstens zwei Monate haben')
   }
-  const none = start || gd === '92' || group === '110' || group === '190'
+  const none = start || gd === '92' || group === '110' || (group === '190' && !scheme)
   if (none && pay) say('EG', 'DBME092', 'muss 0 sein')
   if (pay && at.wg !== 'E') say('WG', 'DBME095', 'fehlt')
   if (gd === '92' ? bygr !== '0000' : bygr === '0000' && !['110', '190', '140'].includes(group)) say('BYGR', gd === '92' ? 'DBME112' : 'DBME107', 'ist bei dieser Meldung nicht zulässig')
@@ -290,7 +306,7 @@ function contactRules({ v, first, say }: RuleCase) {
 
 const rules: Record<string, ((c: RuleCase) => void)[]> = {
   VOSZ: [headRules], NCSZ: [headRules], DSKO: [contactRules],
-  DSME: [noticeRules, personRules], DSFZ: [leaveRules, personRules], ...refundRules, ...benefitRules, ...agencyRules, ...accidentProofRules, ...pensionNoticeRules,
+  DSME: [noticeRules, personRules], DSFZ: [leaveRules, personRules], ...refundRules, ...benefitRules, ...agencyRules, ...accidentProofRules, ...pensionNoticeRules, DSAK: [employerAccountRules], DSBE: [schemePayRules],
 }
 export function checkRecord(r: Parsed, first: FieldValues, today: string, say: Say): void {
   for (const rule of rules[r.name] ?? []) rule({ r, v: r.values, first, today, say })

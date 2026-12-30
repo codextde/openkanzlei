@@ -19,7 +19,7 @@ function leaving(e: EmployeeRecord, last: IsoDate): { left: ShortTimePerson['lef
 
 /** The people of a claim as the records name them, with what is missing. */
 export function claimPeople(db: Db, c: Pick<Claim, 'month' | 'people'>, staff: Employee[], slips: ReturnType<typeof effective>): { people: ShortTimePerson[]; gaps: string[] } {
-  const last = endOfMonth(`${c.month}-01`)
+  const [first, last] = [`${c.month}-01`, endOfMonth(`${c.month}-01`)]
   const gaps: string[] = []
   const people = c.people.map((p): ShortTimePerson => {
     const { contributionGroup, personGroup } = slips.get(p.employeeId)!.get(c.month)!.person
@@ -27,7 +27,7 @@ export function claimPeople(db: Db, c: Pick<Claim, 'month' | 'people'>, staff: E
     const { left, gap } = leaving(record, last)
     const lacks = [!record.svNumber && 'SV-Nummer', !record.activityKey && 'Tätigkeitsschlüssel', p.hours > 0 && !p.figures && 'Soll- und Ist-Entgelt'].filter((g) => typeof g === 'string')
     gaps.push(...lacks.map((g) => `${g} von ${fullName(record)}`), ...(gap ? [gap] : []))
-    return { ...p, number: staff.find((s) => s.id === p.employeeId)!.number, record, hired: record.start.startsWith(c.month) ? record.start : null, left }
+    return { ...p, number: staff.find((s) => s.id === p.employeeId)!.number, record, hired: record.start.startsWith(c.month) ? record.start : null, left, quarantine: db.value<string>("SELECT MAX(MIN(start), ?) FROM payAbsences WHERE employeeId = ? AND kind IN ('quarantine', 'workBan') AND start <= ? AND \"end\" >= ?", [first, p.employeeId, last, first]) }
   })
   return { people, gaps }
 }

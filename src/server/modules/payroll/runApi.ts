@@ -11,9 +11,10 @@ import { reconcile, runPostings } from './booking.ts'
 import { takeBack } from './cashOffice.ts'
 import { shared } from './compute.ts'
 import { currentDays, effective, paidIn } from './effective.ts'
+import { isUpdated } from './recheck.ts'
 import { handOver, markPaid, plannedPayments, socialPayments } from './payments.ts'
 import { findingsOf } from './peopleApi.ts'
-import { approveRun, change, checkMonth, computeRun, getRun, isStale, lastLocked, lockRun, nameOf, nextMonth, payDate, reopenRun, type Result, type RunRow, runs, storedRun } from './run.ts'
+import { approveRun, change, checkMonth, computeRun, firmProblems, getRun, isStale, lastLocked, lockRun, nameOf, nextMonth, payDate, problemsOf, reopenRun, type Result, type RunRow, runs, storedRun } from './run.ts'
 import { absences, employee, employees } from './service.ts'
 
 const zero = { gross: 0, tax: 0, social: 0, net: 0, payout: 0, cost: 0 }
@@ -73,9 +74,9 @@ export const runApi = {
     const last = lastLocked(c.db, c.clientId)
     const base = {
       runs: stored.map(view).reverse(), last, waiting: last !== null && c.db.value('SELECT 1 FROM payRecalc WHERE clientId = ? LIMIT 1', [c.clientId]) !== null,
-      findings: findingsOf(c.db, c.clientId, month), locked: current?.status === 'locked',
+      findings: findingsOf(c.db, c.clientId, month), locked: current?.status === 'locked', updated: isUpdated(c.db, c.client),
     }
-    const none = { ...base, run: null, correction: i.correction, rows: [], total: zero, lastTotal: null, stale: false, payDate: payDate(month, shared(c.db, c.client).settings.payDay) }
+    const none = { ...base, run: null, correction: i.correction, firm: [] as string[], rows: [], total: zero, lastTotal: null, stale: false, payDate: payDate(month, shared(c.db, c.client).settings.payDay) }
     let calculated: ReturnType<typeof resultsOf>
     try {
       calculated = resultsOf(c.db, c.client, month, current?.id ?? null, i.correction)
@@ -86,8 +87,12 @@ export const runApi = {
     const { run, results, correction } = calculated
     const before = paidBefore(c.db, c.client, month)
     const rows = rowsOf(c.db, c.client, results, before, month, correction)
+    const names = new Map(rows.map((r) => [r.employeeId, r.name]))
+    // The keys of a person stand among the findings already.
+    const known = new Set(none.findings.map((f) => `${f.employeeId}:${f.text}`))
+    const problems = run ? [] : problemsOf(results, month).filter((p) => !known.has(`${p.employeeId}:${p.text}`)).map((p) => ({ ...p, level: 'stop' as const, field: 'salary' as const, name: names.get(p.employeeId)! }))
     return {
-      ...none, problem: null, run: run && view(run), correction, rows, total: rows.reduce(plus, zero), lastTotal: before.size ? [...before.values()].reduce(plus, zero) : null,
+      ...none, findings: [...none.findings, ...problems], firm: run ? [] : firmProblems(c.client, results, month), problem: null, run: run && view(run), correction, rows, total: rows.reduce(plus, zero), lastTotal: before.size ? [...before.values()].reduce(plus, zero) : null,
       stale: run?.status === 'approved' && isStale(c.db, c.client, run), payDate: run?.payDate ?? none.payDate,
     }
   }),

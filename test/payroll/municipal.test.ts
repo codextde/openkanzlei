@@ -2,6 +2,7 @@
 import { beforeAll, describe, expect, test } from 'bun:test'
 import { makeSvNumber } from '../../src/core/payroll/checks.ts'
 import { municipalAccounts } from '../../src/core/payroll/municipal.ts'
+import type { Slip } from '../../src/core/payroll/slip.ts'
 import { newPlace } from '../../src/core/payroll/tariff.ts'
 import { financeAccount, isCurrent } from '../../src/core/public/flows.ts'
 import { states } from '../../src/core/public/state.ts'
@@ -150,5 +151,20 @@ describe('one month from the payslip to the finance statement', () => {
     await t.cashB.call('public.releaseRun', at({ id }))
     expect([sum("p.account = '3711'"), sum("p.account = '3712'")]).toEqual([0, 0])
     expect(sum("p.account LIKE '70%'")).toBe(-sum("p.account LIKE '50%'"))
+  }, 60_000)
+  test('another insurer from the 16th: both are paid, each from the contributions of its own days', async () => {
+    const client = getClient(w.db, t.clientId)
+    saveClientSetting(w.db, t.clientId, 'payroll', { ...payrollSettings(client), insurers: { '15027365': { iban: IBAN, debit: false }, '67450665': { iban: IBAN, debit: false } } })
+    await w.call('payroll.changePerson', at({ id: ids[1], validFrom: '2026-09-16', patch: { insurer: '67450665' } }))
+    const run = await w.call('payroll.approve', at({ month: '2026-09' }))
+    await w.call('payroll.lock', at({ id: run.id }))
+    const list = (await w.call<any[]>('payroll.payments', at({ runId: run.id }))).filter((p) => p.group === 'social')
+    expect(list.map((p) => p.ref.split(':')[4]).sort()).toEqual(['15027365', '67450665'])
+    await w.call('payroll.pay', at({ runId: run.id, refs: list.map((p) => p.ref) }))
+    const slip = JSON.parse(w.db.value<string>('SELECT data FROM payslips WHERE runId = ? AND employeeId = ?', [run.id, ids[1]!])!) as Slip
+    const firm = slip.sv.lines.filter((l) => l.part === 1).reduce((n, l) => n + l.arbeitgeber, 0)
+    const aok = list.find((p) => p.ref.endsWith('67450665'))
+    const items = w.db.all<{ account: string; amount: number }>('SELECT i.account, i.amount FROM publicItems i JOIN payCashLines c ON c.reference = i.reference AND c.clientId = i.clientId WHERE c.ref = ?', [aok.ref])
+    expect([items.reduce((n, i) => n + i.amount, 0), items.filter((i) => i.account === '5032').reduce((n, i) => n + i.amount, 0)]).toEqual([aok.amount, firm])
   }, 60_000)
 })

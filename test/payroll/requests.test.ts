@@ -9,7 +9,7 @@ import type { RequestKindName } from '../../src/core/payroll/requestKinds.ts'
 import type { RecordInput } from '../../src/core/payroll/record.ts'
 import { listNotices, refreshNotices } from '../../src/server/modules/payroll/notices.ts'
 import type { Request } from '../../src/server/modules/payroll/requests.ts'
-import { addMovement, setAbsence } from '../../src/server/modules/payroll/service.ts'
+import { addMovement, changeEmployee, setAbsence } from '../../src/server/modules/payroll/service.ts'
 import { type World, world } from '../helpers.ts'
 import { person } from './locked.ts'
 
@@ -29,7 +29,7 @@ const sick = (p: ReturnType<typeof make>, start: string, end: string) => setAbse
 
 describe('01 Krankengeld', () => {
   test('example 3.1: 2,000 a month, sick from 3 May, one-time pay of 2,000', async () => {
-    const p = make({ salary: 2_000_00 })
+    const p = make({ salary: 2_000_00, start: '2026-02-01' })
     p.lock('2026-02', [{ nr: '2000', amount: 2_000_00 }])
     p.lock('2026-03')
     const { slip } = p.lock('2026-04')
@@ -144,13 +144,25 @@ describe('03 Mutterschaftsgeld', () => {
   })
 })
 
-test('58 GKV-Monatsmeldung: pay up to the ceilings, without the split (no. 13.2), six weeks after the request', async () => {
+test('58 GKV-Monatsmeldung: every month the insurer asked for, up to the ceilings, corrected when the pay changes (GemRS 1.1.5, § 11b DEÜV)', async () => {
   const p = make({ salary: 6_500_00, otherJobs: true, jobs: [{ employer: 'Andere GmbH', pay: 3_000_00, start: '2024-01-01' }] })
   expect(p.lock('2026-07').slip.sv.counted.kv).toBeLessThan(5_812_50)
-  const s = await p.sheet('multi', '2026-07-01', '2026-07-31', { asked: '2026-09-01' })
-  expect(s.cells('Laufend, Krankenversicherung')).toEqual(['5.812,50 €'])
-  expect(s.cells('Laufend, Rentenversicherung')).toEqual(['6.500,00 €'])
-  expect(s.until).toContain('13.10.2026')
+  await w.call('payroll.saveRequest', { clientId: p.client.id, employeeId: p.employeeId, kind: 'multi', start: '2026-07-01', end: '2026-08-31', data: { asked: '2026-09-01' } })
+  const months = () => (refreshNotices(w.db, p.client), listNotices(w.db, p.client).filter((n) => n.reason === '58').sort((a, b) => a.id - b.id))
+  const value = (n: { fields: [string, string][] }, label: string) => n.fields.find(([k]) => k === label)?.[1]
+  // August is not paid yet. Six weeks after the request: 13 October.
+  const [july] = months()
+  expect([months().length, july!.start, july!.due]).toEqual([1, '2026-07-01', '2026-10-13'])
+  expect(['SV-Tage', 'Laufendes Entgelt, Kranken- und Pflegeversicherung', 'Laufendes Entgelt, Rentenversicherung', 'Einmalzahlung'].map((k) => value(july!, k))).toEqual(['30', '5.812,50 €', '6.500,00 €', '0,00 €'])
+  // The certificates do not list it any more.
+  expect((await w.call('payroll.requests', { clientId: p.client.id })).rows).toEqual([])
+  w.db.update('payNotices', july!.id, { state: 'submitted', submittedAt: '2026-09-10' })
+  p.lock('2026-08', [{ nr: '2030', amount: 1_000_00 }])
+  expect(months().map((n) => [n.state, value(n, 'Einmalzahlung')])).toEqual([['submitted', '0,00 €'], ['open', '1.000,00 €']])
+  await expect(w.call('payroll.removeAsked', { clientId: p.client.id, noticeId: months()[1]!.id })).rejects.toThrow('schon abgegeben')
+  changeEmployee(w.db, p.client.id, p.employeeId, { salary: 7_000_00 }, { validFrom: '2026-07-01' })
+  p.lock('2026-09')
+  expect(months().filter((n) => n.start === '2026-07-01').map((n) => [n.state, n.cancels !== null, value(n, 'Laufendes Entgelt, Rentenversicherung')])).toEqual([['replaced', false, '6.500,00 €'], ['open', true, '6.500,00 €'], ['open', false, '7.000,00 €']])
 })
 
 test('57 Gesonderte Meldung: pay so far, the yearly notice reports the rest (§ 194 SGB VI, § 12 Abs. 5 DEÜV)', async () => {
@@ -201,7 +213,7 @@ describe('A1', () => {
 })
 
 test('suggestions from absences, gone once the sheet exists; a submitted sheet keeps its figures', async () => {
-  const p = make({ salary: 3_000_00 })
+  const p = make({ salary: 3_000_00, start: '2026-03-01' })
   p.lock('2026-03')
   p.lock('2026-04')
   sick(p, '2026-05-04', '2026-08-31')

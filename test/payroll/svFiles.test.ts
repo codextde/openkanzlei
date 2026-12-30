@@ -21,7 +21,11 @@ const make = (record: Partial<RecordInput> = {}, settings = {}) => {
   w.db.update('clients', p.client.id, { street: 'Lange Str. 5', zip: '70173', city: 'Stuttgart' })
   saveClientSetting(w.db, p.client.id, 'eubp', { sender: '', contact: { sex: 'W', name: 'Eva Muster', phone: '0711 123', email: 'lohn@example.de' }, reason: 1, questions: null, resultMail: '' })
   saveClientSetting(w.db, p.client.id, 'svFiles', { accident: { office: '15250094', firm: '123456789016001', institution: '' }, bank: { iban: 'DE89370400440532013000', bic: '', holder: '' } })
-  const files = async (month: string) => w.call('payroll.svFiles', { clientId: p.client.id, month })
+  /** The Lohnnachweis, the data of the firm and the query for children have tests of their own. */
+  const files = async (month: string) => {
+    const all = await w.call('payroll.svFiles', { clientId: p.client.id, month })
+    return { ...all, waiting: all.waiting.filter((i: { what: string }) => !/Unfallversicherung|Betriebsdaten|Kinderzahl/.test(i.what)) }
+  }
   /** Writes the file and reads it back by its positions. */
   const written = async (month: string, procedure: SvProcedure, receiver: string) => {
     const id = await w.call('payroll.writeSvFile', { clientId: p.client.id, month, procedure, receiver })
@@ -62,7 +66,7 @@ describe('notices', () => {
     // Key of the Federal Statistical Office for Austria: 151.
     expect(only((await born.written('2026-02', 'notices', '64672791'))[0]!, 'DBGB')).toMatchObject({ gbna: 'Heide', gbvosa: 'von der', gbdt: '19900501', ge: 'W', gbot: 'Graz', gbld: '151' })
     // The insurance number can be asked for on its own (§ 28a Abs. 3a SGB IV).
-    expect((await born.written('2026-02', 'instant', '66667777'))[0]).toMatchObject({ ke: 'DSVV', epnr: '66667777', kennzrm: '0', bbnrvu: '12345671' })
+    expect((await born.written('2026-02', 'numberQuery', '66667777'))[0]).toMatchObject({ ke: 'DSVV', epnr: '66667777', kennzrm: '0', bbnrvu: '12345671' })
     expect(splitName('von der Heide')).toEqual({ name: 'Heide', prefix: 'von der' })
     expect(splitName('Vonderheide')).toEqual({ name: 'Vonderheide', prefix: '' })
   })
@@ -94,10 +98,10 @@ describe('refunds', () => {
     const p = make()
     setAbsence(w.db, p.client.id, { employeeId: p.employeeId, kind: 'sick', start: '2026-03-02', end: '2026-03-13' })
     p.lock('2026-03')
-    await w.call('payroll.saveClaimNote', { clientId: p.client.id, employeeId: p.employeeId, month: '2026-03', kind: 'sick', note: { workedFirstDay: true, cause: 'thirdParty', ban: 'doctor' } })
+    await w.call('payroll.saveClaimNote', { clientId: p.client.id, employeeId: p.employeeId, month: '2026-03', kind: 'sick', start: '2026-03-02', note: { workedFirstDay: true, cause: 'thirdParty', ban: 'doctor' } })
     const [v] = await p.written('2026-03', 'refund', '64672791')
-    // Nine days: 1,818.18 × 9 / 10 = 1,636.36; 1,272.73 × 9 / 10 = 1,145.46.
-    expect(only(v!, 'DBAU')).toMatchObject({ 'ezeit-vom': '20260303', lat: '20260302', autg: 'J', abtg: 'J', urau: '1', ausfallz: '00900', fbrutau: '000163636', 'eb-u': '000114546' })
+    // Nine days: 4,000 × 9 / 22 = 1,636.36, of it 70 percent.
+    expect(only(v!, 'DBAU')).toMatchObject({ 'ezeit-vom': '20260303', lat: '20260302', autg: 'J', abtg: 'J', urau: '1', ausfallz: '00900', fbrutau: '000163636', 'eb-u': '000114545' })
   })
   test('subsidy to the maternity benefit: protection, pay before it and the expected day', async () => {
     const p = make({ salary: 3_000_00, svNumber: null, birthDate: '1995-07-15' })
@@ -113,7 +117,7 @@ describe('refunds', () => {
 })
 
 test('sick pay certificate: from the sheet into the record', async () => {
-  const p = make()
+  const p = make({ start: '2026-02-01' })
   p.lock('2026-02')
   p.lock('2026-03')
   p.lock('2026-04')
@@ -151,39 +155,39 @@ describe('benefits of other bodies', () => {
     expect([Number(at['zuschl-1']), Number(at.ezuv), at['v-tag'], at.ikuv]).toEqual([125_00, 9_000_00, '20260504', '120390887'])
     expect(Number(only(v, 'DBAE').ezkv)).toBe(2 * 5_812_50 - 2 * 5_000_00)
   })
-  test('11 Übergangsgeld: earlier illnesses that count, goes to the pension insurance', async () => {
-    const p = make({ salary: 3_600_00 })
+  test('11 Übergangsgeld: for the pension insurance, by way of the office of the health insurer (2.2.2.3)', async () => {
+    const p = make({ salary: 3_600_00, start: '2026-02-01' })
     for (const m of ['2026-02', '2026-03', '2026-04', '2026-05']) p.lock(m)
-    absence(p, 'sick', '2026-03-02', '2026-03-20')
     absence(p, 'sick', '2026-06-08', '2026-06-28')
-    const v = await ask(p, 'rehab', '2026-06-08', '2026-06-28', { workedFirstDay: false, payType: '2', counted: true, job: 'Buchhalterin' }, '2026-06', '66667777')
-    expect([v.abgabegrund, v['bbnr-kk']]).toEqual(['11', '67450665'])
-    expect((only(v, 'DBVO').list as FieldValues[])[0]).toMatchObject({ 'beginn-au': '20260302', 'ende-au': '20260320', 'kz-au': '1' })
-    expect(only(v, 'DBLT')).toMatchObject({ 'bv-seit': '20240101', 'bv-als': 'Buchhalterin', vorer: 'J', ausbverh: 'N', 'ae-uebergangsbereich': 'N' })
+    const v = await ask(p, 'rehab', '2026-06-08', '2026-06-28', { workedFirstDay: false, payType: '2', job: 'Buchhalterin' }, '2026-06', '64672791')
+    expect([v.abgabegrund, v.empfaengernummer, v['bbnr-kk']]).toEqual(['11', '66667777', '67450665'])
+    expect(only(v, 'DBLT')).toMatchObject({ 'bv-seit': '20260201', 'bv-als': 'Buchhalterin', vorer: 'N', ausbverh: 'N', 'ae-uebergangsbereich': 'N' })
   })
   test('12 after an illness without a break: the months before the illness count', async () => {
-    const p = make({ salary: 3_600_00 })
+    const p = make({ salary: 3_600_00, start: '2026-01-01' })
+    p.lock('2026-01')
     p.lock('2026-02')
     p.lock('2026-03')
     absence(p, 'sick', '2026-04-13', '2026-07-05')
     p.lock('2026-04')
     p.lock('2026-05')
-    const v = await ask(p, 'retraining', '2026-07-06', '2026-12-31', { workedFirstDay: false, payType: '2', counted: false }, '2026-07', '66667777')
+    const v = await ask(p, 'retraining', '2026-07-06', '2026-12-31', { workedFirstDay: false, payType: '2' }, '2026-07', '64672791')
     // Sick from 13 April, 42 days of pay: up to 24 May.
     expect(only(v, 'DBAL')).toMatchObject({ 'datum-ab': '20260706', 'datum-egzbis': '20260524' })
     expect(only(v, 'DBAE')).toMatchObject({ 'eaz-beginn-1': '20260301', 'eaz-ende-1': '20260331', 'brutto-1': '00360000' })
     expect((only(v, 'DBVO').list as FieldValues[])[0]).toMatchObject({ 'beginn-au': '20260413', 'ende-au': '20260705' })
   })
   test('22 goes to the accident insurance, 31 to the employment agency', async () => {
-    const p = make()
+    const p = make({ start: '2026-05-01' })
     p.lock('2026-05')
     const common = { workedFirstDay: false, payType: '2' }
-    expect((await ask(p, 'retrainingAccident', '2026-06-08', '2026-09-30', { ...common, accident: '2025-02-03', fileNumber: 'A 12/25', institution: '120390887' }, '2026-06', '22672327')).abgabegrund).toBe('22')
-    const v = await ask(p, 'retrainingAgency', '2026-06-08', '2026-09-30', common, '2026-06', '76641777')
-    expect([v.abgabegrund, Number(only(v, 'DBAE')['brutto-1'])]).toEqual(['31', 4_000_00])
+    const accident = await ask(p, 'retrainingAccident', '2026-06-08', '2026-09-30', { ...common, accident: '2025-02-03', fileNumber: 'A 12/25', institution: '120390887' }, '2026-06', '64672791')
+    expect([accident.abgabegrund, accident.empfaengernummer]).toEqual(['22', '22672327'])
+    const v = await ask(p, 'retrainingAgency', '2026-06-08', '2026-09-30', common, '2026-06', '64672791')
+    expect([v.abgabegrund, v.empfaengernummer, Number(only(v, 'DBAE')['brutto-1'])]).toEqual(['31', '76641777', 4_000_00])
   })
   test('23, 04, 03 and 41 for the health insurer', async () => {
-    const p = make({ salary: 3_000_00, parent: true })
+    const p = make({ salary: 3_000_00, parent: true, start: '2026-04-01' })
     absence(p, 'childSick', '2026-06-01', '2026-06-03')
     for (const m of ['2026-04', '2026-05', '2026-06']) p.lock(m)
     const v = await ask(p, 'childInjury', '2026-06-01', '2026-06-03', { workedFirstDay: false, paidLeave: '3', paidDaysYear: 0, direct: false, accident: '2026-05-30' }, '2026-06', '64672791')
@@ -193,7 +197,7 @@ describe('benefits of other bodies', () => {
     absence(p, 'maternity', '2026-08-10', '2026-11-16')
     const birth = only(await ask(p, 'maternity', '2026-08-10', '2026-11-16', { payType: '2' }, '2026-08', '64672791'), 'DBMU')
     expect([birth['schutzfr-beginn'], birth['ae-ueber'], birth.letzttag]).toEqual(['20260810', 'J', '20260809'])
-    absence(p, 'sick', '2026-05-04', '2026-05-08')
+    absence(p, 'sick', '2026-05-04', '2026-05-24')
     absence(p, 'sick', '2026-07-20', '2026-07-31')
     const earlier = only(await ask(p, 'prior', '2026-07-20', '2026-07-31', {}, '2026-07', '64672791'), 'DBVO')
     expect([earlier.grundav, earlier['anzahl-au'], (earlier.list as FieldValues[])[0]!['beginn-au']]).toEqual(['1', '01', '20260504'])

@@ -6,7 +6,9 @@ import { beforeAll, describe, expect, test } from 'bun:test'
 import { XMLParser } from 'fast-xml-parser'
 import type { RecordInput } from '../../src/core/payroll/record.ts'
 import { requestKinds } from '../../src/core/payroll/requestKinds.ts'
-import { checkXmlFile, firmForms, firmGaps } from '../../src/core/payroll/svXml.ts'
+import { firmForms, firmGaps } from '../../src/core/payroll/firmNotice.ts'
+import { checkXmlFile } from '../../src/core/payroll/svXml.ts'
+import { withApproval } from '../../src/core/payroll/transport/procedures.ts'
 import { checkXml, writeXml, type XmlSchema } from '../../src/core/payroll/xmlSchema.ts'
 import { saveClientSetting } from '../../src/server/modules/clients/index.ts'
 import { type World, world } from '../helpers.ts'
@@ -45,15 +47,17 @@ const make = (record: Partial<RecordInput> = {}, settings = {}) => {
   const p = person(w.db, { record: { svNumber: '15070685C108', birthDate: '1985-06-07', birthPlace: 'Halle', birthCountry: 'DE', sex: 'w', activityKey: '714022112', street: 'Hauptstr. 12 a', zip: '70173', city: 'Stuttgart', ...record }, settings: { companyNumber: '12345671', since: '2026-01' } })
   w.db.update('clients', p.client.id, { name: 'Muster GmbH', street: 'Lange Str. 5', zip: '70173', city: 'Stuttgart' })
   saveClientSetting(w.db, p.client.id, 'eubp', { sender: '', contact: { sex: 'W', name: 'Eva Muster', phone: '0711 123', email: 'lohn@example.de' }, reason: 1, questions: null, resultMail: '' })
-  saveClientSetting(w.db, p.client.id, 'svFiles', { accident: { office: '15250094', firm: '123456789016001', institution: '' }, bank: { iban: '', bic: '', holder: '' }, firm: null, dvka: 'A1234564', ...settings })
+  saveClientSetting(w.db, p.client.id, 'svFiles', { accident: { office: '15250094', firm: '123456789016001', institution: '' }, bank: { iban: '', bic: '', holder: '' }, firm: null, ...settings })
   const written = async (month: string, procedure: 'a1' | 'payData' | 'firm') => {
     const { groups, waiting } = await w.call('payroll.svFiles', { clientId: p.client.id, month })
-    expect(waiting.filter((x: { what: string }) => /A1|rvBEA|Betriebsdaten/.test(x.what))).toEqual([])
+    expect(waiting.filter((x: { what: string }) => (procedure === 'firm' ? /Betriebsdaten/ : /A1|rvBEA/).test(x.what))).toEqual([])
     const list = groups.filter((g: { procedure: string }) => g.procedure === procedure)
     expect(list[0].findings).toEqual([])
     const id = await w.call('payroll.writeSvFile', { clientId: p.client.id, month, procedure, receiver: list[0].receiver, id: list[0].id })
     const text = w.db.value<string>('SELECT text FROM payFiles WHERE id = ?', [id])!
     expect(checkXmlFile(procedure, text)).toEqual([])
+    // With the numbers of the ITSG nothing is missing any more.
+    expect(checkXmlFile(procedure, withApproval(text, { product: '7654321', modification: '12345678' }), true)).toEqual([])
     return { root: new XMLParser({ removeNSPrefix: true, parseTagValue: false, ignoreAttributes: false }).parse(text), receiver: list[0].receiver, count: list.length }
   }
   const ask = (kind: keyof typeof requestKinds, start: string, end: string, data: Record<string, string | number | boolean | null>) => w.call('payroll.saveRequest', { clientId: p.client.id, employeeId: p.employeeId, kind, start, end, data })
@@ -84,7 +88,7 @@ describe('A1', () => {
     const { rows } = await w.call('payroll.requests', { clientId: p.client.id })
     expect([rows[0].gaps, rows[0].warnings]).toEqual([[], []])
     const { root, receiver } = await p.written('2027-01', 'a1')
-    expect(receiver).toBe('A1234564')
+    expect(receiver).toBe('93121302')
     const a = root.AGTOSV.Sendungs_Body.A1_Ausnahmevereinbarung_Arbeitgeber
     expect(a['@_Versionsnummer']).toBe('3.1.0')
     expect(a.Angaben_Arbeitgeber_Av.Grunddaten).toMatchObject({ Telefonnummer: '0711 123', Rechtsform: '1', Bbnr_Vu: '12345671' })
@@ -108,8 +112,9 @@ describe('pay data on request', () => {
     const { slip } = p.lock('2026-03')
     await p.ask('copay', '2026-02-01', '2026-03-31', { reference: 'DSRV-1' })
     const { root } = await p.written('2026-03', 'payData')
-    expect(root.DXEB.Steuerungsdaten).toMatchObject({ Bbnrvu: '12345671', Bezugs_Id: 'DSRV-1', Vsnr: '15070685C108', Anfgr: 'ZUZA', Anfgr_Vers: '1.0.0' })
-    const [first, second] = root.DXEB.Entgeltbescheinigungen.Ebdaten_Kalendermonat
+    const { DXEB } = root.AGTOSV.Sendungs_Body.Rvbea_AGTORV
+    expect(DXEB.Steuerungsdaten).toMatchObject({ Bbnrvu: '12345671', Bezugs_Id: 'DSRV-1', Vsnr: '15070685C108', Anfgr: 'ZUZA', Anfgr_Vers: '1.0.0' })
+    const [first, second] = DXEB.Entgeltbescheinigungen.Ebdaten_Kalendermonat
     // February was settled with another program: reason 18.
     expect(first).toEqual({ Eb_Jahr: '2026', Eb_Monat: '02', Hinderungsgrund: '18' })
     // 3,000 with 9.3 and 1.3 percent for pension and unemployment, 1.8 for care with a child.
@@ -119,11 +124,13 @@ describe('pay data on request', () => {
   test('Elterngeld: the values of the annex BEEG, voluntary members beside it', async () => {
     const p = make({ salary: 7_000_00, contributionGroup: '9111' })
     p.lock('2026-04', [{ nr: '2000', amount: 500_00 }])
-    await p.ask('parental', '2026-04-01', '2026-04-30', { reference: null, version: '1.0.0' })
+    await p.ask('parental', '2026-04-01', '2026-04-30', { reference: null })
     await p.ask('copay', '2026-04-01', '2026-04-30', {})
     const { root, count } = await p.written('2026-04', 'payData')
-    expect(count).toBe(2)
-    expect(root.DXEB.Entgeltbescheinigungen.Ebdaten_Kalendermonat.Eb_Werte).toEqual({ Eb_Bbegtag: '2024-01-01', Bygr: '9111', Kennzmidi: 'N', Stkl: '1', Kinfrb: '0.0', Kzkist: 'N', Svtg: '30', Ebv_Brutto: '7500.00', Ebv_Stbrlf: '7000.00', Ebv_Stbrso: '500.00', Pst37b: '0.00', Pst40_2: '0.00', Pst40a: '0.00', Pst40b: '0.00', Pst_Sonst: '0.00' })
+    expect(count).toBe(1)
+    const [DXEB] = root.AGTOSV.Sendungs_Body.Rvbea_AGTORV.DXEB
+    expect(DXEB.Steuerungsdaten.Anfgr_Vers).toBe('2.0.0')
+    expect(DXEB.Entgeltbescheinigungen.Ebdaten_Kalendermonat.Eb_Werte).toEqual({ Eb_Bbegtag: '2024-01-01', Eb_Bendtag: { '@_nil': 'true' }, Persgr: '101', Bygr: '9111', Kennzmidi: 'N', Stkl: '1', Fkt: '0.000', Kinfrb: '0.0', Kzkist: 'N', Svtg: '30', Ebv_Brutto: '7500.00', Ebv_Stbrlf: '7000.00', Ebv_Stbrso: '500.00', Pst37b: '0.00', Pst40_1: '0.00', Pst40_2: '0.00', Pst40a: '0.00', Pst40b: '0.00', Pst_Sonst: '0.00' })
   })
 })
 
@@ -138,8 +145,10 @@ describe('data of the firm', () => {
   })
   test('the name has to show the legal form', () => {
     expect(firmForms.length).toBe(73)
-    const firm = { name: 'Muster Bau', street: 'Lange Str. 5', zip: '70173', city: 'Stuttgart' }
-    expect(firmGaps(notice, firm, '123456789016001')).toEqual(['Rechtsform im Namen, zum Beispiel GmbH'])
-    expect(firmGaps({ ...notice, reason: 'A09' }, firm, '')).toEqual([])
+    const facts = { firm: { name: 'Muster Bau', street: 'Lange Str. 5', zip: '70173', city: 'Stuttgart' }, accident: '123456789016001', contact: { phone: '0711 1234', email: '' }, post: null }
+    expect(firmGaps(notice, facts, '2026-10-05T08:00:00')).toEqual(['Rechtsform im Namen, zum Beispiel GmbH'])
+    expect(firmGaps({ ...notice, reason: 'A09' }, { ...facts, accident: '' }, '2026-10-05T08:00:00')).toEqual([])
+    // Error numbers DXBD304 and DXBD602 of the Bundesagentur.
+    expect(firmGaps(notice, { ...facts, firm: { ...facts.firm, name: 'Muster GmbH' }, contact: { phone: '7111234', email: '' } }, '2026-09-30T08:00:00')).toEqual(['Tag der Änderung, er liegt noch in der Zukunft', 'Telefon des Ansprechpartners mit Vorwahl'])
   })
 })

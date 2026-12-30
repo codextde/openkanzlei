@@ -2,7 +2,7 @@ import { peopleColumns } from '../../../core/payroll/imports.ts'
 import { insurerList } from '../../../core/payroll/params.ts'
 import { fullName } from '../../../core/payroll/record.ts'
 import { AppError, fileResponse, type Module, type RouteCtx, zMonth } from '../../module.ts'
-import { type Sheet, xlsx, xlsxMime } from '../../xlsx.ts'
+import { xlsx, xlsxMime } from '../../xlsx.ts'
 import { readList } from '../documents/read/extract.ts'
 import { readDocument, requireOpen } from '../files/service.ts'
 import { notify } from '../portal/service.ts'
@@ -12,13 +12,16 @@ import { runPostings } from './booking.ts'
 import { importMovements, importPeople } from './inputApi.ts'
 import { levyClaims } from './levies.ts'
 import { listNotices } from './notices.ts'
+import { mustBePlausible } from './payDataAnswers.ts'
 import { bookingPdf } from './bookingPdf.ts'
 import { contributionPdf } from './contributionPdf.ts'
 import { accountPdf, accountSheet, certificatePdf, employerPdf, incomePdf, journalPdf, journalSheet, noticesPdf, statementsPdf } from './reportPdfs.ts'
 import { computeRun, getRun, storedRun } from './run.ts'
 import { addEmployeeDocument, employee, employeeDocument, employeeFolders, employees, payslipFile } from './service.ts'
 import { slipDocuments, slipsPdf } from './slipPdf.ts'
-import { accidentProof } from './accidentProof.ts'
+import { accidentPdf, accidentSheet } from './accidentFiles.ts'
+import { shareOut } from './transport/fetch.ts'
+import { isEncrypted, mustBeStaff, openAnswer, ownerOf } from './transport/setup.ts'
 
 const pdf = 'application/pdf'
 const csvMime = 'text/csv; charset=utf-8'
@@ -42,7 +45,7 @@ const one = (c: RouteCtx) => (c.url.searchParams.get('employee') ? number(c.url.
 export const file = async (bytes: Uint8Array | Promise<Uint8Array>, name: string) => fileResponse(await bytes, name.replace(/[/\\]/g, '-'), pdf, true)
 export const sheet = (bytes: Uint8Array, name: string) => fileResponse(bytes, name.replace(/[/\\]/g, '-'), xlsxMime)
 
-async function received(c: RouteCtx): Promise<{ form: FormData; name: string; mime: string; bytes: Uint8Array }> {
+export async function received(c: RouteCtx): Promise<{ form: FormData; name: string; mime: string; bytes: Uint8Array }> {
   const form = await c.req.formData()
   const f = form.get('file')
   if (!(f instanceof File)) throw new AppError('Es ist keine Datei dabei.')
@@ -119,18 +122,18 @@ export const routes: NonNullable<Module['routes']> = {
     const y = yearOf(c)
     const rows = levyClaims(c.db, client, y)
     return sheet(xlsx([{
-      name: 'Erstattungen', title: [`Erstattung U1 und U2, ${y}`, client.name], columns: [{ label: 'Mitarbeiter', width: 24 }, { label: 'Krankenkasse', width: 28 }, { label: 'Umlage', width: 9 }, { label: 'Grund', width: 34 }, { label: 'von', type: 'date' }, { label: 'bis', type: 'date' }, { label: 'Tage', type: 'number' }, { label: 'Entgelt', type: 'money' }, { label: 'Satz %', type: 'number' }, { label: 'Erstattung', type: 'money' }],
-      rows: rows.map((r) => [r.name, r.insurer, r.kind, r.reason, r.from, r.to, r.days, r.pay, r.percent, r.refund]),
+      name: 'Erstattungen', title: [`Erstattung U1 und U2, ${y}`, client.name], columns: [{ label: 'Mitarbeiter', width: 24 }, { label: 'Krankenkasse', width: 28 }, { label: 'Umlage', width: 9 }, { label: 'Grund', width: 34 }, { label: 'von', type: 'date' }, { label: 'bis', type: 'date' }, { label: 'Tage', type: 'number' }, { label: 'Entgelt', type: 'money' }, { label: 'Arbeitgeberanteile', type: 'money', width: 17 }, { label: 'Betriebsrente', type: 'money' }, { label: 'Satz %', type: 'number' }, { label: 'Erstattung', type: 'money' }],
+      rows: rows.map((r) => [r.name, r.insurer, r.kind, r.reason, r.from, r.to, r.days, r.pay, r.shares, r.pension ?? null, r.percent, r.refund]),
     }]), `Erstattung U1 U2 ${y} ${client.name}.xlsx`)
   },
   'GET /payroll/:clientId/accident': (c) => {
     const client = clientOf(c)
     const y = yearOf(c)
-    const proof = accidentProof(c.db, client, y)
-    const s: Sheet = { name: 'Lohnnachweis', title: [`Entgelt und Stunden für die Berufsgenossenschaft, ${y}`, client.name], columns: [{ label: 'Gefahrtarifstelle', width: 18 }, { label: 'Bezeichnung', width: 34 }, { label: 'Personen', type: 'number' }, { label: 'Arbeitsstunden', type: 'number', width: 16 }, { label: 'Entgelt', type: 'money', width: 16 }], rows: proof.rows.map((r) => [r.nr, r.name, r.people, r.hours, r.pay]) }
-    const who: Sheet = { name: 'Mitarbeiter', title: [`Einzelaufstellung zum Lohnnachweis ${y}`, client.name], columns: [{ label: 'Nummer', type: 'number' }, { label: 'Mitarbeiter', width: 30 }, { label: 'Gefahrtarifstelle', width: 18 }, { label: 'Arbeitsstunden', type: 'number', width: 16 }, { label: 'Entgelt im Jahr', type: 'money', width: 16 }, { label: 'davon gemeldet', type: 'money', width: 16 }], rows: proof.people.map((p) => [p.number, p.name, p.nr, p.hours, p.full, p.pay]) }
-    const none: Sheet = { name: 'Nicht gemeldet', title: [`Abgerechnet, aber ohne Entgelt in der Unfallversicherung, ${y}`, client.name], columns: [{ label: 'Nummer', type: 'number' }, { label: 'Mitarbeiter', width: 30 }], rows: proof.others.map((p) => [p.number, p.name]) }
-    return sheet(xlsx([s, who, ...(proof.others.length ? [none] : [])]), `Lohnnachweis ${y} ${client.name}.xlsx`)
+    return sheet(accidentSheet(c.db, client, y), `Lohnnachweis ${y} ${client.name}.xlsx`)
+  },
+  'GET /payroll/:clientId/accident-proof/:id': async (c) => {
+    const client = clientOf(c)
+    return file(await accidentPdf(c.db, client, number(c.params.id)), `Beitragsabrechnung Unfallversicherung ${client.name}.pdf`)
   },
   'GET /payroll/:clientId/income/:employeeId': (c) => {
     const client = clientOf(c)
@@ -181,7 +184,17 @@ export const routes: NonNullable<Module['routes']> = {
   'POST /payroll/:clientId/import/answers': async (c) => {
     const client = clientOf(c, 'write')
     const { bytes } = await received(c)
-    return Response.json(importAnswers(c.db, client, await readList(bytes, 'answers'), c.user.id))
+    if (!isEncrypted(bytes)) {
+      const file = await readList(bytes, 'answers')
+      mustBePlausible(file)
+      return Response.json(importAnswers(c.db, client, file, c.user.id))
+    }
+    const owner = ownerOf(c.db, client)
+    mustBeStaff(c.user, owner)
+    const opened = await openAnswer(c.db, owner, bytes)
+    if (!opened.file) throw new AppError('Die Datei ist entschlüsselt, aber keine Rückmeldung, die das Programm kennt.')
+    const { own, others, left } = shareOut(c.db, client, owner, opened, '', c.user.id)
+    return Response.json({ added: 0, known: 0, silent: opened.file.other, accepted: [], breaches: opened.file.breaches, ...own, others: others + left })
   },
   'POST /payroll/:clientId/import/people': async (c) => {
     const client = clientOf(c, 'write')

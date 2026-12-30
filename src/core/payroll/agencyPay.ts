@@ -42,7 +42,12 @@ export interface Gap {
   start: IsoDate
   end: IsoDate | null
 }
-const gapKinds: Partial<Record<MonthAbsence['kind'], number>> = { childSick: 2, maternity: 3, parental: 6, unpaid: 9, unexcused: 10 }
+/** A ban on work has no key of its own (§ 56 Abs. 1 Satz 1 IfSG); after the sick pay nobody pays (Aussteuerung). */
+const gapKinds: Partial<Record<MonthAbsence['kind'], number>> = {
+  childSick: 2, maternity: 3, parental: 6, unpaid: 9, unexcused: 10, strike: 10, workBan: 10, escort: 1, careShort: 13, care: 5, military: 8, quarantine: 15, sickEnded: 11, jobless: 11,
+}
+/** The state pays for these: the month stays whole. */
+const compensated = [15, 16]
 /** Absences without pay, sickness from the day the employer stops paying. */
 export function gapsOf(absences: MonthAbsence[], sickEnds: Map<number, IsoDate>, exhausted: IsoDate | null): Gap[] {
   const list = absences.flatMap((a): Gap[] => {
@@ -61,8 +66,9 @@ export function gapsOf(absences: MonthAbsence[], sickEnds: Map<number, IsoDate>,
 const month1 = (start: IsoDate) => addMonths(start, 1)
 /** Longer than a month of the calendar (§ 7 Abs. 3 SGB IV). */
 export const isLong = (g: Gap): boolean => !g.end || g.end >= month1(g.start)
+interface Break { from: IsoDate; to: IsoDate; late: boolean }
 /** Days on which the job does not go on: from the first day, with unpaid leave after a month. */
-export const breaks = (gaps: Gap[]): { from: IsoDate; to: IsoDate; late: boolean }[] => gaps.flatMap((g) => {
+export const breaks = (gaps: Gap[]): Break[] => gaps.filter((g) => !compensated.includes(g.kind)).flatMap((g) => {
   const late = g.kind === 9 || g.kind === 10
   const from = late ? month1(g.start) : g.start
   return g.end && from > g.end ? [] : [{ from, to: g.end ?? '9999-12-31', late }]
@@ -76,6 +82,8 @@ export interface PayPeriod {
   other: AgencyPay['other']
   /** The pay of the month had to be split. */
   split: boolean
+  /** Without pay, but sent all the same. */
+  empty?: true
 }
 export interface AgencyMonth {
   month: string
@@ -87,9 +95,8 @@ export interface AgencyMonth {
   /** Working days that were paid. */
   paid: IsoDate[]
 }
-/** Splits the months where the job was interrupted. What was not settled when the break began is left out. */
-export function payPeriods(months: AgencyMonth[], gaps: Gap[]): PayPeriod[] {
-  const off = breaks(gaps)
+/** Splits the months where the job was interrupted. What was not settled when the break began is left out. `off`: other breaks than those that end the insurance. */
+export function payPeriods(months: AgencyMonth[], gaps: Gap[], off: Break[] = breaks(gaps)): PayPeriod[] {
   return months.flatMap((m) => {
     let parts: { from: IsoDate; to: IsoDate; next: (typeof off)[number] | null }[] = [{ from: m.from, to: m.to, next: null }]
     for (const b of off) {
@@ -101,19 +108,20 @@ export function payPeriods(months: AgencyMonth[], gaps: Gap[]): PayPeriod[] {
       const days = m.paid.filter((d) => d >= p.from && d <= p.to).length
       const share = (amount: Cents) => (whole ? amount : m.paid.length ? round((amount * days) / m.paid.length) : 0)
       const once = n === kept.length - 1 ? m.pay.once : 0
-      return { from: p.from, to: p.to, regular: share(m.pay.regular), once, other: m.pay.other && { ...m.pay.other, amount: share(m.pay.other.amount - m.pay.once) + once }, split: !whole && days > 0 }
+      return { from: p.from, to: p.to, regular: share(m.pay.regular), once, other: m.pay.other && { ...m.pay.other, amount: share(m.pay.other.amount - m.pay.once) + once }, split: !whole && days > 0, ...(whole && gaps.some((g) => compensated.includes(g.kind) && g.start <= p.from && g.end! >= p.to) ? { empty: true as const } : {}) }
     })
   })
 }
+/** First day of the last so many months. */
+export const monthsBack = (end: IsoDate, months: number): IsoDate => addDays(addMonths(end, -months), 1)
+/** Fewer than 150 days with pay in the last twelve months. */
+export const fewDays = (all: PayPeriod[], end: IsoDate): boolean =>
+  all.filter((p) => p.from <= end && p.to >= monthsBack(end, 12) && (p.regular > 0 || p.once > 0)).reduce((n, p) => n + diffDays(p.from, p.to) + 1, 0) < 150
 /** Months that are reported: those of the last twelve months, of the last 24 when they hold fewer than 150 days with pay (§ 150 Abs. 3 SGB III). */
 export function reported(all: PayPeriod[], end: IsoDate, long: boolean): PayPeriod[] {
-  const since = (months: number) => addDays(addMonths(end, -months), 1)
-  const paid = all.filter((p) => p.from <= end && (p.regular > 0 || p.once > 0))
-  const year = paid.filter((p) => p.to >= since(12))
-  const days = year.reduce((n, p) => n + diffDays(p.from, p.to) + 1, 0)
-  const first = since(long || days < 150 ? 24 : 12)
+  const first = monthsBack(end, long || fewDays(all, end) ? 24 : 12)
   const list = all.filter((p) => p.to >= first && p.from <= end)
   // Months without pay are left out; a part before unpaid leave of more than a month stays.
-  const result = list.filter((p) => p.regular > 0 || p.once > 0 || (p.to !== endOfMonth(p.to) && list.some((q) => q.regular > 0 && q.from > p.to && q.from.slice(0, 7) === p.from.slice(0, 7))))
+  const result = list.filter((p) => p.regular > 0 || p.once > 0 || p.empty || (p.to !== endOfMonth(p.to) && list.some((q) => q.regular > 0 && q.from > p.to && q.from.slice(0, 7) === p.from.slice(0, 7))))
   return result.length ? result : all.filter((p) => p.from <= end).slice(-1)
 }

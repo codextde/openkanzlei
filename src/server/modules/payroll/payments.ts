@@ -77,23 +77,24 @@ function people(db: Db, results: Result[], run: RunRow, client: Client): Plan[] 
       add(r.slip, 1)
       if (r.before) add(r.before, -1)
     }
-    let n = 0
+    // What comes back is counted apart: the places of the payments stay as they were.
+    let [n, back] = [0, 0]
     for (const { line, amount } of lines.values()) {
-      if (amount <= 0 && !line.payee!.pooled) continue
+      if (amount === 0 && !line.payee!.pooled) continue
       const claim = line.claimId !== undefined
       const { name: payee, iban, reference } = line.payee!
       if (line.payee!.pooled) {
         const key = payeeKey(line)
         const sea = line.nr === '8016' || line.nr === '5170'
         const to = iban ?? (sea ? settings.insurers['98094032']?.iban || null : null)
-        const known = pooled.get(key) ?? { group: 'plan', name: payee, iban: to, amount: 0, account: payAccount(db, client, payrollAccounts[client.chart].claims), text: [reference, sea ? `Betriebsnummer ${settings.companyNumber} Seemannskasse` : line.nr === '5160' ? 'Versorgungsumlage' : 'Zusatzversorgung', label].filter(Boolean).join(' '), date: run.payDate, ref: `payroll:${run.id}:fund:${pooled.size + 1}`, other: null, problem: ibanProblem(to) }
+        const known = pooled.get(key) ?? { group: 'plan', name: payee, iban: to, amount: 0, account: payAccount(db, client, payrollAccounts[client.chart].claims), text: [reference, sea ? `Betriebsnummer ${settings.companyNumber} Seemannskasse` : line.nr === '5160' ? 'Versorgungsumlage' : line.nr === '5180' ? 'Umlagen U1 und U2' : 'Zusatzversorgung', label].filter(Boolean).join(' '), date: run.payDate, ref: `payroll:${run.id}:fund:${pooled.size + 1}`, other: null, problem: ibanProblem(to) }
         pooled.set(key, { ...known, amount: known.amount + amount })
         continue
       }
-      list.push({ group: claim ? 'claim' : 'plan', name: payee, iban, amount, account: payAccount(db, client, line.kind === 'employer' ? payrollAccounts[client.chart].claims : line.accounts[client.chart]), text: [reference, claim ? `Pfändung ${now.lastName}` : fullName(now), label].filter(Boolean).join(' '), date: run.payDate, ref: `payroll:${run.id}:to:${employeeId}:${++n}`, other: null, problem: ibanProblem(iban) })
+      list.push({ group: claim ? 'claim' : 'plan', name: payee, iban, amount, account: payAccount(db, client, line.kind === 'employer' ? payrollAccounts[client.chart].claims : line.accounts[client.chart]), text: [reference, claim ? `Pfändung ${now.lastName}` : fullName(now), label].filter(Boolean).join(' '), date: run.payDate, ref: `payroll:${run.id}:to:${employeeId}:${amount < 0 ? `back${++back}` : ++n}`, other: null, problem: ibanProblem(iban) })
     }
   }
-  return [...list, ...[...pooled.values()].filter((p) => p.amount > 0)]
+  return [...list, ...[...pooled.values()].filter((p) => p.amount !== 0)].map((p) => (p.amount > 0 || p.other ? p : { ...p, other: 'Guthaben, bitte zurückfordern oder mit der nächsten Zahlung verrechnen', problem: null }))
 }
 
 /** Contributions of a month for each insurer; they fall due before the wages are final. */

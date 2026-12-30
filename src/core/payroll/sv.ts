@@ -10,10 +10,12 @@
  * by one and added. The Zusatzbeitrag is a contribution of its own. Nothing else is rounded in between.
  *
  * Not covered, and refused or left to the caller: Knappschaft pension insurance, agricultural health insurance,
- * fictitious pay during Kurzarbeit, Altersteilzeit top-ups, several employments of one person (§ 22 Abs. 2 SGB IV).
+ * contributions on lost pay during Kurzarbeit, Altersteilzeit top-ups, several employments of one person (§ 22 Abs. 2 SGB IV).
  */
 import data from '../../data/lohn/params.json' with { type: 'json' }
 import type { Cents } from '../money.ts'
+import { privateSubsidy, type SubsidyBase, subsidyRate, type Voluntary, voluntaryLine } from './subsidy.ts'
+import { divide, rateInt, ratio, share } from './svMath.ts'
 
 export type SvYear = 2025 | 2026 | 2027
 
@@ -71,26 +73,6 @@ export function svParams(year: SvYear, options: SvParamsOptions = {}): SvParams 
     haushalt: y.minijob.privathaushalt,
   }
 }
-
-// ── exact arithmetic ───────────────────────────────────────────────────────────────────────────────────────────────
-
-/** Rates are kept as integers with four decimals of a percent: 14.6 % = 146000. */
-const RATE = 10_000
-const rateInt = (percent: number): number => {
-  const value = Math.round(percent * RATE)
-  if (Math.abs(value - percent * RATE) > 1e-6) throw new RangeError(`Rate ${percent} has more than four decimals`)
-  return value
-}
-
-/** n / d, half up, exact. */
-function divide(n: bigint, d: bigint): Cents {
-  if (n < 0n || d <= 0n) throw new RangeError('Negative contribution base')
-  return Number((2n * n + d) / (2n * d))
-}
-
-/** base × rate (as rateInt), half up to the cent. */
-const share = (base: Cents, rate: number): Cents => divide(BigInt(base) * BigInt(rate), BigInt(100 * RATE))
-const ratio = (amount: Cents, n: number, d: number): Cents => divide(BigInt(amount) * BigInt(n), BigInt(d))
 
 /** Pro-rata ceiling for a number of SV days (360 per year, § 223 Abs. 3 SGB V, § 341 Abs. 4 SGB III). */
 export const anteiligeBbg = (bbgJahr: Cents, svTage: number): Cents => ratio(bbgJahr, svTage, 360)
@@ -231,6 +213,14 @@ export function einmalzahlung(input: EinmalzahlungInput): EinmalzahlungResult {
 
 // ── one pay period ─────────────────────────────────────────────────────────────────────────────────────────────────
 
+interface Fraction {
+  monatsentgelt: Cents
+  zaehler: number
+  nenner: number
+  umlage?: { zaehler: number; nenner: number }
+  /** One-time pay of the other jobs in the month: the formulas take it with that of this job. */
+  einmal?: number
+}
 export interface SvInput {
   params: SvParams
   /** Personengruppenschlüssel, e.g. "101", "102" (trainee), "109" (Minijob), "110" (short-term), "121", "123" */
@@ -253,24 +243,34 @@ export interface SvInput {
   sachsen?: boolean
   /** The regular monthly pay (yearly average with expected one-time pay) is above the Geringfügigkeitsgrenze and at most 2,000 EUR */
   uebergangsbereich?: boolean
-  /** Partial month in the Übergangsbereich with an agreed other divisor than calendar days/30: full monthly pay and the fraction paid */
-  teilmonat?: { monatsentgelt: Cents; zaehler: number; nenner: number }
+  /** Partial month in the Übergangsbereich with an agreed other divisor than calendar days/30, or several jobs: full monthly pay and the fraction paid; `umlage`: that of the regular pay alone */
+  teilmonat?: Fraction
+  /** Several jobs: the unemployment insurance adds others than the rest. */
+  arbeitslos?: { uebergangsbereich: boolean; teilmonat?: Fraction }
+  /** One-time pay after the end of the job: regular pay and SV days of the last period, which it is added to in the Übergangsbereich. */
+  davor?: { entgelt: Cents; tage: number }
   /** Levy rates in percent; leave out when the employer does not take part */
   u1?: number
   u2?: number
+  /** Paid out of a time account like one-time pay: U1 and U2 count it too. */
+  zeitguthaben?: Cents
   /** false for public employers that cannot become insolvent (§ 358 Abs. 1 SGB III); private households never pay it */
   insolvenzgeldumlage?: boolean
   /** Minijob in a private household (personengruppe 209/210) */
   privathaushalt?: boolean
-  /** Minijob: employer pays the uniform 2 % tax */
-  pauschsteuer?: boolean
+  /** Minijob: employer pays the uniform 2 % tax; 'regular': one-time pay is taxed otherwise */
+  pauschsteuer?: boolean | 'regular'
   /** Minijob: false when the minimum pension base (175 EUR) must not be applied because another compulsory pension insurance exists */
   mindestbeitragRv?: boolean
-  /**
-   * Privately insured employees: monthly premiums that count for the subsidy (§ 257 Abs. 2a SGB V, § 61 Abs. 2 SGB XI).
-   * Voluntary GKV members who pay on their own: calculate with group 9xx1, the employer's share is the subsidy (§ 257 Abs. 1).
-   */
+  /** Minijob: pay from other Minijobs with pension insurance, they share the minimum base; and the days it counts for when not all SV days. */
+  minijobAnderswo?: Cents
+  mindestTage?: number
+  /** Privately insured employees: monthly premiums that count for the subsidy (§ 257 Abs. 2a SGB V, § 61 Abs. 2 SGB XI). */
   pkv?: { kv: Cents; pv: Cents; krankengeld: boolean }
+  /** KV group 9, or group 0 when the member pays the insurer himself and gets the subsidy with the pay. */
+  freiwillig?: Voluntary
+  /** Lost pay of short-time work that counts for the subsidies. */
+  fiktiv?: Cents
   /** Contribution to a professional pension scheme (§ 172a SGB VI) */
   versorgungswerk?: Cents
 }
@@ -304,7 +304,7 @@ export interface SvResult {
   /** Everything that goes to the Einzugsstelle */
   einzugsstelle: Cents
   /**
-   * Tax-free subsidies the employer pays to the employee: private or professional schemes.
+   * Tax-free subsidies the employer pays to the employee: private or professional schemes, or voluntary members who pay themselves.
    * For voluntary members (KV group 9) the subsidy is the employer's share in `zeilen`.
    */
   zuschuss: { kv: Cents; pv: Cents; versorgungswerk: Cents }
@@ -328,7 +328,7 @@ export function svBeitraege(input: SvInput): SvResult {
   if (!Number.isInteger(days) || days < 0 || days > 30) throw new RangeError('svTage must be 0 to 30')
   const once = typeof input.einmal === 'object' ? input.einmal : byBranch(() => (input.einmal as Cents | undefined) ?? 0)
 
-  if (MINIJOB.has(pg) || kv === '6' || rv === '5') return minijob(input, kv, rv, alv, pv, once.rvAlv)
+  if (MINIJOB.has(pg) || (kv === '6' && pg !== '101') || rv === '5') return minijob(input, kv, rv, alv, pv, once.rvAlv)
   if (SHORT_TERM.has(pg) && input.beitragsgruppe !== '0000') throw new RangeError('Short-term employment is free of contributions: group 0000')
 
   const cap = (bbg: Cents) => Math.min(laufend, anteiligeBbg(bbg, days))
@@ -336,16 +336,20 @@ export function svBeitraege(input: SvInput): SvResult {
   const normal = { kv: caps.kv + once.kv, pv: caps.pv + once.pv, rv: caps.rv + once.rvAlv, alv: caps.rv + inBranch(once, 'alv') }
 
   // Übergangsbereich: the formulas work on the pay of a full month, the result is cut to the partial month
-  let midi: { be: Cents; an: Cents; umlage: Cents } | null = null
-  if (input.uebergangsbereich && !NO_MIDIJOB.has(pg) && days > 0) {
-    const [n, d] = input.teilmonat ? [input.teilmonat.zaehler, input.teilmonat.nenner] : [days, 30]
-    const full = input.teilmonat ? input.teilmonat.monatsentgelt : ratio(laufend, 30, days)
-    const ae = full + once.rvAlv
-    if (ae <= p.midijobObergrenze) {
-      const part = (amount: Cents) => (n === d ? amount : ratio(amount, n, d))
-      midi = { be: part(midijobGesamt(ae, p)), an: part(midijobArbeitnehmer(ae, p)), umlage: part(midijobGesamt(full, p)) }
-    }
+  const zone = (applies: boolean, teil: Fraction | undefined, extra: Cents): { be: Cents; an: Cents; umlage: Cents } | null => {
+    if (!applies || NO_MIDIJOB.has(pg) || (days === 0 && extra === 0)) return null
+    // One-time pay in a month without SV days follows the formulas on its own, after the end of the job together with the last pay.
+    const last = !teil && !days && input.davor?.tage ? input.davor : null
+    const [n, d] = teil ? [teil.zaehler, teil.nenner] : days || last ? [days || last!.tage, 30] : [1, 1]
+    const full = teil ? teil.monatsentgelt : days ? ratio(laufend, 30, days) : last ? ratio(last.entgelt, 30, last.tage) : 0
+    const ae = full + extra + (teil?.einmal ?? 0)
+    if (ae > p.midijobObergrenze) return null
+    const part = (amount: Cents, x = n, y = d) => (x === y ? amount : ratio(amount, x, y))
+    const paid = last ? { be: part(midijobGesamt(full, p)), an: part(midijobArbeitnehmer(full, p)) } : { be: 0, an: 0 }
+    return { be: part(midijobGesamt(ae, p)) - paid.be, an: part(midijobArbeitnehmer(ae, p)) - paid.an, umlage: last ? 0 : part(midijobGesamt(full, p), teil?.umlage?.zaehler, teil?.umlage?.nenner) }
   }
+  const midi = zone(input.uebergangsbereich === true, input.teilmonat, once.rvAlv)
+  const midiAlv = input.arbeitslos ? zone(input.arbeitslos.uebergangsbereich, input.arbeitslos.teilmonat, inBranch(once, 'alv')) : midi
 
   // Geringverdiener (§ 20 Abs. 3 SGB IV): the employer bears everything; from one-time pay above the limit, both share
   const lowLimit = ratio(p.geringverdiener, days, 30)
@@ -353,8 +357,9 @@ export function svBeitraege(input: SvInput): SvResult {
   const lowBase = (base: Cents) => (pg === '123' ? base : Math.min(base, lowLimit))
 
   const lines: SvLine[] = []
+  const zoneOf = midi
   /** Contribution shared half and half, or borne by the employer alone. */
-  const equal = (branch: SvBranch, gruppe: string, base: Cents, fullRate: number, employerHalfOnly = false) => {
+  const equal = (branch: SvBranch, gruppe: string, base: Cents, fullRate: number, employerHalfOnly = false, midi = zoneOf) => {
     const half = rateInt(fullRate / 2)
     if (midi) {
       const total = 2 * share(midi.be, half)
@@ -372,40 +377,70 @@ export function svBeitraege(input: SvInput): SvResult {
     push(lines, branch, gruppe, base, base, each, each)
   }
 
-  if (kv !== '0') {
+  const full = input.freiwillig?.base ?? { kv: anteiligeBbg(p.bbgKvJahr, days), pv: anteiligeBbg(p.bbgPvJahr, days) }
+  const fictive = Math.max(0, input.fiktiv ?? 0)
+  const pay = midi ? { kv: laufend + once.kv, pv: laufend + once.pv } : normal
+  /** Short-time work: the lost pay counts up to what is left below the ceiling. */
+  const subsidised = (k: 'kv' | 'pv', byCeiling = false): SubsidyBase => (byCeiling && !fictive ? { pay: full[k], fictive: 0 } : { pay: pay[k], fictive: Math.min(fictive, Math.max(0, full[k] - caps[k])) })
+  const own = input.freiwillig
+  // Somebody who pays the health insurer pays it for the care insurance too, whether the group says 0110 or 0111.
+  const paysCare = Boolean(own) && kv === '0'
+  const fixed = own?.amounts
+  const typed = (branch: SvBranch, gruppe: string, basis: Cents, gesamt: Cents, arbeitgeber: Cents) => void lines.push({ branch, gruppe, basis, basisArbeitnehmer: basis, arbeitnehmer: gesamt - arbeitgeber, arbeitgeber, gesamt })
+  if (kv === '4') {
+    // Family members on a farm: the fund bills the farmer directly.
+  } else if (kv === '5') equal('kv', '1000', normal.kv, p.kvAllgemein, true)
+  // The flat rate follows the pay of this job, without the ceiling several jobs share (§ 249b SGB V).
+  else if (kv === '6') push(lines, 'kv', '6000', laufend + once.kv, laufend + once.kv, 0, share(laufend + once.kv, rateInt(p.minijob.kv)))
+  else if (kv === '9' && fixed) typed('kv', '9000', full.kv, fixed.kv, fixed.firmKv)
+  else if (kv === '9') {
+    if (input.zusatzbeitrag === undefined) throw new RangeError('zusatzbeitrag is required for this contribution group')
+    const rate = own?.reduced ? p.kvErmaessigt : p.kvAllgemein
+    // One-time pay raises the part of the employer at most to half of the month.
+    const base = subsidised('kv', own?.byCeiling)
+    const most = { ...base, pay: Math.min(base.pay, full.kv) }
+    const line = (branch: SvBranch, gruppe: string, percent: number) => lines.push(voluntaryLine(branch, gruppe, full.kv, { all: rateInt(percent), employer: rateInt(percent / 2), whole: rateInt(percent) }, most))
+    line('kv', '9000', rate)
+    line('kvZusatz', 'ZBF', input.zusatzbeitrag)
+  } else if (kv !== '0') {
     equal('kv', `${kv}000`, normal.kv, kv === '3' ? p.kvErmaessigt : p.kvAllgemein)
     // § 242 Abs. 3 SGB V: average rate for Geringverdiener
     const zusatz = low ? p.kvZusatzDurchschnitt : input.zusatzbeitrag
     if (zusatz === undefined) throw new RangeError('zusatzbeitrag is required for this contribution group')
-    equal('kvZusatz', kv === '9' ? 'ZBF' : 'ZBP', normal.kv, zusatz)
+    equal('kvZusatz', 'ZBP', normal.kv, zusatz)
   }
   if (rv !== '0') equal('rv', `0${rv}00`, normal.rv, p.rv, rv === '3')
-  if (alv !== '0') equal('alv', `00${alv}0`, normal.alv, p.alv, alv === '2')
-  if (pv !== '0') lines.push(pflege(input, kv, pv, normal.pv, midi, low ? lowBase(normal.pv) : null))
+  if (alv !== '0') equal('alv', `00${alv}0`, normal.alv, p.alv, alv === '2', midiAlv)
+  if (kv === '9' && pv !== '0' && fixed) typed('pv', 'PVF', full.pv, fixed.pv, fixed.firmPv)
+  else if (kv === '9' && pv !== '0') {
+    const { an, ag, zuschlag, abschlag } = careRates(input, kv, pv)
+    const base = subsidised('pv', own?.byCeiling)
+    lines.push(voluntaryLine('pv', 'PVF', full.pv, { all: an + ag + zuschlag - abschlag, employer: ag, whole: pv === '2' ? 0 : rateInt(p.pv) }, { ...base, pay: Math.min(base.pay, full.pv) }))
+  } else if (pv !== '0' && kv !== '4' && !paysCare) lines.push(pflege(input, kv, pv, normal.pv, midi, low ? lowBase(normal.pv) : null))
 
   // Levies: U1/U2 from regular pay only, Insolvenzgeldumlage also from one-time pay; ceiling of the pension insurance
-  const levyBase = midi ? midi.umlage : caps.rv
+  const levyBase = (midi ? midi.umlage : caps.rv) + (input.zeitguthaben ?? 0)
   const insoBase = midi ? midi.be : normal.rv
   levies(lines, input, levyBase, insoBase)
 
-  const pkvBase = midi ? { kv: laufend + once.kv, pv: laufend + once.pv } : normal
+  const health = subsidyRate(p, input.pkv ? input.pkv.krankengeld : !own?.reduced, input.pkv ? p.kvZusatzDurchschnitt : (input.zusatzbeitrag ?? p.kvZusatzDurchschnitt))
+  const care = { half: rateInt(pvEmployer(p, input.sachsen)), full: rateInt(p.pv) }
+  const selfPaid = (k: 'kv' | 'pv', rate: { half: number; full: number }) => {
+    const base = subsidised(k, own!.byCeiling)
+    return share(Math.min(base.pay, full[k]), rate.half) + share(base.fictive, rate.full)
+  }
   return result(lines, midi !== null, low, {
-    kv: input.pkv && kv === '0' ? pkvZuschuss(p, input.pkv.kv, pkvBase.kv, input.pkv.krankengeld) : 0,
-    pv: input.pkv && pv === '0' ? Math.min(Math.floor(input.pkv.pv / 2), share(pkvBase.pv, rateInt(pvEmployer(p, input.sachsen)))) : 0,
+    kv: kv !== '0' ? 0 : input.pkv ? privateSubsidy(input.pkv.kv, subsidised('kv'), health.half, health.full) : own ? (fixed?.firmKv ?? selfPaid('kv', health)) : 0,
+    pv: pv !== '0' && !paysCare ? 0 : input.pkv ? privateSubsidy(input.pkv.pv, subsidised('pv'), care.half, care.full) : own ? (fixed?.firmPv ?? selfPaid('pv', care)) : 0,
     versorgungswerk: input.versorgungswerk && rv === '0' ? Math.min(Math.floor(input.versorgungswerk / 2), share(midi ? midi.be : normal.rv, rateInt(p.rv / 2))) : 0,
   })
-}
-
-/** § 257 Abs. 2a SGB V: half general or reduced rate plus half the average Zusatzbeitrag, at most half the premium. */
-function pkvZuschuss(p: SvParams, premium: Cents, base: Cents, krankengeld: boolean): Cents {
-  const rate = (krankengeld ? p.kvAllgemein : p.kvErmaessigt) / 2 + p.kvZusatzDurchschnitt / 2
-  return Math.min(Math.floor(premium / 2), share(base, rateInt(rate)))
 }
 
 /** Saxony: the employees bear one percentage point alone (§ 58 Abs. 3 SGB XI). */
 const pvEmployer = (p: SvParams, sachsen?: boolean): number => (sachsen ? (p.pv - 1) / 2 : p.pv / 2)
 
-function pflege(input: SvInput, kv: string, pv: string, base: Cents, midi: { be: Cents; an: Cents } | null, alone: Cents | null): SvLine {
+/** Rates of the care insurance for both sides, with the surcharge or the discount of the employee. */
+function careRates(input: SvInput, kv: string, pv: string) {
   const p = input.params
   const kinder = Math.min(5, input.kinder ?? 0)
   if (input.kinderlos && kinder > 0) throw new RangeError('kinderlos and kinder exclude each other')
@@ -417,10 +452,13 @@ function pflege(input: SvInput, kv: string, pv: string, base: Cents, midi: { be:
   let an = ag + extra / (divisor / 2)
   // voluntary members with Beihilfe have no claim to a subsidy (§ 61 Abs. 7 SGB XI)
   if (pv === '2' && kv === '9') [an, ag] = [an + ag, 0]
-  const zuschlag = input.kinderlos ? rateInt(p.pvKinderlos) : 0
-  const abschlag = kinder > 1 ? rateInt(p.pvAbschlagJeKind) * (kinder - 1) : 0
+  return { an, ag, zuschlag: input.kinderlos ? rateInt(p.pvKinderlos) : 0, abschlag: kinder > 1 ? rateInt(p.pvAbschlagJeKind) * (kinder - 1) : 0 }
+}
+
+function pflege(input: SvInput, kv: string, pv: string, base: Cents, midi: { be: Cents; an: Cents } | null, alone: Cents | null): SvLine {
+  const { an, ag, zuschlag, abschlag } = careRates(input, kv, pv)
   const line = (basis: Cents, basisArbeitnehmer: Cents, arbeitnehmer: Cents, arbeitgeber: Cents): SvLine => ({
-    branch: 'pv', gruppe: kv === '9' ? 'PVF' : '0001', basis, basisArbeitnehmer, arbeitnehmer, arbeitgeber, gesamt: arbeitnehmer + arbeitgeber,
+    branch: 'pv', gruppe: '0001', basis, basisArbeitnehmer, arbeitnehmer, arbeitgeber, gesamt: arbeitnehmer + arbeitgeber,
   })
 
   if (midi) {
@@ -451,14 +489,17 @@ function minijob(input: SvInput, kv: string, rv: string, alv: string, pv: string
   if (rv === '5') push(lines, 'rv', '0500', ae, ae, 0, share(ae, rateInt(rates.rv)))
   if (rv === '1' && ae > 0) {
     // § 163 Abs. 8 SGB VI, § 2 Abs. 1 Satz 5 BVV: the employee pays the difference up to the full contribution
-    const min = input.mindestbeitragRv === false ? 0 : ratio(p.minijobMindestbemessungRv, days, 30)
+    const all = ratio(p.minijobMindestbemessungRv, input.mindestTage ?? days, 30)
+    const other = input.minijobAnderswo ?? 0
+    const min = input.mindestbeitragRv === false || ae + other >= all ? 0 : ratio(all, ae, ae + other)
     const ag = share(ae, rateInt(rates.rv))
     if (ae < min) push(lines, 'rv', '0100', min, min, share(min, rateInt(p.rv)) - ag, ag)
     else push(lines, 'rv', '0100', ae, ae, share(ae, rateInt(p.rv) - rateInt(rates.rv)), ag)
   }
-  levies(lines, input, input.laufend, ae)
+  levies(lines, input, input.laufend + (input.zeitguthaben ?? 0), ae)
   // the 2 % tax needs pension contributions of the employer (§ 40a Abs. 2 EStG); otherwise 20 % or the individual tax applies
-  if (input.pauschsteuer && rv !== '0') push(lines, 'pauschsteuer', 'St', ae, ae, 0, share(ae, rateInt(rates.pauschsteuer)))
+  const taxed = input.pauschsteuer === 'regular' ? input.laufend : ae
+  if (input.pauschsteuer && rv !== '0') push(lines, 'pauschsteuer', 'St', taxed, taxed, 0, share(taxed, rateInt(rates.pauschsteuer)))
   return result(lines, false, false, { kv: 0, pv: 0, versorgungswerk: 0 })
 }
 
@@ -492,7 +533,7 @@ function result(zeilen: SvLine[], uebergangsbereich: boolean, geringverdiener: b
 
 /** Order of the key: health, pension, unemployment, long-term care. */
 function groups(key: string): [kv: string, rv: string, alv: string, pv: string] {
-  const match = /^([01369])([0135])([012])([012])$/.exec(key)
+  const match = /^([0134569])([0135])([012])([012])$/.exec(key)
   if (!match) throw new RangeError(`Beitragsgruppenschlüssel ${key} is unknown or not supported`)
   return [match[1]!, match[2]!, match[3]!, match[4]!]
 }

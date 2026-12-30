@@ -37,5 +37,5 @@ export function effective(db: Db, clientId: number, from: string, to: string, em
 /** The slip with the days of leave and sickness as they are known today: a late sick note rarely changes the pay. */
 export function currentDays(e: Pick<EmployeeRecord, 'start' | 'end' | 'week'>, s: Slip, absences: MonthAbsence[]): Slip {
   const d = monthDays(e, s.month, absences)
-  return { ...s, days: { ...s.days, vacation: d.vacation, sick: d.sick.workdays } }
+  return { ...s, days: { ...s.days, vacation: d.vacation, sick: d.sick.workdays, ...(d.states.released ? { released: d.states.released.workdays, releasedPart: d.states.released.calendar / d.paidDates.size } : {}) } }
 }

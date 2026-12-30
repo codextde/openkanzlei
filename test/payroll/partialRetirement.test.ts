@@ -8,7 +8,9 @@ import { retirementFindings } from '../../src/core/payroll/partialRetirementChec
 import { withRetirement } from '../../src/core/payroll/partialRetirementHistory.ts'
 import { type RecordInput, zRecord } from '../../src/core/payroll/record.ts'
 import { certificate } from '../../src/core/payroll/reports.ts'
-import { accidentPay, type RetirementPay } from '../../src/core/payroll/slip.ts'
+import { accidentPay } from '../../src/core/payroll/accident.ts'
+import { periodPay } from '../../src/core/payroll/deuev.ts'
+import { type RetirementPay, svParts } from '../../src/core/payroll/slip.ts'
 import { type World, world } from '../helpers.ts'
 import { person } from './locked.ts'
 
@@ -76,10 +78,15 @@ describe('months', () => {
     const c = certificate([slip])
     expect(c.lines).toMatchObject({ '3': 2_000_00, '15': 400_00, '22a': 186_00, '23a': 186_00 })
   })
-  test('no Übergangsbereich although 1,900 lie inside it (circular 3.3)', () => {
-    const { slip } = atz({}, { salary: 3_800_00 }).lock('2026-07')
-    expect(slip.sv.midijob).toBe(false)
-    expect(rv(slip)[0]!.arbeitnehmer).toBe(176_70)
+  test('Übergangsbereich for the halved pay, whatever it was before (BSG 15.08.2018, B 12 R 4/18 R); not for the extra pension base and the top-up', () => {
+    const p = atz({}, { salary: 3_800_00 })
+    const { slip, line } = p.lock('2026-07')
+    expect(slip.sv.midijob).toBe(true)
+    // § 20 Abs. 2a SGB IV with F = 0.6619: 1,900 become 1,885.41, 1,856.84 for the employee. The extra base is 80 percent of 1,900.
+    expect(rv(slip).map((l) => [l.basis, l.basisArbeitnehmer, l.arbeitnehmer, l.arbeitgeber])).toEqual([[1_885_41, 1_856_84, 172_69, 177_99], [1_520_00, 0, 0, 282_72]])
+    expect(line('6050')!.amount).toBe(380_00)
+    // The pension is worked out from the real pay and the extra base.
+    expect(periodPay(svParts(slip)[0]!, '2026-07')).toMatchObject({ regular: 3_405_41, pension: 3_420_00 })
   })
   test('leave phase: reduced health rate, no levy U1, credit used up', () => {
     const { slip } = atz({ start: '2024-07-01', leave: '2026-01-01', end: '2027-06-30' }).lock('2026-07')
@@ -172,7 +179,7 @@ describe('checks', () => {
   test('what the law asks for', () => {
     expect(texts(record({ topUp: 15 }))).toContain('stop Altersteilzeit: Die Aufstockung liegt unter 20 %')
     expect(texts(record({}, { birthDate: '1972-03-10' }))).toContain('erst ab 55 Jahren')
-    expect(texts(record({ end: '2031-12-31' }))).toContain('Regelaltersgrenze ist vor dem 01.04.2031')
+    expect(texts(record({ end: '2031-12-31' }))).toContain('Ab dem 01.04.2031 ist die Regelaltersgrenze erreicht')
     expect(texts(record({ leave: '2028-01-01', end: '2029-12-31' }))).toContain('mehr als drei Jahre')
     expect(texts(record({}, { salary: 1_200_00 }))).toContain('nicht über der Minijob-Grenze')
 

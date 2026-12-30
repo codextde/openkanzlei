@@ -3,7 +3,7 @@ import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { formatDate, monthNames } from '~/core/dates.ts'
 import { formatEuro } from '~/core/money.ts'
 import { claimKinds, planKinds } from '~/core/payroll/kinds.ts'
-import { units } from '~/core/payroll/wagetypes.ts'
+import { dailyRates, units } from '~/core/payroll/wagetypes.ts'
 import { api } from '../../api.ts'
 import { useClient } from '../../context.tsx'
 import { Button, Card, confirm, CostInput, DateInput, Dialog, Field, Fields, Form, Money, MoneyInput, NumberInput, Select, Table, TextArea, TextInput } from '../../kit/index.ts'
@@ -44,7 +44,7 @@ export function PayItems({ person: p, mayWrite }: { person: Person; mayWrite: bo
       </Card>
       <Card title="Betriebliche Altersversorgung und vermögenswirksame Leistungen" flush actions={add('plans', 'Hinzufügen')}>
         <Table rows={p.plans} rowKey={(r) => r.id} empty={empty('Entgeltumwandlung, Zuschuss des Arbeitgebers, VWL.')} columns={[
-          { key: 'provider', label: 'Anbieter', render: (r) => <><div>{r.provider}</div><div className="text-sm text-muted">{[planKinds[r.kind], r.contract, span(r.start, r.end)].filter(Boolean).join(', ')}</div></> },
+          { key: 'provider', label: 'Anbieter', render: (r) => <><div>{r.provider}</div><div className="text-sm text-muted">{[planKinds[r.kind], r.fromOnce && 'aus Einmalzahlung', r.taxed && 'mit Riester-Förderung', r.contract, span(r.start, r.end)].filter(Boolean).join(', ')}</div></> },
           { key: 'employee', label: 'Mitarbeiter', type: 'money', width: 120 }, { key: 'employer', label: 'Arbeitgeber', type: 'money', width: 120 }, tools('plans'),
         ]} />
       </Card>
@@ -94,7 +94,7 @@ function RecurringForm({ person, id, onClose }: FormProps) {
     <Frame kind="recurring" id={id} busy={save.isPending} onClose={onClose} onSave={() => save.mutate({ clientId: client.id, id: id ?? undefined, row: { employeeId: person.id, ...v } })}>
       <Field label="Lohnart"><WageTypeInput value={v.nr} onChange={(nr) => setV({ ...v, nr })} /></Field>
       <Fields>
-        {byAmount ? <Field label="Betrag"><MoneyInput value={v.amount} onChange={(amount) => setV({ ...v, amount })} /></Field> : <><Field label={units[w.unit]} hint={w.nr === '6031' ? 'Leer: aus den Fehlzeiten' : undefined}><NumberInput value={v.quantity} onChange={(quantity) => setV({ ...v, quantity })} /></Field>{(!w.counted || w.nr === '6031') && <Field label={w.nr === '6031' ? 'Krankengeld am Tag, brutto' : 'Satz, wenn abweichend'}><MoneyInput value={v.rate} onChange={(rate) => setV({ ...v, rate })} /></Field>}</>}
+        {byAmount ? <Field label="Betrag"><MoneyInput value={v.amount} onChange={(amount) => setV({ ...v, amount })} /></Field> : <><Field label={units[w.unit]} hint={dailyRates[w.nr] ? 'Leer: aus den Fehlzeiten' : undefined}><NumberInput value={v.quantity} onChange={(quantity) => setV({ ...v, quantity })} /></Field>{(!w.counted || dailyRates[w.nr]) && <Field label={dailyRates[w.nr] ?? 'Satz, wenn abweichend'}><MoneyInput value={v.rate} onChange={(rate) => setV({ ...v, rate })} /></Field>}</>}
         <Field label="Kostenstelle, wenn abweichend"><CostInput dimension={1} value={v.cost} onChange={(cost) => setV({ ...v, cost: cost || null })} /></Field>
         <Field label="Von"><DateInput value={v.start} onChange={(d) => d && setV({ ...v, start: d })} /></Field><Field label="Bis"><DateInput value={v.end} onChange={(end) => setV({ ...v, end })} /></Field>
       </Fields>
@@ -116,15 +116,18 @@ function PlanForm({ person, id, onClose }: FormProps) {
   const client = useClient()
   const start = useStart()
   const known = person.plans.find((r) => r.id === id)
-  const [v, setV] = useState({ kind: known?.kind ?? ('insurance' as const), provider: known?.provider ?? '', contract: known?.contract ?? null, employee: known?.employee ?? 0, employer: known?.employer ?? 0, iban: known?.iban ?? null, start: known?.start ?? start, end: known?.end ?? null })
+  const [v, setV] = useState({ kind: known?.kind ?? ('insurance' as const), provider: known?.provider ?? '', contract: known?.contract ?? null, employee: known?.employee ?? 0, employer: known?.employer ?? 0, fromOnce: Boolean(known?.fromOnce), taxed: Boolean(known?.taxed), iban: known?.iban ?? null, start: known?.start ?? start, end: known?.end ?? null })
   const save = api.payroll.savePlan.useMutation({ success: 'Gespeichert', onSuccess: onClose })
+  const isFund = ['insurance', 'fund', 'pension'].includes(v.kind)
   return (
-    <Frame kind="plans" id={id} busy={save.isPending} onClose={onClose} onSave={() => save.mutate({ clientId: client.id, id: id ?? undefined, row: { employeeId: person.id, ...v } })}>
+    <Frame kind="plans" id={id} busy={save.isPending} onClose={onClose} onSave={() => save.mutate({ clientId: client.id, id: id ?? undefined, row: { employeeId: person.id, ...v, ...(isFund ? {} : { taxed: false }), ...(v.kind === 'promise' ? { employer: 0, iban: null } : {}) } })}>
       <Fields>
-        <Field label="Art"><Select value={v.kind} onChange={(kind) => setV({ ...v, kind })} options={planKinds} /></Field><Field label="Anbieter"><TextInput value={v.provider} onChange={(provider) => setV({ ...v, provider })} /></Field>
-        <Field label={v.kind === 'vwl' ? 'Anteil Mitarbeiter' : 'Entgeltumwandlung im Monat'}><MoneyInput value={v.employee} onChange={(n) => setV({ ...v, employee: n ?? 0 })} /></Field>
-        <Field label="Anteil Arbeitgeber" hint={v.kind !== 'vwl' && v.employee > 0 && v.employer < Math.round(v.employee * 0.15) ? `15 % Zuschuss wären ${formatEuro(Math.round(v.employee * 0.15))} (§ 1a Abs. 1a BetrAVG)` : undefined}><MoneyInput value={v.employer} onChange={(n) => setV({ ...v, employer: n ?? 0 })} /></Field>
-        <Field label="Vertragsnummer"><TextInput value={v.contract} onChange={(t) => setV({ ...v, contract: t || null })} /></Field><Field label="IBAN des Anbieters"><TextInput value={v.iban} onChange={(t) => setV({ ...v, iban: t || null })} /></Field>
+        <Field label="Art"><Select value={v.kind} onChange={(kind) => setV({ ...v, kind })} options={planKinds} /></Field><Field label={v.kind === 'promise' ? 'Bezeichnung' : 'Anbieter'}><TextInput value={v.provider} onChange={(provider) => setV({ ...v, provider })} /></Field>
+        <Field label={v.kind === 'vwl' ? 'Anteil Mitarbeiter' : v.fromOnce ? 'Entgeltumwandlung' : 'Entgeltumwandlung im Monat'}><MoneyInput value={v.employee} onChange={(n) => setV({ ...v, employee: n ?? 0 })} /></Field>
+        {v.kind !== 'promise' && <Field label="Anteil Arbeitgeber" hint={isFund && v.employee > 0 && v.employer < Math.round(v.employee * 0.15) ? `Vorgeschrieben sind 15 %: ${formatEuro(Math.round(v.employee * 0.15))}, höchstens die ersparten Beiträge (§ 1a Abs. 1a BetrAVG)` : undefined}><MoneyInput value={v.employer} onChange={(n) => setV({ ...v, employer: n ?? 0 })} /></Field>}
+        {v.kind !== 'vwl' && v.employee > 0 && <Field label="Umgewandelt aus" hint={v.fromOnce ? 'Nur in Monaten mit einer Einmalzahlung, höchstens in ihrer Höhe' : undefined}><Select value={v.fromOnce ? 'once' : 'regular'} onChange={(from) => setV({ ...v, fromOnce: from === 'once' })} options={{ regular: 'laufendem Lohn', once: 'einer Einmalzahlung' }} /></Field>}
+        {isFund && v.employee > 0 && <Field label="Förderung" hint={v.taxed ? 'Der Mitarbeiter verzichtet auf die Steuerfreiheit: Steuer und Beiträge auf die ganze Umwandlung (§ 3 Nr. 63 Satz 2 EStG)' : undefined}><Select value={v.taxed ? 'riester' : 'free'} onChange={(x) => setV({ ...v, taxed: x === 'riester' })} options={{ free: 'Steuerfrei nach § 3 Nr. 63 EStG', riester: 'Riester-Förderung' }} /></Field>}
+        <Field label="Vertragsnummer"><TextInput value={v.contract} onChange={(t) => setV({ ...v, contract: t || null })} /></Field>{v.kind !== 'promise' && <Field label="IBAN des Anbieters"><TextInput value={v.iban} onChange={(t) => setV({ ...v, iban: t || null })} /></Field>}
         <Field label="Von"><DateInput value={v.start} onChange={(d) => d && setV({ ...v, start: d })} /></Field><Field label="Bis"><DateInput value={v.end} onChange={(end) => setV({ ...v, end })} /></Field>
       </Fields>
     </Frame>

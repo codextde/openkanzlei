@@ -31,9 +31,13 @@ export function retirementFindings(e: EmployeeRecord, month: string): Finding[] 
   if (e.birthDate) {
     if (addMonths(e.birthDate, law.mindestalter * 12) > p.start) stop(`Altersteilzeit ist erst ab ${law.mindestalter} Jahren möglich (§ 2 Abs. 1 Nr. 1 AltTZG).`)
     const pension = pensionStart(e.birthDate)
-    if (p.end >= pension) stop(`Altersteilzeit: Die Regelaltersgrenze ist vor dem ${formatDate(pension)} erreicht. Danach ist die Aufstockung nicht mehr steuerfrei (R 3.28 Abs. 2 LStR).`)
+    if (p.end >= pension) hint(`Altersteilzeit: Ab dem ${formatDate(pension)} ist die Regelaltersgrenze erreicht. Danach ist die Aufstockung nicht mehr steuerfrei (R 3.28 Abs. 2 LStR), das Programm rechnet sie bis zum vereinbarten Ende steuerfrei. Bitte das Ende prüfen.`)
   }
-  if (!retirementPhase(e, month)) return list
+  const phase = retirementPhase(e, month)
+  if (!phase) return list
+  // Released from work there is no claim to Krankengeld any more: the reduced rate counts, for the subsidy to a private insurance as well (§ 243 SGB V).
+  if (phase === 'leave' && e.privateSickPay && (e.contributionGroup[0] === '9' || (e.contributionGroup[0] === '0' && (e.privateHealth || e.voluntary?.selfPays)))) hint('Altersteilzeit: In der Freistellung gibt es kein Krankengeld mehr, der Zuschuss zur Krankenversicherung folgt dem ermäßigten Beitragssatz. Bitte „Mit Anspruch auf Krankengeld“ ausschalten.', 'privateSickPay')
+  if (phase === 'leave' && e.contributionGroup[0] === '1') hint('Altersteilzeit: In der Freistellung gibt es kein Krankengeld mehr. Bitte an erster Stelle der Beitragsgruppen 3 eintragen (ermäßigter Beitragssatz, § 243 SGB V).', 'contributionGroup')
   const monthly = Math.round((e.payKind === 'hourly' ? (p.hours * 13 * e.salary) / 3 : e.salary) / 2)
   const least = yearParams(Math.min(2027, Math.max(2025, Number(month.slice(0, 4))))).minijob.grenzeMonat
   if (monthly && monthly <= least) stop(`Altersteilzeit: Das halbe Entgelt von ${formatEuro(monthly)} liegt nicht über der Minijob-Grenze von ${formatEuro(least)} (§ 2 Abs. 1 Nr. 2 AltTZG).`)

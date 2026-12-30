@@ -45,6 +45,13 @@ describe('Versorgungsfreibetrag', () => {
   })
 })
 
+test('§ 19 Abs. 2 Satz 2 Nr. 1 EStG: a civil servant does not wait for the 63rd birthday', () => {
+  const own = { start: '2026-03-01', amount: 2_000_00, firstMonth: 2_000_00 }
+  const young = { birthDate: '1970-05-05' }
+  expect(pensionsOf(pensioner(own, young), '2026-04')[0]!.year).toBeNull()
+  expect(pensionsOf(pensioner({ ...own, origin: 'official' }, young), '2026-04')[0]!.year).toBe(2026)
+})
+
 describe('contributions of the pensioner', () => {
   const answer = (a: Partial<PensionAnswer>): PensionAnswer => ({ duty: 'both', max: null, multiple: 'no', allowance: 'yes', allowanceAmount: 0, changes: true, ref: null, ...a })
   const given = { insurer: '67450665', cover: 'compulsory' as const, childless: false, children: 0, days: 30 }
@@ -90,8 +97,23 @@ describe('contributions of the pensioner', () => {
   test('voluntary members pay themselves, private insurance has no contributions', () => {
     for (const cover of ['voluntary', 'private'] as const) expect(pensionContributions({ ...given, cover, month: '2026-07', parts: [{ ref: '1', amount: 1_000_00, answer: null }] }).lines).toEqual([])
   })
-  test('one allowance and one ceiling for two pensions of the same payer', () => {
-    const r = pensionContributions({ ...given, month: '2026-07', parts: [{ ref: 'A', amount: 120_00, answer: null }, { ref: 'B', amount: 6_000_00, answer: null }] })
-    expect(r.counted).toEqual({ kv: 5_812_50, pv: 5_812_50 })
+  test('a single pension keeps its allowance when the insurer says nothing about it or notes "no" beside "no other pension" (§ 226 Abs. 2 Satz 2 SGB V)', () => {
+    // 300.00 less 197.75; 14.6 % and 2.99 % of 102.25.
+    for (const allowance of ['yes', 'no'] as const) expect(bases(300_00, answer({ multiple: 'no', allowance }))).toEqual({ kv: 102_25, pv: 300_00 })
+    expect(bases(300_00, answer({ multiple: 'above', allowance: 'no' }))).toEqual({ kv: 300_00, pv: 300_00 })
+  })
+  test('§ 226 Abs. 2 Satz 2 SGB V: a pension by law has the limit but no allowance', () => {
+    const base = (amount: number) => pensionContributions({ ...given, month: '2026-07', parts: [{ ref: '1', amount, answer: answer({}), byLaw: true }] }).counted
+    expect([base(190_00), base(300_00)]).toEqual([{ kv: 0, pv: 0 }, { kv: 300_00, pv: 300_00 }])
+  })
+  const two = (a: number, b: number, answers: (PensionAnswer | null)[] = [null, null]) => pensionContributions({ ...given, month: '2026-07', parts: [{ ref: 'A', amount: a, answer: answers[0]! }, { ref: 'B', amount: b, answer: answers[1]! }] }).counted
+  test('several pensions get an allowance only after the insurer has shared it out (§ 202 Abs. 1 SGB V); together they still have one limit and one ceiling', () => {
+    expect(two(300_00, 300_00)).toEqual({ kv: 600_00, pv: 600_00 })
+    expect(two(90_00, 100_00)).toEqual({ kv: 0, pv: 0 })
+    expect(two(120_00, 6_000_00)).toEqual({ kv: 5_812_50, pv: 5_812_50 })
+    expect(two(300_00, 300_00, [answer({ multiple: 'above' }), answer({ multiple: 'above', allowance: 'no' })])).toEqual({ kv: 402_25, pv: 600_00 })
+  })
+  test('one allowance a month, also when the insurer calls both pensions the only one', () => {
+    expect(two(300_00, 300_00, [answer({}), answer({})])).toEqual({ kv: 402_25, pv: 600_00 })
   })
 })

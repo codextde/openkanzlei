@@ -3,7 +3,7 @@ import { isActivityKey, isCompanyNumber } from './checks.ts'
 import type { FieldValues, Say } from './recordFormat.ts'
 import { block, day, firmAddress, num, numberRules, personRules, type RuleCase, text } from './svRules.ts'
 
-/** Rules for the certificates of the Bundesagentur (DSAB and DSNE, ASCII 4.6). */
+/** Rules for the certificates of the Bundesagentur (DSAB, DSEU and DSNE, ASCII 4.6). */
 const list = (v: FieldValues, name: string) => (v[name] as FieldValues[] | undefined) ?? []
 const yesNo = (v: FieldValues, field: string) => /^[JN]$/.test(text(v, field))
 
@@ -38,23 +38,29 @@ function common({ r, v, first, today, say }: RuleCase) {
     }
     if (!firm.agape && !firm.agapp) say('AGAPP', 'DBAG240', 'fehlt, wenn kein anderer Ansprechpartner genannt ist')
   }
+  const place = block(v, 'DBAB')
+  if (place) {
+    const home = !place.bortldkz || place.bortldkz === 'D'
+    if (home && !/^\d{5}$/.test(text(place, 'bplz'))) say('BPLZ', 'DBAB020', 'ist keine deutsche Postleitzahl')
+    if (!place.bort) say('BORT', 'DBAB120', 'fehlt')
+  }
   const insured = block(v, 'DBSA')
   if (insured && !isActivityKey(text(insured, 'ttsc'))) say('TTSC', 'DBSA040', 'ist kein Tätigkeitsschlüssel')
   if (insured && !/^\d{4}$/.test(text(insured, 'bygra'))) say('BYGRA', 'DBSA010', 'ist keine Beitragsgruppe')
 }
 
-function workRules({ v, say }: RuleCase) {
+/** Insurance and tax class of both Arbeitsbescheinigungen. */
+function statusRules({ r, v, say }: RuleCase) {
   const began = day(v, 'avbeg') ?? ''
-  const end = block(v, 'DBKE')
-  const last = end && `${text(end, 'avletztrl').slice(0, 4)}-${text(end, 'avletztrl').slice(4)}`
   const insured = block(v, 'DBSA')
   if (insured) {
     if (!num(insured, 'persgra')) say('PERSGRA', 'DBSA020', 'fehlt')
-    if (!yesNo(insured, 'knapprv')) say('KNAPPRV', 'DBSA025', 'muss J oder N sein')
+    if (r.name === 'DSEU' && insured.knapprv) say('KNAPPRV', 'DBSA027', 'muss leer bleiben')
+    if (r.name === 'DSAB' && !yesNo(insured, 'knapprv')) say('KNAPPRV', 'DBSA025', 'muss J oder N sein')
     if (insured.knapprv === 'J' && !day(insured, 'knapprvbeg')) say('KNAPPRVBEG', 'DBSA035', 'fehlt')
   }
   const tax = list(v, 'DBSE')
-  if (!tax.length) say('MMSE', 'DSAB665', 'muss mindestens 1 sein')
+  if (!tax.length) say('MMSE', `${r.name}665`, 'muss mindestens 1 sein')
   if (tax.filter((t) => !day(t, 'aestedatbeg')).length !== 1) say('AESTEDATBEG', 'DBSE040', 'muss genau einmal leer sein')
   for (const t of tax) {
     if (!/^[0-6]$/.test(text(t, 'stkl'))) say('STKL', 'DBSE022', 'muss 0 bis 6 sein')
@@ -67,6 +73,12 @@ function workRules({ v, say }: RuleCase) {
     if (!/^\d{4}$/.test(text(s, 'bygrb'))) say('BYGRB', 'DBSB020', 'ist keine Beitragsgruppe')
     if (!/^\d{3}$/.test(text(s, 'persgrb'))) say('PERSGRB', 'DBSB025', 'ist keine Personengruppe')
   }
+}
+
+function workRules({ v, say }: RuleCase) {
+  const began = day(v, 'avbeg') ?? ''
+  const end = block(v, 'DBKE')
+  const last = end && `${text(end, 'avletztrl').slice(0, 4)}-${text(end, 'avletztrl').slice(4)}`
   const hours = list(v, 'DBAZ')
   if (!hours.length) say('MMAZ', 'DSAB667', 'muss mindestens 1 sein')
   if (hours.filter((h) => !num(h, 'azaegr')).length !== 1) say('AZAEGR', 'DBAZ217', 'muss genau einmal leer sein')
@@ -159,6 +171,55 @@ function endRules(k: FieldValues, exhausted: boolean, say: Say) {
   }
 }
 
+function abroadRules({ v, say }: RuleCase) {
+  const began = day(v, 'avbeg') ?? ''
+  const end = block(v, 'DBKU')
+  const ended = (end && day(end, 'avend')) ?? null
+  const hours = list(v, 'DBEZ')
+  if (!hours.length) say('MMZU', 'DSEU667', 'muss mindestens 1 sein')
+  if (hours.filter((h) => !num(h, 'azaegr')).length !== 1) say('AZAEGR', 'DBEZ217', 'muss genau einmal leer sein')
+  if (hours.filter((h) => num(h, 'azduwoech')).length !== 1) say('AZDUWOECH', 'DBEZ245', 'muss genau einmal gefüllt sein')
+  if (hours.filter((h) => num(h, 'atduwoe')).length !== 1) say('ATDUWOE', 'DBEZ255', 'muss genau einmal gefüllt sein')
+  for (const h of hours) {
+    if (!num(h, 'azwoech')) say('AZWOECH', 'DBEZ070', 'fehlt')
+    if (num(h, 'azaegr') > 12) say('AZAEGR', 'DBEZ219', 'muss 1 bis 12 sein')
+    if (num(h, 'azaegr') && !day(h, 'azaebeg')) say('AZAEBEG', 'DBEZ220', 'fehlt')
+    if (num(h, 'atduwoe') > 700) say('ATDUWOE', 'DBEZ250', 'muss 0,01 bis 7,00 sein')
+  }
+  const pays = list(v, 'DBEE')
+  if (!pays.length) say('MMEE', 'DSEU668', 'muss mindestens 1 sein')
+  for (const p of pays) {
+    const [from, to] = [day(p, 'monatbegeu'), day(p, 'monatendeu')]
+    if (from && from < began) say('MONATBEGEU', 'DBEE614', 'liegt vor dem Beginn des Arbeitsverhältnisses')
+    if (from && ended && from > ended) say('MONATBEGEU', 'DBEE616', 'liegt nach dem Ende des Arbeitsverhältnisses')
+    if (to && ended && to > ended) say('MONATENDEU', 'DBEE625', 'liegt nach dem Ende des Arbeitsverhältnisses')
+    if (from && to && to < from) say('MONATENDEU', 'DBEE630', 'liegt vor dem Beginn')
+    if (from && to && to > addMonths(from, 1)) say('MONATENDEU', 'DBEE632', 'liegt mehr als einen Monat nach dem Beginn')
+  }
+  gapRules(v, began, ended, say)
+  if (end) abroadEndRules(end, list(v, 'DBFZ').some((g) => num(g, 'fehlart') === 11), say)
+}
+function abroadEndRules(k: FieldValues, exhausted: boolean, say: Say) {
+  const by = num(k, 'avkuedu')
+  const is = (field: string, value = 'J') => k[field] === value
+  const date = (field: string) => day(k, field)
+  const limited = is('avbfr') || is('avbfr', 'Z')
+  const needed: Needed[] = [
+    ['avend', 'DBKU023', !date('avuwfwzbeg') && !exhausted], ['bvend', 'DBKU025', true], ['avbfursp', 'DBKU012', limited], ['avuwfwzbeg', 'DBKU087', is('avuwfwz')], ['avkueam', 'DBKU094', !limited && by !== 6 && !exhausted], ['avkuedu', 'DBKU104', date('avkueam') !== null],
+    ['avkuebetr', 'DBKU122', [1, 3, 5].includes(by)], ['avkueschukl', 'DBKU132', by === 1], ['avkueal', 'DBKU152', [1, 3, 5].includes(by)], ['avenlzg', 'DBKU305', ['avenlz', 'bvegen', 'avenuag'].some((f) => is(f, 'U'))], ['abfhoe', 'DBKU308', is('abf')], ['betzu', 'DBKU307', is('abf')], ['bvegenb', 'DBKU316', is('bvegen')],
+    ['urltageav', 'DBKU325', is('avenuag')], ['avenur', 'DBKU336', is('avenuag')], ['uaghoe', 'DBKU340', is('avenuag')], ['kf', 'DBKU351', date('avkueam') !== null], ['kfze', 'DBKU352', num(k, 'kf') > 0], ['kfbz', 'DBKU358', num(k, 'kf') > 0],
+  ]
+  for (const [field, code, when] of needed) if (when && !/[^ 0]/.test(text(k, field))) say(field.toUpperCase(), code, 'fehlt')
+  if (!/^[JNZ]$/.test(text(k, 'avbfr'))) say('AVBFR', 'DBKU010', 'muss J, N oder Z sein')
+  if (by > 6) say('AVKUEDU', 'DBKU103', 'muss 1 bis 6 sein')
+  for (const [field, code] of [['abf', 'DBKU314'], ['bvegen', 'DBKU318'], ['avenuag', 'DBKU319']] as const) if (is(field) && !is('avenlz')) say(field.toUpperCase(), code, 'passt nicht zur Angabe, ob Leistungen gezahlt werden')
+  if (num(k, 'abfhoe') && !is('abf')) say('ABFHOE', 'DBKU309', 'steht ohne Abfindung')
+  if (num(k, 'avverz') > 7) say('AVVERZ', 'DBKU332', 'muss 0 bis 7 sein')
+  const [left, ended] = [date('bvend'), date('avend')]
+  if (date('bvegenb') && left && date('bvegenb')! <= left) say('BVEGENB', 'DBKU315', 'muss nach dem Ende der Beschäftigung liegen')
+  if (date('avenur') && ended && date('avenur')! <= ended) say('AVENUR', 'DBKU338', 'muss nach dem Ende des Arbeitsverhältnisses liegen')
+}
+
 function sideRules({ v, say }: RuleCase) {
   const began = day(v, 'avbeg') ?? ''
   const insured = block(v, 'DBSA')
@@ -184,4 +245,4 @@ function sideRules({ v, say }: RuleCase) {
   if (n.bvunfort === 'J' && n.bvunfortu === 'J') say('BVUNFORT', 'DBNE143', 'passt nicht zur anderen Angabe über die Fortdauer')
 }
 
-export const agencyRules: Record<string, ((c: RuleCase) => void)[]> = { DSAB: [common, workRules, personRules], DSNE: [common, sideRules, personRules] }
+export const agencyRules: Record<string, ((c: RuleCase) => void)[]> = { DSAB: [common, statusRules, workRules, personRules], DSEU: [common, statusRules, abroadRules, personRules], DSNE: [common, sideRules, personRules] }

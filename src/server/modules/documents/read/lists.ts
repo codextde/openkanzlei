@@ -6,7 +6,9 @@ import { SettlementError } from '../../../../core/industry/retail/types.ts'
 import { type Places, readChart } from '../../../../core/ledger/chartTable.ts'
 import type { Account } from '../../../../core/ledger/types.ts'
 import { ImportError, readMovements, readPeople } from '../../../../core/payroll/imports.ts'
+import { openMasterFile } from '../../../../core/payroll/masterFile.ts'
 import { readAnswers } from '../../../../core/payroll/svAnswers.ts'
+import { MessageError } from '../../../../core/payroll/transport/cms.ts'
 import { readFrame } from '../../../../core/public/frameTables.ts'
 import { readMunicipalRates } from '../../../../core/tax/property/municipal.ts'
 import { readSellers } from '../../../../core/tax/reliefs/platform.ts'
@@ -14,6 +16,7 @@ import { readWorkbook } from '../../../../core/xlsxRead.ts'
 import { isZip, ZipError } from '../../../../core/zip.ts'
 import { look, readStatement, type Seen, type Upload } from '../../bank/look.ts'
 import { type Incoming, type Looked, lookThrough } from '../../exchange/look.ts'
+import { type Openers, openSealed, readReply } from '../../payroll/transport/sealed.ts'
 import { ReadError } from './types.ts'
 
 type Sheets = { name: string; rows: string[][] }[]
@@ -45,13 +48,16 @@ export const lists = {
   people: (bytes: Uint8Array, insurers: { id: string; name: string }[]) => { const file = readPeople(decodeText(bytes), insurers); return { ...file, rows: counted(file.rows) } },
   settlements: (bytes: Uint8Array) => readSettlements(decodeText(bytes)),
   answers: (bytes: Uint8Array) => readAnswers(bytes),
+  insurers: (bytes: Uint8Array) => openMasterFile(bytes),
+  sealed: (bytes: Uint8Array, o: Openers) => openSealed(bytes, o),
+  reply: (bytes: Uint8Array, type: string) => readReply(bytes, type),
   statement: (bytes: Uint8Array) => readStatement(bytes) ?? [],
 }
 export type ListKind = keyof typeof lists
 export type ListInput<K extends ListKind> = Parameters<(typeof lists)[K]>[1]
 export type ListResult<K extends ListKind> = ReturnType<(typeof lists)[K]>
 
-const told = [FormatError, ZipError, ImportError, SettlementError, StatementError]
+const told = [MessageError, FormatError, ZipError, ImportError, SettlementError, StatementError]
 /** The readers answer a wrong file with a sentence in an error. */
 function saying<T>(read: () => T): T {
   try {

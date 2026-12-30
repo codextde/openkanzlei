@@ -32,10 +32,14 @@ export interface ConstructionSettings {
   debit: boolean
   /** Trade with a minimum wage of its own. */
   trade: string
+  /** First month whose reports go to the fund as files; empty: they are typed in there. */
+  filesFrom?: string | undefined
 }
 /** What the fund needs to know about a person. */
 export interface Construction {
   staff: Staff
+  /** Polier: a clerk with a group of his own. */
+  foreman?: boolean | undefined
   wageGroup: string | null
   /** Arbeitnehmernummer with the fund. */
   number: string | null
@@ -46,6 +50,10 @@ export interface Construction {
 }
 export const newConstruction = (): Construction => ({ staff: 'worker', wageGroup: null, number: null, trainingFrom: null, holidayDays: null })
 export const noConstruction: ConstructionSettings = { fund: 'none', region: 'west', account: '', from: '', levy: true, levyByEmployer: false, rates: [], iban: '', levyIban: '', debit: false, trade: '' }
+/** Whether a month goes to the fund as a file (§ 110 SGB IV). */
+export const sendsToFund = (s: Pick<ConstructionSettings, 'fund' | 'region' | 'filesFrom'>, month: string): boolean => canSendToFund(s) && Boolean(s.filesFrom) && month >= s.filesFrom!
+/** Only SOKA-BAU: the fund in Berlin wants worked hours and wage groups in a form it has not published. */
+export const canSendToFund = (s: Pick<ConstructionSettings, 'fund' | 'region'>): boolean => s.fund === 'bau' && !s.region.startsWith('berlin')
 
 interface FundData {
   name: string

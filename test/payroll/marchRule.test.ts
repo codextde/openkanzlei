@@ -5,7 +5,7 @@ import { contributionRows } from '../../src/core/payroll/reports.ts'
 import { yearState } from '../../src/core/payroll/slip.ts'
 import { getClient } from '../../src/server/access.ts'
 import type { Db } from '../../src/server/db.ts'
-import { saveClientSetting } from '../../src/server/modules/clients/index.ts'
+import { openYears, saveClientSetting } from '../../src/server/modules/clients/index.ts'
 import { statements } from '../../src/server/modules/payroll/authorities.ts'
 import { listNotices, refreshNotices } from '../../src/server/modules/payroll/notices.ts'
 import { socialPayments } from '../../src/server/modules/payroll/payments.ts'
@@ -134,6 +134,20 @@ test('private health insurance: the subsidy still looks at the whole year', asyn
   expect(slip.subsidy.kv).toBe(Math.round(6_600_00 * (7.3 + yearParams(2026).sv.kv.zusatzbeitragDurchschnitt / 2) / 100))
 })
 
+// GemRS Meldeverfahren 1.1.13: a second payment for the same December withdraws the notice and reports the sum.
+test('two payments for the December before are one 54 with the sum', async () => {
+  const { db } = await world()
+  const p = person(db, { record: salary, settings: { since: '2026-01', companyNumber: '99000100' } })
+  enter(db, p, 2025, 64_800_00, 64_800_00)
+  const list = () => (refreshNotices(db, p.client), listNotices(db, p.client).filter((n) => n.reason === '54').sort((a, b) => a.id - b.id).map((n) => [n.cancels !== null, n.state, Object.fromEntries(n.fields)['Beitragspflichtiges Bruttoentgelt']]))
+  // Up to January the health insurance ends at 5,812.50, up to February at 11,625.00: neither payment finds room beside 5,400.00 a month.
+  p.lock('2026-01', [{ nr: '2000', amount: 3_000_00 }])
+  expect(list()).toEqual([[false, 'open', '3000 EUR']])
+  db.run("UPDATE payNotices SET state = 'submitted', submittedAt = '2026-02-02' WHERE clientId = ? AND reason = '54'", [p.client.id])
+  p.lock('2026-02', [{ nr: '2000', amount: 2_500_00 }])
+  expect(list()).toEqual([[false, 'replaced', '3000 EUR'], [true, 'open', '3000 EUR'], [false, 'open', '5500 EUR']])
+})
+
 // § 28i Satz 1 SGB IV: the insurer that carries out the health insurance in the period the pay belongs to.
 describe('another health insurer since January', () => {
   const [AOK, TK] = ['67450665', '15027365']
@@ -200,4 +214,28 @@ describe('another health insurer since January', () => {
     const { insurers } = await w.call<{ insurers: { id: string }[] }>('payroll.settings', { clientId: p.client.id })
     expect(insurers.map((x) => x.id).sort()).toEqual([TK, AOK])
   })
+})
+
+test('the subsidy to a professional scheme follows one-time pay that goes to the year before (§ 172a SGB VI)', async () => {
+  const { db } = await world()
+  const p = person(db, { record: { salary: 4_300_00, start: '2025-10-01', parent: true, contributionGroup: '1011', pensionFund: 800_00 }, year: 2025 })
+  for (const m of ['2025-10', '2025-11', '2025-12']) p.lock(m)
+  changeEmployee(db, p.client.id, p.employeeId, { pensionFund: 2_850_00 }, { validFrom: '2026-01-01' })
+  openYears(db, '2026-01-02')
+  p.lock('2026-01')
+  // October to December: 3 x 8,050 less 3 x 4,300 = 11,250; all of the 11,000 fits. 9.3 percent of 4,300 and of 11,000.
+  const { slip } = p.lock('2026-02', [{ nr: '2030', amount: 11_000_00 }])
+  expect([slip.sv.marchRule, slip.sv.once.rvAlv, slip.subsidy.fund]).toEqual([true, 11_000_00, 399_90 + 1_023_00])
+})
+
+test('voluntary members: the March clause moves the pension and unemployment part only, in health and care insurance the ceiling of the month is all (§ 240 Abs. 1 SGB V)', async () => {
+  const { db } = await world()
+  const p = person(db, { record: { salary: 6_000_00, contributionGroup: '9111', parent: true, start: '2024-01-01' } })
+  // Months with sick pay in 2025 have left room below the ceiling.
+  enter(db, p, 2025, 60_000_00, 74_440_00, { open: { kv: 6_150_00, pv: 6_150_00 } })
+  const { slip } = p.lock('2026-01', [{ nr: '2030', amount: 2_500_00 }])
+  const of = (branch: string) => slip.sv.lines.filter((l) => l.branch === branch && l.gesamt).map((l) => [l.year, l.basis])
+  // 6,000 + 2,500 are 50.00 above 8,450.
+  expect([slip.sv.marchRule, of('rv'), of('alv')]).toEqual([true, [[2026, 6_000_00], [2025, 2_500_00]], [[2026, 6_000_00], [2025, 2_500_00]]])
+  expect([of('kv'), of('kvZusatz'), of('pv'), slip.sv.once.kv]).toEqual([[[2026, 5_812_50]], [[2026, 5_812_50]], [[2026, 5_812_50]], 0])
 })

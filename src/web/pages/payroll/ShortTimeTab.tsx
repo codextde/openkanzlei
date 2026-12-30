@@ -120,7 +120,7 @@ function ClaimSheet({ claim: c, iban, onClose, onCase }: { claim: Claim; iban: s
           {maySubmit && claim && c.state === 'paid' && <Button look="quiet" busy={pay.isPending} onClick={() => pay.mutate({ ...claim, paid: null })}>Zahlung zurücknehmen</Button>}
         </div>
         <Facts columns={2} items={[
-          ['Stand', [states[c.state][0], c.submittedAt && `am ${formatDate(c.submittedAt)}`, c.corrected > 0 && `${c.corrected} × korrigiert`].filter(Boolean).join(', ')], ['Eingang bei der Agentur spätestens', formatDate(c.deadline)],
+          ['Stand', [states[c.state][0], c.submittedAt && `am ${formatDate(c.submittedAt)}`, c.ticket && `Nummer ${c.ticket}`, c.corrected > 0 && `${c.corrected} × korrigiert`].filter(Boolean).join(', ')], ['Eingang bei der Agentur spätestens', formatDate(c.deadline)],
           ['Beschäftigte insgesamt', c.employed], ['Kurzarbeitende', c.people.filter((p) => p.hours > 0).length],
           [seasonal ? 'Saison-Kurzarbeitergeld' : 'Kurzarbeitergeld', <Money cents={c.sums.benefit} euro />], ...(seasonal ? [['Erstattung der Beiträge', <Money cents={c.sums.refund} euro />], ['Mehraufwands-Wintergeld', <Money cents={c.sums.extra} euro />], ['Zuschuss-Wintergeld', <Money cents={c.sums.bonus} euro />], ['Zusammen', <Money cents={c.sums.total} euro />]] as [string, React.ReactNode][] : []),
           ['Eingegangen', c.paidAt && <>{formatDate(c.paidAt)}, <Money cents={c.paidAmount} euro /></>],

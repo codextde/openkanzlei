@@ -1,16 +1,17 @@
 import { z } from 'zod'
-import { endOfMonth, today } from '../../../core/dates.ts'
+import { endOfMonth, formatDate, today } from '../../../core/dates.ts'
 import { isIban } from '../../../core/checks.ts'
-import { checkRecord } from '../../../core/payroll/checks.ts'
+import { checkRecord, type Finding, isAreaNumber, isSvNumber } from '../../../core/payroll/checks.ts'
 import { absenceKinds, claimKinds, employmentKinds, fullName, planKinds, weekHours, zPatch, zRecord } from '../../../core/payroll/record.ts'
 import { countProblem } from '../../../core/payroll/wagetypes.ts'
 import { getClient } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import { AppError, client, zCents, zDate, zId } from '../../module.ts'
-import { saveCarry, zCarry } from './carry.ts'
+import { type ReportCarry, saveCarry, zCarry } from './carry.ts'
 import type { Carry, ClaimRow, LoanRow, PlanRow, Recurring } from './compute.ts'
 import { planDebtorStatement } from './debtorStatement.ts'
 import { fullWeek, usualWeek } from './fullWeek.ts'
+import { openInstant, planInstant } from './notices.ts'
 import { lastLocked, nameOf, nextMonth } from './run.ts'
 import { absences, changeEmployee, changes, createEmployee, employee, employeeDocuments, employeeFolders, employees, nextEmployeeNumber, payslips, recalcFrom, removeChange } from './service.ts'
 import { wageTypes } from './settings.ts'
@@ -21,7 +22,7 @@ const dates = { start: zDate, end: zDate.nullable().default(null) }
 const day = (value: string | undefined) => value ?? today()
 
 const zRecurring = z.object({ employeeId: zId, nr: z.string().min(1).max(8), quantity: z.number().nullable().default(null), rate: zCents.nullable().default(null), amount: zCents.nullable().default(null), months: z.string().regex(/^\d{1,2}(,\d{1,2})*$/).nullable().default(null), cost: text(36), text: text(80), ...dates })
-const zPlan = z.object({ employeeId: zId, kind: z.enum(Object.keys(planKinds) as [keyof typeof planKinds]), provider: z.string().trim().min(2, 'Anbieter fehlt').max(80), contract: text(60), employee: zCents.min(0).default(0), employer: zCents.min(0).default(0), iban: zIban, bic: text(11), ...dates })
+const zPlan = z.object({ employeeId: zId, kind: z.enum(Object.keys(planKinds) as [keyof typeof planKinds]), provider: z.string().trim().min(2, 'Anbieter fehlt').max(80), contract: text(60), employee: zCents.min(0).default(0), employer: zCents.min(0).default(0), fromOnce: z.boolean().default(false), taxed: z.boolean().default(false), iban: zIban, bic: text(11), ...dates })
 const zClaim = z.object({ employeeId: zId, kind: z.enum(Object.keys(claimKinds) as [keyof typeof claimKinds]), creditor: z.string().trim().min(2, 'Gläubiger fehlt').max(80), reference: text(60), served: zDate, total: zCents.positive().nullable().default(null), monthly: zCents.min(0).nullable().default(null), exempt: zCents.min(0).nullable().default(null), dependants: z.number().int().min(0).max(5).default(0), paidBefore: zCents.min(0).default(0), iban: zIban, bic: text(11), notes: text(2000), ...dates })
 const zLoan = z.object({ employeeId: zId, text: z.string().trim().min(2, 'Bezeichnung fehlt').max(80), amount: zCents.positive(), rate: zCents.positive(), paidBefore: zCents.min(0).default(0), start: zDate })
 
@@ -50,6 +51,10 @@ function drop(db: Db, clientId: number, table: Table, id: number): void {
 const known = (db: Db, clientId: number, nr: string) => {
   if (!wageTypes(db, clientId).has(nr)) throw new AppError(`Die Lohnart ${nr} gibt es nicht.`, 'nr')
 }
+/** A wrong insurance number does not get into the master data by hand. */
+const mustBeRight = (nr: string | null | undefined) => {
+  if (nr && !(isSvNumber(nr) && isAreaNumber(nr))) throw new AppError('Diese Versicherungsnummer gibt es nicht. Bitte mit dem Ausweis vergleichen oder das Feld leer lassen.', 'svNumber')
+}
 
 export const peopleApi = {
   people: client('lohn:read', { who: z.enum(['employed', 'active', 'all']).default('all') }, (c, i) => {
@@ -71,26 +76,36 @@ export const peopleApi = {
     const users = new Map(c.db.all<{ id: number; name: string }>('SELECT id, name FROM users').map((u) => [u.id, u.name]))
     const { id, number, state, userId, clientId: _, ...record } = e
     const last = lastLocked(c.db, c.clientId)
+    const instant = openInstant(c.db, i.id)
+    const twin = e.svNumber ? employees(c.db, c.clientId, { who: 'active' }).find((o) => o.id !== i.id && o.svNumber === e.svNumber) : null
+    const findings: Finding[] = [
+      ...(instant ? [{ level: 'hint' as const, field: 'start' as const, text: `Die Sofortmeldung ist noch offen. Sie muss bei Arbeitsbeginn am ${formatDate(instant)} bei der Rentenversicherung sein (Meldungen, An- und Abmeldungen).` }] : []),
+      ...(twin ? [{ level: 'hint' as const, field: 'svNumber' as const, text: `Dieselbe Versicherungsnummer hat Nr. ${twin.number} ${fullName(twin)}. Ist es dieselbe Person, meldet das Programm der Unfallversicherung beide Beschäftigungen zusammen.` }] : []),
+      ...checkRecord(e, day(i.date).slice(0, 7), fullWeek(c.db, c.client, { date: day(i.date) })),
+    ]
     return {
-      id, number, state, lastLocked: last, from: last && `${nextMonth(last)}-01` > e.start ? `${nextMonth(last)}-01` : e.start, hasAccess: userId !== null, name: fullName(e), record, findings: checkRecord(e, day(i.date).slice(0, 7), fullWeek(c.db, c.client, { date: day(i.date) })),
+      id, number, state, lastLocked: last, from: last && `${nextMonth(last)}-01` > e.start ? `${nextMonth(last)}-01` : e.start, hasAccess: userId !== null, name: fullName(e), record, findings,
       changes: changes(c.db, i.id).map(({ createdBy, ...ch }, n) => ({ ...ch, first: n === 0, by: createdBy ? (users.get(createdBy) ?? null) : null })).reverse(),
       recurring: rows<Recurring>('payRecurring'), plans: rows<PlanRow>('payPlans'), claims: rows<ClaimRow>('payClaims'), loans: rows<LoanRow>('payLoans'),
       absences: absences(c.db, c.clientId, { employeeId: i.id }).slice(-40).reverse().map((a) => ({ id: a.id, label: absenceKinds[a.kind], start: a.start, end: a.end, days: a.days })),
       away: absences(c.db, c.clientId, { employeeId: i.id }).map((a) => ({ kind: a.kind, start: a.start, end: a.end })),
       documents: employeeDocuments(c.db, c.clientId, i.id, c.user.id).map((d) => ({ id: d.id, name: d.name, mime: d.mime, folder: d.folder, createdAt: d.createdAt, expires: d.expires })),
       slips: payslips(c.db, c.clientId, i.id), folders: employeeFolders,
-      carry: c.db.all<{ year: number; data: string }>('SELECT year, data FROM payCarry WHERE employeeId = ? ORDER BY year DESC', [i.id]).map((r) => ({ year: r.year, data: JSON.parse(r.data) as Carry })),
+      carry: c.db.all<{ year: number; data: string }>('SELECT year, data FROM payCarry WHERE employeeId = ? ORDER BY year DESC', [i.id]).map((r) => ({ year: r.year, data: JSON.parse(r.data) as Carry & ReportCarry })),
       recalc: c.db.all<{ month: string; reason: string }>('SELECT month, reason FROM payRecalc WHERE employeeId = ? ORDER BY month', [i.id]),
     }
   }),
   nextNumber: client('lohn:read', {}, (c) => nextEmployeeNumber(c.db, c.clientId)),
   usualWeek: client('lohn:read', {}, (c) => usualWeek(c.db, c.client)),
   createPerson: client('lohn:write', { number: z.number().int().positive().max(99_999_999).optional(), record: zRecord }, (c, i) => {
+    mustBeRight(i.record.svNumber)
     const id = createEmployee(c.db, c.clientId, i.record, { number: i.number, userId: c.user.id })
+    planInstant(c.db, c.client)
     c.audit('create', 'employee', id, { name: fullName(i.record) })
     return { id }
   }),
   changePerson: client('lohn:write', { id: zId, validFrom: zDate, note: text(200), patch: zPatch }, (c, i) => {
+    if (i.patch.svNumber !== employee(c.db, c.clientId, i.id, i.validFrom).svNumber) mustBeRight(i.patch.svNumber)
     changeEmployee(c.db, c.clientId, i.id, i.patch, { validFrom: i.validFrom, note: i.note, userId: c.user.id })
     c.audit('update', 'employee', i.id, { validFrom: i.validFrom, fields: Object.keys(i.patch) })
   }),
@@ -107,7 +122,7 @@ export const peopleApi = {
 
   saveRecurring: client('lohn:write', { id: zId.optional(), row: zRecurring }, (c, i) => {
     known(c.db, c.clientId, i.row.nr)
-    if (i.row.amount === null && i.row.quantity === null && i.row.nr !== '6031') throw new AppError('Bitte einen Betrag oder eine Menge eintragen.', 'amount')
+    if (i.row.amount === null && i.row.quantity === null && i.row.nr !== '6031' && i.row.nr !== '6032') throw new AppError('Bitte einen Betrag oder eine Menge eintragen.', 'amount')
     const problem = countProblem(i.row.nr, i.row)
     if (problem) throw new AppError(problem, 'quantity')
     return { id: save(c.db, c.clientId, 'payRecurring', i.id, i.row) }
@@ -115,6 +130,9 @@ export const peopleApi = {
   removeRecurring: client('lohn:write', { id: zId }, (c, i) => drop(c.db, c.clientId, 'payRecurring', i.id)),
   savePlan: client('lohn:write', { id: zId.optional(), row: zPlan }, (c, i) => {
     if (i.row.employee + i.row.employer === 0) throw new AppError('Bitte einen Beitrag eintragen.', 'employee')
+    if (i.row.kind === 'promise' && i.row.employer) throw new AppError('In eine Direktzusage zahlt die Firma nichts ein. Bitte nur die Entgeltumwandlung eintragen.', 'employer')
+    // Nobody born in 1990 or later had a job before 2005 (§ 5 Abs. 1 and § 2 Abs. 1 JArbSchG).
+    if (i.row.kind === 'old' && (employee(c.db, c.clientId, i.row.employeeId, i.row.start).birthDate ?? '') >= '1990') throw new AppError('Eine Zusage von vor 2005 gibt es nur bei Menschen, die vor 1990 geboren sind.', 'kind')
     return { id: save(c.db, c.clientId, 'payPlans', i.id, i.row) }
   }),
   removePlan: client('lohn:write', { id: zId }, (c, i) => drop(c.db, c.clientId, 'payPlans', i.id)),

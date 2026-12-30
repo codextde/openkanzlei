@@ -1,5 +1,5 @@
-// bun tools/svRecords.ts <folder> [bea|uv|zmv|answers]: field rules of the records employers send to the social security bodies, from the published
-// descriptions (PDF) on https://www.gkv-datenaustausch.de/arbeitgeber. The folder holds the files named in `sources`; `bea`: the certificates for the Bundesagentur für Arbeit, `uv`: the pay proof for the accident insurance, `zmv`: the notices of a payer of pensions, `answers`: what the health insurers send back instead. Only the rules are taken over.
+// bun tools/svRecords.ts <folder> [bea|uv|zmv|firm|fund|answers]: field rules of the records employers send to the social security bodies, from the published
+// descriptions (PDF) on https://www.gkv-datenaustausch.de/arbeitgeber. The folder holds the files named in `sources`; `bea`: the certificates for the Bundesagentur für Arbeit, `uv`: the pay proof for the accident insurance, `zmv`: the notices of a payer of pensions, `firm`: the employer's account with an insurer, `answers`: what the health insurers send back instead. Only the rules are taken over.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import type { RecordField } from '../src/core/payroll/recordFormat.ts'
@@ -16,7 +16,7 @@ interface Source {
 const agency = 'https://www.arbeitsagentur.de/datei'
 const accident = 'https://www.dguv.de/medien/inhalt/versicherung/uv-meldeverfahren/verfahrensbeschreibung_neu/verfahrensbeschreibung_2-4'
 const pensions = 'https://www.gkv-datenaustausch.de/media/dokumente/zahlstellenverfahren'
-const sets: Record<'sv' | 'bea' | 'uv' | 'zmv' | 'answers', Source[]> = {
+const sets: Record<'sv' | 'bea' | 'uv' | 'zmv' | 'firm' | 'fund' | 'answers', Source[]> = {
 sv: [
   { file: 'kommunikation.pdf', title: 'Kommunikationsdaten, Anlage 1, Stand 24.06.2021', url: `${base}/kommunikationsdaten/GG_KD_01.2022_Anlage_1.pdf`, records: ['VOSZ', 'DSKO', 'NCSZ'] },
   { file: 'dsme-anlage4.pdf', title: 'Gemeinsame Grundsätze § 28b SGB IV, Anlage 4, gültig ab 01.01.2027', url: `${base}/deuev/gg/GG_28b_01.2027_Anlage_4_DSME.pdf`, records: ['DSME', 'DBME', 'DBNA', 'DBGB', 'DBAN', 'DBUV', 'DBKS', 'DBSO', 'DBKV', 'DBST', 'DBGE', 'DSVV'] },
@@ -31,14 +31,22 @@ sv: [
 bea: [
   { file: 'dsab.pdf', title: 'BA-BEA, Datensatz Arbeitsbescheinigung DSAB, Version 4.6, gültig ab 01.01.2025', url: `${agency}/arbeitsbescheinigung-datensatz-ab-01-01-2025_ba050271.pdf`, records: ['VOSZ', 'DSKO', 'NCSZ', 'DSAB', 'DBNA', 'DBAN', 'DBAG', 'DBAB', 'DBSE', 'DBSA', 'DBSB', 'DBAZ', 'DBEN', 'DBFZ', 'DBKE'] },
   { file: 'dsne.pdf', title: 'BA-BEA, Datensatz Nebeneinkommen DSNE, Version 4.6, gültig ab 01.01.2025', url: `${agency}/nebeneinkommensbescheinigung-ab-01-01-2025_ba050281.pdf`, records: ['DSNE', 'DBNE', 'DBNB'] },
+  { file: 'dseu.pdf', title: 'BA-BEA, Datensatz Arbeitsbescheinigung für Zwecke des zwischen- und überstaatlichen Rechts DSEU, Version 4.6, gültig ab 01.01.2025', url: `${agency}/arbeitsbescheinigung-fuer-zwecke-des-zwischen-und-ueberstaatlichen-rechts-ab-01-01-2025_ba050276.pdf`, records: ['DSEU', 'DBEZ', 'DBEE', 'DBKU'] },
 ],
 uv: [
   { file: 'dsln.pdf', title: 'Elektronischer Lohnnachweis, Anlage 2, DSLN, Version 2.4', url: `${accident}/vb-ln_anlage2_dsln_2_4.pdf`, records: ['DSLN', 'DBAP'] },
   { file: 'dsas.pdf', title: 'Elektronischer Lohnnachweis, Anlage 3, DSAS, Version 2.4', url: `${accident}/vb-ln_anlage3_dsas_2_4.pdf`, records: ['DSAS'] },
+  { file: 'dssd.pdf', title: 'Elektronischer Lohnnachweis, Anlage 4, DSSD, Version 2.4', url: `${accident}/vb-ln_anlage4_dssd_2_4.pdf`, records: ['DSSD'] },
 ],
 zmv: [
   { file: 'dsvz.pdf', title: 'Zahlstellen-Meldeverfahren, DSVZ, Version 5.03, gültig ab 01.07.2024', url: `${pensions}/ZMV_Datensatzbeschreibung_20240701.pdf`, records: ['DSVZ', 'DBZK', 'DBGA', 'DBKZ'] },
   { file: 'dszk.pdf', title: 'Zahlstellenkonto, DSZK, Stand 18.08.2026, gültig ab 01.01.2027', url: `${pensions}/20270101_DSZK.pdf`, records: ['DSZK', 'DBGD', 'DBKO', 'DBDL', 'DBSL'] },
+],
+firm: [
+  { file: 'dsak.pdf', title: 'Arbeitgeberkonto, DSAK, Datensatz und Fehlerkatalog, Stand 08.04.2025', url: `${base}/deuev/fehlerpruefungsverfahren_1/datensatzbeschreibungen/DSAK_20250408.pdf`, records: ['DSAK', 'DBGD', 'DBKO', 'DBDL', 'DBWU', 'DBSL'] },
+],
+fund: [
+  { file: 'dsbe.pdf', title: 'Gemeinsame Grundsätze § 28b SGB IV, Anlage 5, Beitragserhebung der Versorgungseinrichtungen, gültig ab 01.01.2022', url: `${base}/deuev/gg/GG_28b_01.2022_Anlage_5.pdf`, records: ['DSBE', 'DBMI', 'DBHB'] },
 ],
 answers: [
   { file: 'dskk.pdf', title: 'Krankenkassenmeldung, Anlage 6, DSKK, gültig ab 01.01.2026', url: `${base}/deuev/gg/GG_28b_01.2026_Anlage_6.pdf`, records: ['DSKK', 'DBMM', 'DBMB', 'DBAM', 'DBBG', 'DBKB'] },
@@ -46,19 +54,20 @@ answers: [
 ],
 }
 const set = (process.argv[3] ?? 'sv') as keyof typeof sets
-const outFile = { sv: 'meldesaetze', bea: 'bea', uv: 'lohnnachweis', zmv: 'zahlstellen', answers: 'antworten' }[set]
+const outFile = { sv: 'meldesaetze', bea: 'bea', uv: 'lohnnachweis', zmv: 'zahlstellen', firm: 'arbeitgeberkonto', fund: 'versorgungswerk', answers: 'antworten' }[set]
 /** Blocks these records share with the DSME. */
 const shared = set === 'zmv' ? ['DBNA', 'DBAN'] : set === 'answers' ? ['DBNA'] : []
 const sources = sets[set]
 /** Blocks of a record in the order of its flags; the address of the person looks the same everywhere. */
 const flags: Record<string, Record<string, string>> = {
+  DSAK: { mmgd: 'DBGD', mmko: 'DBKO', mmdl: 'DBDL', mmwa: 'DBWU', mmsl: 'DBSL' },
   DSME: { mmme: 'DBME', mmna: 'DBNA', mmgb: 'DBGB', mman: 'DBAN', mmuv: 'DBUV', mmks: 'DBKS', mmso: 'DBSO', mmkv: 'DBKV', mmst: 'DBST', mmge: 'DBGE' },
 }
 
 /** Fields whose name runs into the line below. */
-const renamed: Record<string, string> = { 'DSZK erhalt': 'reserve', rueckmeldungentgeltersatzleistung: 'rueckmeldung', 'mm-sdermittlungdatenbausteine': 'mm-sd', rhalt: 'mman', 'daten-der-beitragsgrundlage': 'mdgrund', 'wiederholung-der-daten-pro-anzahl-uv': 'anuv', 'datenbaustein-ansprechpartner-(dbap)': 'afgrund', 'DSLN datenbaustein-ansprechpartner-(dbap)': 'anzversgtst', bbnrgtnn: 'bbnrgt', gtstnn: 'gtst', uvegsummnn: 'uvegsumm', nn: 'arbstdsumm' }
+const renamed: Record<string, string> = { 'DSBE vernrds': 'vernr', 'DSBE kennzeichen-für-zusätzliche-datenbausteine': 'pb', 'DSBE zusätzliche-datenbausteine': 'reserve', 'DSZK erhalt': 'reserve', 'DSAK erhalt': 'reserve', rueckmeldungentgeltersatzleistung: 'rueckmeldung', 'mm-sdermittlungdatenbausteine': 'mm-sd', rhalt: 'mman', 'daten-der-beitragsgrundlage': 'mdgrund', 'wiederholung-der-daten-pro-anzahl-uv': 'anuv', 'datenbaustein-ansprechpartner-(dbap)': 'afgrund', 'DSLN datenbaustein-ansprechpartner-(dbap)': 'anzversgtst', bbnrgtnn: 'bbnrgt', gtstnn: 'gtst', uvegsummnn: 'uvegsumm', nn: 'arbstdsumm', 'empfaengernummer-epnr': 'epnr', 'beitragsmassstab-beitrag': 'beitrag', gtstnamenn: 'gtstname', 'gtst-gueltigvon-nn-gtstvonnn': 'gtstvon', 'gtst-gueltigbis-nn-gtstbisnn': 'gtstbis', 'zusatzleistungen-bei-beendigung-des-arbeitsverhältnisses': 'avkueal' }
 /** Marked as needed, though the text allows them to stay empty. */
-const optional = new Set(['DBME ttsc', 'BW02 vamm', 'BW03 vamm', 'DSME vernrkp', 'DBAN plz', 'DSFZ ee', 'DBME zren', 'DBUV uvgd', 'DBEN kennzrk', 'DBBG kennzrk', 'DSLN vernrdsln', 'DSAS vernrdsas', 'DSAS lfdnr', 'DSLN uvgrund'])
+const optional = new Set(['DBME ttsc', 'BW02 vamm', 'BW03 vamm', 'DSME vernrkp', 'DBAN plz', 'DSFZ ee', 'DBME zren', 'DBUV uvgd', 'DBEN kennzrk', 'DBBG kennzrk', 'DSLN vernrdsln', 'DSAS vernrdsas', 'DSAS lfdnr', 'DSLN uvgrund', 'DSSD mnrgvon', 'DSSD mnrgbis', 'DBWU esatz'])
 
 interface Raw { record: string; from: number; to: number; type: string; art: string; name: string[]; text: string[]; checks: string[] }
 interface Cell { x: number; s: string; end: number }
@@ -82,7 +91,7 @@ async function rowsOf(path: string): Promise<Raw[]> {
       const cells: Cell[] = []
       for (const c of rows.get(y)!.sort((a, b) => a.x - b.x)) {
         const last = cells.at(-1)
-        if (last && c.x - last.end < 4) Object.assign(last, { s: last.s + (c.x - last.end > 1 && !last.s.endsWith(' ') ? ' ' : '') + c.s, end: c.end })
+        if (last && c.x - last.end < 4 && !(last.s === 'Art' && /^Name/.test(c.s))) Object.assign(last, { s: last.s + (c.x - last.end > 1 && !last.s.endsWith(' ') ? ' ' : '') + c.s, end: c.end })
         else cells.push({ ...c })
       }
       const line = cells.map((c) => c.s.trim()).join(' ')
@@ -177,14 +186,16 @@ function fieldOf(f: Raw, short: boolean, taken: Map<string, number>): RecordFiel
   const sign = f.type === 'an' && length === 1 && /VORZEICHEN/.test(f.name.join(''))
   return {
     name, kind: date ? 'date' : f.type === 'n' ? 'number' : 'text', length,
-    // The payers of pensions mark every number as needed, even where zero is allowed.
-    ...(f.art === 'M' && !reserve && !(set === 'zmv' && f.type === 'n') && !optional.has(`${f.record} ${name}`) ? { must: true as const } : {}), ...(name === 'ed' && length === 20 ? { check: 'stamp' as const } : {}),
+    // The payers of pensions and the professional schemes mark every number as needed, even where zero is allowed.
+    ...(f.art === 'M' && !reserve && !((set === 'zmv' || set === 'fund') && f.type === 'n') && !optional.has(`${f.record} ${name}`) ? { must: true as const } : {}), ...(name === 'ed' && length === 20 ? { check: 'stamp' as const } : {}),
     ...rules, ...(sign ? { pattern: '[\\+\\-]' } : {}), ...(reserve ? { blank: true as const } : {}),
+    // The insurer's own sign for a pension keeps its blanks (Zahlstellen-Meldeverfahren).
+    ...(f.record === 'DSVZ' && name === 'azkk' ? { asis: true as const } : {}),
   }
 }
 
 const folder = process.argv[2]
-if (!folder) throw new Error('bun tools/svRecords.ts <folder> [bea|uv|zmv|answers]')
+if (!folder) throw new Error('bun tools/svRecords.ts <folder> [bea|uv|zmv|firm|fund|answers]')
 const raw = new Map<string, Raw[]>()
 for (const s of sources) {
   const path = `${folder}/${s.file}`
@@ -229,7 +240,7 @@ for (const [record, all] of raw) {
 const nested = (record: string): RecordField[] => {
   const fields = blocks.get(record)!
   const of: Record<string, string> = flags[record] ?? Object.fromEntries(raw.get(record)!.flatMap((f, n) => {
-    const block = /^MM/.test(f.name[0] ?? '') ? /\b(DB[A-Z]{2})\b/.exec(f.text.join(' '))?.[1] : undefined
+    const block = /^MM/.test(f.name[0] ?? '') ? /\b(DB[A-Z]{2})\b/.exec([...f.text, ...f.name].join(' '))?.[1] : undefined
     return block && (blocks.has(block) || shared.includes(block)) ? [[fields[n]!.name, block]] : []
   }))
   return [...fields, ...fields.flatMap((f): RecordField[] => (of[f.name] ? [{ name: of[f.name]!, kind: 'block', length: 0, count: f.name, fields: blocks.get(of[f.name]!) ?? [] }] : []))]

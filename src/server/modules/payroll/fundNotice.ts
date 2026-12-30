@@ -4,7 +4,7 @@ import { type FundDay, fundNoticeFile, type FundPay, fundPeriods, type FundPerso
 import { type MonthAbsence, sickEnds } from '../../../core/payroll/month.ts'
 import { unpaidAbsences } from '../../../core/payroll/kinds.ts'
 import type { EmployeeRecord } from '../../../core/payroll/record.ts'
-import { type Slip, sumLines } from '../../../core/payroll/slip.ts'
+import { type PayLine, type Slip, sumLines } from '../../../core/payroll/slip.ts'
 import { payLimit, pensionable } from '../../../core/payroll/tariffFund.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
@@ -28,9 +28,11 @@ export interface FundNoticeSettings {
 const settingsOf = (c: Client) => clientSetting<FundNoticeSettings>(c, 'payroll.fundNotice', { admission: '', version: '', file: 1, numbers: {} })
 export const saveFundNotice = (db: Db, clientId: number, s: FundNoticeSettings): void => saveClientSetting(db, clientId, 'payroll.fundNotice', s)
 
+/** Money for the pension fund, not for the Seemannskasse or a fund for sick pay. */
+const toFund = (l: PayLine): boolean => Boolean(l.payee?.pooled) && !['8016', '5170', '5180'].includes(l.nr)
 /** What the slip of a month brought the fund. */
 function fundPay(s: Slip, month: string): FundPay {
-  const lines = s.person.kind === 'official' ? [] : s.lines.filter((l) => l.payee?.pooled)
+  const lines = s.person.kind === 'official' ? [] : s.lines.filter(toFund)
   const of = (nr: RegExp, free?: boolean) => sumLines(lines, (l) => nr.test(l.nr) && (free === undefined || (l.tax === 'frei') === free))
   const pay = lines.length ? pensionable(s.lines, month) : 0
   const limit = of(/^5142$/) ? payLimit('levy', month, s.lines.some((l) => l.nr === '1450')) : null
@@ -71,7 +73,7 @@ export function fundNotice(db: Db, c: Client, year: number): { rows: FundNoticeR
   const all = shared(db, c)
   const rows = employees(db, c.id, { who: 'all', date: `${year}-12-31` }).flatMap((e): FundNoticeRow[] => {
     const own = slips.get(e.id)
-    if (!own || ![...own.values()].some((s) => s.person.kind !== 'official' && s.lines.some((l) => l.payee?.pooled))) return []
+    if (!own || ![...own.values()].some((s) => s.person.kind !== 'official' && s.lines.some(toFund))) return []
     const months = new Map([...own].map(([m, s]) => [m, fundPay(s, m)]))
     const list = absences(db, c.id, { employeeId: e.id })
     const topped = new Map([...own].map(([m, s]) => [m, s.lines.find((l) => l.nr === '6030' && l.funded !== undefined)?.quantity ?? 0]))

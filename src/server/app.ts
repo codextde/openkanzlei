@@ -46,6 +46,7 @@ export interface AppOptions {
 
 export function createApp({ db, modules, webDir, secure = () => false }: AppOptions) {
   migrate(db, modules)
+  for (const m of Object.values(modules)) m.ready?.(db)
   const routes = Object.values(modules).flatMap((m) => Object.entries(m.routes ?? {}).map(([pattern, run]) => ({ ...compile(pattern), pattern, run })))
   const publicRoutes = Object.values(modules).flatMap((m) => Object.entries(m.publicRoutes ?? {}).map(([pattern, run]) => ({ ...compile(pattern), run })))
 

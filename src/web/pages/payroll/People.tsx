@@ -12,6 +12,7 @@ import { Badge, Button, Card, DateInput, Dialog, Empty, Field, Fields, Form, Men
 import { file, plural } from './parts.tsx'
 import { PeopleImport } from './PeopleImport.tsx'
 import { PersonSheet } from './PersonSheet.tsx'
+import { countryOptions } from './recordFields.tsx'
 
 type Person = Out<'payroll', 'people'>[number]
 const states = { employed: null, future: { tone: 'accent', text: 'beginnt bald' }, left: { tone: 'plain', text: 'ausgetreten' }, draft: { tone: 'warn', text: 'aus Fragebogen' } } as const
@@ -59,7 +60,7 @@ function NewPerson({ onClose, onDone }: { onClose: () => void; onDone: (id: numb
   const usual = api.payroll.usualWeek.use({ clientId: client.id })
   const [number, setNumber] = useState<number | null>(null)
   const [hours, setHours] = useState<number | null>(null)
-  const [r, setR] = useState<RecordInput>({ firstName: '', lastName: '', start: `${today().slice(0, 7)}-01`, kind: 'employee', payKind: 'salary', salary: 0 })
+  const [r, setR] = useState<RecordInput>({ firstName: '', lastName: '', start: `${today().slice(0, 7)}-01`, kind: 'employee', payKind: 'salary', salary: 0, nationality: '' })
   const [error, setError] = useState<{ field?: string; message: string } | null>(null)
   const create = api.payroll.createPerson.useMutation({ success: 'Angelegt. Bitte die übrigen Angaben ergänzen.', onSuccess: (o) => onDone(o.id), onError: (e) => (setError(e), e.field !== undefined) })
   const set = (patch: Partial<RecordInput>) => setR({ ...r, ...patch })
@@ -77,6 +78,7 @@ function NewPerson({ onClose, onDone }: { onClose: () => void; onDone: (id: numb
           <Field label="Vorname" error={bad('firstName')}><TextInput value={r.firstName} onChange={(firstName) => set({ firstName })} /></Field>
           <Field label="Nachname" error={bad('lastName')}><TextInput value={r.lastName} onChange={(lastName) => set({ lastName })} /></Field>
           <Field label="Geburtsdatum"><DateInput value={r.birthDate} onChange={(birthDate) => set({ birthDate })} /></Field>
+          <Field label="Staatsangehörigkeit"><Select value={r.nationality ?? ''} onChange={(nationality) => set({ nationality })} options={countryOptions(r.nationality ?? '')} /></Field>
           <Field label="Personalnummer" error={bad('number')}><NumberInput digits={0} value={number ?? next.data} onChange={setNumber} /></Field>
           <Field label="Beschäftigung"><Select<EmploymentKind> value={kind} onChange={(k) => set({ kind: k })} options={employmentKinds} /></Field>
           <Field label={kind === 'companyPension' ? 'Beginn der Rente' : 'Eintritt'} error={bad('start')}><DateInput value={r.start} onChange={(start) => start && set({ start })} /></Field>

@@ -9,13 +9,13 @@ const flags = ['mm-name', 'mm-anschrift', 'mm-allgemein', 'mm-entgelt', 'mm-zeit
 export const benefitBlocks: Record<string, string> = {
   '01': 'JmJJmNmNNNNNNNmmJmN', '02': 'JmNNNNNJNNNNNNNNJmN', '03': 'JmNmmNmNNJNNNNmmJmN', '04': 'JmJJmNmNNNNNNNmmJmN',
   '11': 'JmJJmNmNNNmNNJmmJmN', '12': 'JmJJmNmNNNmNNJmmJmN', '21': 'JmJJmNmNJNNNNNmmJmN', '22': 'JmJJmNmNJNNNNJmmJmN', '23': 'JmNNNNNJJNNNNNNNJmN',
-  '31': 'JmJJmNmNNNNNNJmmJmN', '41': 'JmNNNNNNNNJNNNNNJmN', '42': 'JmNNNJNNmNNNNNNNJmN', '88': 'JNNNNNNNNNNNNNNNNNJ',
+  '31': 'JmJJmNmNNNNNNJmmJmN', '41': 'JmNNNNNNNNJNNNNNJmN', '42': 'JmNNNJNNmNNNNNNNJmN', '51': 'JmNNNNNNmNNNJNNNJJN', '73': 'JmNNNNNJmNNNNNNNJJN', '99': 'JmNNNNNNmNNNNNNNJmN', '88': 'NNNNNNNNNNNNNNNNNNJ',
 }
 /** Error numbers for a block that must stand or must not stand. */
 const codes: Record<string, [must: string, not: string]> = {
   'mm-name': ['DSLW215', 'DSLW214'], 'mm-anschrift': ['DSLW228', 'DSLW229'], 'mm-allgemein': ['DSLW232', 'DSLW233'], 'mm-entgelt': ['DSLW242', 'DSLW243'], 'mm-zeitkg': ['DSLW256', 'DSLW252'], 'mm-eelende': ['DSLW264', 'DSLW262'],
   'mm-fehlzeit': ['', 'DSLW272'], 'mm-freistell': ['DSLW282', 'DSLW283'], 'mm-unfall': ['DSLW294', 'DSLW292'], 'mm-entmu': ['DSLW302', 'DSLW303'], 'mm-voer': ['DSLW322', 'DSLW323'], 'mm-hoeent': ['DSLW332', 'DSLW333'], 'mm-beiein': ['DSLW342', 'DSLW343'],
-  'mm-ueglta': ['DSLW352', 'DSLW353'], 'mm-entsee': ['', 'DSLW362'], 'mm-trakug': ['', 'DSLW372'], 'mm-ansprech': ['DSLW384', 'DSLW381'], 'mm-id': ['', 'DSLW398'], 'mm-sd': ['DSLW406', 'DSLW408'],
+  'mm-ueglta': ['DSLW352', 'DSLW353'], 'mm-entsee': ['', 'DSLW362'], 'mm-trakug': ['', 'DSLW372'], 'mm-ansprech': ['DSLW384', 'DSLW381'], 'mm-id': ['DSLW396', 'DSLW398'], 'mm-sd': ['DSLW406', 'DSLW408'],
 }
 export const pensionOffice = '66667777'
 export const accidentOffice = '22672327'
@@ -95,8 +95,14 @@ function timeRules(b: FieldValues, last: string | null, say: Say) {
   if (!day(b, 'azbeginn-2') !== !num(b, 'mazr-2')) say('MAZR-2', num(b, 'mazr-2') ? 'DBZA091' : 'DBZA092', num(b, 'mazr-2') ? 'steht ohne Zeitraum' : 'fehlt')
   if (!day(b, 'azbeginn-3') !== !num(b, 'mazr-3')) say('MAZR-3', num(b, 'mazr-3') ? 'DBZA121' : 'DBZA122', num(b, 'mazr-3') ? 'steht ohne Zeitraum' : 'fehlt')
 }
-function childRules(b: FieldValues, made: string, say: Say) {
+function childRules(b: FieldValues, made: string, reason: string, say: Say) {
   if (day(b, 'freist-bis') && day(b, 'freist-vom') && day(b, 'freist-bis')! < day(b, 'freist-vom')!) say('FREIST-BIS', 'DBFR042', 'liegt vor dem Beginn')
+  // The answer about the days off names the days and nothing else.
+  if (reason === '73') {
+    if (num(b, 'keinefreist') !== 5) say('KEINEFREIST', 'DBFR074', 'muss 5 sein')
+    for (const [field, code] of [['begrzfreist', 'DBFR082'], ['bezfreist-vom', 'DBFR094'], ['bezfreist-jahr', 'DBFR112'], ['freistbrutto', 'DBFR122'], ['freistnetto', 'DBFR132'], ['freistez', 'DBFR142']] as const) if (text(b, field) && !/^0+$/.test(text(b, field))) say(field.toUpperCase(), code, 'muss leer bleiben')
+    return
+  }
   if (!/^[JN]$/.test(text(b, 'vae-ersttag'))) say('VAE-ERSTTAG', b['vae-ersttag'] ? 'DBFR050' : 'DBFR052', 'muss „J“ oder „N“ sein')
   const created = day(b, 'freist-vom')
   if (created && created >= made) say('FREIST-VOM', 'DBFR030', 'muss vor der Erstellung liegen')
@@ -218,11 +224,20 @@ function benefitRulesOf({ v, today, say }: RuleCase) {
   if (rehab) rehabRules(rehab, reason, say)
   const [child, accident, earlier] = ['DBFR', 'DBUN', 'DBVO'].map((b) => block(v, b))
   const stamp = text(v, 'datum-erstellung')
-  if (child) childRules(child, `${stamp.slice(0, 4)}-${stamp.slice(4, 6)}-${stamp.slice(6, 8)}`, say)
+  if (child) childRules(child, `${stamp.slice(0, 4)}-${stamp.slice(4, 6)}-${stamp.slice(6, 8)}`, reason, say)
+  const [ended, charged, withdrawn] = ['DBEE', 'DBBE', 'DBSD'].map((b) => block(v, b))
+  if (ended && !day(ended, 'eel-abag')) say('EEL-ABAG', 'DBEE022', 'fehlt')
+  if (ended && reason === '42') for (const [field, code] of [['eel-absv', 'DBEE032'], ['eel-ende', 'DBEE042'], ['eel-ende-grund', 'DBEE056']] as const) if (num(ended, field)) say(field.toUpperCase(), code, 'muss leer bleiben')
+  if (charged && num(charged, 'beitrpfl-netto') > num(charged, 'beitrpfl-brutto')) say('BEITRPFL-NETTO', 'DBBE041', 'ist größer als das Brutto')
+  if (withdrawn) {
+    const first = text(withdrawn, 'datensatz-id-ursprungsmeldung')
+    if (!/^([0-9a-z]{1,32}|[0-9a-z]{8}(-[0-9a-z]{4}){3}-[0-9a-z]{12})$/i.test(first)) say('DATENSATZ-ID-URSPRUNGSMELDUNG', 'DBSD020', 'ist keine Datensatz-ID')
+  }
   if (accident) accidentRules(accident, v, reason, say)
   if (earlier) earlierRules(earlier, v, reason, say)
   pairRules(Object.fromEntries(['DBAL', 'DBAE', 'DBZA', 'DBAW', 'DBFR', 'DBUN', 'DBMU', 'DBLT', 'DBSF', 'DBTK', 'DBAP'].map((b) => [b, block(v, b)])), say)
   const id = block(v, 'DBID')
+  if (reason === '73' && !text(id ?? {}, 'referenz-id')) say('REFERENZ-ID', '', 'fehlt')
   if (id && !plainText(text(id, 'aktenzeichen-verursacher'))) say('AKTENZEICHEN-VERURSACHER', '', 'enthält unzulässige Zeichen')
 }
 export const benefitRules = { DSLW: [benefitRulesOf, personRules] }

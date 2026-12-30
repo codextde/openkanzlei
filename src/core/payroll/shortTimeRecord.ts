@@ -19,6 +19,8 @@ export interface ShortTimePerson extends ShortTimeRow {
   hired: IsoDate | null
   /** Day the notice was given, the agreement made or the pension applied for. */
   left: { how: 'notice' | 'agreement' | 'pension'; on: IsoDate } | null
+  /** First day of the month under a measure of the Infektionsschutzgesetz. */
+  quarantine: IsoDate | null
 }
 export interface ShortTimeSource {
   id: string
@@ -67,8 +69,8 @@ function entry(p: ShortTimePerson, seasonal: boolean): XmlFields {
   const { record: e, left } = p
   const { name, prefix } = splitName(e.lastName)
   return {
-    Identifikation: String(p.number), Vorname: latin1(e.firstName), Nachname: latin1(name), Vorsatzwort: prefix, Titel: e.title && latin1(e.title), Versicherungsnummer: e.svNumber,
-    Eintrittsdatum_am: p.hired, Kuendigung_am: left?.how === 'notice' ? left.on : null, Aufhebung_am: left?.how === 'agreement' ? left.on : null, Altersrente_ab: left?.how === 'pension' ? left.on : null,
+    Identifikation: String(p.number), Vorname: latin1(e.firstName), Nachname: latin1(name), Vorsatzwort: prefix, Namenszusatz: e.nameAddition ? latin1(e.nameAddition) : null, Titel: e.title && latin1(e.title), Versicherungsnummer: e.svNumber,
+    Eintrittsdatum_am: p.hired, Kuendigung_am: left?.how === 'notice' ? left.on : null, Aufhebung_am: left?.how === 'agreement' ? left.on : null, Altersrente_ab: left?.how === 'pension' ? left.on : null, Quarantaene_ab: p.quarantine,
     Beitragsgruppenschluessel: e.contributionGroup, Personengruppenschluessel: e.personGroup, Statuskennzeichen: e.family ? '1' : e.kind === 'director' ? '2' : null, Taetigkeitsschluessel_lang: e.activityKey, ...lossOf(p),
     ...(seasonal ? {
       ...(p.extra.hours ? { Geleistete_Stunden_MWG: hours(p.extra.hours), Betrag_MWG: money(p.extra.amount) } : {}), ...(p.bonus.hours ? { Ausfallstunden_ZWG: hours(p.bonus.hours), Ausfallstunden_ZWG_Betrag: money(p.bonus.amount) } : {}),

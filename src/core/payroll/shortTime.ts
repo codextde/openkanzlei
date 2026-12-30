@@ -46,11 +46,9 @@ export function durationOf(months: string[]): { start: string; used: number } | 
 }
 
 /** Why a month of short-time work needs a second look. */
-export function shortTimeProblems(nr: string, month: string, e: Pick<EmployeeRecord, 'contributionGroup' | 'construction'>): string[] {
+export function shortTimeProblems(nr: string, month: string, e: Pick<EmployeeRecord, 'construction'>): string[] {
   const season = ['12', '01', '02', '03'].includes(month.slice(5))
   return [
-    // § 98 Abs. 1 Nr. 2 SGB III: the job has to be insured against unemployment.
-    ...(e.contributionGroup[2] === '1' ? [] : ['Kurzarbeitergeld gibt es nur für Beschäftigte mit Arbeitslosenversicherung.']),
     ...(nr === '6001' && !season ? ['Saison-Kurzarbeitergeld gibt es nur von Dezember bis März (§ 101 SGB III).'] : []),
     ...(nr === '6000' && season && e.construction?.staff === 'worker' ? ['In der Schlechtwetterzeit gilt am Bau das Saison-Kurzarbeitergeld, Lohnart 6001.'] : []),
   ]

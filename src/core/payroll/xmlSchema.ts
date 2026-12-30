@@ -25,7 +25,7 @@ export type SchemaGroup = Times & ({ all: (SchemaElement | SchemaGroup)[]; one?:
 export interface SchemaType {
   text?: SchemaText
   group?: SchemaGroup
-  attrs?: { name: string; fixed?: string }[]
+  attrs?: { name: string; fixed?: string; min?: 0 }[]
 }
 export interface XmlSchema {
   root: SchemaElement
@@ -45,13 +45,17 @@ const isElement = (p: SchemaElement | SchemaGroup): p is SchemaElement => 'name'
 const has = (v: XmlInput): boolean => (Array.isArray(v) ? v.length > 0 : v !== null && v !== undefined && v !== '')
 const isFields = (v: XmlInput): v is XmlFields => typeof v === 'object' && v !== null && !Array.isArray(v)
 
+/** An element that is there and says that it has no value. */
+export const nil: XmlFields = { '@nil': true }
 /** Elements come out in the order of the schema, whatever the order of the values; "@name" gives an attribute. Unknown names are an error. */
 export function writeXml(s: XmlSchema, values: XmlFields): string {
   const tag = (e: SchemaElement) => (e.space === s.root.space ? e.name : `n${e.space}:${e.name}`)
   const used = new Set<number>([s.root.space])
+  let empty = false
   const node = (e: SchemaElement, v: XmlInput): XmlNode => {
     used.add(e.space)
     const type = e.type ? s.types[e.type]! : {}
+    if (e.nil && v === nil) return (empty = true, el(tag(e), { 'xsi:nil': 'true' }))
     if (!isFields(v)) return el(tag(e), null, typeof v === 'boolean' ? String(v) : (v as string | number))
     const names = new Set<string>()
     const parts = (g: SchemaGroup): (XmlNode | XmlNode[])[] => (g.all ?? g.one).flatMap((p) => {
@@ -65,7 +69,7 @@ export function writeXml(s: XmlSchema, values: XmlFields): string {
     return el(tag(e), Object.fromEntries((type.attrs ?? []).map((a) => [a.name, a.fixed ?? (v[`@${a.name}`] as string | undefined)])), ...children)
   }
   const root = node(s.root, values)
-  root.attrs = { ...Object.fromEntries([...used].sort((a, b) => a - b).map((n) => [n === s.root.space ? 'xmlns' : `xmlns:n${n}`, s.spaces[n]!])), ...root.attrs }
+  root.attrs = { ...Object.fromEntries([...used].sort((a, b) => a - b).map((n) => [n === s.root.space ? 'xmlns' : `xmlns:n${n}`, s.spaces[n]!])), ...(empty ? { 'xmlns:xsi': 'http://www.w3.org/2001/XMLSchema-instance' } : {}), ...root.attrs }
   return xml(root, 'ISO-8859-1')
 }
 
@@ -111,6 +115,9 @@ export const below = (e: XmlRead, name: string): XmlRead[] => e.children.flatMap
 /** Text of the first one, null when it is missing or empty. */
 export const textBelow = (e: XmlRead, name: string): string | null => below(e, name)[0]?.text.trim() || null
 
+/** What was read, as values that can be written again. */
+export const fieldsOf = (e: XmlRead): XmlFields => Object.fromEntries([...Map.groupBy(e.children, (c) => c.name)].map(([name, list]) => [name, list.map((c) => (c.children.length ? fieldsOf(c) : c.text))]))
+
 function textProblem(t: SchemaText, value: string): string | null {
   if (t.is === 'date' && !isDate(value)) return 'ist kein Datum'
   if (t.is === 'dateTime' && !(isDate(value.slice(0, 10)) && /^T([01]\d|2[0-3])(:[0-5]\d){2}(\.\d+)?(Z|[+-]\d\d:\d\d)?$/.test(value.slice(10)))) return 'ist kein Zeitpunkt'
@@ -119,7 +126,7 @@ function textProblem(t: SchemaText, value: string): string | null {
   if (t.is === 'boolean' && !/^(true|false|0|1)$/.test(value)) return 'muss Ja oder Nein sein'
   if (t.values && !t.values.includes(value)) return `hat den unzulässigen Wert „${value}“`
   if (t.length && (value.length < t.length[0] || value.length > t.length[1])) return !value ? 'fehlt' : value.length < t.length[0] ? `hat weniger als ${t.length[0]} Zeichen` : `hat mehr als ${t.length[1]} Zeichen`
-  if (t.patterns?.some((p) => !new RegExp(`^(?:${p})$`).test(value))) return `hat nicht die vorgeschriebene Form (${value})`
+  if (t.patterns?.some((p) => !new RegExp(`^(?:${p})$`, /\\p\{/i.test(p) ? 'u' : '').test(value))) return `hat nicht die vorgeschriebene Form (${value})`
   if (t.digits && value.replace(/\D/g, '').length > t.digits) return `hat mehr als ${t.digits} Ziffern`
   if (t.fraction !== undefined && (value.split('.')[1]?.length ?? 0) > t.fraction) return `hat mehr als ${t.fraction} Nachkommastellen`
   if (t.range && (Number(value) < t.range[0] || Number(value) > t.range[1])) return `muss zwischen ${t.range[0]} und ${t.range[1]} liegen`
@@ -146,14 +153,14 @@ export function checkXml(s: XmlSchema, document: string): { root: XmlRead | null
   const first = (p: SchemaElement | SchemaGroup): string => (isElement(p) ? p.name : p.one ? p.one.map(first).join(' oder ') : first(p.all[0]!))
   const element = (e: SchemaElement, n: XmlRead, path: string) => {
     const type = e.type ? s.types[e.type]! : {}
-    for (const a of type.attrs ?? []) if (a.fixed ? n.attrs[a.name] !== a.fixed : !n.attrs[a.name]) say(`${path}@${a.name}`, a.fixed ? `muss „${a.fixed}“ sein` : 'fehlt')
+    for (const a of type.attrs ?? []) if (a.fixed ? n.attrs[a.name] !== a.fixed : !n.attrs[a.name] && a.min !== 0) say(`${path}@${a.name}`, a.fixed ? `muss „${a.fixed}“ sein` : 'fehlt')
     if (type.group) {
       const rest = group(type.group, n.children, 0, path)
       if (rest < n.children.length) say(`${path}/${n.children[rest]!.name}`, 'steht an der falschen Stelle oder ist nicht vorgesehen')
-    } else if (type.text) {
+    } else if (type.text && !(e.nil && !n.text && n.attrs['xsi:nil'] === 'true')) {
       const problem = textProblem(type.text, n.text)
       if (problem) say(path, problem)
-    } else if (n.children.length) say(path, 'enthält unerwartete Elemente')
+    } else if (!type.text && n.children.length) say(path, 'enthält unerwartete Elemente')
   }
   const group = (p: SchemaElement | SchemaGroup, list: XmlRead[], at: number, path: string): number => {
     let times = 0

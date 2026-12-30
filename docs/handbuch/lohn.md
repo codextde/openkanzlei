@@ -98,7 +98,7 @@ Am wenigsten tippen Sie mit einem Personalfragebogen: Laden Sie die Person unter
 3. Ergänzen Sie die Reiter Person, Vertrag, Steuer und Sozialversicherung.
 4. Sehen Sie in der Liste nach, ob unter „Daten“ jetzt „vollständig“ steht. Rot hält die Abrechnung auf, Hinweise nicht.
 
-Die Art der Beschäftigung setzt Personengruppe, Beitragsgruppen und Steuerart. Prüfen Sie diese im Reiter „Sozialversicherung“, wenn der Fall besonders liegt. Mehrere Personen übernehmen Sie über „Mehr“ und „Liste einlesen“ aus einer CSV-Datei. Die Vorschau prüft IBAN, Steuer-ID und SV-Nummer. Gelbe Hinweise halten niemanden auf, rote Zeilen werden nicht übernommen.
+Die Art der Beschäftigung setzt Personengruppe, Beitragsgruppen und Steuerart. Prüfen Sie diese im Reiter „Sozialversicherung“, wenn der Fall besonders liegt. Namen gehören so in die Felder, wie sie im Sozialversicherungsausweis stehen: Vorsatzwörter wie „von“ klein vor den Nachnamen, „Freiherr“ oder „Gräfin“ in den „Namenszusatz“, „bei Meier“ in den „Adresszusatz“. Mehrere Personen übernehmen Sie über „Mehr“ und „Liste einlesen“ aus einer CSV-Datei. Die Vorschau prüft IBAN, Steuer-ID und SV-Nummer. Gelbe Hinweise halten niemanden auf, rote Zeilen werden nicht übernommen.
 
 Die Steuermerkmale ruft das Programm nicht bei der ELStAM-Datenbank ab. Tragen Sie Klasse, Kinderfreibeträge und Kirche nach dem Abruf in Mein ELSTER ein.
 
@@ -108,17 +108,21 @@ Die Steuermerkmale ruft das Programm nicht bei der ELStAM-Datenbank ab. Tragen S
 - **Ein Mitarbeiter hat noch einen anderen Job.** Schalten Sie im Reiter „Sozialversicherung“ „Weitere Beschäftigungen“ ein und tragen Sie das Entgelt dort ein. Es zählt für Beitragsgrenzen, Übergangsbereich und Minijob-Grenze mit. Fehlt es, stimmen die Beiträge nicht.
 - **„Mindestlohn“ steht als Warnung an der Abrechnung.** Der Lohn liegt unter dem Mindestlohn. Er gilt für alle Arbeitnehmer, auch im Minijob, für Werkstudenten und für freiwillige Praktika von mehr als drei Monaten. Er gilt nicht für Geschäftsführer, Auszubildende, Pflichtpraktika und unter 18 Jahren ohne Berufsabschluss (§ 22 MiLoG). Prüfen Sie die Art der Beschäftigung.
 - **Die Ausbildungsvergütung ist zu niedrig.** Es gibt eine Mindestvergütung (§ 17 BBiG). 2026 begonnen sind es 724, 854, 977 und 1.014 € im ersten bis vierten Jahr, 2027 begonnen 764, 902, 1.031 und 1.070 €. Weniger geht nur mit einem Tarifvertrag, an den der Betrieb gebunden ist. Begann die Ausbildung in einem anderen Betrieb, tragen Sie „Ausbildung begonnen am“ ein. In Teilzeit darf die Vergütung im Verhältnis der Stunden sinken. Als volle Woche zählt die häufigste Arbeitszeit im Betrieb, bei Tarifangestellten die der Tabelle. Gilt eine andere, tragen Sie in den [Lohnauswertungen](/m/:id/lohn-auswertungen) im Reiter „Frauen und Männer“ unter „Gruppen und Kriterien“ die „Wochenstunden einer Vollzeitstelle“ ein.
-- **Löschen geht nicht.** Wer schon eine Abrechnung hat, bleibt gespeichert. Tragen Sie im Reiter „Vertrag“ den Austritt, den Grund und den Tag der Kündigung ein.
+- **Löschen geht nicht.** Wer schon eine Abrechnung hat, bleibt gespeichert. Tragen Sie im Reiter „Vertrag“ den Austritt, den Grund und den Tag der Kündigung ein. Der Austritt gilt immer ab dem letzten Arbeitstag, auch wenn Sie ihn später eintragen: Zu viel gezahlte Monate rechnet die nächste Abrechnung nach, die Abmeldung entsteht sofort.
 
 ## Mitten im Jahr vom alten Programm wechseln
 
-Öffnen Sie bei jedem [Mitarbeiter](/m/:id/mitarbeiter) „Mehr“ und „Vortrag aus anderem Lohnprogramm“. Tragen Sie die Summen des Jahres ein. Ohne sie stimmen Einmalzahlungen, Jahresausgleich und Lohnsteuerbescheinigung nicht. Bei einer Einmalzahlung weist die Abrechnung darauf hin. Den ersten Monat hier legen Sie in den Einstellungen mit „Erster Lohnmonat hier“ fest.
+Öffnen Sie bei jedem [Mitarbeiter](/m/:id/mitarbeiter) „Mehr“ und „Vortrag aus anderem Lohnprogramm“. Tragen Sie die Summen des Jahres ein. Ohne sie stimmen Einmalzahlungen, Jahresausgleich und Lohnsteuerbescheinigung nicht. Bei einer Einmalzahlung weist die Abrechnung darauf hin. Bei Mitarbeitern, die im Lauf des Jahres zu Ihnen gewechselt sind, gehört der Lohn früherer Arbeitgeber als „Steuerbrutto laufend“ dazu, er zählt für die Steuer auf Einmalzahlungen (§ 39b Abs. 3 EStG). Den ersten Monat hier legen Sie in den Einstellungen mit „Erster Lohnmonat hier“ fest.
 
 Wählen Sie bei „Jahr“ auch das Vorjahr, wenn von Januar bis März eine Einmalzahlung kommt. Passt sie nicht mehr unter die anteilige Beitragsbemessungsgrenze, zählt sie zum Dezember des Vorjahres (§ 23a Abs. 4 SGB IV). Dafür braucht das Programm SV-Tage und beitragspflichtiges Entgelt des Vorjahres aus dem Lohnkonto. Fehlen sie, steht das an der Abrechnung. Das gilt nur, wenn der Mitarbeiter schon im Vorjahr bei Ihnen war. Werte früherer Arbeitgeber zählen nicht.
 
 Es gilt die Beitragsgruppe vom Dezember. War der Mitarbeiter damals privat versichert, ändern Sie die Beitragsgruppe im Reiter „Sozialversicherung“ mit „Gilt ab“ 1. Januar. War er in den Zweigen verschieden lang versichert, zum Beispiel erst im Minijob ohne Arbeitslosenversicherung, öffnen Sie „In den Zweigen verschieden lang versichert“. Dort tragen Sie die Tage für Kranken und Pflege, Rente und Arbeitslosen getrennt ein.
 
 Hat der Mitarbeiter zum 1. Januar die Krankenkasse gewechselt, gehen die Beiträge für den Dezember an die alte Kasse. Sie stehen im Beitragsnachweis des Zahlungsmonats für die alte Kasse, ebenso geht die Meldung mit Grund 54 dorthin. Sie müssen nichts umbuchen. Die Bankverbindung der alten Kasse tragen Sie in den [Lohn-Einstellungen](/m/:id/lohn-einstellungen) ein.
+
+Was das alte Programm noch nicht gemeldet hat, meldet dieses mit. Öffnen Sie dafür „Für die Meldungen: was das alte Programm noch nicht gemeldet hat“ und tragen Sie das Entgelt seit der letzten Meldung ein, dazu Entgelt und Arbeitsstunden für die Unfallversicherung. Die Abmeldung oder Jahresmeldung nennt dann die ganze Zeit. „In den Lohnnachweis aufnehmen“ schalten Sie nur ein, wenn das alte Programm keinen eigenen abgegeben hat.
+
+Wandelt jemand Lohn für die Betriebsrente um, öffnen Sie „Betriebliche Altersversorgung: was in diesem Jahr schon frei war“ und tragen Sie die Summen aus dem Lohnkonto ein. Die freien Beträge gelten für das ganze Jahr. Ohne die Angabe gibt das Programm sie ein zweites Mal.
 
 Für viele Mitarbeiter lesen Sie die Werte ein: Klicken Sie auf „Mehr“ und „Liste einlesen“. Die CSV-Datei braucht je Jahr die Spalten „SV-Tage 2025“, „KV-Brutto 2025“ und „RV-Brutto 2025“, dazu wenn nötig „ALV-Brutto 2025“, „Steuerbrutto 2025“ und „Sonstige Bezüge 2025“. Wer schon da ist, wird an Personalnummer und Nachname erkannt und bekommt nur die Jahreswerte. Fehlen bei neuen Mitarbeitern die Wochenstunden, trägt das Programm die volle Woche des Betriebs ein und weist darauf hin.
 
@@ -140,6 +144,14 @@ Sie ändern nie die alte Abrechnung. Sie berichtigen die Daten, und das Programm
 
 Ein Korrekturlauf geht nur für den zuletzt festgeschriebenen Monat und nur innerhalb des Jahres. Änderungen für das Vorjahr kommen mit der nächsten Monatsabrechnung.
 
+### Nach einer Aktualisierung des Programms
+
+Festgeschriebene Monate ändern sich nie von selbst, auch wenn das Programm nach einer Aktualisierung etwas anders rechnet. Auf der Seite [Lohnabrechnung](/m/:id/lohn) steht dann ein Hinweis.
+
+1. Klicken Sie auf „Prüfen“. Später finden Sie das im letzten festgeschriebenen Monat unter „Mehr“ als „Festgeschriebene Monate prüfen“.
+2. Sie sehen, bei wem heute etwas anderes herauskäme und wie viel. Auch Einstellungen, die Sie seitdem geändert haben, können der Grund sein.
+3. Wählen Sie die Personen und klicken Sie auf „Personen nachrechnen“. Die Differenz steht in der nächsten Abrechnung, und Sie geben sie dort frei. Mit „Alles so lassen“ bleibt alles, wie es ist.
+
 ### Häufige Fehler
 
 - **Es steht: „Nichts zu korrigieren“.** Die Änderung gilt erst ab einem späteren Tag oder ändert keinen Betrag. Sehen Sie beim Mitarbeiter im Reiter „Verlauf“ nach, ab wann sie gilt.
@@ -147,6 +159,7 @@ Ein Korrekturlauf geht nur für den zuletzt festgeschriebenen Monat und nur inne
 ## Firmenwagen, Dienstrad und Essen abrechnen
 
 - **Firmenwagen** tragen Sie beim Mitarbeiter im Reiter „Steuer“ ein. Der geldwerte Vorteil steht dann jeden Monat in der Abrechnung.
+- **Firmenwagen neben Krankengeld oder Elterngeld:** Er bleibt beitragsfrei, solange er zusammen mit der Leistung der Kasse das Nettoentgelt um höchstens 50 € übersteigt (§ 23c SGB IV). Das gilt für alle Zahlungen in dieser Zeit. Tragen Sie die Leistung am Tag unter „Feste Bezüge“ mit Lohnart 6032 ein. Hat Ihr früheres Programm der Kasse schon einen Nettolohn bescheinigt, tragen Sie ihn für den Monat mit 6033 ein.
 - **Dienstrad:** Klicken Sie im selben Reiter auf „Dienstrad“ und wählen Sie die „Überlassung“. Zahlt der Mitarbeiter aus seinem Lohn, erfassen Sie die Rate zusätzlich als festen Bezug mit Lohnart 5110. Ein S-Pedelec gilt als Firmenwagen.
 - **Einzelne Fahrten zur Arbeit** statt der Monatspauschale erfassen Sie als Tage mit Lohnart 3003 in den [Bewegungsdaten](/m/:id/bewegungsdaten). Legen Sie eine Erklärung des Mitarbeiters mit dem Datum jeder Fahrt zum Lohnkonto.
 - **Fahrtenbuch:** Die privaten Kosten im Monat rechnen Sie selbst aus. Tragen Sie sie beim Firmenwagen getrennt ein: Kosten mit Vorsteuer und Kosten ohne Vorsteuer.
@@ -174,6 +187,17 @@ Der Antrag muss innerhalb von drei Monaten bei der Agentur sein. Danach zahlt si
 - **Der Monat steht ohne Bewilligung da.** Für diese Zeit ist kein Bescheid eingetragen. Holen Sie das nach.
 - **Nach dem Antrag hat sich etwas geändert.** Das Programm vergleicht Lohn und Angaben mit der abgegebenen Liste. Holen Sie die neue Liste, schicken Sie sie hin und klicken Sie auf „Korrektur beantragt“. Der Reiter „Dateien“ enthält den Korrekturantrag mit den Kennzeichen je Person.
 - **Im Antrag fehlt die IBAN.** Tragen Sie die Bank des Mandanten in den [Stammdaten](/m/:id/stammdaten) ein.
+
+## Qualifizierungsgeld abrechnen
+
+Bildet sich ein Mitarbeiter in einem Betrieb im Strukturwandel weiter, zahlt die Agentur für Arbeit statt des ausgefallenen Lohns Qualifizierungsgeld (§ 82a SGB III). Sie zahlen es mit dem Lohn aus.
+
+1. Öffnen Sie beim [Mitarbeiter](/m/:id/mitarbeiter) den Reiter „Vertrag“ und klicken Sie auf „Qualifizierungsgeld“.
+2. Tragen Sie Beginn, Ende und „Stunden insgesamt“ ein. Weichen die Stunden in einem Monat ab, erfassen Sie sie in den [Bewegungsdaten](/m/:id/bewegungsdaten) mit Lohnart 6072.
+3. Nennen Sie „Soll-Entgelt“ und „Ist-Entgelt“ aus dem Referenzmonat. Das ist der letzte Monat, der spätestens drei Monate vor Beginn der Weiterbildung abgerechnet war (§ 82b SGB III).
+4. Prüfen Sie die „Steuerklasse im Referenzmonat“. Aus diesen Werten rechnet das Programm den Tagessatz, er bleibt für die ganze Weiterbildung.
+
+Die Abrechnung kürzt den Lohn um die Stunden und zahlt das Geld mit Lohnart 6070. Eine Aufstockung des Betriebs erfassen Sie mit 6071, Lohn aus einer anderen Beschäftigung während der Weiterbildung mit 6074. Beiträge und Lohnsteuer laufen wie bei Kurzarbeit: Den Teil auf den ausgefallenen Lohn trägt der Betrieb. Antrag und Erstattung regeln Sie mit der Agentur.
 
 ## Nach Tarif bezahlen
 
@@ -265,6 +289,8 @@ Bei Teilzeit genügen die Stunden an den Wochentagen. Gilt eine kürzere volle A
 5. Öffnen Sie unter [Meldungen](/m/:id/lohn-meldungen) den Reiter „Sozialkasse“. Holen Sie sich das „Blatt zum Eingeben“ und tippen Sie die Werte im Portal der Kasse ein.
 6. Klicken Sie danach auf „Gemeldet“.
 
+Bei SOKA-BAU ersetzen ab Januar 2027 [Dateien](lohn.md#an-soka-bau-melden) die letzten beiden Schritte.
+
 Den Beitrag zahlen Sie mit den übrigen Lohnzahlungen. Die Winterumlage ist eine eigene Überweisung. Für SOKA-BAU, Gerüstbau und Maler führt das Programm auch die „Urlaubskonten“ nach den Regeln der jeweiligen Kasse. Tragen Sie dort zu Beginn den Vortrag ein: Klicken Sie auf die Zeile des Mitarbeiters.
 
 - **Auszubildende:** Wählen Sie beim Mitarbeiter die „Art der Ausbildung“. Im Reiter „Sozialkasse“ steht dann unter „Ausbildung“, was die Kasse von der Vergütung erstattet: SOKA-BAU, die Sozialkasse des Berliner Baugewerbes, SOKA-DACH oder SOKA Gerüstbau. Fahrtkosten und überbetriebliche Ausbildung beantragen Sie dort gesondert.
@@ -276,8 +302,33 @@ Den Beitrag zahlen Sie mit den übrigen Lohnzahlungen. Die Winterumlage ist eine
 
 ### Häufige Fehler
 
-- **SOKA-BAU nimmt die Eingabe von Hand nicht mehr an.** Ab Januar 2027 verlangt sie Meldungen aus einem geprüften Lohnprogramm (§ 4 VTV). Das ist dieses Programm nicht. Der Onlineservice geht nur vorübergehend und mit Zustimmung der Kasse. Holen Sie die Zustimmung rechtzeitig ein.
+- **SOKA-BAU nimmt die Eingabe von Hand nicht mehr an.** Ab Januar 2027 verlangt sie Dateien aus einem geprüften Lohnprogramm (§ 110 SGB IV, § 4 VTV). Die Dateien schreibt das Programm. Bis zur Zulassung nimmt die Kasse sie aber nicht an. Der Onlineservice geht nur vorübergehend und mit Zustimmung der Kasse. Holen Sie die Zustimmung rechtzeitig ein.
 - **Der Beitrag eines Malers fehlt.** Beim Mitarbeiter sind keine Urlaubstage laut Malerkasse eingetragen. Davon hängt der Satz ab.
+
+## An SOKA-BAU melden
+
+Ab Januar 2027 gehen die Meldungen an SOKA-BAU als Datei (§ 110 SGB IV). Das gilt für West und Ost, nicht für Berlin.
+
+1. Tragen Sie in den [Lohn-Einstellungen](/m/:id/lohn-einstellungen) bei „Baugewerbe und Branchenmindestlohn“ den Monat unter „Meldungen als Datei ab Monat“ ein. Die „Betriebskontonummer“ braucht dafür acht Ziffern.
+2. Rechnen Sie den Monat ab und schreiben Sie ihn fest.
+3. Öffnen Sie unter [Meldungen](/m/:id/lohn-meldungen?ansicht=dateien) den Reiter „Dateien“. Dort liegt für die Sozialkasse:
+   - **Stammdaten:** Beginn und Ende der Beschäftigung, Elternzeit, Pflegezeit, Wehrdienst, Schwerbehinderung und neue persönliche Angaben. Wer schon vor der ersten Datei dabei war, wird nur bei Änderungen gemeldet.
+   - **Monatsmeldungen:** Lohn, Stunden, Beschäftigungstage, Urlaub und Ausfallstunden jedes Mitarbeiters. Ändert sich ein gemeldeter Monat später, folgt eine Berichtigung.
+   - **Kopien der An- und Abmeldungen:** Die Kasse bekommt jede Meldung zur Sozialversicherung ihrer Mitarbeiter mit.
+4. Senden Sie die Dateien wie die anderen. Mit der ersten Datei gilt der Monat als gemeldet.
+5. Lesen Sie die Rückmeldungen ein. Die Kasse nennt neue Arbeitnehmernummern, abweichende Werte, Fehler und das Urlaubskonto aus der letzten Beschäftigung. Übernehmen Sie die Nummer und den Vortrag mit einem Klick.
+
+- **Neue Mitarbeiter ohne Nummer:** Lassen Sie die „Arbeitnehmernummer der Kasse“ leer. Das Programm meldet mit einer vorläufigen Nummer aus dem Geburtstag, bis die Kasse ihre nennt.
+- **Poliere:** Wählen Sie „Angestellt“ und bei „Angestellt als“ den „Polier“. Sie haben bei der Kasse eine eigene Gruppe.
+- **Ende der Ausbildung:** „Ausbildung beendet“ als Austrittsgrund und die Übernahme als Arbeitnehmer melden eine bestandene Ausbildung. Jeder andere Grund meldet einen Abbruch.
+- **Resturlaub ins neue Jahr:** Nach dem Ende der Ausbildung oder dem Jahr des 18. Geburtstags melden Sie ihn unter „Bescheinigungen“ mit „Resturlaub an SOKA-BAU“.
+- **Softwarenummer:** Senden kann das Programm erst mit der Zulassung und der Nummer, die SOKA-BAU dafür vergibt. Ein Administrator trägt sie unter „Senden“ ein.
+- **Weiter von Hand:** Monate vor der ersten Datei und ihre Korrekturen, die Sozialkasse in Berlin, die anderen Kassen, eine verlängerte Ausbildung, Fahrtkosten der Auszubildenden und die Abgeltung von Urlaub.
+
+### Häufige Fehler
+
+- **Es liegt keine Datei bereit.** In den Lohn-Einstellungen fehlt der Monat, er liegt in der Zukunft, oder der Abrechnungsmonat ist noch offen.
+- **„Ganze Urlaubstage, halbe nimmt die Kasse nicht an“.** Teilen Sie den Urlaub so auf, dass im Monat ganze Tage stehen.
 
 ## Altersteilzeit abrechnen
 
@@ -286,6 +337,10 @@ Den Beitrag zahlen Sie mit den übrigen Lohnzahlungen. Die Winterumlage ist eine
 3. Prüfen Sie Aufstockung und Sicherung gegen Insolvenz. Lassen Sie das volle Gehalt stehen, das Programm halbiert es selbst.
 
 Den Stand sehen Sie in den [Lohnauswertungen](/m/:id/lohn-auswertungen) im Reiter „Altersteilzeit“. Dort gibt es das „Konto“ mit dem Wertguthaben als PDF und die Rückstellung zum Jahresende. Die Rückstellung buchen Sie selbst. Den Nachweis der Sicherung geben Sie dem Mitarbeiter alle sechs Monate. Endet die Altersteilzeit vorzeitig, wählen Sie dort „Störfall“. Das Guthaben zahlt das Programm mit dem letzten Lohn aus.
+
+- **Unregelmäßige Zulagen**, etwa Mehrarbeit oder wechselnde Zuschläge, gehören nicht zum Regelarbeitsentgelt. Das Programm stockt sie nicht auf.
+- **Kleines Entgelt:** Liegt das halbierte Entgelt im Übergangsbereich, sinkt der Beitrag des Mitarbeiters.
+- **Krankengeld:** Hat der Betrieb zusätzliche Rentenbeiträge auch dafür zugesagt, schalten Sie „Zusätzliche Rentenbeiträge auch während des Krankengelds“ ein. Die Beiträge meldet das Programm mit Grund 56.
 
 ## Wertguthaben für eine Freistellung führen
 
@@ -306,13 +361,33 @@ Bei Handelsschiffen im Verkehr mit ausländischen Häfen darf der Reeder die Loh
 
 ## Betriebsrenten an frühere Mitarbeiter auszahlen
 
-Zahlt der Betrieb selbst Renten, ist er Zahlstelle. Tragen Sie die „Zahlstellennummer“ in den [Lohn-Einstellungen](/m/:id/lohn-einstellungen) ein. Legen Sie die Person als „Empfänger einer Betriebsrente“ an und rechnen Sie sie jeden Monat mit ab.
+Zahlt der Betrieb selbst Renten, ist er Zahlstelle. Die „Zahlstellennummer“ vergibt die ITSG kostenlos auf Antrag im SV-Meldeportal. Tragen Sie sie in den [Lohn-Einstellungen](/m/:id/lohn-einstellungen) ein. Legen Sie die Person als „Empfänger einer Betriebsrente“ an und rechnen Sie sie jeden Monat mit ab.
 
 1. Öffnen Sie unter [Meldungen](/m/:id/lohn-meldungen) den Reiter „Betriebsrenten“. Er erscheint, sobald es eine Person mit Betriebsrente gibt.
 2. Holen Sie sich das „Blatt zum Eingeben“ und geben Sie die Meldung im SV-Meldeportal ein. Klicken Sie danach auf „Abgegeben“.
 3. Tragen Sie die Antwort der Krankenkasse mit „Eintragen“ ein. Erst sie sagt, ob Sie Beiträge einbehalten.
 
-Auch hier sendet das Programm nichts selbst. Ab Januar 2027 verlangen die Kassen zusätzlich eine Meldung zum Zahlstellenkonto. Sie steht mit den Meldungen der Zahlstelle im Reiter „Dateien“. Geben Sie sie im Portal ein. Ändern sich Name, Anschrift oder Ansprechpartner, entsteht dort eine Änderung. Tragen Sie dazu unter „Angaben“ bei „Neue Angaben der Zahlstelle gelten ab“ den Tag ein. Ein Konto zu schließen ist im Verfahren nicht vorgesehen.
+„Betrag im Monat“ ist immer der Betrag für einen Monat. Zahlen Sie die Rente seltener aus, wählen Sie bei „Zahlweise“ zum Beispiel „Vierteljährlich“ und den Monat der Zahlung. Freigrenze, Freibetrag und Lohnsteuer rechnet das Programm dann für jeden Monat, für den die Zahlung ist. 450 € für ein Vierteljahr sind 150 € im Monat und bleiben ohne Beiträge. Beginnt oder endet die Rente mittendrin, zahlt es die Monate, die schon offen sind, sofort aus.
+
+Den Freibetrag für Betriebsrenten bekommt, wer nur eine Rente hat, immer. Zahlen Sie einer Person mehrere, rechnet das Programm ohne Freibetrag, bis die Krankenkasse geantwortet hat.
+
+**Was Sie beim Empfänger angeben**
+
+- **„Grundlage“** sagt, ob der Betrieb die Rente zahlt oder ob sie auf einem Gesetz oder einem Versorgungswerk beruht. Danach richten sich Freibetrag und Meldung.
+- **„Ein Teil beruht auf eigenen Beiträgen oder Riester-Förderung“**: Dieser Teil ist beitragsfrei und gehört nicht in den „Betrag im Monat“. Zahlen Sie ihn mit aus, tragen Sie ihn als „Beitragsfreier Teil im Monat“ ein.
+- **Beim Tod** tragen Sie das „Ende“ ein. Zahlen Sie den Monat voll, schalten Sie „Der letzte Monat wird voll gezahlt“ ein. Weiß die Krankenkasse schon davon, entsteht mit „Die Krankenkasse hat den Tod selbst gemeldet“ keine Meldung.
+- **Einmalige Kapitalleistung:** Tragen Sie in den Bewegungsdaten unter „Ausgezahlt am, wenn abweichend“ den Tag ein, wenn es nicht der Zahltag war.
+- **Ohne Versicherungsnummer** steht im Reiter „Dateien“ zuerst die Abfrage bei der Rentenversicherung bereit.
+
+**Antwort der Krankenkasse.** Kommt sie als Datei, lesen Sie sie unter „Rückmeldungen“ ein und übernehmen sie mit einem Klick, auch einen Todesfall. In der Liste steht danach „aus der Datei der Krankenkasse“, sonst „von Hand eingetragen“.
+
+**Meldung von Hand.** Will die Krankenkasse eine Meldung, die das Programm nicht von selbst erzeugt, klicken Sie auf „Meldung von Hand“.
+
+**Zahlstellenkonto.** Ab Januar 2027 verlangen die Krankenkassen zusätzlich eine Meldung zum Zahlstellenkonto. Sie steht mit den Meldungen der Zahlstelle im Reiter „Dateien“. Ändern sich Name, Anschrift oder Ansprechpartner, entsteht dort eine Änderung. Tragen Sie dazu unter „Betriebsdaten“ bei „Neue Angaben gelten ab“ den Tag ein. Dort stehen auch die Postanschrift und das Lastschriftmandat. Bei „Beiträge aus“ wählen Sie, ob es für Lohn oder Betriebsrenten gilt. Ein Konto zu schließen ist im Verfahren nicht vorgesehen.
+
+**Neue Zahlstellennummer.** Bekommt der Betrieb nach einer Fusion eine andere, ändern Sie sie in den Lohn-Einstellungen und tragen bei „Neue Zahlstellennummer gilt ab“ den Tag ein. Jede Rente wird unter der alten Nummer beendet und unter der neuen begonnen. War die Nummer nur falsch, lassen Sie den Tag leer.
+
+Solange die Zulassung der ITSG fehlt, sendet das Programm auch hier nichts selbst. Geben Sie die Meldungen im SV-Meldeportal ab.
 
 ## Pfändung oder Abtretung erfassen
 
@@ -339,7 +414,7 @@ Will der Gläubiger keine Erklärung, klicken Sie auf „Nicht verlangt“.
 2. Tragen Sie Land, ersten und letzten Tag ein. Beantworten Sie, wer den Lohn trägt und ob eine Betriebsstätte dort beteiligt ist.
 3. Lesen Sie die Prüfung darunter. Sie zählt die Tage nach dem Abkommen und nennt den Zeitraum. Ist er für ein Land nicht geprüft, steht das dabei.
 4. Bleibt der Lohn hier steuerfrei, tragen Sie die Bescheinigung des Finanzamts ein. Ohne sie rechnet das Programm mit voller Lohnsteuer.
-5. Klicken Sie für die Sozialversicherung auf „A1 beantragen“. Den Antrag geben Sie im SV-Meldeportal ein.
+5. Klicken Sie für die Sozialversicherung auf „A1 beantragen“. Für Staaten mit einem Abkommen, zum Beispiel USA, China oder Türkei, wählen Sie die Art „SVA, Entsendung“. Mehr dazu steht unter [Anträge für das Ausland](lohn.md#a1-und-andere-antraege-fuer-das-ausland).
 
 Das Programm teilt den Lohn nach Arbeitstagen auf und schreibt den freien Teil in die Lohnsteuerbescheinigung. Eine Steuererklärung im Einsatzland erstellt es nicht. Ob der Mitarbeiter die Steuer im Einsatzland nachweist, prüft das Finanzamt erst in seiner Steuererklärung (§ 50d Abs. 8 und 9 EStG).
 
@@ -385,6 +460,13 @@ Bei Provision, Akkord oder Zuschlägen zählt für Urlaub und Krankheit der Schn
 
 Alle drei stehen beim Mitarbeiter im Reiter „Bezüge und Abzüge“. Für die Betriebsrente wählen Sie den Weg, zum Beispiel „Direktversicherung“, und tragen „Entgeltumwandlung im Monat“ und „Anteil Arbeitgeber“ ein. Steuerfreie und beitragsfreie Grenzen verteilt das Programm selbst. Bei einem Darlehen nennen Sie Betrag und Rate. Die Rate endet mit der Schuld.
 
+- **Aus Weihnachtsgeld umwandeln:** Wählen Sie bei „Umgewandelt aus“ „einer Einmalzahlung“. Dann zieht das Programm den Betrag nur in Monaten mit einer Einmalzahlung ab.
+- **Riester:** Will der Mitarbeiter den Vertrag über Zulagen fördern lassen, wählen Sie bei „Förderung“ „Riester-Förderung“. Steuer und Beiträge fallen dann auf die ganze Umwandlung an.
+- **Zusage der Firma selbst:** Dafür gibt es „Direktzusage“. Sie braucht keine IBAN, das Geld bleibt im Betrieb. Die Rückstellung bucht der Jahresabschluss.
+- **Zuschuss von 15 %:** Fehlt er bei einer Umwandlung, steht das im Januar und bei einem neuen Vertrag an der Abrechnung (§ 1a Abs. 1a BetrAVG).
+- **Geringe Löhne:** Zahlt der Betrieb mindestens 240 € im Jahr zusätzlich, darf er 30 % davon von der Lohnsteuer behalten (§ 100 EStG). Erfassen Sie den Beitrag unter „Feste Bezüge“ mit Lohnart 5131. Den Abzug, die Lohngrenze und den Höchstbetrag beachtet das Programm.
+- **Zweiter Job oder Steuerklasse VI:** Hier ist nichts frei (§ 3 Nr. 63 EStG). Das Programm versteuert den Beitrag.
+
 Dasselbe Verfahren gilt für feste Zulagen: unter „Feste Bezüge“ mit Lohnart, Betrag und Zeitraum.
 
 ### Häufige Fehler
@@ -405,16 +487,127 @@ Vor dem Festschreiben sind die Beiträge geschätzt. Ein Unterschied geht in den
 
 - **An- und Abmeldungen** entstehen bei Eintritt, Austritt, Kassenwechsel, langen Fehlzeiten und zum Jahresende. Abmeldung und Jahresmeldung erscheinen erst, wenn der letzte Monat festgeschrieben ist.
 - **Fehlen Angaben**, steht das in der Zeile. Ergänzen Sie sie beim Mitarbeiter. Geben Sie die Meldung dann im SV-Meldeportal ein und klicken Sie auf „Abgegeben“.
-- **Nach einer späteren Änderung** stehen eine Stornierung und eine neue Meldung in der Liste.
+- **Nach einer späteren Änderung** stehen eine Stornierung und eine neue Meldung in der Liste. Geben Sie die Stornierung zuerst ab, sie steht oben.
+- **Eine Nachberechnung** unter den fehlenden Angaben heißt: Eine Änderung für abgerechnete Monate ist noch nicht verrechnet. Die Meldung wartet auf die nächste Abrechnung, damit ihr Entgelt stimmt.
+- **Meldungen für frühere Zeiten** nennt ein Hinweis über der Liste. Sie sind erst nach ihrer Frist entstanden: weil Sie Daten nachträglich geändert haben, oder weil eine neue Version den Fall erst erkennt. Prüfen Sie, ob Sie ihn schon gemeldet haben.
+- **„Heute anders gemeldet“** steht oben, wenn die Daten gleich geblieben sind, das Programm eine abgegebene Meldung nach einer Aktualisierung aber anders machen würde. Es ändert dann nichts von selbst. Vergleichen Sie „Gemeldet“ und „Heute“ und wählen Sie „Stornieren und neu melden“ oder „So lassen“. Wechselten in einem alten Monat Versicherung und Entgelt mitten im Monat, verlangt das Programm vorher eine Nachrechnung ([so geht es](lohn.md#abgerechneten-monat-korrigieren)).
+- **Teilzeit in der Elternzeit:** Tragen Sie die Elternzeit in Abschnitten ein, die Monate mit Teilzeit für sich und mit „Arbeitet in Teilzeit weiter“. Für die Krankenkasse endet die Elternzeit am Tag davor (Grund 37) und beginnt danach neu (Grund 17).
+- **Geschäftsführer einer GmbH:** Wählen Sie beim Mitarbeiter im Reiter „Sozialversicherung“ aus, ob er „An der GmbH beteiligt“ ist. Das steht in der Anmeldung, und die Rentenversicherung klärt dann, ob er versicherungspflichtig ist.
 - **Sofortmeldung und Krankmeldung (eAU)** gehen ebenfalls nur von Hand im Portal. Welche Krankschreibung noch fehlt, zeigt der Reiter „Dateien“ unter „Krankschreibungen abrufen (eAU)“.
-- **„Erstattung U1, U2“** zeigt je Monat, was die Kasse für Krankheit und Mutterschaft erstattet. Den Antrag stellen Sie im Portal.
 - **Meldebescheinigungen** für die Mitarbeiter stehen im Reiter „An- und Abmeldungen“. Es kommen nur abgegebene Meldungen hinein. „Alle als PDF“ holt sie auf einmal, der Mitarbeiter findet seine auch im eigenen Zugang.
-- **„Bescheinigungen“** sammelt, was Kassen, Rentenversicherung und Ämter fragen: Krankengeld, Kind krank, Mutterschaftsgeld, Verletztengeld, Übergangsgeld, Elterngeld, Zuzahlung zur Reha, mehrere Beschäftigungen, A1 mit Ausnahmevereinbarung, Arbeitsbescheinigung und Nebeneinkommen. Das „Blatt zum Eingeben“ hat die Reihenfolge des Portals.
+- **„Abfrage der Krankenkasse“** ist auch eine Bescheinigung. Nehmen Sie sie, wenn der Mitarbeiter seine Krankenkasse nicht nennt oder eine Kasse antwortet, dass sie nicht zuständig ist.
+- **„Unbedenklichkeitsbescheinigungen“** beantragen Sie im selben Reiter, einmal oder regelmäßig. Die Bescheinigung kommt als PDF unter „Rückmeldungen“ zurück. Ein Dienstleister legt seine Vollmacht bei.
 - **„ELStAM“** hilft beim Abgleich: Vergleichen Sie die Liste einmal im Monat mit Mein ELSTER. Haken Sie an, was stimmt, und klicken Sie auf „Stimmt mit ELStAM“.
+
+## Erstattung für Krankheit und Mutterschaft beantragen
+
+Im Reiter „Erstattung U1, U2“ steht für jeden festgeschriebenen Monat, was die Krankenkasse erstattet: einen Teil des Lohns bei Krankheit (U1) und die Kosten bei Mutterschaft (U2). Für jede Krankheit und jedes Verbot entsteht ein eigener Antrag.
+
+1. Öffnen Sie die Zeile und prüfen Sie Zeitraum und Betrag.
+2. Klicken Sie auf „Angaben“, wenn ein Dritter die Krankheit verursacht hat, es ein Arbeitsunfall war oder der Mitarbeiter am ersten Tag noch gearbeitet hat.
+3. Stellen Sie den Antrag im SV-Meldeportal und klicken Sie auf „Beantragt“.
+
+- **Beschäftigungsverbot:** Tragen Sie es unter [Urlaub und Krankheit](/m/:id/abwesenheiten) ein. Beginn und Ende stehen dann im Antrag.
+- **Betriebsrente:** Was der Betrieb für die Zeit an Direktversicherung, Pensionskasse, Pensionsfonds oder Zusatzversorgung zahlt, erstattet die Kasse mit. Der Betrag steht in einer eigenen Zeile.
+- **Kurzarbeit und Krankheit im selben Monat:** Der Betrag ist zuerst geschätzt. Tragen Sie unter „Angaben“ ein, wie viele Ausfallstunden auf die Krankheitstage fallen.
+- **Schon gestellte Anträge:** Frühere Versionen haben nicht festgehalten, was beantragt ist. Beim ersten Öffnen fragt das Programm „Haben Sie ältere Anträge schon gestellt?“. Klicken Sie auf „Vermerken“ und wählen Sie unter „Alle bis einschließlich“ den letzten Monat. Dann geht keiner doppelt hinaus.
+- **„Antrag stimmt nicht mehr“:** Zeitraum oder Betrag haben sich nach dem Antrag geändert. Wählen Sie „Stornieren und neu beantragen“ oder „So lassen“.
+
+## Bescheinigungen für Krankengeld und Arbeitslosengeld ausstellen
+
+Der Reiter „Bescheinigungen“ sammelt, was Krankenkassen, Rentenversicherung und Ämter im Einzelfall wissen wollen. Unter „Wird gebraucht“ schlägt das Programm vor, was sich aus Fehlzeiten und Abrechnungen ergibt: Krankengeld, Kind krank, Mutterschutz, Vorerkrankungen, Nebeneinkommen neben Arbeitslosengeld.
+
+1. Klicken Sie auf „Erstellen“ oder auf „Bescheinigung“, und wählen Sie Mitarbeiter und Art.
+2. Beantworten Sie die Fragen. Entgelt, Arbeitszeit und Fehlzeiten kommen aus den Abrechnungen.
+3. Ergänzen Sie, was unter „Es fehlt noch“ steht. Oft ist es ein Monat, den das frühere Lohnprogramm abgerechnet hat.
+4. Geben Sie die Werte mit dem „Blatt zum Eingeben“ im SV-Meldeportal ein. Es hat die Reihenfolge des Portals. Klicken Sie danach auf „Abgegeben“.
+
+Für die Bundesagentur für Arbeit gibt es fünf Arten:
+
+- **„Arbeitsbescheinigung“** nach dem Ende der Beschäftigung, wenn der Mitarbeiter oder die Agentur sie verlangt.
+- **„Arbeitsbescheinigung für andere Staaten“**, wenn jemand im Ausland Leistungen beantragt. Den Zeitraum nennt das Schreiben der Agentur.
+- **„Nebeneinkommen bei Arbeitslosengeld“** für jeden Monat, in dem jemand daneben Arbeitslosengeld bekommt. Schalten Sie das beim ersten Mal ein, dann erinnert das Programm in den Monaten danach.
+- **„Bescheinigung für Teilarbeitslosengeld“**, wenn jemand eine von mehreren Beschäftigungen verliert. Sie nennt die Beschäftigung, die bleibt.
+- **„Bescheinigung für die freiwillige Arbeitslosenversicherung“**, wenn sich jemand nach dem Ende selbstständig macht oder im Ausland arbeitet und sich weiter versichern will.
+
+### Eine abgegebene Bescheinigung berichtigen
+
+Ändert sich danach etwas, was in der Bescheinigung stand, erscheint sie unter „Geändert seit der Abgabe“. Klicken Sie auf „Entscheiden“ und wählen Sie:
+
+- **„Stornieren und neu ausstellen“** nimmt die alte zurück und legt die neue an. Bei der Bundesagentur für Arbeit heißt der Knopf „Neu ausstellen“, dort ersetzt die neue die alte.
+- **„So lassen“**, wenn es bei der alten bleiben soll. Dieselbe Änderung erscheint dann nicht noch einmal.
+
+War eine Bescheinigung für eine Krankenkasse ganz überflüssig, öffnen Sie sie und klicken Sie auf „Stornieren“. Haben Sie sie im SV-Meldeportal eingegeben, stornieren Sie dort, und das Programm vermerkt es nur.
+
+### Häufige Fehler
+
+- **Mehrere Krankheiten hängen vielleicht zusammen.** Schlägt das Programm die „Anfrage zu Vorerkrankungen“ vor, fragen Sie die Krankenkasse. Sagt sie, dass es dieselbe Krankheit ist, übernehmen Sie die Antwort. Danach zählen die sechs Wochen zusammen.
+- **Der Arbeitsort liegt woanders als der Betrieb.** Tragen Sie ihn unter „Arbeitsort zuletzt“ ein, auch im Ausland.
+- **Bei Verletztengeld fehlt der Empfänger.** Wählen Sie im Reiter „Dateien“ bei den Angaben den „Unfallversicherungsträger“.
+- **Der erste Monat im neuen Betrieb ist noch nicht abgerechnet.** Die Bescheinigung wartet, bis er festgeschrieben ist.
+
+## A1 und andere Anträge für das Ausland
+
+Für jeden Einsatz im Ausland braucht der Mitarbeiter einen Nachweis, dass er hier versichert bleibt. Klicken Sie unter [Meldungen](/m/:id/lohn-meldungen) im Reiter „Bescheinigungen“ auf „Bescheinigung“ und wählen Sie die Art:
+
+- **„A1, Entsendung“:** ein Einsatz in EU, EWR, Schweiz oder Vereinigtem Königreich, höchstens 24 Monate.
+- **„A1, mehrere Staaten“ und „A1, mehrere Arbeitgeber“:** Jemand arbeitet gewöhnlich in mehreren Ländern.
+- **„A1, Grenzgänger“ und „A1, öffentlicher Dienst“:** für Pendler aus dem Ausland und für Beamte und Angestellte öffentlicher Arbeitgeber.
+- **„A1, Flug- und Kabinenbesatzung“:** für Piloten und Kabinenpersonal mit Heimatbasis an einem deutschen Flughafen, ohne Höchstdauer.
+- **„SVA, Entsendung“:** ein Einsatz in einem Staat mit Sozialversicherungsabkommen. Das Fenster fragt nur, was das jeweilige Abkommen wissen will.
+- **„A1, Ausnahmevereinbarung“ und „SVA, Ausnahmevereinbarung“:** wenn eine Entsendung nicht reicht.
+
+Wer den Antrag bekommt, weiß das Programm: bei gesetzlich Versicherten die Krankenkasse, auch bei Minijobs. Sonst ist es die Rentenversicherung, das Versorgungswerk oder die DVKA.
+
+1. Beantworten Sie die Fragen und speichern Sie. Steht dort eine Warnung, würde die Stelle den Antrag so ablehnen.
+2. Schreiben Sie die Datei im Reiter „Dateien“ oder geben Sie den Antrag mit dem „Blatt zum Eingeben“ ab.
+3. Hat der Server den Antrag angenommen, holen Sie die „Antragsbestätigung“. Sie begleitet den Mitarbeiter, bis die Bescheinigung da ist.
+4. Die Antwort steht unter „Rückmeldungen“. Eine Ablehnung nennt den Grund im amtlichen Wortlaut. Liegen Schreiben bei, öffnen Sie sie dort.
+
+- **Ein abgegebener Antrag war falsch oder der Einsatz fällt aus:** Öffnen Sie ihn, klicken Sie auf „Stornieren“ und wählen Sie den Grund. Die Stornierung geht mit der nächsten Datei hinaus. Haben Sie den Antrag im SV-Meldeportal eingegeben, stornieren Sie ihn dort, und das Programm vermerkt es nur. Danach steht hier „Neuer Antrag“.
+- **Der Einsatz dauert länger:** Bei einem Abkommen nehmen Sie „SVA, Ausnahmevereinbarung“. Für einige Staaten schalten Sie dort „Nur eine laufende Entsendung verlängern“ ein.
+
+## Umlagen und besondere Versicherungen
+
+- **Umlagen U1, U2 und Insolvenzgeld** stellen Sie in den [Lohn-Einstellungen](/m/:id/lohn-einstellungen) unter „Umlagen“ ein, auch den Satz der Erstattung je Krankenkasse. Bei einer Änderung wählen Sie „Änderung gilt ab“. Festgeschriebene Monate behalten die alten Werte, sie stehen unter „Frühere Werte“.
+- **Geschäftsführer einer GmbH** zählen nicht für die Umlage U1, für U2 und Insolvenzgeld schon. Weitere Ausnahmen haken Sie beim Mitarbeiter im Reiter „Sozialversicherung“ bei „Ohne Umlagen“ an.
+- **Ausgleichskasse der Branche:** Zahlt der Betrieb seine Umlagen dorthin, schalten Sie „Umlagen gehen an eine Ausgleichskasse der Branche“ ein und nennen Kasse und Sätze.
+- **Freiwillig gesetzlich versichert:** In der Beitragsgruppe 9 führt der Betrieb die Beiträge ab. Zahlt der Mitarbeiter selbst, setzen Sie die 0 und wählen bei „Krankenversichert“ „Freiwillig gesetzlich, zahlt selbst“. Den Zuschuss rechnet das Programm. Sinkt der Lohn unter die Beitragsbemessungsgrenze, gilt die Wahl unter „Zuschuss der Firma“. Bei Kurzarbeit kann der Betrieb bei der Kasse geringere Beiträge beantragen. Tragen Sie dann „Beitragsminderung beantragt am“ ein.
+- **Landwirtschaftliche Krankenkasse:** Für ihre Mitglieder gelten die Beitragsgruppen 4 und 5. Umlagen nimmt sie nicht an. Wählen Sie dafür in den Einstellungen die „Krankenkasse für U1 und U2“.
+- **Zweiter Minijob neben einer freiwilligen Versicherung:** Mit Personengruppe 101 und Beitragsgruppe 6100 geht die Pauschale an die Minijob-Zentrale, der Rest an die Krankenkasse. Beide bekommen ihre eigene Meldung.
+- **Werkstatt für behinderte Menschen, Einrichtung der Jugendhilfe:** Die Personengruppen 107, 111 und 127 rechnen mit festen Mindestwerten. Wer die Beiträge trägt, bestimmen die Schalter im selben Reiter. Der Lohn darf hier 0 sein.
+- **Unständig Beschäftigte** (Personengruppen 117 und 118) und **Betriebe des Bergbaus** rechnet das Programm nicht ab. Es hält die Abrechnung an und sagt das.
+- **Mehrere Beschäftigungen:** Nennt die Krankenkasse das Entgelt aller Beschäftigungen, tragen Sie es unter [Meldungen](/m/:id/lohn-meldungen) im Reiter „Bescheinigungen“ bei „Mehrere Beschäftigungen“ ein, dazu die „SV-Tage aller Beschäftigungen“.
+
+## Rentner beschäftigen
+
+Bezieht jemand neben der Arbeit eine Rente, richten sich Personengruppe und Beitragsgruppen danach. Tragen Sie die Rente beim [Mitarbeiter](/m/:id/mitarbeiter) im Reiter „Sozialversicherung“ unter „Rente neben der Beschäftigung“ ein, dazu den „Beginn der Rente“ aus dem Bescheid.
+
+- **Volle Altersrente nach der Regelaltersgrenze:** Der Mitarbeiter ist frei von der Rentenversicherung (Personengruppe 119). Den Anteil des Betriebs zahlen Sie weiter.
+- **Verzicht darauf:** Der Mitarbeiter kann schriftlich erklären, dass er weiter einzahlen will (§ 5 Abs. 4 SGB VI). Wählen Sie „Auf Rentenversicherungsfreiheit verzichtet“ und tragen Sie „Verzicht eingegangen am“ und „Verzicht gilt ab“ ein. Er gilt frühestens am Tag, nachdem die Erklärung bei Ihnen ist. Dann ist es Personengruppe 120.
+- **Jahrgänge vor 1964** erreichen die Regelaltersgrenze früher. Das Programm rechnet sie aus dem Geburtsdatum aus. Nach Anpassungsgeld des Bergbaus schalten Sie „Vor der Rente Anpassungsgeld des Bergbaus bezogen“ ein.
+
+Passen Rente, Personengruppe und Beitragsgruppen nicht zusammen, steht das beim Mitarbeiter, und der Monat lässt sich nicht freigeben. Das gilt auch, wenn bei Personengruppe 119 oder 120 noch keine Rente eingetragen ist.
+
+## Mitglieder eines Versorgungswerks abrechnen
+
+Ärzte, Anwälte, Steuerberater und andere Kammerberufe sind oft von der Rentenversicherung befreit und zahlen an ihr Versorgungswerk. Der Betrieb schickt dem Versorgungswerk dann zweierlei: eine Kopie jeder Meldung zur Sozialversicherung und jeden Monat Tage, Entgelt und Beitrag (§ 28a Abs. 10 und 11 SGB IV).
+
+1. Setzen Sie beim [Mitarbeiter](/m/:id/mitarbeiter) im Reiter „Sozialversicherung“ die Rentenversicherung in der Beitragsgruppe auf 0.
+2. Tragen Sie „Versorgungswerk im Monat“ ein, also den ganzen Beitrag. Den Zuschuss des Betriebs rechnet das Programm.
+3. Wählen Sie das „Versorgungswerk“ und tragen Sie die „Mitgliedsnummer Versorgungswerk“ ein.
+
+Ab Januar 2027 stehen unter [Meldungen](/m/:id/lohn-meldungen) im Reiter „Dateien“ die Kopien und nach jedem festgeschriebenen Monat die „Beitragserhebung der Versorgungswerke“ bereit. Ändert sich ein Monat später, steht er berichtigt noch einmal da. Er ersetzt den früheren ganz.
+
+- **Die Mitgliedsnummer ist noch nicht da:** Anmeldung und Monatsmeldung gehen ohne sie. Abmeldung und Jahresmeldung warten darauf.
+- **Falsches Versorgungswerk gewählt:** Berichtigen Sie es ab dem Beginn. Das erste bekommt den Monat dann mit null zurück.
+- **Wechsel des Versorgungswerks:** Ändern Sie es mit „Gilt ab“. Das Programm meldet beim alten ab und beim neuen an.
+- **Altersteilzeit und Kurzarbeit:** Diese Monate melden Sie dem Versorgungswerk bitte selbst. Das steht dann unter „Es fehlt noch etwas“.
+- Einige Versorgungswerke nehmen keine Dateien an. Das steht unter dem Feld.
 
 ## Dateien für die Sozialversicherung prüfen
 
-Unter [Meldungen](/m/:id/lohn-meldungen) baut der Reiter „Dateien“ aus allem, was offen ist, die Datensätze der Sozialversicherung: Meldungen, Beitragsnachweise, Erstattungen, Bescheinigungen, A1, Krankschreibungen, Kurzarbeitergeld, Betriebsrenten, Betriebsdaten und Lohnnachweis. Er prüft sie nach den veröffentlichten Regeln und nennt die amtliche Fehlernummer. Senden darf das Programm sie nicht. Dafür fehlt die Systemprüfung der ITSG. Die Abgabe bleibt deshalb beim SV-Meldeportal.
+Unter [Meldungen](/m/:id/lohn-meldungen) baut der Reiter „Dateien“ aus allem, was offen ist, die Datensätze der Sozialversicherung: Meldungen, Beitragsnachweise, Erstattungen, Bescheinigungen, Anträge für das Ausland, Krankschreibungen, Kurzarbeitergeld, Betriebsrenten, Kinderzahl, Betriebsdaten und Lohnnachweis. Er prüft sie nach den veröffentlichten Regeln und nennt die amtliche Fehlernummer. Senden darf das Programm sie erst mit der Systemprüfung der ITSG, und die fehlt noch. Bis dahin geben Sie im SV-Meldeportal ab.
 
 1. Klicken Sie unter „Angaben“ auf „Bearbeiten“. Tragen Sie Ansprechpartner, Unfallversicherung und Unternehmensnummer ein. Ist die Kanzlei Absender, nennen Sie ihre Betriebsnummer.
 2. Ergänzen Sie, was unter „Es fehlt noch etwas“ steht.
@@ -423,28 +616,103 @@ Unter [Meldungen](/m/:id/lohn-meldungen) baut der Reiter „Dateien“ aus allem
 
 Beim Antrag auf Kurzarbeitergeld gibt der Arbeitgeber Erklärungen ab. Lesen Sie sie und haken Sie „Der Arbeitgeber hat das bestätigt“ an. Hat jemand in Kurzarbeit gekündigt, braucht der Antrag den Tag: Tragen Sie ihn beim Mitarbeiter im Reiter „Vertrag“ unter „Gekündigt am“ ein. Ändert sich nach dem Antrag etwas, steht hier die Korrektur mit allen Personen bereit.
 
-Fällt eine Krankheit weg oder begann sie an einem anderen Tag, steht „Abruf zurückziehen“ bereit, solange die Krankenkasse noch prüfen kann.
+Der Abruf einer Krankschreibung steht erst bereit, wenn der Mitarbeiter sich krankgemeldet hat und der Tag vorbei ist, an dem sie vorliegen musste. Dauert die Krankheit länger, kommt die Folge von selbst dazu. Fällt eine Krankheit weg oder begann sie an einem anderen Tag, steht „Abruf zurückziehen“ bereit, solange die Krankenkasse noch prüfen kann.
 
-Ändern sich Name, Anschrift oder Rechtsform des Betriebs, wählen Sie unter „Angaben“ den Grund bei „Betriebsdaten melden“. Im Dezember steht der Stammdatenabruf der Unfallversicherung bereit, im Januar und Februar der Lohnnachweis.
+Im Dezember steht der Stammdatenabruf der Unfallversicherung bereit, im Januar und Februar der Lohnnachweis.
+
+### Betriebsdaten melden
+
+Bundesagentur und Krankenkassen führen Name, Anschrift und Ansprechpartner jedes Betriebs. Die Karte „Betriebsdaten“ im Reiter „Dateien“ zeigt, was sie bekommen. Klicken Sie auf „Bearbeiten“ und tragen Sie „Rechtsform“ und „Wirtschaftsunterklasse“ ein, wenn nötig auch eine andere „Postanschrift“.
+
+- **Bundesagentur (DXBD):** Ab 2027 steht einmal eine Meldung mit allen Daten bereit. Haben Sie sie schon anders abgegeben, klicken Sie auf „Schon gemeldet“. Danach entsteht eine Meldung nur, wenn sich etwas ändert. Tragen Sie dafür bei „Neue Angaben gelten ab“ den Tag der Änderung ein.
+- **Rückfrage der Bundesagentur:** Sie steht unter „Rückmeldungen“. Die Antwort muss innerhalb von sechs Wochen dort sein.
+- **Ende des Betriebs oder Abfrage der Daten:** Wählen Sie das unter „Von Hand an die Bundesagentur melden“.
+- **Krankenkassen (DSAK):** Fordert eine Kasse die Daten für ihr Arbeitgeberkonto an, steht die Antwort bereit. Danach geht jede Änderung an sie, zum Beispiel eine neue Anschrift oder ein anderer Satz bei der Umlage U1.
+- **Lastschrift:** Unter „Lastschrift für die Beiträge“ erteilen Sie einer Kasse ein Mandat oder widerrufen es. Es geht mit der nächsten Datei hinaus.
+
+## Senden an die Sozialversicherung einrichten
+
+Senden und Abholen sind im Programm fertig, aber nur gegen eine eigene Gegenstelle geprüft, noch nie gegen die echten Server. Solange die Zulassung der ITSG fehlt, bleibt der Knopf „Senden“ weg. Das Zertifikat können Sie schon vorher nutzen: um verschlüsselte Rückmeldungen einzulesen.
+
+Öffnen Sie unter [Meldungen](/m/:id/lohn-meldungen) den Reiter „Dateien“ und klicken Sie in der Karte „Senden“ auf „Einrichten“.
+
+1. **Zertifikat beantragen.** Prüfen Sie Unternehmen und Ansprechpartner und klicken Sie auf „Antrag erzeugen“. Laden Sie „Antrag (p10)“ und „Hashcode (PDF)“ herunter und reichen Sie beides beim Trust Center der ITSG ein. Das Zertifikat kostet dort eine Gebühr.
+2. **Antwort einlesen.** Das Trust Center schickt eine Datei mit der Endung p7c. Ziehen Sie sie in dasselbe Fenster.
+3. **Mandanten freigeben.** Sendet die Kanzlei, spricht ihr Zertifikat nur für Mandanten, die ein Administrator hier freigegeben hat. Die Freigabe gilt für alle Nummern, die dabei zu sehen sind: Betriebsnummer, Betriebsstätten, Zahlstelle, Konto bei der Sozialkasse und Unternehmensnummer der Unfallversicherung. Ändert sich eine davon oder kommt eine dazu, endet sie. Jede Nummer darf nur bei einem Mandanten stehen.
+4. **Liste der Annahmestellen.** Laden Sie sie über den Link beim Trust Center und lesen Sie sie ein. Das macht ein Administrator, einmal für alle Mandanten.
+5. **Sperrliste.** Sie nennt gesperrte Zertifikate und erscheint jede Woche neu. Lesen Sie sie auf demselben Weg ein. Eine ältere Liste ersetzt keine neuere.
+6. **Zulassung der ITSG.** Produktnummer und Modifikationsnummer bleiben leer, bis OpenKanzlei geprüft ist. Dasselbe gilt für die „Softwarenummer der SOKA-BAU“, die nur Baubetriebe brauchen.
+7. **Testbetrieb.** Er ist am Anfang eingeschaltet. Dateien gehen dann als Testdaten hinaus und gelten nicht als abgegeben.
+
+Das Zertifikat gehört zur Betriebsnummer des Absenders. Sendet die Kanzlei, verwaltet es nur ein Administrator. 30 Tage vor dem Ende erinnert die Seite. Beantragen Sie das neue dann gleich. Sobald das Trust Center das neue ausstellt, gilt das alte nicht mehr: Lesen Sie die Antwort deshalb am selben Tag ein.
+
+**Dateinummern.** Annahmestellen erwarten die Dateien eines Absenders ohne Lücke gezählt. Hat vorher ein anderes Programm gesendet, trägt ein Administrator unter „Einrichten“ die letzte Nummer ein, für eine Stelle ohne Eintrag mit „Zeile hinzufügen“. Das gilt auch für einen Mandanten, den Sie aus einer anderen Installation übernommen haben. Haben Sie eine Sicherung zurückgespielt, weiß das Programm nicht, was danach hinausging. Es sendet dann erst wieder echte Dateien, wenn ein Administrator dort auf „Nummern bestätigen“ geklickt hat.
+
+## Dateien senden und Antworten abholen
+
+Das geht erst, wenn alles aus dem vorigen Abschnitt eingerichtet ist. Senden darf, wer im Lohn festschreiben darf.
+
+1. Schreiben Sie die Datei und klicken Sie unter „Geschriebene Dateien“ auf „Senden“. Das Programm fragt noch einmal nach.
+2. Steht dort „gesendet am“, hat der Server die Datei angenommen. Meldungen, Beitragsnachweise, Bescheinigungen, Anträge auf Kurzarbeitergeld und die Meldungen der Zahlstelle gelten damit als abgegeben, mit Tag und Nummer. Es zählt der Stand beim Senden: Was Sie danach ändern, geht als Stornierung und neue Meldung hinaus. Ob der Inhalt stimmt, sagt erst die Rückmeldung.
+3. Klicken Sie später auf „Antworten abholen“. Zwischen zwei Abfragen verlangt der Server 15 Minuten Pause. Für den Absender der Kanzlei geht das nur in der Kanzlei, nicht im Portal.
+
+- **„nicht angenommen“** nennt den Grund, und Sie können noch einmal senden. Kommt eine ganze Datei erst später zurück, sind ihre Vorgänge wieder offen.
+- **„ungeklärt“** heißt: Die Verbindung brach ab, und niemand weiß, ob die Datei ankam. Das Programm sendet sie dann nicht noch einmal. Fragen Sie bei der Annahmestelle nach und wählen Sie im Menü „Ist angekommen“ oder „Ist nicht angekommen“.
+- **„Verschlüsselt mit Auftragssatz“** im selben Menü speichert die signierte und verschlüsselte Datei, wie sie hinausginge. Dafür gelten dieselben Rechte und Prüfungen wie für das Senden.
+- **„Anders übermittelt“** vermerkt eine Datei, die ein anderes Programm oder ein Dienstleister gesendet hat. Ihre Vorgänge gelten danach als abgegeben. Eine geschriebene Datei allein zählt noch nicht als abgegeben.
+- **„Erneut anfragen“** öffnet Abfragen, Erstattungsanträge und Abrufe wieder, auf die keine Antwort kommt. Sie gehen dann als neue Datensätze hinaus. Prüft die Krankenkasse eine Krankschreibung noch, geht das erst nach 14 oder 28 Tagen. Von selbst sendet das Programm keinen Vorgang zweimal.
+- **„Abgeholt, aber nicht zugeordnet“** sammelt Antworten, die zu keinem Mandanten sicher passen oder die sich nicht öffnen lassen. Ihr Inhalt wird nach 90 Tagen gelöscht.
+- **„nicht zu senden“** steht bei Stellen, für die das Trust Center kein Zertifikat veröffentlicht: der Deutschen Gesetzlichen Unfallversicherung und der Bundesagentur bei Entgeltersatzleistungen. Geben Sie dort im SV-Meldeportal ab.
+- **Dateien der Betriebsprüfung (euBP)** schreiben und senden Sie in den [Lohnauswertungen](/m/:id/lohn-auswertungen) im Reiter „Betriebsprüfung“.
 
 ## Rückmeldungen der Krankenkassen einlesen
 
 Krankenkassen, Rentenversicherung und Bundesagentur antworten mit Dateien. Das Programm liest sie, ordnet jede Antwort ihrem Vorgang zu und macht einen Vorschlag. Von selbst ändert es nichts.
 
-1. Entschlüsseln Sie die Datei zuerst in dem Programm, mit dem Sie sie abholen.
+1. Eine verschlüsselte Datei öffnet das Programm selbst, wenn sie für das hier hinterlegte Zertifikat bestimmt ist. Sonst entschlüsseln Sie sie zuerst dort, wo Sie sie abholen.
 2. Öffnen Sie unter [Meldungen](/m/:id/lohn-meldungen) den Reiter „Dateien“ und klicken Sie unter „Rückmeldungen“ auf „Einlesen“.
 3. Öffnen Sie eine Zeile. Der Vorschlag steht auf dem Knopf, zum Beispiel „Beim Mitarbeiter eintragen“ oder „Wieder öffnen“.
-4. Gibt es nichts zu übernehmen, klicken Sie auf „Erledigt“.
+4. Gibt es nichts zu übernehmen, klicken Sie auf „Erledigt“. Hat die Rückmeldung ein Dokument, wird es dabei gelöscht. Das Programm fragt vorher.
 
 - **Fehlermeldungen** nennen die amtliche Fehlernummer. „Wieder öffnen“ nimmt den Vermerk „Abgegeben“ zurück. Berichtigen Sie dann die Angaben und melden Sie neu.
 - **Krankschreibungen:** Weicht das Ende ab, wählen Sie, ob das Programm es ändert oder nur den Nachweis vermerkt.
 - **Erstattungen:** Die Entscheidung der Krankenkasse steht danach auch im Reiter „Erstattung U1, U2“.
 - **Höhe des Krankengelds:** Der neue Betrag gilt für den Zuschuss ab dem Tag der Rückmeldung. Die Zeit davor bleibt, wie sie war.
-- **A1-Bescheinigungen** kommen mit „Beim Mitarbeiter ablegen“ in seine Unterlagen.
+- **A1 und Bescheinigungen nach einem Abkommen** kommen mit „Beim Mitarbeiter ablegen“ in seine Unterlagen.
 - **Passt niemand eindeutig**, wählen Sie den Mitarbeiter selbst.
 - **„Rückmeldung nicht lesbar“** steht da, wenn der gespeicherte Inhalt beschädigt ist. Lesen Sie die Datei noch einmal ein.
 
 Rückmeldungen für andere Betriebe in derselben Datei zählt das Programm nur. Lesen Sie die Datei dort noch einmal ein. Eine Liste aus Mein ELSTER lässt sich nicht einlesen, dafür gibt es kein veröffentlichtes Format.
+
+### Anforderungen der Rentenversicherung
+
+Elterngeldstellen und Rentenversicherung fordern Entgeltdaten elektronisch an (rvBEA). Holen Sie die Antworten deshalb mindestens einmal in der Woche ab. Jede Anforderung erkennt den Mitarbeiter an seiner Versicherungsnummer, und das Programm bereitet die Antwort gleich vor.
+
+1. Öffnen Sie die Anforderung unter „Rückmeldungen“. Dort steht, welche Monate gefragt sind und bis wann die Antwort hinaus muss.
+2. Sehen Sie sich die Antwort im Reiter „Bescheinigungen“ an. Die Werte kommen aus den Abrechnungen. Für Monate vor dem Eintritt und nach dem Austritt trägt das Programm den Grund selbst ein.
+3. Schreiben und senden Sie die Datei. Stornieren lässt sich eine solche Antwort nicht.
+
+- **Zu einem Monat gibt es nichts zu melden:** Nennen Sie den Grund unter „Monate, für die es nichts zu melden gibt“, zur ganzen Anforderung im Feld darüber.
+- **Niemand hat diese Versicherungsnummer:** Ordnen Sie den Mitarbeiter zu oder wählen Sie in der Rückmeldung den Grund.
+- **Ein Monat ist noch nicht abgerechnet:** Die Antwort wartet, bis er festgeschrieben ist.
+- **„Gesonderte Meldung angefordert“** kommt vor einem Rentenantrag. Daraus wird die Meldung mit Grund 57 im Reiter „An- und Abmeldungen“. Gab es in dem Monat keinen Lohn, war die Beschäftigung vorbei oder ist alles gemeldet, liegt stattdessen dieser Grund als Antwort bereit.
+
+## Kinderzahl für die Pflegeversicherung abfragen
+
+Wie viele Kinder den Beitrag zur Pflegeversicherung senken, sagt das Bundeszentralamt für Steuern (§ 55a SGB XI). Für jede Person, für die hier Beiträge zur Pflegeversicherung anfallen, steht deshalb im Reiter „Dateien“ einmal eine Abfrage bereit. Danach meldet das Bundeszentralamt jede Änderung von selbst. Nach dem Austritt steht das Ende der Abfrage bereit, es muss innerhalb von sechs Wochen hinaus.
+
+1. Schreiben Sie die Datei „Kinderzahl für die Pflegeversicherung (DaBPV)“ und übermitteln Sie sie. Wer noch fehlt, steht unter „Es fehlt noch etwas“, meist wegen der Steuer-Identifikationsnummer.
+2. Lesen Sie die Antworten unter „Rückmeldungen“ ein. Was schon so im Programm steht, ist damit erledigt.
+3. Öffnen Sie die übrigen und vergleichen Sie. „Übernehmen“ gilt auch für abgerechnete Monate: Den Unterschied rechnet die nächste Abrechnung nach.
+
+Haben Sie für andere Angaben Nachweise, gehen diese vor. Klicken Sie dann auf „Erledigt“. Das Bundeszentralamt kennt zum Beispiel keine Stiefkinder und keine Kinder im Ausland.
+
+Eine übernommene Auskunft steht beim Mitarbeiter im Reiter „Sozialversicherung“ unter „Kinder laut Bundeszentralamt“. Entfernen Sie sie dort, gelten wieder die Kinder, die Sie selbst eingetragen haben.
+
+- **Vergangene Monate** fragen Sie unter „Bescheinigungen“ mit der Art „Kinderzahl für einen Zeitraum“ ab. Das geht für vier Kalenderjahre zurück und nur für Zeiten, in denen hier Beiträge zur Pflegeversicherung anfielen.
+- **Neue Steuer-Identifikationsnummer, neues Geburtsdatum oder neue Betriebsnummer:** Das Programm beendet zuerst die alte Abfrage. Am Tag danach steht die neue bereit.
+- **„Steuer-Identifikationsnummer und Geburtsdatum passen nicht zusammen“:** Es zählt das Geburtsdatum aus dem Ausweis. Berichtigen Sie es, die Abfrage ist schon wieder offen.
+- **Empfänger einer Betriebsrente** fragt das Programm ab, sobald die Krankenkasse geantwortet hat, dass Sie Beiträge zur Pflegeversicherung einbehalten.
 
 ## Lohnsteuer-Anmeldung übergeben
 
@@ -462,16 +730,35 @@ Für 2027 kann das Programm Anmeldungen mit pauschaler Lohnsteuer noch nicht sen
 2. Öffnen Sie in den [Lohnauswertungen](/m/:id/lohn-auswertungen) den Reiter „Jahresende“. Arbeiten Sie die Punkte unter „Noch nicht endgültig“ ab.
 3. Drucken Sie die Lohnsteuerbescheinigungen mit „Alle als PDF“.
 4. Klicken Sie auf „Übermittlung vorbereiten“. Die Bescheinigungen liegen dann bei den Übermittlungen. Tragen Sie sie in Mein ELSTER ein. Abgabe ist bis Ende Februar, der Tag steht auf der Seite.
-5. Geben Sie den Lohnnachweis für die Berufsgenossenschaft bis 16. Februar im SV-Meldeportal ein. Entgelt, Stunden und Personen stehen auf der Seite. Die Excel-Datei enthält auch die Einzelaufstellung, die Sie aufbewahren müssen. Verdient jemand mehr, als die Satzung ansetzt, tragen Sie in den [Lohn-Einstellungen](/m/:id/lohn-einstellungen) den „Höchstjahresarbeitsverdienst“ ein.
+5. Geben Sie den [Lohnnachweis](lohn.md#unfallversicherung-und-lohnnachweis) für die Berufsgenossenschaft bis 16. Februar ab.
 6. Prüfen Sie ab 20 Arbeitsplätzen die Anzeige für schwerbehinderte Menschen. „Monate eintragen“ ergänzt Monate vor dem ersten Lohn hier. „Für IW-Elan“ erzeugt die Dateien. Abgabe ist bis 31. März.
 
 Fällt ein letzter Tag auf Samstag, Sonntag oder Feiertag, gilt der nächste Werktag (§ 108 Abs. 3 AO, § 26 Abs. 3 SGB X). Das Programm nennt den neuen Tag und dazu den ursprünglichen. Das betrifft Lohnsteuer-Anmeldung, Lohnsteuerbescheinigungen, An- und Abmeldungen, Lohnnachweis und die Meldung an die Sozialkasse. Nicht verschoben werden Beiträge und Beitragsnachweise, sie richten sich nach Bankarbeitstagen. Auch die Sofortmeldung wartet nicht. Bei der Anzeige für schwerbehinderte Menschen bleibt es beim 31. März, weil die Agentur für Arbeit keinen späteren Tag nennt.
 
 Die Tabelle „Neue Werte“ im Reiter „Jahresende“ zeigt, was sich im neuen Jahr ändert. Die neuen Rechengrößen gelten ab Januar von selbst. Sie kommen mit dem Programm, ebenso die Sätze der Krankenkassen. Sorgen Sie deshalb dafür, dass vor der ersten Abrechnung im Januar die neueste Version läuft.
 
+## Unfallversicherung und Lohnnachweis
+
+In den [Lohn-Einstellungen](/m/:id/lohn-einstellungen) stehen unter „Berufsgenossenschaft“ Name, Mitgliedsnummer, „PIN für den Lohnnachweis“ und die Gefahrtarifstellen. Beim Mitarbeiter wählen Sie im Reiter „Sozialversicherung“ seine Tarifstelle. Arbeitet er in mehreren, fügen Sie weitere mit ihrem Anteil hinzu. Entgelt und Stunden teilen sich danach auf.
+
+1. Ab Dezember steht in den [Lohnauswertungen](/m/:id/lohn-auswertungen) im Reiter „Jahresende“ die Abfrage der Stammdaten für das nächste Jahr. Nach der Abrechnung für Dezember kommt der Lohnnachweis dazu, fällig am 16. Februar (§ 165 SGB VII).
+2. Geben Sie beides im SV-Meldeportal ein oder schreiben Sie die Datei. Klicken Sie danach auf „Abgegeben“.
+3. Heben Sie die „Beitragsabrechnung“ auf. Sie nennt die Personen hinter den Summen.
+
+Ein abgegebener Lohnnachweis bleibt, wie er ist. Rechnen Sie später nach, steht „heute anders“ dabei. Erst wenn Sie „Stornieren und neu melden“ wählen, liegen Stornierung und neuer Nachweis bereit.
+
+- **Höchstjahresarbeitsverdienst:** Das Programm kennt die Beträge der gewerblichen Berufsgenossenschaften und Unfallkassen. Einen anderen tragen Sie in den Einstellungen mit „Betrag ab Jahr“ ein.
+- **Neue oder zweite Unfallversicherung:** Tragen Sie sie unter „Weitere oder frühere Unfallversicherung“ mit „Zuständig seit“ und „Zuständig bis“ ein. Jede bekommt ihren eigenen Lohnnachweis.
+- **Wechsel im Jahr:** Wird jemand Inhaber oder Betriebsrentner, zählt er mit der Zeit davor. Zwei Beschäftigungen derselben Person zählen zusammen. Das Programm erkennt sie an der Versicherungsnummer, sonst an Name und Geburtsdatum.
+- **Lohnarten:** Fast alles, was Arbeitslohn ist, zählt mit, auch steuerfreie Zuschläge für Sonntag, Feiertag und Nacht. Bei eigenen Lohnarten steht dafür „Zählt für die Unfallversicherung“.
+
+### Ende, Verkauf, Insolvenz, Programmwechsel
+
+Diese vier Ereignisse lösen eigene Meldungen aus. Tragen Sie sie in den [Lohn-Einstellungen](/m/:id/lohn-einstellungen) unter „Ende, Verkauf, Insolvenz, Programmwechsel“ mit ihrem Tag ein. Unter der Auswahl steht, was das Programm daraus macht. Bei einem Verkauf treten alle Mitarbeiter am Tag davor aus. Der neue Inhaber ist ein eigener Mandant. Bei einer Insolvenz endet die Insolvenzgeldumlage am Tag vor dem Beschluss. Sind Monate danach schon festgeschrieben, korrigiert sie die nächste Abrechnung.
+
 ## Auswertungen und Listen holen
 
-[Lohnauswertungen](/m/:id/lohn-auswertungen) hat immer sechs Reiter. „Personalkosten“ zeigt Kosten, Verlauf und Krankheit aus festgeschriebenen Monaten. „Journal und Konten“ liefert Lohnjournal, Lohnkonten, Entgeltabrechnungen und Beitragsabrechnung als PDF oder Excel. „Jahresende“ sammelt die Arbeiten zum Jahreswechsel. „Frauen und Männer“, „Verdiensterhebung“ und „Betriebsprüfung“ stehen in den nächsten drei Abschnitten. Nur wenn es sie im Betrieb gibt, kommen „Altersteilzeit“, „Wertguthaben“ und „Öffentlicher Dienst“ dazu.
+[Lohnauswertungen](/m/:id/lohn-auswertungen) hat immer sechs Reiter. „Personalkosten“ zeigt Kosten, Verlauf und Krankheit aus festgeschriebenen Monaten. „Journal und Konten“ liefert Lohnjournal, Lohnkonten, Entgeltabrechnungen und Beitragsabrechnung als PDF oder Excel. Im Lohnkonto stehen auch Fehlzeiten, die Zeiten je Beitragsgruppe und das Entgelt für die Unfallversicherung je Tarifstelle. Die Beitragsabrechnung führt je Krankenkasse alle Personen mit SV-Tagen, Entgelt und Beiträgen auf (§ 9 BVV). „Jahresende“ sammelt die Arbeiten zum Jahreswechsel. „Frauen und Männer“, „Verdiensterhebung“ und „Betriebsprüfung“ stehen in den nächsten drei Abschnitten. Nur wenn es sie im Betrieb gibt, kommen „Altersteilzeit“, „Wertguthaben“ und „Öffentlicher Dienst“ dazu.
 
 Einen Verdienstnachweis für Bank oder Amt finden Sie beim Mitarbeiter unter „Mehr“ und „Verdienstbescheinigung“. Die Arbeitsbescheinigung für die Agentur für Arbeit legen Sie unter [Meldungen](/m/:id/lohn-meldungen) im Reiter „Bescheinigungen“ an. Eingeben müssen Sie sie im SV-Meldeportal.
 
@@ -493,12 +780,29 @@ Nur Betriebe in der Stichprobe melden ihre Verdienste jeden Monat an das Statist
 
 ## Betriebsprüfung der Rentenversicherung vorbereiten
 
-Die Rentenversicherung prüft Arbeitgeber mindestens alle vier Jahre (§ 28p SGB IV) und will die Lohndaten dafür elektronisch (euBP). OpenKanzlei erstellt und prüft diese Dateien, darf sie aber nicht senden: Dafür braucht ein Programm das Zertifikat der ITSG.
+Die Rentenversicherung prüft Arbeitgeber mindestens alle vier Jahre (§ 28p SGB IV) und will die Lohndaten dafür elektronisch (euBP). OpenKanzlei erstellt und prüft diese Dateien. Zum Senden braucht ein Programm die Systemprüfung der ITSG, und die hat OpenKanzlei noch nicht.
 
-1. Öffnen Sie in den [Lohnauswertungen](/m/:id/lohn-auswertungen) den Reiter „Betriebsprüfung“. Tragen Sie unter „Angaben“ Anlass und Ansprechpartner ein.
-2. Wählen Sie den Zeitraum. Verlangt sind volle Kalenderjahre, ab dem Jahr vor dem Prüfzeitraum bis zum letzten abgerechneten Monat. Die Datei entsteht aus den festgeschriebenen Monaten, mit allen Korrekturen, Stammdaten, Wertguthaben, Seeleuten und Beitragsnachweisen.
-3. Beheben Sie, was als Fehler in der Liste steht. Darunter steht, wo die Angabe hingehört.
-4. „Datei Lohn“ und „Datei Buchführung“ speichern die Dateien. Die Buchführung gilt für das Wirtschaftsjahr in der Leiste oben, und Sie brauchen dafür das Recht auf das Rechnungswesen.
+1. Öffnen Sie in den [Lohnauswertungen](/m/:id/lohn-auswertungen) den Reiter „Betriebsprüfung“. Unter „Angaben“ wählen Sie den Anlass und tragen ein, was im Schreiben der Rentenversicherung steht: sein Datum und den Prüfzeitraum. Bei einem Wechsel des Programms oder des Dienstleisters ist es der letzte Tag mit dem bisherigen.
+2. Beantworten Sie dort auch, ob das Ergebnis elektronisch kommen soll. Diese Antwort ist Pflicht und nie voreingestellt. Der Fragebogen ist freiwillig.
+3. Prüfen Sie den Zeitraum, er folgt aus diesen Angaben. Beim Lohn beginnt er im Januar vor dem Prüfzeitraum und endet mit dem letzten festgeschriebenen Monat. Die Buchführung umfasst den Prüfzeitraum selbst. Steht kein Prüfzeitraum im Schreiben, sind es die fünf Kalenderjahre davor.
+4. Beheben Sie, was als Fehler in der Liste steht. Darunter steht, wo die Angabe hingehört.
+5. „Datei Lohn“ und „Datei Buchführung“ speichern die Dateien zum Ansehen. Für die Buchführung brauchen Sie das Recht auf das Rechnungswesen. Sie geht auch für Mandanten, deren Löhne woanders abgerechnet werden: Die Betriebsnummer tragen Sie dann unter „Angaben“ ein.
+6. „Zum Senden schreiben“ legt die Dateien unter „Geschriebene Dateien“ ab. Ist das Senden eingerichtet, gehen sie von dort hinaus, eine nach der anderen.
+
+Die Lohndatei zeigt die Abrechnungen so, wie sie waren:
+
+- Jede Abrechnung des Zeitraums steht darin, Korrekturen zusätzlich mit ihren vollen Beträgen. Korrigiert ein Monat im Zeitraum einen Monat davor, kommt für diese Person das ganze Kalenderjahr des korrigierten Monats mit.
+- Stammdaten stehen so darin, wie die Abrechnungen sie kannten. Haben Sie etwas rückwirkend geändert, steht der Tag zweimal da, einmal mit dem alten und einmal mit dem neuen Stand.
+- Name, Anschrift und Steuernummer des Betriebs gelten ab dem Tag, an dem Sie sie in den Stammdaten geändert haben. Umlagepflicht und Erstattungssatz liest das Programm aus den Abrechnungen.
+- Für gewerbliche Arbeitnehmer im Bauhauptgewerbe stehen bezahlte Stunden, Krankheitsstunden, Überstunden und der Stand des Urlaubskontos dabei. Kurzarbeit zählt nicht als bezahlte Zeit.
+- Bei Wertguthaben und Altersteilzeit steht im ersten Monat, was vorher angespart war.
+- Wer nur eine Betriebsrente bekommt, fehlt: Dafür gibt es eine eigene Prüfung.
+
+Dateien über 100 MB teilt das Programm. In der Buchführung steht jedes Konto, das in einem der Jahre bewegt war, in der Datei jedes Jahres.
+
+Lohn und Buchführung sind je eine Sendung, auch wenn sie aus mehreren Dateien besteht. Liegt bei der Rentenversicherung schon eine vollständige Sendung, nimmt sie keine zweite. Schreiben und senden Sie dann zuerst eine Stornierung, mit „Lohn stornieren“ oder „Buchführung stornieren“. Ob eine Datei „geprüft und angenommen“ oder „abgewiesen“ ist, steht dort, sobald Sie die Antworten abgeholt haben. Ist eine abgewiesen, sagt das Programm beim nächsten Schreiben, ob vorher eine Stornierung nötig ist.
+
+Findet die Prüfung Unterschiede und kommen sie als Datei, stehen sie im Reiter „Dateien“ unter „Rückmeldungen“. Zu jeder betroffenen Person steht dort ein Vorschlag, welche Meldung zu stornieren und wie neu zu melden ist.
 
 Rechnet der Betrieb nur mit OpenKanzlei ab, beantragen Sie bei seinem Rentenversicherungsträger die Befreiung von der elektronischen Übermittlung. Die Rentenversicherung hat sie am 21. Dezember 2026 bis Ende 2027 verlängert. Lohnjournal, Lohnkonten und Beitragsabrechnung für den Prüfer finden Sie unter „Journal und Konten“.
 
@@ -510,6 +814,10 @@ Rechnet der Betrieb nur mit OpenKanzlei ab, beantragen Sie bei seinem Rentenvers
 4. Prüfen Sie „So wird gerechnet“: Teilmonate, Beitragsnachweis vor der Abrechnung, Jahresausgleich, Umlage U1 und Insolvenzgeldumlage.
 5. Tragen Sie die Bankverbindungen der Kassen und des Finanzamts ein oder wählen Sie „Lastschrift“.
 6. Ergänzen Sie Berufsgenossenschaft und Gefahrtarifstellen, bei Verpflegung auch „Essen im Betrieb“. Klicken Sie auf „Speichern“.
+
+Hat der Betrieb mehrere Standorte mit eigener Betriebsnummer, fügen Sie sie mit „Betriebsstätte mit eigener Betriebsnummer“ hinzu. Beim Mitarbeiter wählen Sie dann im Reiter „Sozialversicherung“ seine „Betriebsstätte“. Seine Meldungen nennen deren Nummer, die Beiträge laufen weiter unter der Hauptbetriebsnummer.
+
+**Beitragssätze der Krankenkassen** holt das Programm jeden Tag aus der Stammdatendatei der Sozialversicherung (§ 95b SGB IV). Den Stand sehen Sie in den Lohn-Einstellungen, „Aktualisieren“ holt ihn sofort. Hat der Rechner kein Internet, laden Sie die Datei an einem anderen. Ein Administrator liest sie mit „Datei laden“ ein und sieht vorher, welche Sätze sich ändern. Sie gelten für alle Mandanten.
 
 Für einen Baubetrieb kommt die [Sozialkasse](lohn.md#baulohn-mit-sozialkasse-abrechnen) dazu, für einen Tarif der Reiter [Tarif](lohn.md#nach-tarif-bezahlen).
 

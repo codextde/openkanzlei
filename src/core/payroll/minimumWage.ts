@@ -10,11 +10,12 @@ import { creditPhase } from './timeCredit.ts'
 /** § 1 MiLoG: pay that counts, divided by the hours of the month. */
 export function checkMinimumWage(i: CalcInput, warnings: string[]) {
   const e = i.employee
-  // Only for employees (§ 22 MiLoG): not for organs of a company, trainees and internships that belong to a course of study.
+  // Only for employees (§ 22 MiLoG): not for organs of a company, trainees, volunteers and internships that belong to a course of study.
   // Partial retirement pays half for more or fewer hours than are worked.
   // Nobody works in a leave paid from a Wertguthaben.
   if (creditPhase(e, i.month) === 'leave') return
-  if (['trainee', 'intern', 'director', 'owner', 'official', 'companyPension'].includes(e.kind) || i.retirement || i.lines.some((l) => PAID_ABROAD.includes(l.nr))) return
+  // The hours of a month with two kinds of basic pay are not known for each of them.
+  if (['trainee', 'intern', 'director', 'owner', 'official', 'companyPension', 'volunteer'].includes(e.kind) || e.personGroup === '123' || i.retirement || i.lines.some((l) => l.period || PAID_ABROAD.includes(l.nr))) return
   const entered = i.lines.filter((l) => l.unit === 'hour' && l.minWage && l.quantity && l.percent === 100).reduce((n, l) => n + l.quantity!, 0)
   const hours = e.payKind === 'hourly' ? entered : i.days.whole && i.days.unpaidDays === 0 ? monthHours(e) * (1 - Math.min(1, (i.offHours ?? 0) / (i.days.hours || 1))) + entered : 0
   if (!hours) return

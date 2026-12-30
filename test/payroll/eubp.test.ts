@@ -82,7 +82,7 @@ test('contribution statements in the file are the ones of the months', async () 
 
 test('books go into a file of their own, account by account, and only with the right for the books', async () => {
   const fy = w.db.value<number>('SELECT id FROM fiscalYears WHERE clientId = ?', [clientId])!
-  const { status, text } = await read(`audit-books?fiscalYear=${fy}`)
+  const { status, text } = await read(`audit-books?from=${fy}&to=${fy}`)
   expect(status).toBe(200)
   const { records, findings } = checkEubp(text)
   expect(findings.filter((f) => !isCertificate(f))).toEqual([])
@@ -96,7 +96,7 @@ test('books go into a file of their own, account by account, and only with the r
   const accepted = await w.fetch('system.acceptInvite', { method: 'POST', headers: { cookie: '', 'content-type': 'application/json' }, body: JSON.stringify({ token: invite, password: 'noch-geheimer-2' }) })
   const cookie = accepted.headers.get('set-cookie')!.split(';')[0]!
   const as = async (path: string) => (await w.fetch(`payroll/${clientId}/${path}`, { headers: { cookie } })).status
-  expect([await as('audit-wages?from=2026-10&to=2026-12'), await as(`audit-books?fiscalYear=${fy}`)]).toEqual([403, 200])
+  expect([await as('audit-wages?from=2026-10&to=2026-12'), await as(`audit-books?from=${fy}&to=${fy}`)]).toEqual([403, 200])
 }, 60_000)
 
 test('the page names what is missing, and nothing of another client or an empty period', async () => {
@@ -107,7 +107,7 @@ test('the page names what is missing, and nothing of another client or an empty 
   await expect(w.call('payroll.saveAudit', { clientId, settings: { ...settings, sender: '12345678' } })).rejects.toThrow('Betriebsnummer')
   await expect(w.call('payroll.auditWages', { clientId, from: '2025-01', to: '2025-12' })).rejects.toThrow('keine Abrechnung festgeschrieben')
   const fy = w.db.value<number>('SELECT id FROM fiscalYears WHERE clientId = ?', [testClient(w.db).id])!
-  await expect(w.call('payroll.auditBooks', { clientId, fiscalYearId: fy })).rejects.toThrow()
+  await expect(w.call('payroll.auditBooks', { clientId, from: fy, to: fy })).rejects.toThrow()
 }, 60_000)
 
 test('stamps are German time: half past midnight on 4 January is not the evening before', async () => {

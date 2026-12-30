@@ -64,6 +64,8 @@ function claimRules({ v, first, today, say }: RuleCase) {
   if (born && born > today) say('GEBDA', 'DSER094', 'liegt in der Zukunft')
   if (!isCompanyNumber(text(v, 'bbnrvu'))) say('BBNRVU', 'DSER100', 'ist keine gültige Betriebsnummer')
   if (!plainText(text(v, 'az-vu'))) say('AZ-VU', 'DSER240', 'enthält unzulässige Zeichen')
+  // A cancellation repeats what went out: most rules hold only for a claim.
+  const cancels = ['DBAU', 'DBBT', 'DBZU'].some((b) => text(block(v, b) ?? {}, 'kennzv') === '1')
   if (kind === '1' && id) say('BBNRKK', 'DSER113', 'muss bei privat Versicherten leer bleiben')
   if (id && !isCompanyNumber(id)) say('BBNRKK', 'DSER110', 'ist keine gültige Betriebsnummer')
   if (!/^0[123]$/.test(gd)) say('GD', 'DSER131', 'muss 01, 02 oder 03 sein')
@@ -80,7 +82,12 @@ function claimRules({ v, first, today, say }: RuleCase) {
     if (gd === reason && !has(flag, b)) say(flag.toUpperCase(), code, 'muss „J“ sein')
     if (gd !== reason && v[flag] === 'J') say(flag.toUpperCase(), 'DSER132', 'passt nicht zum Abgabegrund')
   }
-  if (v.mmdbaa !== 'J') say('MMDBAA', 'DSER233', 'muss „J“ sein')
+  if (cancels ? v.mmdbaa !== 'N' : v.mmdbaa !== 'J') say('MMDBAA', cancels ? 'DSER234' : 'DSER233', `muss „${cancels ? 'N' : 'J'}“ sein`)
+  if (cancels && !plainText(text(v, 'dsid_ur'))) say('DSID_UR', 'DSER300', 'enthält unzulässige Zeichen')
+  if (cancels) {
+    if (!v.dsid_ur) say('DSID_UR', '', 'fehlt bei einer Stornierung')
+    return
+  }
   const stamp = text(v, 'ed')
   const created = `${stamp.slice(0, 4)}-${stamp.slice(4, 6)}-${stamp.slice(6, 8)}`
   const above = (b: FieldValues, name: string, fields: Record<string, string>) => { for (const [f, nr] of Object.entries(fields)) if (!num(b, f)) say(f.toUpperCase(), `${name}${nr}`, 'muss größer als 0 sein') }

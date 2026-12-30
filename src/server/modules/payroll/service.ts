@@ -1,11 +1,15 @@
-import { formatMonth, today } from '../../../core/dates.ts'
-import { type AbsenceKind, type EmployeeRecord, type RecordInput, zRecord } from '../../../core/payroll/record.ts'
+import { addDays, formatDate, formatMonth, today } from '../../../core/dates.ts'
+import { keyProblem } from '../../../core/payroll/keys.ts'
+import { exitFields, type SickCause } from '../../../core/payroll/kinds.ts'
+import { type AbsenceKind, type EmployeeRecord, paysPremiums, type RecordInput, zRecord } from '../../../core/payroll/record.ts'
 import { withRetirement } from '../../../core/payroll/partialRetirementHistory.ts'
+import { paidSince } from '../../../core/payroll/pensionRhythm.ts'
 import type { Slip } from '../../../core/payroll/slip.ts'
 import type { Db } from '../../db.ts'
-import { AppError } from '../../module.ts'
+import { AppError, type Client } from '../../module.ts'
 import { type DocumentRow, getDocument, type NewDocument, openTo, saveDocument } from '../files/service.ts'
 import { datedFields, datedFrom } from './abroad.ts'
+import { payrollSettings } from './settings.ts'
 import { payslipPdf } from './slipPdf.ts'
 import { certificateFile, socialCertificateRows } from './socialCertificate.ts'
 import { checkPlace, paidHistory } from './tariffTables.ts'
@@ -50,7 +54,16 @@ export const changes = (db: Db, employeeId: number): Change[] => withRetirement(
 /** The record on a day: all changes up to then. Before the first change the first one counts. */
 export function recordAt(list: Change[], date: string): EmployeeRecord {
   const valid = list.filter((c, i) => i === 0 || c.validFrom <= date)
-  return Object.assign({}, ...valid.map((c) => c.patch)) as EmployeeRecord
+  const e = Object.assign({}, ...valid.map((c) => c.patch)) as EmployeeRecord
+  return (e.privateHealth || e.privateCare) && !paysPremiums(e) ? { ...e, privateHealth: 0, privateCare: 0 } : e
+}
+
+/** Last day of the job on which the record was like this; null when it never was. */
+export function lastDay(list: Change[], is: (e: EmployeeRecord) => boolean): string | null {
+  const n = list.findLastIndex((c) => is(recordAt(list, c.validFrom)))
+  if (n < 0) return null
+  const [end, next] = [recordAt(list, '9999-12-31').end ?? '9999-12-31', list[n + 1]]
+  return next && next.validFrom <= end ? addDays(next.validFrom, -1) : end
 }
 
 const toEmployee = (row: EmployeeRow, list: Change[], date: string): Employee => ({ ...recordAt(list, date), id: row.id, clientId: row.clientId, number: row.number, state: row.state, userId: row.userId })
@@ -98,7 +111,7 @@ export function linkUser(db: Db, clientId: number, employeeId: number, userId: n
 
 export const nextEmployeeNumber = (db: Db, clientId: number): number => (db.value<number>('SELECT MAX(number) FROM employees WHERE clientId = ?', [clientId]) ?? 0) + 1
 
-const clean = <T extends object>(input: T): T => Object.fromEntries(Object.entries(input).map(([k, v]) => [k, typeof v === 'string' && v.trim() === '' && k !== 'personGroup' ? null : v])) as T
+const clean = <T extends object>(input: T): T => Object.fromEntries(Object.entries(input).map(([k, v]) => [k, typeof v === 'string' && v.trim() === '' && k !== 'personGroup' && k !== 'nationality' ? null : v])) as T
 
 /** Recipients of a company pension have no working time. */
 const rested = <T extends Partial<EmployeeRecord>>(input: T): T => (input.kind === 'companyPension' ? { ...input, week: [0, 0, 0, 0, 0, 0, 0] } : input)
@@ -107,6 +120,15 @@ const rested = <T extends Partial<EmployeeRecord>>(input: T): T => (input.kind =
 function refresh(db: Db, id: number) {
   const { firstName, lastName, email, start, end } = recordAt(changes(db, id), '9999-12-31')
   db.update('employees', id, { firstName, lastName, email, start, end })
+}
+
+/** The place of work stands in the notices as the employer, so it is one of the client. */
+function checkSite(db: Db, clientId: number, site: string | null | undefined): void {
+  if (site && !payrollSettings(db.one<Client>('SELECT * FROM clients WHERE id = ?', [clientId])!).sites.some((s) => s.number === site)) throw new AppError('Diese Betriebsstätte gibt es nicht. Bitte zuerst in den Lohn-Einstellungen eintragen.', 'site')
+}
+function checkKeys(e: EmployeeRecord): void {
+  const wrong = keyProblem(e)
+  if (wrong) throw new AppError(wrong.text, wrong.field)
 }
 
 export interface CreateOptions {
@@ -118,6 +140,8 @@ export interface CreateOptions {
 export function createEmployee(db: Db, clientId: number, input: RecordInput, o: CreateOptions = {}): number {
   const record = rested(zRecord.parse(clean(input)))
   if (record.end && record.end < record.start) throw new AppError('Das Ende liegt vor dem Beginn.', 'end')
+  checkKeys(record)
+  checkSite(db, clientId, record.site)
   checkPlace(db, clientId, record, record.start)
   const number = o.number ?? nextEmployeeNumber(db, clientId)
   if (db.value('SELECT id FROM employees WHERE clientId = ? AND number = ?', [clientId, number])) throw new AppError(`Die Personalnummer ${number} ist schon vergeben.`, 'number')
@@ -130,34 +154,59 @@ export function createEmployee(db: Db, clientId: number, input: RecordInput, o: 
   })
 }
 
+const isExit = (k: string) => (exitFields as readonly string[]).includes(k)
+const isDated = (k: string) => (datedFields as readonly string[]).includes(k)
+interface ChangeOptions {
+  validFrom: string
+  note?: string | null
+  userId?: number | null
+}
 /** Stores new values from a day on. A day in a month that is already paid leads to a recalculation with the next run. */
-export function changeEmployee(db: Db, clientId: number, id: number, input: Partial<EmployeeRecord>, o: { validFrom: string; note?: string | null; userId?: number | null }): void {
-  const isDated = (k: string) => (datedFields as readonly string[]).includes(k)
-  const [dated, others] = [true, false].map((want) => Object.fromEntries(Object.entries(input).filter(([k, v]) => v !== undefined && isDated(k) === want)) as Partial<EmployeeRecord>) as [Partial<EmployeeRecord>, Partial<EmployeeRecord>]
-  // Work across borders has its own dates: it is stored apart and holds for the whole history.
-  if (Object.keys(dated).length > 0 && Object.keys(others).length > 0) {
-    return db.tx(() => {
-      changeEmployee(db, clientId, id, others, o)
-      changeEmployee(db, clientId, id, dated, o)
-    })
+export function changeEmployee(db: Db, clientId: number, id: number, input: Partial<EmployeeRecord>, o: ChangeOptions): void {
+  const [others, exit, dated] = [(k: string) => !isExit(k) && !isDated(k), isExit, isDated].map((is) => Object.fromEntries(Object.entries(input).filter(([k, v]) => v !== undefined && is(k))) as Partial<EmployeeRecord>) as [Partial<EmployeeRecord>, Partial<EmployeeRecord>, Partial<EmployeeRecord>]
+  db.tx(() => {
+    if (Object.keys(others).length) store(db, clientId, id, others, o)
+    if (Object.keys(exit).length) changeExit(db, clientId, id, exit, o)
+    // Work across borders has its own dates: it is stored apart and holds for the whole history.
+    if (Object.keys(dated).length) store(db, clientId, id, dated, o)
+  })
+}
+/** An exit holds from the last day of the job, whatever day it is entered for: pay and notices follow it. The last entry counts, so what was entered before for later days makes way. */
+function changeExit(db: Db, clientId: number, id: number, input: Partial<EmployeeRecord>, o: ChangeOptions): void {
+  const last = recordAt(changes(db, id), '9999-12-31')
+  const exit = { ...Object.fromEntries(exitFields.map((k) => [k, last[k] ?? null])), ...clean(input) } as Pick<EmployeeRecord, (typeof exitFields)[number]>
+  if (exitFields.every((k) => exit[k] === (last[k] ?? null))) return
+  const validFrom = [o.validFrom, exit.end ?? o.validFrom, last.end ?? o.validFrom].sort()[0]!
+  for (const row of db.all<{ id: number; patch: string }>('SELECT id, patch FROM employeeChanges WHERE employeeId = ? AND validFrom > ?', [id, validFrom])) {
+    const { end: _end, endReason: _reason, endGiven: _given, ...rest } = JSON.parse(row.patch) as Partial<EmployeeRecord>
+    if (Object.keys(rest).length === 0) db.remove('employeeChanges', row.id)
+    else db.update('employeeChanges', row.id, { patch: JSON.stringify(rest) })
   }
+  store(db, clientId, id, exit, { ...o, validFrom })
+}
+function store(db: Db, clientId: number, id: number, input: Partial<EmployeeRecord>, o: ChangeOptions): void {
   db.tx(() => {
     const before = employee(db, clientId, id, o.validFrom)
     const patch = Object.fromEntries(Object.entries(rested(clean(input))).filter(([k, v]) => v !== undefined && JSON.stringify(v) !== JSON.stringify(before[k as keyof EmployeeRecord])))
     if (Object.keys(patch).length === 0) return
     const next = { ...before, ...patch } as Employee
     zRecord.parse(next)
+    if (before.end && 'start' in patch && next.start > before.end) throw new AppError(`Das Arbeitsverhältnis ist am ${formatDate(before.end)} zu Ende gegangen. Für die Rückkehr bitte einen neuen Mitarbeiter anlegen: Der alte Zeitraum behält so seine Abrechnungen und Meldungen, die Beitragsgrenzen des Jahres zählen zusammen.`, 'start')
     if (next.end && next.end < next.start) throw new AppError('Das Ende liegt vor dem Beginn.', 'end')
+    if ('site' in patch) checkSite(db, clientId, next.site)
+    if ('personGroup' in patch || 'contributionGroup' in patch) checkKeys(next)
     checkPlace(db, clientId, next, o.validFrom)
     // The dates of the employment hold for the whole history.
     const first = db.value<string>('SELECT MIN(validFrom) FROM employeeChanges WHERE employeeId = ?', [id])!
     const validFrom = o.validFrom < first || 'start' in patch || Object.keys(patch).some(isDated) ? (next.start < first ? next.start : first) : o.validFrom
+    // The record begins with the job: what held from its first day moves with it.
+    if (validFrom < first) db.run('UPDATE employeeChanges SET validFrom = ? WHERE employeeId = ? AND validFrom = ?', [validFrom, id, first])
     const same = db.one<{ id: number; patch: string }>('SELECT id, patch FROM employeeChanges WHERE employeeId = ? AND validFrom = ? AND substr(createdAt, 1, 10) = ? ORDER BY id DESC LIMIT 1', [id, validFrom, new Date().toISOString().slice(0, 10)])
     if (same) db.update('employeeChanges', same.id, { patch: JSON.stringify({ ...JSON.parse(same.patch), ...patch }), note: o.note ?? undefined })
     else db.insert('employeeChanges', { employeeId: id, clientId, validFrom, patch: JSON.stringify(patch), note: o.note, createdAt: new Date().toISOString(), createdBy: o.userId })
     refresh(db, id)
     // The insurance number stands on the slip and changes no figure of it.
-    if (Object.keys(patch).some((k) => k !== 'svNumber')) recalcFrom(db, clientId, id, Object.keys(patch).some(isDated) ? datedFrom(before, next) : validFrom, o.note ?? 'Stammdaten geändert')
+    if (Object.keys(patch).some((k) => k !== 'svNumber')) recalcFrom(db, clientId, id, paidSince(before, Object.keys(patch).some(isDated) ? datedFrom(before, next) : validFrom), o.note ?? 'Stammdaten geändert')
   })
 }
 
@@ -170,7 +219,7 @@ export function removeChange(db: Db, clientId: number, id: number, changeId: num
     if (index < 1) throw new AppError('Diese Änderung lässt sich nicht löschen.')
     db.remove('employeeChanges', changeId)
     refresh(db, id)
-    recalcFrom(db, clientId, id, list[index]!.validFrom, 'Änderung gelöscht')
+    recalcFrom(db, clientId, id, paidSince(recordAt(list, list[index]!.validFrom), list[index]!.validFrom), 'Änderung gelöscht')
   })
 }
 
@@ -203,6 +252,8 @@ export interface MovementInput {
   amount?: number | null
   cost?: string | null
   text?: string | null
+  /** Lump sum of a pension: the day it was paid, when it was not the pay day. */
+  paidOn?: string | null
   source?: 'manual' | 'import' | 'hr' | 'travel'
   /** Unique key of the source per client: "trip:12". The same ref replaces the movement, but never one of another month that is already paid. */
   ref?: string | null
@@ -242,6 +293,12 @@ export const movements = (db: Db, clientId: number, month: string, employeeId: n
 export interface AbsenceInput {
   employeeId: number
   kind: AbsenceKind
+  /** What a sick note is for. */
+  cause?: SickCause | null
+  /** `ref` of the first sick note for the same illness; its name stays with the staff department. */
+  sameRef?: string | null
+  /** Last day with pay in sickness, when it is not what the law gives. */
+  paidUntil?: string | null
   start: string
   end: string
   /** Working days, when they differ from the weekly pattern (half days). */
@@ -263,7 +320,15 @@ export function setAbsence(db: Db, clientId: number, a: AbsenceInput): number {
   return db.tx(() => {
     employee(db, clientId, a.employeeId)
     const { userId, ...row } = a
-    if (a.ref) removeAbsence(db, clientId, { ref: a.ref })
+    const old = a.ref ? db.one<Absence>('SELECT * FROM payAbsences WHERE clientId = ? AND ref = ?', [clientId, a.ref]) : undefined
+    const other = old && (Object.keys(row) as (keyof typeof row)[]).filter((k) => (row[k] ?? null) !== old[k])
+    if (old && !other!.length) return old.id
+    // Which child it was makes no difference to the pay.
+    if (old?.kind === 'childSick' && other!.every((k) => k === 'sameRef')) {
+      db.update('payAbsences', old.id, { sameRef: row.sameRef ?? null })
+      return old.id
+    }
+    if (old) removeAbsence(db, clientId, { id: old.id })
     const id = db.insert('payAbsences', { ...row, clientId, createdAt: new Date().toISOString(), createdBy: userId })
     recalcFrom(db, clientId, a.employeeId, a.start, 'Fehlzeit geändert')
     return id

@@ -3,14 +3,16 @@ import { formatDate, formatMonth, monthNames, today } from '../../../core/dates.
 import { formatCents, formatEuro } from '../../../core/money.ts'
 import { countryName, exemptIn } from '../../../core/payroll/abroadKinds.ts'
 import { certificatePensionRows, certificatePensions, insurerOf } from '../../../core/payroll/pension.ts'
-import { certificateLines, wageAccount } from '../../../core/payroll/reports.ts'
-import { type EmployeeRecord, endReasons, fullName, weekHours } from '../../../core/payroll/record.ts'
+import { certificateLines, wageAccount, type WageAccountRow } from '../../../core/payroll/reports.ts'
+import { type EmployeeRecord, employmentKinds, endReasons, fullName, weekHours } from '../../../core/payroll/record.ts'
 import { type Slip, slipTax } from '../../../core/payroll/slip.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
 import { ink, letterPdf, moneyCell, plainTable, renderPdf, reportPdf } from '../../pdf.ts'
 import { type Sheet, xlsx } from '../../xlsx.ts'
 import finanzaemter from '../../../data/finanzaemter.json' with { type: 'json' }
+import { accountDetails } from './accountDetails.ts'
+import { corrections, insuredTimes, timeText } from './insuredTimes.ts'
 import { statementDates, statements } from './authorities.ts'
 import { effective, paidIn } from './effective.ts'
 import { listNotices } from './notices.ts'
@@ -77,24 +79,38 @@ const exemptNotes = (e: EmployeeRecord, year: number) =>
   (e.abroad?.stays ?? []).filter((s) => exemptIn(s, `${year}-01-01`, `${year}-12-31`)).map((s) =>
     [`Freistellungsbescheinigung ${countryName(s.country)}`, s.certificate.office, s.certificate.issued && `ausgestellt ${formatDate(s.certificate.issued)}`, `gültig ${formatDate(s.certificate.from ?? s.start)} bis ${formatDate(s.certificate.until ?? s.end)}`].filter(Boolean).join('  ·  '))
 
+const rateText = (n: number | null) => (n === null ? '' : `${String(n).replace('.', ',')} %`)
+/** Insurer, groups, rates and children, for each time they were the same (§ 8 Abs. 1 BVV). */
+function insuranceTable(client: Client, slips: Slip[], corrected: string[]): Content[] {
+  const times = insuredTimes(client, slips)
+  return [
+    ...(times.length ? [{ margin: [0, 8, 0, 0], table: { headerRows: 1, widths: [96, 44, 44, 110, 44, 32, 32, 100, '*'], body: [[th('Sozialversicherung'), th('Personen'), th('Beiträge'), th('Krankenkasse'), th('Zusatz', true), th('U1', true), th('U2', true), th('Pflegeversicherung'), th('Besonderes')], ...times.map((t): TableCell[] => [timeText(t), t.personGroup, t.contributionGroup, t.insurer, ...[t.supplement, t.u1, t.u2].map((n): TableCell => ({ text: rateText(n), alignment: 'right' })), t.children, t.marks])] }, layout: plainTable, fontSize: 7 } as Content] : []),
+    ...(corrected.length ? [{ text: corrected.join('  ·  '), style: 'muted', margin: [0, 4, 0, 0] } as Content] : []),
+  ]
+}
+
 export function accountPdf(db: Db, client: Client, year: number, employeeId: number | null): Promise<Uint8Array> {
   const slips = effective(db, client.id, `${year}-01`, `${year}-12`, employeeId)
   const people = employees(db, client.id, { who: 'active', date: `${year}-12-31` }).filter((e) => slips.has(e.id))
   if (people.length === 0) throw new AppError('Für dieses Jahr gibt es noch keine festgeschriebene Abrechnung.')
+  const details = accountDetails(db, client, year, employeeId)
   const format = (value: number | null, kind?: string) => (value === null || (value === 0 && kind !== 'sum') ? '' : kind === 'days' ? String(value) : formatCents(value))
+  const line = (r: WageAccountRow): TableCell[] => [{ text: r.label, bold: r.kind === 'sum' }, ...r.months.map((v) => ({ text: format(v, r.kind), alignment: 'right' as const, bold: r.kind === 'sum' })), { text: format(r.total, r.kind), alignment: 'right' as const, bold: true }]
   return reportPdf(db, client, {
     title: 'Lohnkonto', subtitle: `Kalenderjahr ${year}`, landscape: true,
     content: people.map((e, i): Content => ({
       ...(i ? { pageBreak: 'before' as const } : {}),
       stack: [
         { text: `${e.number}  ${fullName(e)}`, style: 'h2' },
-        { text: [`geboren ${formatDate(e.birthDate)}`, `Eintritt ${formatDate(e.start)}`, e.end && `Austritt ${formatDate(e.end)}`, e.taxIdNumber && `Steuer-ID ${e.taxIdNumber}`, e.taxClass && `Steuerklasse ${e.taxClass}`, e.svNumber && `SV-Nummer ${e.svNumber}`, e.personGroup && `Beitragsgruppe ${e.contributionGroup}`].filter(Boolean).join('  ·  '), style: 'muted', margin: [0, 0, 0, 6] },
+        { text: [`geboren ${formatDate(e.birthDate)}`, [e.street, [e.zip, e.city].filter(Boolean).join(' '), e.country === 'DE' ? '' : countryName(e.country)].filter(Boolean).join(', '), e.nationality && e.nationality !== 'DE' && `Staatsangehörigkeit ${countryName(e.nationality)}`, employmentKinds[e.kind], `Eintritt ${formatDate(e.start)}`, e.end && `Austritt ${formatDate(e.end)}`, e.taxIdNumber && `Steuer-ID ${e.taxIdNumber}`, e.taxClass && `Steuerklasse ${e.taxClass}`, e.svNumber && `SV-Nummer ${e.svNumber}`, e.partialRetirement && `Altersteilzeit ${formatDate(e.partialRetirement.start)} bis ${formatDate(e.partialRetirement.end)}`].filter(Boolean).join('  ·  '), style: 'muted', margin: [0, 0, 0, 6] },
         ...exemptNotes(e, year).map((text): Content => ({ text, style: 'muted', margin: [0, 0, 0, 6] })),
         ...certificatePensions([...slips.get(e.id)!.values()]).map((p): Content => ({ text: [`Versorgungsbezug, maßgebendes Jahr ${p.year}`, ...(p.base === null ? ['nur Einmalzahlung'] : [`Bemessungsgrundlage ${formatEuro(p.base)}`, `gezahlt ${p.months ? `in den Monaten ${p.months}` : 'im ganzen Jahr'}`])].join('  ·  '), style: 'muted', margin: [0, 0, 0, 6] })),
         {
-          table: { headerRows: 1, widths: ['*', ...months.map(() => 40), 46], body: [[th(''), ...months.map((m) => th(m, true)), th('Jahr', true)], ...wageAccount(slips.get(e.id)!, year).map((r): TableCell[] => [{ text: r.label, bold: r.kind === 'sum' }, ...r.months.map((v) => ({ text: format(v, r.kind), alignment: 'right' as const, bold: r.kind === 'sum' })), { text: format(r.total, r.kind), alignment: 'right' as const, bold: true }])] },
+          table: { headerRows: 1, widths: ['*', ...months.map(() => 40), 46], body: [[th(''), ...months.map((m) => th(m, true)), th('Jahr', true)], ...[...wageAccount(slips.get(e.id)!, year), ...details.get(e.id)!.accident].map(line)] },
           layout: { ...plainTable, paddingLeft: () => 2, paddingRight: () => 2 }, fontSize: 6.3,
         },
+        ...insuranceTable(client, [...slips.get(e.id)!.values()], corrections(db, client.id, e.id, year)),
+        ...(details.get(e.id)!.away.length ? [{ margin: [0, 8, 0, 0], table: { headerRows: 1, widths: [200, 60, 60, 110], body: [[th('Fehlzeit'), th('von'), th('bis'), th('ohne Entgelt')], ...details.get(e.id)!.away.map((a): TableCell[] => [a.label, formatDate(a.from), formatDate(a.to), a.unpaid])] }, layout: plainTable, fontSize: 7 } as Content] : []),
       ],
     })),
   })
@@ -103,10 +119,17 @@ export function accountSheet(db: Db, client: Client, year: number): Uint8Array {
   const slips = effective(db, client.id, `${year}-01`, `${year}-12`)
   const people = employees(db, client.id, { who: 'active', date: `${year}-12-31` }).filter((e) => slips.has(e.id))
   if (people.length === 0) throw new AppError('Für dieses Jahr gibt es noch keine festgeschriebene Abrechnung.')
-  return xlsx(people.map((e): Sheet => {
-    const rows = wageAccount(slips.get(e.id)!, year)
+  const details = accountDetails(db, client, year)
+  return xlsx([...people.map((e): Sheet => {
+    const rows = [...wageAccount(slips.get(e.id)!, year), ...details.get(e.id)!.accident]
     return { name: `${e.number} ${e.lastName}`, title: [`Lohnkonto ${year}: ${fullName(e)}`, client.name], columns: [{ label: 'Wert', width: 44 }, ...months.map((label) => ({ label, type: 'money' as const, width: 11 })), { label: 'Jahr', type: 'money' }], rows: rows.map((r) => [r.label, ...r.months.map((v) => (r.kind === 'days' && v !== null ? v * 100 : v)), r.kind === 'days' ? r.total * 100 : r.total]), bold: rows.flatMap((r, i) => (r.kind === 'sum' ? [i] : [])) }
-  }))
+  }), {
+    name: 'Sozialversicherung', title: [`Sozialversicherung ${year}`, client.name], columns: [{ label: 'Personalnummer', type: 'number', width: 15 }, { label: 'Name', width: 28 }, { label: 'Von', width: 12 }, { label: 'Bis', width: 12 }, { label: 'Personengruppe', width: 15 }, { label: 'Beitragsgruppe', width: 15 }, { label: 'Krankenkasse', width: 28 }, { label: 'Zusatzbeitrag', width: 14 }, { label: 'U1', width: 9 }, { label: 'U2', width: 9 }, { label: 'Pflegeversicherung', width: 26 }, { label: 'Besonderes', width: 44 }],
+    rows: people.flatMap((e) => insuredTimes(client, [...slips.get(e.id)!.values()]).map((t) => [e.number, fullName(e), formatDate(t.from), formatDate(t.to), t.personGroup, t.contributionGroup, t.insurer, rateText(t.supplement), rateText(t.u1), rateText(t.u2), t.children, t.marks])),
+  }, {
+    name: 'Fehlzeiten', title: [`Fehlzeiten ${year}`, client.name], columns: [{ label: 'Personalnummer', type: 'number', width: 15 }, { label: 'Name', width: 28 }, { label: 'Fehlzeit', width: 34 }, { label: 'Von', width: 12 }, { label: 'Bis', width: 12 }, { label: 'Ohne Entgelt', width: 18 }],
+    rows: people.flatMap((e) => details.get(e.id)!.away.map((a) => [e.number, fullName(e), a.label, formatDate(a.from), formatDate(a.to), a.unpaid])),
+  }])
 }
 
 // ── Beitragsnachweis, Meldungen ────────────────────────────────────────────────────────────────────────────────────

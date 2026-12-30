@@ -1,9 +1,11 @@
 /** Wertguthaben: examples of the circular of the insurers of 31.03.2009 (4.6.2.5.4 and 4.6.2.5.11) and pay with the ceilings of 2026 (KV 5,812.50, RV 8,450 a month). */
 import { beforeAll, describe, expect, test } from 'bun:test'
-import { accidentPay, type TimeCreditPay } from '../../src/core/payroll/slip.ts'
-import { creditRows, timeCreditState } from '../../src/core/payroll/timeCredit.ts'
+import type { TimeCreditPay } from '../../src/core/payroll/slip.ts'
+import { type RecordInput, zRecord } from '../../src/core/payroll/record.ts'
+import { creditFindings, creditRows, timeCreditState } from '../../src/core/payroll/timeCredit.ts'
 import { agencyPay } from '../../src/core/payroll/agencyPay.ts'
-import { workedHours } from '../../src/core/payroll/deuev.ts'
+import { accidentPay, workedHours } from '../../src/core/payroll/accident.ts'
+import { levyClaims } from '../../src/server/modules/payroll/levies.ts'
 import { addMovement } from '../../src/server/modules/payroll/service.ts'
 import { type World, world } from '../helpers.ts'
 import { person } from './locked.ts'
@@ -61,6 +63,32 @@ describe('pay', () => {
     const blocks = files.map((f) => f.text).join('').split('DBWG').slice(1)
     expect(blocks.map((b) => b.slice(0, 12))).toEqual(['0+0000200000', '0+0000400000', '0+0000600000', '0+0000200000'])
     expect(files.flatMap((f) => f.findings).filter((x) => /DBWG/.test(JSON.stringify(x)))).toEqual([])
+  })
+  test('a credit without room is paid out without contributions and reported all the same, with 0', () => {
+    const p = person(w.db, { record: { salary: 10_000_00, contributionGroup: '9111', timeCredit: { start: '2026-01-01', saving: 500_00 } }, settings })
+    p.lock('2026-01')
+    const { slip } = p.lock('2026-02', [{ nr: '6063', amount: 500_00 }])
+    expect(slip.sv.lines.filter((l) => l.credit)).toEqual([])
+    const notice = w.db.one<{ data: string }>("SELECT data FROM payNotices WHERE employeeId = ? AND reason = '55'", [p.employeeId])
+    expect(JSON.parse(notice!.data)).toMatchObject({ start: '2026-02-01', end: '2026-02-28', pay: 0 })
+    // Subsidies to the voluntary insurance are no part of the credit: 9.3 and 1.3 percent (§ 7d Abs. 1 SGB IV).
+    expect(slip.timeCredit!.share).toBeCloseTo(10.6)
+  })
+  test('no refund for an illness while the leave is paid from the credit', async () => {
+    const timeCredit = { start: '2026-01-01', saving: 2_000_00, leave: '2026-02-01', end: '2026-03-31', pay: 1_000_00 }
+    const p = person(w.db, { record: { salary: 7_000_00, timeCredit }, settings })
+    for (const m of ['01', '02']) await w.call('hr.addAbsence', { clientId: p.client.id, employeeId: p.employeeId, kind: 'sick', start: `2026-${m}-12`, end: `2026-${m}-16` })
+    for (const m of ['2026-01', '2026-02']) p.lock(m)
+    expect(levyClaims(w.db, p.client, 2026).map((c) => c.month)).toEqual(['2026-01'])
+  })
+  test('hint to the reduced health rate, when no work follows the leave (§ 243 SGB V)', () => {
+    const asks = (own: Partial<RecordInput>, credit: object = {}) => creditFindings(zRecord.parse({ firstName: 'Ina', lastName: 'Vogt', start: '2020-01-01', salary: 5_000_00, contributionGroup: '1111', timeCredit: { start: '2024-01-01', saving: 0, leave: '2026-01-01', pay: 4_000_00, ...credit }, ...own }), '2026-03', 603_00).map((f) => f.field)
+    expect(asks({})).toEqual(['contributionGroup'])
+    expect(asks({ contributionGroup: '3111' })).toEqual([])
+    expect(asks({}, { end: '2026-06-30' })).toEqual([])
+    expect(asks({ end: '2026-06-30' }, { end: '2026-06-30' })).toEqual(['contributionGroup'])
+    expect(asks({ contributionGroup: '9111', privateSickPay: true })).toEqual(['privateSickPay'])
+    expect(asks({ contributionGroup: '0110', privateHealth: 700_00, privateSickPay: true })).toEqual(['privateSickPay'])
   })
   test('leave: paid from the credit, no hours, no U1, and a warning when it runs out', () => {
     const timeCredit = { start: '2026-01-01', saving: 2_000_00, leave: '2026-04-01', end: '2026-05-31', pay: 5_000_00 }

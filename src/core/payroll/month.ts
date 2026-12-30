@@ -1,13 +1,10 @@
-import { addDays, daysInMonth, diffDays, endOfMonth, type IsoDate, weekday } from '../dates.ts'
-import { type AbsenceKind, unpaidAbsences } from './kinds.ts'
+import { addDays, daysInMonth, endOfMonth, type IsoDate, weekday } from '../dates.ts'
+import { childPaid, type GapPerson, type MonthAbsence, payGaps, sickEnds, sickUnpaid } from './gaps.ts'
+import { isCompensated } from './infection.ts'
+import { absenceRules, type AbsenceKind, absenceKinds, fundBenefits, sickBenefits, type SickCause, unpaidAbsences } from './kinds.ts'
 import type { EmployeeRecord } from './record.ts'
 
-export interface MonthAbsence {
-  id: number
-  kind: AbsenceKind
-  start: IsoDate
-  end: IsoDate
-}
+export { type MonthAbsence, sickEnds }
 type DayState = 'paid' | 'sick' | 'unpaid' | 'sickPay' | AbsenceKind
 interface Day {
   date: IsoDate
@@ -26,6 +23,19 @@ export interface MonthDays {
   /** Tax days when the employment covers only a part, otherwise null. */
   taxDays: number | null
   svDays: number
+  /** Days that count for the minimum base of a Minijob: not those of a sickness without pay. */
+  minimumDays: number
+  /** Part of the paid working days after the insurance had ended: time off for more than three months. */
+  beyond: number
+  /** Days without contributions on which a fund pays: Krankengeld, Mutterschaftsgeld, Elterngeld and the like. */
+  benefits: IsoDate[]
+  /** What the funds pay on them, but for the Mutterschaftsgeld, which is the same for everybody. */
+  benefitNames: string[]
+  /** Days of a strike after that: the membership of the health insurance goes on (§ 192 Abs. 1 Nr. 1 SGB V). */
+  strikeDays: number
+  /** The days with contributions, and those on which the insurance begins anew after it had ended in the same month. */
+  insured: { date: IsoDate; sickPay: boolean }[]
+  breaks: IsoDate[]
   workdays: number
   paidWorkdays: number
   hours: number
@@ -41,6 +51,8 @@ export interface MonthDays {
   gapU: number
   /** Calendar days, working days and planned hours by what the day was. */
   states: Partial<Record<DayState, { calendar: number; workdays: number; hours: number; weekdays: number }>>
+  /** Days of a quarantine or a ban on work the employer pays for the authority. */
+  compensated: IsoDate[]
   /** Days without pay in words, for the reader. */
   notes: string[]
   /** Working days the pay of a day counts for. */
@@ -48,50 +60,44 @@ export interface MonthDays {
   workDates: IsoDate[]
 }
 
-/** § 3 EFZG: six weeks for the same illness, none in the first four weeks of the job. */
-const SICK_DAYS = 42
-const WAITING = 28
-
-/** First day without continued pay for every sickness that reaches into the month. */
-export function sickEnds(e: Pick<EmployeeRecord, 'start' | 'week'> & Partial<Pick<EmployeeRecord, 'kind'>>, absences: MonthAbsence[]): Map<number, IsoDate> {
-  // Civil servants keep their pay as long as they are ill.
-  if (e.kind === 'official') return new Map(absences.filter((a) => a.kind === 'sick').map((a) => [a.id, '9999-12-31']))
-  const result = new Map<number, IsoDate>()
-  let chainStart: IsoDate | null = null
-  let last: IsoDate | null = null
-  const gapIsFree = (from: IsoDate, to: IsoDate) => {
-    for (let d = addDays(from, 1); d < to; d = addDays(d, 1)) if (e.week[weekday(d) - 1]!) return false
-    return true
-  }
-  for (const a of absences.filter((x) => x.kind === 'sick').sort((x, y) => x.start.localeCompare(y.start))) {
-    if (!chainStart || !last || !gapIsFree(last, a.start)) chainStart = a.start
-    const paidFrom = chainStart > addDays(e.start, WAITING) ? chainStart : addDays(e.start, WAITING)
-    result.set(a.id, addDays(paidFrom, SICK_DAYS))
-    last = a.end
-  }
-  return result
-}
-
-/** Every day of the month with its planned hours and who pays for it; `insured`: days under German social security. */
-export function monthDays(e: Pick<EmployeeRecord, 'start' | 'end' | 'week'> & Partial<Pick<EmployeeRecord, 'kind'>>, month: string, absences: MonthAbsence[] = [], insured: (day: IsoDate) => boolean = () => true): MonthDays {
+/** Every day of the month with its planned hours and who pays for it; `insured`: days under German social security, `benefitHours`: lost hours of an illness the insurer pays at the height of the Kurzarbeitergeld. */
+export function monthDays(e: Pick<EmployeeRecord, 'start' | 'end' | 'week'> & Partial<GapPerson & Pick<EmployeeRecord, 'pension'>>, month: string, absences: MonthAbsence[] = [], insured: (day: IsoDate) => boolean = () => true, benefitHours = 0): MonthDays {
   const first = `${month}-01`
   const last = endOfMonth(first)
   const from = e.start > first ? e.start : first
   const to = e.end && e.end < last ? e.end : last
   const total = daysInMonth(Number(month.slice(0, 4)), Number(month.slice(5)))
   const ends = sickEnds(e, absences)
+  const gaps = payGaps(() => ({ kind: 'employee', personGroup: '101', contributionGroup: '1111', privateHealth: 0, privateSickPay: true, ...e }), absences)
+  const causes = new Set<SickCause>()
+  const benefits: IsoDate[] = []
+  const benefitNames = new Set<string>()
   const days: Day[] = []
   for (let date = from; date <= to; date = addDays(date, 1)) {
-    const hit = absences.filter((a) => a.start <= date && a.end >= date)
+    const hit = absences.filter((a) => a.start <= date && a.end >= date && !childPaid(a, date))
     // Unpaid absences win over paid ones on the same day.
     const a = hit.find((x) => unpaidAbsences.includes(x.kind)) ?? hit.find((x) => x.kind === 'sick') ?? hit[0]
     let state: DayState = a ? a.kind : 'paid'
-    if (a?.kind === 'sick') state = date >= ends.get(a.id)! || (date < addDays(e.start, WAITING) && e.kind !== 'official') ? 'sickPay' : 'sick'
+    if (a?.kind === 'sick') state = sickUnpaid(e, a, ends.get(a.id)!, date) ? 'sickPay' : 'sick'
+    if (state === 'sickPay') causes.add(a!.cause ?? 'illness')
     // The protection period is paid as well (rules of the Bund and the states on maternity protection).
     if (e.kind === 'official' && state === 'maternity') state = 'special'
-    const free = state === 'sickPay' || state === 'maternity' || state === 'parental' || state === 'childSick' || ((state === 'unpaid' || state === 'unexcused') && diffDays(a!.start, date) >= 30)
-    days.push({ date, hours: e.week[weekday(date) - 1]!, state, sv: !free && insured(date) })
+    const gap = gaps.find((g) => g.from <= date && g.to >= date)
+    if (gap?.kind === 'benefit' && state !== 'military') {
+      benefits.push(date)
+      const name = state === 'sickPay' ? sickBenefits[a!.cause ?? 'illness'] : fundBenefits[state as AbsenceKind]
+      if (name) benefitNames.add(name)
+    }
+    days.push({ date, hours: e.week[weekday(date) - 1]!, state, sv: (!gap || date <= gap.insuredUntil) && insured(date) })
   }
+  // Whole days with this benefit bear no contributions (§ 224 Abs. 1 SGB V, § 47b Abs. 4 SGB V): the last ones of the illness, with free days between them.
+  if (benefitHours) {
+    const ill = days.filter((d) => d.state === 'sick')
+    const [from, to] = [ill.findLastIndex((d) => d.hours > 0 && (benefitHours -= d.hours) < 0) + 1, ill.findLastIndex((d) => d.hours > 0)]
+    const whole = ill.slice(from, to + 1)
+    for (const d of whole.slice(whole.findIndex((x) => x.hours > 0))) d.sv = false
+  }
+  const isState = (d: Day) => absenceRules[d.state as AbsenceKind] === 'state'
   const unpaid = (d: Day) => d.state === 'sickPay' || unpaidAbsences.includes(d.state as AbsenceKind)
   const work = days.filter((d) => d.hours > 0)
   const paid = work.filter((d) => !unpaid(d))
@@ -100,16 +106,21 @@ export function monthDays(e: Pick<EmployeeRecord, 'start' | 'end' | 'week'> & Pa
     return { calendar: list.length, from: list[0]?.date ?? null, to: list.at(-1)?.date ?? null }
   }
   const whole = days.length === total
-  const svCount = days.filter((d) => d.sv).length
+  const covered = days.filter((d) => d.sv).map((d) => ({ date: d.date, sickPay: d.state === 'sickPay' }))
+  const strike = days.filter((d) => !d.sv && d.state === 'strike').length
+  const minimum = covered.filter((d) => !d.sickPay).length
+  const breaks = gaps.filter((g) => g.insuredUntil < (g.kind === 'benefit' ? addDays(g.from, -1) : g.to)).map((g) => addDays(g.to, 1)).filter((d) => covered.some((x) => x.date === d) && covered[0]!.date < d)
   let gapU = 0
   let run = 0
   for (const d of work) {
-    run = unpaid(d) ? run + 1 : 0
+    // Not for the compensation of the authority (R 41.2 LStR).
+    run = unpaid(d) && !isState(d) ? run + 1 : 0
     if (run === 5) gapU++
   }
-  const notes = (['sickPay', 'maternity', 'parental', 'childSick', 'unpaid', 'unexcused'] as const).flatMap((state) => {
+  const away = ['sickPay', ...unpaidAbsences] as const
+  const notes = away.flatMap((state) => {
     const s = span(state)
-    return s.calendar ? [`${{ sickPay: 'Krankengeld', maternity: 'Mutterschutz', parental: 'Elternzeit', childSick: 'Kind krank', unpaid: 'Unbezahlt frei', unexcused: 'Unentschuldigt' }[state]}: ${s.calendar} Tage`] : []
+    return s.calendar ? [`${state === 'sickPay' ? [...causes].map((c) => sickBenefits[c]).join(', ') : absenceKinds[state]}: ${s.calendar} Tage`] : []
   })
   const sick = span('sick')
   const states: MonthDays['states'] = {}
@@ -125,8 +136,10 @@ export function monthDays(e: Pick<EmployeeRecord, 'start' | 'end' | 'week'> & Pa
   for (let date = first; date <= last; date = addDays(date, 1)) if (e.week[weekday(date) - 1]!) workDates.push(date)
   return {
     from, to, whole, calendar: days.length,
-    taxDays: whole ? null : days.length,
-    svDays: svCount === total ? 30 : svCount,
+    // A pension paid in full for the month it ends in is taxed for the whole month (R 39b.5 Abs. 2 LStR).
+    taxDays: whole || (e.kind === 'companyPension' && e.pension?.fullEnd && from === first) ? null : days.length,
+    svDays: covered.length === total ? 30 : covered.length, insured: covered, breaks, benefits, benefitNames: [...benefitNames], strikeDays: strike && covered.length + strike === total ? 30 - covered.length : strike, beyond: paid.length ? paid.filter((d) => d.state === 'flex' && !d.sv).length / paid.length : 0,
+    minimumDays: minimum === total ? 30 : minimum,
     workdays: workDates.length,
     paidWorkdays: paid.length,
     hours: work.reduce((n, d) => n + d.hours, 0),
@@ -135,7 +148,7 @@ export function monthDays(e: Pick<EmployeeRecord, 'start' | 'end' | 'week'> & Pa
     sick: { ...sick, workdays: work.filter((d) => d.state === 'sick').length },
     maternity: span('maternity'),
     vacation: work.filter((d) => d.state === 'vacation').length,
-    gapU, states, notes,
+    gapU, states, notes, compensated: days.filter((d) => isState(d) && absences.some((a) => isCompensated(a, d.date))).map((d) => d.date),
     paidDates: new Set(days.filter((d) => !unpaid(d)).map((d) => d.date)),
     workDates,
   }

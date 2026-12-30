@@ -4,6 +4,7 @@ import { endOfMonth, type IsoDate } from '../dates.ts'
 import { type Cents, formatEuro, percentOf, round } from '../money.ts'
 import type { CalcInput } from './calculate.ts'
 import type { LineInput } from './lines.ts'
+import type { MonthDays } from './month.ts'
 import { type PartialRetirement, type RetirementPhase, retirementPhases } from './partialRetirementKinds.ts'
 import type { EmployeeRecord } from './record.ts'
 import { line, type PayLine, type RetirementPay, sumLines, type SvLineYear } from './slip.ts'
@@ -38,6 +39,14 @@ export function extraPensionBase(regular: Cents, ceiling: Cents, percent: number
   const least = Math.min(percentOf(regular, law80), percentOf(ceiling, law.rentenbeitragGrenze) - regular)
   return Math.max(0, least, percent > law80 ? Math.min(percentOf(regular, percent), ceiling - regular) : 0)
 }
+/** Extra base for the days with Krankengeld or Krankentagegeld, where the agreement promises it. `regular`: the usual Regelarbeitsentgelt of a month. */
+export function sickPensionBase(e: Pick<EmployeeRecord, 'partialRetirement' | 'contributionGroup'>, month: string, days: Pick<MonthDays, 'states' | 'whole' | 'calendar'>, regular: Cents): Cents {
+  const sick = days.states.sickPay?.calendar ?? 0
+  const phase = retirementPhase(e, month)
+  if (!sick || !phase || phase === 'leave' || !e.partialRetirement!.sickPension || e.contributionGroup[1] !== '1') return 0
+  const share = days.whole && sick === days.calendar ? 30 : Math.min(30, sick)
+  return round((extraPensionBase(regular, anteiligeBbg(svParams(Number(month.slice(0, 4)) as SvYear).bbgRvAlvJahr, 30), e.partialRetirement!.pension) * share) / 30)
+}
 /** R 3.28 Abs. 3 LStR: free of tax as far as pay and top-up do not exceed the net pay without partial retirement. */
 export function topUpParts(topUp: Cents, netFull: Cents, netHalf: Cents): { free: Cents; taxed: Cents } {
   const free = Math.min(topUp, Math.max(0, netFull - netHalf))
@@ -49,11 +58,12 @@ const oneTime = (l: PayLine) => l.tax === 'sonstig' || l.sv === 'einmal' || l.nr
 const extraWork = (l: PayLine) => /^1(1[012]|2[0-4])\d$/.test(l.nr)
 const conversion = (l: PayLine) => /^510[03]$/.test(l.nr)
 
-/** Employer's share of the contributions on a credit, in percent (§ 7d Abs. 1 SGB IV). */
+/** Employer's share of the contributions on a credit, in percent (§ 7d Abs. 1 SGB IV); subsidies to a voluntary or private insurance are none. */
 export function employerRate(i: Pick<CalcInput, 'employee' | 'insurer' | 'state'>, params: SvParams): number {
   const [kv, ...rest] = i.employee.contributionGroup
   const half = (rate: number) => rate / 2
-  return (kv === '0' ? 0 : half(kv === '3' ? params.kvErmaessigt : params.kvAllgemein) + half(i.insurer?.supplement ?? params.kvZusatzDurchschnitt)) + (rest[2] === '0' ? 0 : half(params.pv - (i.state === 'SN' ? 1 : 0))) + (rest[0] === '0' ? 0 : half(params.rv)) + (rest[1] === '0' ? 0 : half(params.alv))
+  const own = kv === '0' || kv === '9'
+  return (own ? 0 : half(kv === '3' ? params.kvErmaessigt : params.kvAllgemein) + half(i.insurer?.supplement ?? params.kvZusatzDurchschnitt)) + (own || rest[2] === '0' ? 0 : half(params.pv - (i.state === 'SN' ? 1 : 0))) + (rest[0] === '0' ? 0 : half(params.rv)) + (rest[1] === '0' ? 0 : half(params.alv))
 }
 
 /** What calculate() needs to know about the month. */
@@ -79,7 +89,7 @@ export function retirementMonth(i: CalcInput, net: (i: CalcInput) => Cents): { i
   const p = e.partialRetirement!
   const params = svParams(Number(i.month.slice(0, 4)) as SvYear)
   const ceiling = anteiligeBbg(params.bbgRvAlvJahr, i.days.svDays)
-  const counts = (l: PayLine) => (l.kind === 'earning' || l.kind === 'benefit' || /^51[34]0$/.test(l.nr)) && l.sv === 'laufend' && !extraWork(l)
+  const counts = (l: PayLine) => (l.kind === 'earning' || l.kind === 'benefit' || /^51[34]0$/.test(l.nr)) && l.sv === 'laufend' && !extraWork(l) && !l.irregular
   const regular = Math.min(ceiling, Math.max(0, sumLines(i.lines, counts) - sumLines(i.lines, conversion)))
   const unhalved = p.all ? 0 : sumLines(i.lines, (l) => counts(l) && (l.kind !== 'earning' || l.nr === '5000'))
   const extraBase = e.contributionGroup[1] === '1' ? extraPensionBase(regular, ceiling, p.pension) : 0
@@ -177,7 +187,7 @@ export function retirementSecurity(i: CalcInput, lines: SvLineYear[], x: Securit
       result[rv] = { ...result[rv]!, basis: own + once, basisArbeitnehmer: own + once, arbeitnehmer: each, arbeitgeber: each, gesamt: 2 * each }
     }
     const amount = 2 * percentOf(r.extraBase, params.rv / 2)
-    result.push({ year, branch: 'rv', gruppe: '0100', basis: r.extraBase, basisArbeitnehmer: 0, arbeitnehmer: 0, arbeitgeber: amount, gesamt: amount })
+    result.push({ year, branch: 'rv', gruppe: '0100', basis: r.extraBase, basisArbeitnehmer: 0, arbeitnehmer: 0, arbeitgeber: amount, gesamt: amount, alone: true })
     how.rv = [`Zusätzlich auf ${formatEuro(r.extraBase)}: Altersteilzeit, der Arbeitgeber trägt ${formatEuro(amount)} allein, steuerfrei (§ 3 Abs. 1 Nr. 1b AltTZG, § 163 Abs. 5 SGB VI)`]
   }
   const room = roomOf(r, params, i.days.svDays, { kv: counted.kv, rvAlv: counted.rvAlv }, once)

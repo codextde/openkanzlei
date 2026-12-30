@@ -23,7 +23,7 @@
       {"name":"bbnrvu","kind":"text","length":15,"must":true},
       {"name":"azvu","kind":"text","length":20},
       {"name":"bbnrkk","kind":"text","length":15,"must":true},
-      {"name":"azkk","kind":"text","length":20},
+      {"name":"azkk","kind":"text","length":20,"asis":true},
       {"name":"bbnras","kind":"text","length":15},
       {"name":"reserve2","kind":"text","length":3,"blank":true},
       {"name":"gd","kind":"number","length":2,"codes":{"number":"DSVZ230"}},

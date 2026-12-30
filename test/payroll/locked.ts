@@ -23,8 +23,10 @@ export function person(db: Db, { record = {}, settings, chart = 'skr03', year = 
   const employeeId = createEmployee(db, id, { firstName: 'Kim', lastName: 'Muster', birthDate: '1988-04-02', start: '2024-01-01', salary: 4_000_00, taxClass: 1, insurer: '67450665', sex: 'x', ...record })
   const lock = (month: string, entered: Entered = []) => {
     for (const m of entered) addMovement(db, id, { employeeId, month, ...m })
-    const run = lockRun(db, client, approveRun(db, client, month, { userId: 1 }).id, 1, true)
-    for (const k of reconcile(db, client, run).checks) expect([k.label, k.ledger]).toEqual([k.label, k.run])
+    // With the settings as they are now.
+    const now = getClient(db, id)
+    const run = lockRun(db, now, approveRun(db, now, month, { userId: 1 }).id, 1, true)
+    for (const k of reconcile(db, now, run).checks) expect([k.label, k.ledger]).toEqual([k.label, k.run])
     const { slip } = storedRun(db, run)[0]!
     const on = Object.fromEntries(Object.entries(accounts[chart]).map(([key, nr]) => [key, db.value<number>('SELECT COALESCE(SUM(credit - debit), 0) FROM postings WHERE clientId = ? AND account = ?', [id, nr])!])) as Record<keyof (typeof accounts)['skr03'], number>
     return { slip, on, benefit: slip.gross - 4_000_00, line: (nr: string) => slip.lines.find((l) => l.nr === nr) }

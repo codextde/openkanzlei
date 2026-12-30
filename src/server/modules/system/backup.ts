@@ -110,7 +110,9 @@ export async function createBackup(db: Db, userId: number | null = null): Promis
     mkdirSync(settings.dir, { recursive: true, mode: 0o700 })
     db.raw.query('VACUUM INTO ?').run(snapshot)
     const files = [...filesBelow(join(db.dir, 'files'))]
-    const copy = new Database(snapshot, { readonly: true })
+    const copy = new Database(snapshot)
+    // Whoever works on with this copy, brought back by the program or by hand, sees where it came from: files sent since then are not in it.
+    copy.query("INSERT INTO settings (key, value) VALUES ('system.restoredFrom', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(JSON.stringify(at))
     const tables = countTables(copy)
     copy.close()
     const key = join(db.dir, 'secret.key')

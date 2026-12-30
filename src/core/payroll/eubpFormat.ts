@@ -1,3 +1,4 @@
+import { localTime } from '../dates.ts'
 import layout from '../../data/lohn/eubp-3.5.0.json' with { type: 'json' }
 import { checkContent } from './eubpRules.ts'
 import { type FieldValue, type FieldValues, latin1, latin1Bytes, type Parsed, readFields, type RecordField, type RecordFinding, writeFields } from './recordFormat.ts'
@@ -23,6 +24,9 @@ export const eubpBytes = latin1Bytes
 export const writeRecord = ({ name, values }: EubpRecord): string => writeFields(fieldsOf(name)!, values, false)
 
 export type EubpFinding = RecordFinding
+
+/** 17 digits of German time, down to the millisecond, which must not be zero. */
+export const eubpStamp = (at: string | Date): string => `${localTime(at).replace(/\D/g, '')}${String(new Date(at).getMilliseconds() || 1).padStart(3, '0')}`
 
 /** Reads a file back by its positions alone and names every breach of the rules. */
 export function checkEubp(file: string): { records: Parsed[]; findings: EubpFinding[] } {
@@ -63,8 +67,11 @@ function checkOrder(records: Parsed[]): EubpFinding[] {
     const before = records[i - 1]
     if (before?.name !== 'DSAN' || ['mandant', 'azvu', 'vsnr'].some((k) => before.values[k] !== r.values[k])) say(r, 'AZVU', 'DSLA090', 'muss direkt hinter dem Stammsatz derselben Person stehen', String(r.values.azvu ?? ''))
   })
-  if (wages && !count('DSAG')) say(records[0], 'DSAG', 'DAFE220', 'fehlt')
-  if (wages && !count('DSAN')) say(records[0], 'DSAN', 'DAFE221', 'fehlt')
+  const content = records.some((r) => !['VOSZ', 'DSKO', 'DSST', 'NCSZ'].includes(r.name))
+  if (records.some((r) => r.name === 'DSST' && r.values.kennzst === 'J')) {
+    if (content) say(records[0], 'KENNZST', 'DAFE215', 'steht auf Stornierung, die Datei darf dann keine Daten enthalten')
+  } else if (!content) say(records[0], 'KENNZST', 'DAFE214', 'steht nicht auf Stornierung, die Datei enthält aber keine Daten')
+  else if (wages) for (const [name, code] of [['DSAG', 'DAFE220'], ['DSAN', 'DAFE221']] as const) if (!count(name)) say(records[0], name, code, 'fehlt')
   if (count('DSAN') > 500) say(records[0], 'DSAN', '', 'kommt mehr als 500-mal vor, die Datei ist zu teilen')
   const last = records.at(-1)
   if (last?.name === 'NCSZ' && Number(last.values.zlsz) !== records.length - 2) say(last, 'ZLSZ', 'NCSZv60', `nennt ${Number(last.values.zlsz)} Datensätze, es sind ${records.length - 2}`)

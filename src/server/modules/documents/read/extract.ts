@@ -136,6 +136,8 @@ const viewing = new Thread()
 const library = new Thread(60_000)
 /** Somebody waits for the preview of a list; one that takes longer was made to. */
 const listing = new Thread(30_000)
+/** What the offices of the social insurance send: one bad file costs half a minute, and nobody waits for a preview behind it. */
+const opening = new Thread(30_000)
 /** Ten years of books in one archive may take their time. */
 const moving = new Thread(120_000)
 /** The time is for some megabytes of statements, not for the whole upload. Who reads those of the day does not wait behind an archive. */
@@ -151,6 +153,8 @@ export const readBook = (bytes: Uint8Array, wish: BookWish): Promise<Book> => li
 export const readMessages = (bytes: Uint8Array): Promise<ReceivedMessage[]> => library.run({ task: 'messages', bytes, mime: '', input: undefined })
 export const readList = <K extends ListKind>(bytes: Uint8Array, kind: K, ...[input]: undefined extends ListInput<K> ? [] : [ListInput<K>]): Promise<ListResult<K>> =>
   (listing.run({ task: 'list', bytes, mime: '', input: { kind, input: input as ListInput<ListKind> } }) as Promise<ListResult<K>>).catch(refused)
+export const openSealed = (bytes: Uint8Array, input: ListInput<'sealed'>): Promise<ListResult<'sealed'>> => (opening.run({ task: 'list', bytes, mime: '', input: { kind: 'sealed', input } }) as Promise<ListResult<'sealed'>>).catch(refused)
+export const readReply = (bytes: Uint8Array, type: string): Promise<ListResult<'reply'>> => (opening.run({ task: 'list', bytes, mime: '', input: { kind: 'reply', input: type } }) as Promise<ListResult<'reply'>>).catch(refused)
 export const readUpload = (files: Incoming[]): Promise<Looked> => moving.run({ task: 'upload', bytes: new Uint8Array(), mime: '', input: files }).catch(refused)
 /** The files of an upload of statements, each as soon as it is read. */
 export async function* readStatements(upload: Upload): AsyncGenerator<Seen> {

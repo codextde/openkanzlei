@@ -14,6 +14,7 @@ import { json } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
 import { ink, plainTable, renderPdf } from '../../pdf.ts'
 import { seal, unseal } from '../../secrets.ts'
+import { planInstant } from '../payroll/notices.ts'
 import { addEmployeeDocument, createEmployee, employee } from '../payroll/service.ts'
 import { hashToken, newToken } from '../system/auth.ts'
 import { giveBack, takeTry } from '../system/limits.ts'
@@ -257,6 +258,7 @@ export async function acceptJoiner(db: Db, client: Client, id: number, userId: n
     const e = employee(db, client.id, employeeId)
     if (joinerForm(db, client.id, id).status !== 'submitted') throw new AppError('Dieser Fragebogen ist schon übernommen.')
     db.update('employees', employeeId, { state: 'active' })
+    planInstant(db, client)
     if (j.form.permit || j.form.permitUntil) saveProfile(db, client.id, employeeId, { permit: j.form.permit, permitUntil: j.form.permitUntil })
     const base = { source: 'hr', userId, date: localDay(j.submittedAt) }
     addEmployeeDocument(db, client.id, { employeeId, folder: 'Vertrag', visible: true, file: { ...base, name: `Personalfragebogen ${e.lastName}.pdf`, title: 'Personalfragebogen', mime: 'application/pdf', bytes: pdf } })

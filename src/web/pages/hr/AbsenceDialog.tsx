@@ -1,13 +1,31 @@
 import { type ReactNode, useState } from 'react'
 import { addDays, formatDate, today } from '~/core/dates.ts'
 import { maternity, miscarriage, parentalLeave } from '~/core/hr/maternity.ts'
+import { sickCauses } from '~/core/payroll/kinds.ts'
 import { api, type ApiError } from '../../api.ts'
 import { useClient } from '../../context.tsx'
 import { Button, Callout, Checkbox, DateInput, Dialog, Field, Fields, Form, NumberInput, Select, TextInput } from '../../kit/index.ts'
 import { type Absence, daysText, type LeaveKind, StaffSelect } from './parts.tsx'
 
 export const kindLabels: Record<LeaveKind, string> = {
-  vacation: 'Urlaub', sick: 'Krank', childSick: 'Kind krank', flex: 'Überstunden abbauen', special: 'Sonderurlaub', training: 'Fortbildung', unpaid: 'Unbezahlter Urlaub', maternity: 'Mutterschutz', parental: 'Elternzeit', unexcused: 'Unentschuldigt',
+  vacation: 'Urlaub', sick: 'Krank', childSick: 'Kind krank', flex: 'Überstunden abbauen', special: 'Sonderurlaub', training: 'Fortbildung', unpaid: 'Unbezahlter Urlaub', maternity: 'Mutterschutz', ban: 'Beschäftigungsverbot', parental: 'Elternzeit', care: 'Pflegezeit',
+  careShort: 'Kurze Pflege mit Pflegeunterstützungsgeld', escort: 'Begleitung im Krankenhaus', sickEnded: 'Krankengeld ausgelaufen', jobless: 'Arbeitslosengeld nach dem Krankengeld', released: 'Unwiderruflich freigestellt', strike: 'Streik oder Aussperrung', quarantine: 'Quarantäne', workBan: 'Tätigkeitsverbot (Infektionsschutz)', military: 'Wehrdienst oder Reservedienst', unexcused: 'Unentschuldigt',
+}
+/** What an entry does to pay and insurance, where the name alone does not say it. */
+const effects: Partial<Record<LeaveKind, string>> = {
+  ban: 'Der Lohn läuft weiter, die Krankenkasse erstattet ihn aus der Umlage U2. Ein höherer Durchschnitt der drei Monate vor der Schwangerschaft kommt als Lohnart 1083 dazu.',
+  care: 'Kein Lohn, die Versicherung endet am Tag davor. Kurze Pflege ohne Pflegeunterstützungsgeld tragen Sie als unbezahlten Urlaub ein.',
+  careShort: 'Die Pflegekasse zahlt, für diese Tage fallen keine Beiträge an.',
+  escort: 'Die Krankenkasse zahlt, für diese Tage fallen keine Beiträge an.',
+  sickEnded: 'Kein Lohn und kein Krankengeld: Die Versicherung läuft noch einen Monat weiter.',
+  jobless: 'Die Agentur für Arbeit zahlt, obwohl das Arbeitsverhältnis weiter besteht. Die Versicherung hier endet am Tag davor.',
+  released: 'Der Lohn läuft weiter, zur Unfallversicherung zählt er nicht mehr.',
+  quarantine: 'Die Firma zahlt sechs Wochen lang das Netto und alle Beiträge weiter und holt beides bei der Behörde zurück (§ 56 IfSG). Zahlt sie den Lohn aus anderem Grund weiter, etwa nach § 616 BGB, wählen Sie „Sonderurlaub“.',
+  workBan: 'Die Firma zahlt sechs Wochen lang das Netto und die Rentenversicherung weiter und holt beides bei der Behörde zurück (§§ 56, 57 IfSG). Kranken-, Pflege- und Arbeitslosenversicherung laufen für diese Tage nicht, die Meldungen dazu entstehen von selbst.',
+  strike: 'Kein Lohn, die Versicherung läuft einen Monat weiter, die Krankenversicherung bis zum Ende. Das gilt nur für einen rechtmäßigen Streik, sonst wählen Sie „Unentschuldigt“.',
+  military: 'Der Bund zahlt, für diese Tage fallen keine Beiträge an.',
+  unpaid: 'Kein Lohn, die Versicherung läuft einen Monat weiter.',
+  flex: 'Der Lohn läuft weiter. Nach drei Monaten am Stück endet die Versicherung.',
 }
 export const certificates = { none: 'liegt nicht vor', asked: 'angefordert', received: 'liegt vor' } as const
 
@@ -92,18 +110,27 @@ export function AbsenceDialog({ entry, employeeId: given, start: givenStart, onC
             {end && end !== start && <Checkbox checked={half.end} onChange={(v) => setHalf({ ...half, end: v })} label="Letzter Tag halb" />}
           </div>
         )}
+        {effects[kind] && <p className="text-sm text-muted">{effects[kind]}</p>}
         {kind === 'sick' && (
           <Fields>
+            <Field label="Ursache" hint="Sie entscheidet, wer nach sechs Wochen zahlt."><Select value={data.cause ?? 'illness'} onChange={(cause) => set({ cause })} options={sickCauses} /></Field>
             <Field label="Krankschreibung (eAU)" hint="Der Abruf bei der Krankenkasse steht unter Lohn, Meldungen, Dateien bereit, senden kann ihn OpenKanzlei ohne Zulassung der ITSG aber nicht. Bitte im SV-Meldeportal abrufen und das Ergebnis hier eintragen."><Select value={certificate} onChange={setCertificate} options={certificates} /></Field>
+            {certificate === 'received' && <Field label="Krankschreibung gilt bis" hint="Leer: bis zum Ende. Dauert die Krankheit länger, wird vom Tag danach an neu abgerufen."><DateInput value={data.certifiedUntil} reference={start ?? today()} onChange={(d) => set({ certifiedUntil: d })} /></Field>}
             <Field label="Krankheit (freiwillig)" hint="Gleiche Bezeichnung heißt gleiche Krankheit: Dann zählen die sechs Wochen zusammen."><TextInput value={illness} onChange={setIllness} placeholder="Rücken" /></Field>
+            <Field label="Lohn bei Krankheit" error={errors['data.pay']}><Select value={data.pay ?? 'law'} onChange={(pay) => set({ pay })} options={{ law: 'sechs Wochen nach dem Gesetz', until: 'anders, bis zu einem Tag', none: 'keiner, von Anfang an Krankengeld' }} /></Field>
+            {data.pay === 'until' && <Field label="Lohn gezahlt bis" error={errors['data.paidUntil']} hint="Etwa bei längerer Zahlung nach Vertrag oder Tarif, oder wenn die sechs Wochen schon verbraucht sind. Die Umlage erstattet höchstens, was das Gesetz verlangt."><DateInput value={data.paidUntil} reference={start ?? today()} onChange={(d) => set({ paidUntil: d ?? undefined })} /></Field>}
           </Fields>
         )}
+        {kind === 'sick' && <Checkbox checked={data.reported !== false} onChange={(reported) => set({ reported })} label="Hat sich beim Arbeitgeber krankgemeldet. Ohne das darf die Krankenkasse nicht gefragt werden (§ 5 EFZG)" />}
         {kind === 'childSick' && (
           <>
             <Fields>
               <Field label="Kind"><TextInput value={data.child} onChange={(child) => set({ child })} placeholder="Vorname" /></Field>
               <Field label="Bescheinigung des Arztes"><Select value={certificate} onChange={setCertificate} options={certificates} /></Field>
+              <Field label="Lohn an diesen Tagen" hint="Zahlt die Firma nach § 616 BGB, bekommt die Krankenkasse trotzdem eine Bescheinigung."><Select value={data.pay === 'until' ? 'until' : 'none'} onChange={(pay) => set({ pay, paidUntil: pay === 'until' ? (data.paidUntil ?? end ?? undefined) : undefined })} options={{ none: 'keiner, Kinderkrankengeld', until: 'die Firma zahlt weiter' }} /></Field>
+              {data.pay === 'until' && <Field label="Lohn gezahlt bis" error={errors['data.paidUntil']}><DateInput value={data.paidUntil} reference={start ?? today()} onChange={(d) => set({ paidUntil: d ?? undefined })} /></Field>}
             </Fields>
+            <Checkbox checked={data.cause === 'accident'} onChange={(hurt) => set({ cause: hurt ? 'accident' : undefined })} label="Unfall in Kita oder Schule oder auf dem Weg dorthin (Kinderverletztengeld)" />
             <Checkbox checked={data.alone ?? false} onChange={(alone) => set({ alone })} label="Alleinerziehend (doppelte Tage nach § 45 SGB V)" />
           </>
         )}
@@ -115,7 +142,7 @@ export function AbsenceDialog({ entry, employeeId: given, start: givenStart, onC
               <Field label="Antrag eingegangen am"><DateInput value={data.asked} onChange={(d) => set({ asked: d ?? undefined })} /></Field>
             </Fields>
             <Checkbox checked={data.cut !== false} onChange={(cut) => set({ cut })} label="Urlaub für volle Monate um ein Zwölftel kürzen (§ 17 BEEG)" />
-            <Checkbox checked={data.partTime ?? false} onChange={(partTime) => set({ partTime })} label="Arbeitet in Teilzeit weiter" />
+            <Checkbox checked={data.partTime ?? false} onChange={(partTime) => set({ partTime })} label="Arbeitet in Teilzeit weiter (Stunden und Gehalt beim Mitarbeiter ab diesem Tag ändern)" />
             {parental && <Callout tone={parental.problems.length ? 'warn' : 'accent'} title={`Antrag spätestens am ${formatDate(parental.askBy)}`}>{parental.problems.join(' ') || `Frist von ${parental.weeks} Wochen eingehalten. Ab der Anmeldung gilt Kündigungsschutz (§ 18 BEEG).`}</Callout>}
           </>
         )}

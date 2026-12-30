@@ -54,6 +54,9 @@ describe('backup', () => {
     const copy = new Db(target)
     expect(copy.value<string>('SELECT name FROM clients WHERE id = ?', [a.id])).toBe('Alpha GmbH')
     expect(unseal(copy, sealed)).toBe('pin')
+    // The copy knows where it came from, the running program does not take itself for one.
+    const from = (db: Db) => db.value<string>("SELECT value FROM settings WHERE key = 'system.restoredFrom'")
+    expect([from(copy), from(w.db)]).toEqual([JSON.stringify(w.db.value('SELECT at FROM backups WHERE id = ?', [id])), null])
     copy.close()
     const download = await w.fetch(`system/backups/${id}`)
     expect(Buffer.from(await download.arrayBuffer()).equals(readFileSync(file))).toBe(true)

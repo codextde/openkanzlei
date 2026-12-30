@@ -27,7 +27,7 @@ export function municipalAccounts(profile: StateProfile): Record<Role, string> {
 }
 
 const collective: Record<keyof (typeof payrollAccounts)['skr03'], Role> = {
-  clearing: 'wages', wages: 'wages', tax: 'tax', social: 'social', fund: 'claims', agency: 'agency', claims: 'claims', people: 'people', socialCost: 'insurance', miniCost: 'insurance', miniTax: 'pay', flatTax: 'pay', flatTaxShort: 'pay', pensionCost: 'pension',
+  clearing: 'wages', wages: 'wages', tax: 'tax', social: 'social', fund: 'claims', agency: 'agency', authority: 'agency', claims: 'claims', people: 'people', socialCost: 'insurance', miniCost: 'insurance', miniTax: 'pay', flatTax: 'pay', flatTaxShort: 'pay', pensionCost: 'pension',
   // The value of a benefit is pay and its own counter-entry: nothing is left to post.
   taxKept: 'pension', car: 'pay', inKind: 'pay', food: 'pay', benefits: 'pay',
 }

@@ -1,0 +1,8 @@
+{
+  "quelle": "Stammdatendatei der Sozialversicherung V3.0.0, 29.12.2026: Svlfg, Beitragsklasse 20 with Krankengeld, cents per month. pv by parenthood and number of children under 25.",
+  "url": "https://stammdatendatei.gkv-ag.de/V300/Stammdatendatei300.zip",
+  "jahre": {
+    "2026": {"kv": 94164, "pv": {"kinderlos": 24413, "kinder": [20925, 19472, 18019, 16566, 15113]}},
+    "2027": {"kv": 100100, "pv": {"kinderlos": 28688, "kinder": [22950, 21356, 19763, 18169, 16575]}}
+  }
+}

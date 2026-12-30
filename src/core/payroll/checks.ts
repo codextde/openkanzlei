@@ -6,11 +6,15 @@ import { abroadFindings } from './abroadCheck.ts'
 import { commuterProblems } from './commuter.ts'
 import { inboundProblems } from './inbound.ts'
 import { jobFindings } from './jobChecks.ts'
+import { keyProblem } from './keys.ts'
 import { officialFindings } from './officialChecks.ts'
-import { yearParams } from './params.ts'
+import { insurerName, successorOf, yearParams } from './params.ts'
+import { pensionStart } from './partialRetirementKinds.ts'
+import { pensionerProblems } from './pensioner.ts'
 import { retirementFindings } from './partialRetirementChecks.ts'
 import { seaFindings } from './sea.ts'
 import { creditFindings } from './timeCredit.ts'
+import { qualificationFindings } from './qualification.ts'
 import { pensionFindings } from './pensionChecks.ts'
 import { kindKeys, monthHours } from './kinds.ts'
 import { trainingFindings } from './trainingPay.ts'
@@ -22,6 +26,13 @@ export function isFirmNumber(nr: string): boolean {
   const sum = [...nr.slice(0, 11)].reduce((n, d, i) => n + Number(d) * (i % 2 ? 9 : 4), 0)
   return (10 - (sum % 10)) % 10 === Number(nr[11])
 }
+
+/** The Knappschaft as collecting office of mining firms (§ 133 SGB VI). */
+const miners = '98094032'
+
+/** The first two digits of an insurance number: the office of the pension insurance that gave it out. */
+const areas = new Set([2, 3, 4, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 23, 24, 25, 26, 28, 29, 38, 39, 40, 42, 43, 44, ...Array.from({ length: 14 }, (_, i) => 48 + i), 63, 64, 65, 66, 68, 69, 78, 79, 80, 81, 82, 89])
+export const isAreaNumber = (nr: string): boolean => areas.has(Number(nr.slice(0, 2)))
 
 const digitSum = (n: number) => (n > 9 ? Math.floor(n / 10) + (n % 10) : n)
 
@@ -60,7 +71,8 @@ export function isTaxId(text: string): boolean {
   return (11 - product) % 10 === Number(nr[10])
 }
 
-export const isCompanyNumber = (text: string): boolean => /^\d{8}$/.test(text) && closes(text)
+/** Numbers from 100 to 110 are given out for other purposes, as those of paying offices. */
+export const isCompanyNumber = (text: string): boolean => /^(0(?!00)\d\d|11[1-9]|1[2-9]\d|[2-9]\d\d)\d{5}$/.test(text) && closes(text)
 /** Whoever has no Betriebsnummer sends under an A and seven digits (Gemeinsames Rundschreiben, 1.3.2.4). */
 export const isSenderNumber = (text: string): boolean => isCompanyNumber(text) || (/^A\d{7}$/.test(text) && closes(text.slice(1)))
 function closes(digits: string): boolean {
@@ -83,7 +95,7 @@ export interface Finding {
 
 /** Missing or implausible master data in plain words. `fullWeek`: weekly hours of a full-time job in this firm. */
 export function checkRecord(e: EmployeeRecord, month: string, fullWeek: number): Finding[] {
-  const list: Finding[] = [...pensionFindings(e, month), ...retirementFindings(e, month), ...creditFindings(e, month, yearParams(Math.min(2027, Math.max(2025, Number(month.slice(0, 4))))).minijob.grenzeMonat), ...seaFindings(e), ...jobFindings(e, month), ...officialFindings(e), ...trainingFindings(e, month, fullWeek), ...abroadFindings(e, month), ...commuterProblems(e.commuter, e, month).map((text): Finding => ({ level: 'hint', field: 'commuter', text })), ...inboundProblems(e.inbound, month).map((text): Finding => ({ level: 'hint', field: 'inbound', text }))]
+  const list: Finding[] = [...pensionFindings(e, month), ...retirementFindings(e, month), ...creditFindings(e, month, yearParams(Math.min(2027, Math.max(2025, Number(month.slice(0, 4))))).minijob.grenzeMonat), ...qualificationFindings(e), ...seaFindings(e), ...jobFindings(e, month), ...officialFindings(e), ...trainingFindings(e, month, fullWeek), ...abroadFindings(e, month), ...commuterProblems(e.commuter, e, month).map((text): Finding => ({ level: 'hint', field: 'commuter', text })), ...inboundProblems(e.inbound, month).map((text): Finding => ({ level: 'hint', field: 'inbound', text }))]
   const pension = e.kind === 'companyPension'
   const stop = (field: Finding['field'], text: string) => void list.push({ level: 'stop', field, text })
   const hint = (field: Finding['field'], text: string) => void list.push({ level: 'hint', field, text })
@@ -93,7 +105,7 @@ export function checkRecord(e: EmployeeRecord, month: string, fullWeek: number):
 
   if (!e.birthDate) stop('birthDate', 'Das Geburtsdatum fehlt.')
   if (!e.street || !e.zip || !e.city) hint('street', 'Die Anschrift ist unvollständig.')
-  if (e.salary === 0 && e.kind !== 'intern' && !pension && !e.inbound) stop('salary', e.tariff ? 'In der Tariftabelle steht für diese Zeit kein Betrag.' : e.payKind === 'hourly' ? 'Der Stundenlohn fehlt.' : 'Das Gehalt fehlt.')
+  if (e.salary === 0 && e.kind !== 'intern' && !pension && !e.inbound && !['107', '111'].includes(e.personGroup)) stop('salary', e.tariff ? 'In der Tariftabelle steht für diese Zeit kein Betrag.' : e.payKind === 'hourly' ? 'Der Stundenlohn fehlt.' : 'Das Gehalt fehlt.')
   if (e.payBy === 'transfer' && !e.iban) stop('iban', 'Die Bankverbindung fehlt.')
   if (e.iban && !isIban(e.iban)) stop('iban', 'Die IBAN stimmt nicht.')
 
@@ -110,22 +122,34 @@ export function checkRecord(e: EmployeeRecord, month: string, fullWeek: number):
   if (sv && !e.inbound?.proof) {
     if (!e.svNumber) hint('svNumber', 'Die Versicherungsnummer fehlt. Bei der Anmeldung zählen dann Geburtsname und Geburtsort.')
     else if (!isSvNumber(e.svNumber)) stop('svNumber', 'Die Versicherungsnummer stimmt nicht (Prüfziffer).')
+    else if (!isAreaNumber(e.svNumber)) stop('svNumber', `Die Versicherungsnummer stimmt nicht: Die Bereichsnummer ${e.svNumber.slice(0, 2)} gibt es nicht.`)
     else if (e.birthDate && e.svNumber.slice(6, 8) !== e.birthDate.slice(2, 4)) hint('svNumber', 'Das Geburtsjahr in der Versicherungsnummer passt nicht zum Geburtsdatum.')
+    if (!e.nationality) stop('nationality', 'Die Staatsangehörigkeit fehlt.')
     if (!e.insurer && e.personGroup !== '109' && e.personGroup !== '110') stop('insurer', 'Die Krankenkasse fehlt.')
+    if (e.insurer === miners && !e.sea) stop('insurer', 'Für Betriebe des Bergbaus gelten eigene Beiträge und Meldungen, die rechnet dieses Programm nicht. Alle anderen Mitglieder der Knappschaft haben die Kasse 98000006.')
+    const insurer = e.insurer && successorOf(e.insurer, `${month}-01`)
+    if (insurer && insurer !== e.insurer) hint('insurer', `Die ${insurerName(e.insurer)} ist aufgegangen in ${insurerName(insurer)}. Beiträge und Meldungen gehen schon dorthin, bitte auch hier eintragen.`)
     if (!e.activityKey) hint('activityKey', 'Der Tätigkeitsschlüssel fehlt.')
-    else if (!isActivityKey(e.activityKey)) hint('activityKey', 'Den Tätigkeitsschlüssel gibt es nicht.')
+    else if (!isActivityKey(e.activityKey)) hint('activityKey', `Den Tätigkeitsschlüssel gibt es nicht, die Meldungen bleiben damit liegen. ${occupations.has(e.activityKey.slice(0, 5)) ? 'Die letzten vier Stellen nennen Schule, Ausbildung, Leiharbeit und Vertrag.' : 'Die ersten fünf Stellen nennen den Beruf. Sie stehen im Schlüsselverzeichnis der Bundesagentur für Arbeit.'}`)
     if (!e.hazardClass) hint('hazardClass', 'Die Gefahrtarifstelle der Berufsgenossenschaft fehlt.')
-    if (e.contributionGroup[0] === '0' && e.personGroup === '101' && !e.privateHealth) hint('privateHealth', 'Ohne gesetzliche Krankenversicherung braucht der Arbeitgeberzuschuss die Prämie der privaten.')
+    if (e.contributionGroup[0] === '0' && e.personGroup === '101' && !e.privateHealth && !e.voluntary?.selfPays) hint('privateHealth', 'Ohne gesetzliche Krankenversicherung braucht der Arbeitgeberzuschuss die Prämie der privaten.')
+    if (/^0..[12]$/.test(e.contributionGroup) && !e.voluntary?.selfPays && !['106', '109', '110', '190'].includes(e.personGroup)) stop('contributionGroup', `Beitragsgruppe ${e.contributionGroup}: Pflegeversicherung ohne Krankenversicherung gibt es nur, wenn der Mitarbeiter als freiwilliges Mitglied selbst zahlt. Dann bitte bei „Krankenversichert“ angeben, sonst an vierter Stelle 0 eintragen.`)
     if (e.children.length && !e.parent) hint('parent', 'Kinder sind eingetragen, die Elterneigenschaft ist nicht nachgewiesen.')
   }
+  if (e.personGroup === '110' && !e.insurer && !e.healthCover) stop('healthCover', 'Wie ist der kurzfristig Beschäftigte krankenversichert? Die Anmeldung braucht die Angabe.')
+  for (const p of pensionerProblems(e, `${month}-01` < e.start ? e.start : `${month}-01`)) stop(p.field, p.text)
+  const wrong = keyProblem(e)
+  if (wrong) stop(wrong.field, wrong.text)
   const keys = kindKeys[e.kind]
-  if (sv && keys.personGroup && keys.personGroup !== e.personGroup && !(e.kind === 'trainee' && ['121', '122'].includes(e.personGroup)) && !(e.kind === 'intern' && e.personGroup === '105') && !(e.partialRetirement && e.personGroup === '103')) hint('personGroup', `Personengruppe ${e.personGroup} ist für diese Beschäftigung ungewöhnlich, üblich ist ${keys.personGroup}.`)
+  if (sv && keys.personGroup && keys.personGroup !== e.personGroup && !(e.kind === 'trainee' && ['121', '122'].includes(e.personGroup)) && !(e.kind === 'intern' && e.personGroup === '105') && !(e.kind === 'volunteer' && ['119', '120'].includes(e.personGroup)) && !(e.partialRetirement && e.personGroup === '103')) hint('personGroup', `Personengruppe ${e.personGroup} ist für diese Beschäftigung ungewöhnlich, üblich ist ${keys.personGroup}.`)
 
   if (e.birthDate && isDate(e.birthDate)) {
     const age = (years: number) => addMonths(e.birthDate!, years * 12)
     if (age(18) > last && e.kind !== 'trainee' && !pension) hint('birthDate', 'Der Mitarbeiter ist unter 18. Es gilt das Jugendarbeitsschutzgesetz.')
-    if (age(67) <= last && !['pensioner', 'earlyPensioner', 'minijob', 'owner', 'official', 'companyPension'].includes(e.kind)) hint('kind', 'Die Regelaltersgrenze ist erreicht. Bitte prüfen, ob Rente bezogen wird.')
-    if (e.activePension && age(65) > last) stop('activePension', 'Die Aktivrente gilt erst nach der Regelaltersgrenze.')
+    const retired = pensionStart(e.birthDate)
+    if (retired <= last && sv && e.contributionGroup[2] === '1') stop('contributionGroup', `Seit ${formatDate(retired)} ist die Regelaltersgrenze erreicht. Zur Arbeitslosenversicherung zahlt nur noch der Arbeitgeber (§ 28 Abs. 1 Nr. 1, § 346 Abs. 3 SGB III): Bitte an dritter Stelle der Beitragsgruppen 2 eintragen, mit voller Rente Personengruppe 119.`)
+    else if (retired <= last && !['pensioner', 'earlyPensioner', 'minijob', 'owner', 'official', 'companyPension'].includes(e.kind)) hint('kind', 'Die Regelaltersgrenze ist erreicht. Bitte prüfen, ob Rente bezogen wird.')
+    if (e.activePension && retired > last) stop('activePension', 'Die Aktivrente gilt erst nach der Regelaltersgrenze.')
   }
   const monthly: Cents = e.payKind === 'hourly' ? Math.round(monthHours(e) * e.salary) : e.salary
   if (e.kind === 'minijob' && monthly > p.minijob.grenzeMonat) stop('salary', `Der Lohn von ${formatEuro(monthly)} liegt über der Minijob-Grenze von ${formatEuro(p.minijob.grenzeMonat)}.`)

@@ -1,16 +1,19 @@
+import { isDeepStrictEqual } from 'node:util'
 import { z } from 'zod'
 import { endOfMonth, formatMonth, today } from '../../../core/dates.ts'
 import { checkRecord } from '../../../core/payroll/checks.ts'
 import { hourlyRate } from '../../../core/payroll/lines.ts'
 import { type MovementFile, peopleColumns, type readPeople } from '../../../core/payroll/imports.ts'
+import { keyProblem } from '../../../core/payroll/keys.ts'
 import { type RecordInput, zRecord } from '../../../core/payroll/record.ts'
 import { attachKinds, calculated, counted, countProblem, standardWageTypes, svKinds, taxKinds, units, wageKinds, type WageType } from '../../../core/payroll/wagetypes.ts'
 import type { Db } from '../../db.ts'
-import { AppError, type Client, client, zCents, zId, zMonth } from '../../module.ts'
+import { AppError, type Client, client, zCents, zDate, zId, zMonth } from '../../module.ts'
 import { clientSetting, saveClientSetting } from '../clients/index.ts'
 import { payAccount, typedPayAccount } from './booking.ts'
 import { saveCarry } from './carry.ts'
 import type { Recurring } from './compute.ts'
+import { changeWageType } from './dated.ts'
 import { fullWeek, usualWeek } from './fullWeek.ts'
 import { lastLocked, nameOf, nextMonth } from './run.ts'
 import { addMovement, createEmployee, employees, isLocked, type Movement, movements, removeMovement } from './service.ts'
@@ -20,9 +23,9 @@ const keys = <T extends object>(o: T) => z.enum(Object.keys(o) as [Extract<keyof
 const zAccount = z.string().trim().regex(/^\d{4,9}$/, 'Konto prüfen')
 const zWageType = z.object({
   nr: z.string().trim().regex(/^\d{1,5}$/, 'Bis zu fünf Ziffern'), name: z.string().trim().min(2, 'Bezeichnung fehlt').max(80), kind: keys(wageKinds), tax: keys(taxKinds), sv: keys(svKinds), mindestlohn: z.boolean(), pfaendbar: keys(attachKinds),
-  lstb: z.string().trim().max(4).nullable(), account: zAccount, unit: keys(units), percent: z.number().min(0).max(500), rate: zCents.nullable(),
+  lstb: z.string().trim().max(4).nullable(), account: zAccount, unit: keys(units), percent: z.number().min(0).max(500), rate: zCents.nullable(), accident: z.boolean().optional(),
 })
-const zMovement = z.object({ employeeId: zId, nr: z.string().min(1).max(8), quantity: z.number().nullable().default(null), rate: zCents.nullable().default(null), amount: zCents.nullable().default(null), cost: z.string().trim().max(36).nullable().default(null), text: z.string().trim().max(80).nullable().default(null) })
+const zMovement = z.object({ employeeId: zId, nr: z.string().min(1).max(8), quantity: z.number().nullable().default(null), rate: zCents.nullable().default(null), amount: zCents.nullable().default(null), cost: z.string().trim().max(36).nullable().default(null), text: z.string().trim().max(80).nullable().default(null), paidOn: zDate.nullable().default(null) })
 
 const typeOf = (types: Map<string, WageType>, nr: string): WageType => {
   const w = types.get(nr)
@@ -77,6 +80,8 @@ export function importPeople(db: Db, c: Client, file: ReturnType<typeof readPeop
     if (noWeek) r.record.week = week
     const checked = zRecord.safeParse(r.record)
     if (!checked.success && !person) problems.push(...new Set(checked.error.issues.map((i) => (i.path[0] === 'start' ? 'Eintritt fehlt' : i.path[0] === 'firstName' || i.path[0] === 'lastName' ? 'Name fehlt' : `${columnOf(i.path[0])}: ${i.message}`))))
+    const keys = checked.success ? keyProblem(checked.data) : null
+    if (keys && !person) problems.push(keys.text)
     // What the person page would say about the values in the file; what is missing shows there.
     const hints = checked.success && !person ? checkRecord(checked.data, today().slice(0, 7), full).filter((f) => r.record[f.field]).map((f) => f.text) : []
     if (noWeek) hints.push(`Wochenstunden fehlen, eingetragen werden ${full.toLocaleString('de-DE')}.`)
@@ -96,13 +101,15 @@ export const inputApi = {
     const standard = new Set(standardWageTypes.map((w) => w.nr))
     return [...wageTypes(c.db, c.clientId).values()].map(({ accounts, ...w }) => ({ ...w, own: Boolean(w.own), standard: standard.has(w.nr), account: payAccount(c.db, c.client, accounts[c.client.chart]), hidden: hidden.has(w.nr), calculated: calculated.has(w.nr), counted: counted.has(w.nr) }))
   }),
-  saveWageType: client('lohn:write', zWageType.shape, (c, { account: typed, ...w }) => {
+  /** `from`: the month the change applies from; without it the first open one. */
+  saveWageType: client('lohn:write', { ...zWageType.shape, from: zMonth.nullable().optional() }, (c, { account: typed, from, ...w }) => {
     const before = wageTypes(c.db, c.clientId).get(w.nr)
     if ((calculated.has(w.nr) || counted.has(w.nr)) && before && (before.kind !== w.kind || before.tax !== w.tax || before.sv !== w.sv)) throw new AppError('Den Wert dieser Lohnart berechnet das Programm. Ändern lassen sich nur Bezeichnung und Konto.', 'kind')
     const account = typedPayAccount(c.db, c.client, typed)
     const data: WageType = { ...w, accounts: { ...(before?.accounts ?? { skr03: account, skr04: account }), [c.client.chart]: account } }
-    c.db.run('INSERT INTO wageTypes (clientId, nr, data) VALUES (?, ?, ?) ON CONFLICT (clientId, nr) DO UPDATE SET data = excluded.data', [c.clientId, w.nr, JSON.stringify(data)])
-    c.audit(before ? 'update' : 'create', 'wageType', w.nr, { name: w.name })
+    c.db.tx(() => changeWageType(c.db, c.clientId, w.nr, JSON.stringify(data), !before, from))
+    const changed = before ? Object.fromEntries(Object.entries(data).filter(([k, v]) => k !== 'accounts' && !isDeepStrictEqual(v, before[k as keyof WageType])).map(([k, v]) => [k, { before: before[k as keyof WageType] ?? null, after: v ?? null }])) : {}
+    c.audit(before ? 'update' : 'create', 'wageType', w.nr, { name: w.name, ...(from ? { from } : {}), ...changed })
   }),
   hideWageType: client('lohn:write', { nr: z.string().max(8), hidden: z.boolean() }, (c, i) => {
     const w = wageTypes(c.db, c.clientId).get(i.nr)
@@ -113,7 +120,8 @@ export const inputApi = {
   resetWageType: client('lohn:write', { nr: z.string().max(8) }, (c, i) => {
     const standard = standardWageTypes.some((w) => w.nr === i.nr)
     if (!standard && (c.db.value('SELECT id FROM payMovements WHERE clientId = ? AND nr = ? LIMIT 1', [c.clientId, i.nr]) || c.db.value('SELECT id FROM payRecurring WHERE clientId = ? AND nr = ? LIMIT 1', [c.clientId, i.nr]))) throw new AppError('Mit dieser Lohnart ist schon gerechnet worden. Sie lässt sich nur ausblenden.')
-    c.db.run('DELETE FROM wageTypes WHERE clientId = ? AND nr = ?', [c.clientId, i.nr])
+    if (standard && lastLocked(c.db, c.clientId)) c.db.tx(() => changeWageType(c.db, c.clientId, i.nr, '', false, null))
+    else c.db.run('DELETE FROM wageTypes WHERE clientId = ? AND nr = ?', [c.clientId, i.nr])
     c.audit('reset', 'wageType', i.nr)
   }),
 
@@ -153,12 +161,14 @@ export const inputApi = {
   }),
   saveMovement: client('lohn:write', { month: zMonth, id: zId.optional(), row: zMovement }, (c, { month, id, row }) => {
     typeOf(wageTypes(c.db, c.clientId), row.nr)
-    if (row.quantity === null && row.amount === null && row.nr !== '6031') throw new AppError('Bitte eine Menge oder einen Betrag eintragen.', 'quantity')
+    if (row.quantity === null && row.amount === null && row.nr !== '6031' && row.nr !== '6032') throw new AppError('Bitte eine Menge oder einen Betrag eintragen.', 'quantity')
     const problem = countProblem(row.nr, row)
     if (problem) throw new AppError(problem, 'quantity')
+    const paidOn = row.nr === '1640' ? row.paidOn : null
+    if (paidOn && paidOn > endOfMonth(`${month}-01`)) throw new AppError(`Dieser Tag liegt nach dem ${formatMonth(month)}. Bitte die Zahlung im richtigen Monat erfassen.`, 'paidOn')
     return c.db.tx(() => {
       if (id) removeMovement(c.db, c.clientId, { id })
-      return { id: addMovement(c.db, c.clientId, { ...row, month, userId: c.user.id }) }
+      return { id: addMovement(c.db, c.clientId, { ...row, paidOn, month, userId: c.user.id }) }
     })
   }),
   removeMovement: client('lohn:write', { id: zId }, (c, i) => removeMovement(c.db, c.clientId, i)),

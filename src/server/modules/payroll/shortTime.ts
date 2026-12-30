@@ -12,7 +12,7 @@ import { nameOf } from './run.ts'
 import { type Employee, employees } from './service.ts'
 import { ratesFor } from './settings.ts'
 import { claimList } from './shortTimeList.ts'
-import { readStored, zShortTimeList } from './stored.ts'
+import { type Kept, readStored, zShortTimeList } from './stored.ts'
 
 /** Short-time work of a firm or a department: numbers and time of the approval. */
 export interface ShortTimeCase {
@@ -74,6 +74,8 @@ export interface Claim {
   deadline: string
   state: 'open' | 'submitted' | 'paid'
   submittedAt: string | null
+  /** Of the file it went out with. */
+  ticket: string | null
   paidAt: string | null
   paidAmount: number | null
   /** What the claim said when it was handed in, if the wages have changed since. */
@@ -91,6 +93,7 @@ interface StoredClaim {
   corrected: number
   list: string | null
   submittedAt: string
+  ticket: string | null
   paidAt: string | null
   paidAmount: number | null
 }
@@ -108,7 +111,7 @@ export const employedIn = (staff: Employee[], month: string, department: string 
 /** Claims of a time, one for each month, kind and approved case; months without approval stand alone. */
 export function claims(db: Db, client: Client, from: string, to: string): Claim[] {
   const list = cases(db, client.id)
-  const stored = db.all<StoredClaim>('SELECT caseId, month, state, amount, corrected, list, submittedAt, paidAt, paidAmount FROM payShortTimeClaims WHERE clientId = ?', [client.id])
+  const stored = db.all<StoredClaim>('SELECT caseId, month, state, amount, corrected, list, submittedAt, ticket, paidAt, paidAmount FROM payShortTimeClaims WHERE clientId = ?', [client.id])
   const slips = effective(db, client.id, '2000-01', to)
   const staff = employees(db, client.id, { who: 'active', date: endOfMonth(`${to}-01`) })
   const groups = new Map<string, { month: string; kind: ShortTimeKind; found: ShortTimeCase | null; people: ClaimPerson[] }>()
@@ -146,7 +149,7 @@ export function claims(db: Db, client: Client, from: string, to: string): Claim[
     const differs = row !== undefined && (row.amount !== sums.total || (last !== null && mergeLists(last, claimList(db, { month: g.month, kind: g.kind, people, employed }, staff, slips)).differs))
     const claim: Omit<Claim, 'warnings'> = {
       key, month: g.month, kind: g.kind, case: g.found, people, employed, sums, list: last, deadline: claimDeadline(g.month, client.state),
-      state: row?.state ?? 'open', submittedAt: row?.submittedAt ?? null, paidAt: row?.paidAt ?? null, paidAmount: row?.paidAmount ?? null, claimed: differs ? row.amount : null, corrected: row?.corrected ?? 0,
+      state: row?.state ?? 'open', submittedAt: row?.submittedAt ?? null, ticket: row?.ticket ?? null, paidAt: row?.paidAt ?? null, paidAmount: row?.paidAmount ?? null, claimed: differs ? row.amount : null, corrected: row?.corrected ?? 0,
     }
     return { ...claim, warnings: warningsOf(claim, (used.get(place(g.found)) ?? []).filter((m) => m <= g.month), staff) }
   }).sort((a, b) => b.month.localeCompare(a.month) || a.kind.localeCompare(b.kind))
@@ -177,18 +180,29 @@ function claimOf(db: Db, client: Client, caseId: number, month: string): Claim {
 }
 const deadlineRef = (caseId: number, month: string) => `kug:${caseId}:${month}`
 
-/** The claim went to the Agentur für Arbeit; done again after a correction. */
-export function submitClaim(db: Db, client: Client, caseId: number, month: string, date: string, userId: number): void {
+const earlierClaim = (db: Db, caseId: number, month: string) => db.one<NonNullable<Kept<'shortTime'>['earlier']>>('SELECT state, amount, list, corrected, submittedAt, ticket FROM payShortTimeClaims WHERE caseId = ? AND month = ?', [caseId, month])
+/** The figures of a claim nobody has handed in yet, and the claim a correction replaces. */
+export function claimCopy(db: Db, client: Client, caseId: number, month: string): Kept<'shortTime'> {
   const claim = claimOf(db, client, caseId, month)
-  const now = claimList(db, claim, employees(db, client.id, { who: 'active', date: endOfMonth(`${month}-01`) }), effective(db, client.id, month, month))
-  const list = JSON.stringify(claim.list ? mergeLists(claim.list, now).list : now)
   if (claim.state !== 'open' && claim.claimed === null) throw new AppError('Dieser Antrag ist schon abgegeben.')
+  const now = claimList(db, claim, employees(db, client.id, { who: 'active', date: endOfMonth(`${month}-01`) }), effective(db, client.id, month, month))
+  return { department: claim.case!.department, amount: claim.sums.total, list: JSON.stringify(claim.list ? mergeLists(claim.list, now).list : now), earlier: earlierClaim(db, caseId, month) }
+}
+/** The claim went to the Agentur für Arbeit; done again after a correction. What somebody has noted since the copy stays. */
+export function storeClaim(db: Db, clientId: number, caseId: number, month: string, c: Kept<'shortTime'>, o: { date: string; userId: number; ticket: string | null }): void {
+  if (JSON.stringify(earlierClaim(db, caseId, month)) !== JSON.stringify(c.earlier)) return
   db.run(
-    `INSERT INTO payShortTimeClaims (caseId, clientId, month, state, amount, list, submittedAt, submittedBy) VALUES (?, ?, ?, 'submitted', ?, ?, ?, ?)
-     ON CONFLICT (caseId, month) DO UPDATE SET state = 'submitted', amount = excluded.amount, list = excluded.list, corrected = corrected + 1, submittedAt = excluded.submittedAt, submittedBy = excluded.submittedBy`,
-    [caseId, client.id, month, claim.sums.total, list, date, userId],
+    `INSERT INTO payShortTimeClaims (caseId, clientId, month, state, amount, list, submittedAt, submittedBy, ticket) VALUES (?, ?, ?, 'submitted', ?, ?, ?, ?, ?)
+     ON CONFLICT (caseId, month) DO UPDATE SET state = 'submitted', amount = excluded.amount, list = excluded.list, corrected = corrected + 1, submittedAt = excluded.submittedAt, submittedBy = excluded.submittedBy, ticket = excluded.ticket`,
+    [caseId, clientId, month, c.amount, c.list, o.date, o.userId, o.ticket],
   )
-  finishDeadline(db, deadlineRef(caseId, month), userId)
+  finishDeadline(db, deadlineRef(caseId, month), o.userId)
+}
+export const submitClaim = (db: Db, client: Client, caseId: number, month: string, date: string, userId: number): void => storeClaim(db, client.id, caseId, month, claimCopy(db, client, caseId, month), { date, userId, ticket: null })
+/** The office never got it: a first claim is open again, before a correction stands what was there. */
+export function takeBackClaim(db: Db, caseId: number, month: string, { earlier }: Kept<'shortTime'>): void {
+  if (!earlier) return void db.run('DELETE FROM payShortTimeClaims WHERE caseId = ? AND month = ?', [caseId, month])
+  db.run('UPDATE payShortTimeClaims SET state = $state, amount = $amount, list = $list, corrected = $corrected, submittedAt = $submittedAt, ticket = $ticket WHERE caseId = $caseId AND month = $month', { ...earlier, caseId, month })
 }
 /** Money has arrived, or the note was a mistake. */
 export function payClaim(db: Db, client: Client, caseId: number, month: string, paid: { date: string; amount: number } | null): void {

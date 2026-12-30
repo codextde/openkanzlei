@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { isDate } from '../dates.ts'
-import { type Church, churches, type EmploymentKind, employmentKinds, endReasons, type NetPay, netPays, sexes, taxModes } from './kinds.ts'
+import { type Church, churches, type EmploymentKind, employmentKinds, endReasons, type NetPay, netPays, type OldAgeKind, oldAgeKinds, sexes, taxModes } from './kinds.ts'
 
 export * from './kinds.ts'
 
@@ -92,6 +92,8 @@ export const zPartialRetirement = z.object({
   net: percent.nullable().default(null),
   /** Extra pension contributions from this share of the Regelarbeitsentgelt, at least 80. */
   pension: percent.default(80),
+  /** The extra contributions go on while Krankengeld is paid (§ 163 Abs. 5 Satz 2 SGB VI). */
+  sickPension: z.boolean().optional(),
   /** Parts of the pay that are not halved, like a car, count for the top-up as well (§ 3 Abs. 1a AltTZG). */
   all: z.boolean().default(false),
   /** Halves of other regular pay that go into the credit each month beside half of the basic pay. */
@@ -113,17 +115,22 @@ export const zPension = z.object({
     /** File number: tells several pensions of a person apart in the reports to the insurer. */
     ref: z.string().trim().regex(/^[A-Za-z0-9 .\/-]{1,20}$/, 'Höchstens 20 Buchstaben ohne Umlaute, Ziffern, Punkte, Striche'),
     kind: z.enum(['old', 'disability', 'survivor', 'orphan']).default('old'),
+    /** From the firm (§ 229 Abs. 1 Satz 1 Nr. 5 SGB V) or by law (Nr. 1, 3 and 4). */
+    origin: z.enum(['company', 'official', 'profession', 'farmer']).default('company'),
     start: date,
     end: date.nullable().default(null),
-    /** Full monthly amount. */
+    /** Full monthly amount, also when it is paid for several months at once. */
     amount: cents,
+    /** Paid every 3, 6 or 12 months, in the month `pays` and then each time after that; before or after the months it is for. Missing: every month. */
+    rhythm: z.object({ months: z.union([z.literal(3), z.literal(6), z.literal(12)]), pays: z.number().int().min(1).max(12), advance: z.boolean() }).nullable().default(null),
     /** Year the allowance follows; for survivors that of the deceased. Missing: worked out from the start and the age. */
     taxYear: z.number().int().min(1950).max(2100).nullable().default(null),
     /** Base of the Versorgungsfreibetrag: pay of the first full month and the extra pay expected for that year. */
     firstMonth: cents.default(0),
     extras: cents.default(0),
-    /** Paid contributions of their own after leaving are part of the pension; that part is not in the amount. */
+    /** Part from own contributions after leaving or from Riester savings: not in the amount, reported as a mark, and paid free of contributions when it is paid here. */
     ownPart: z.boolean().default(false),
+    freePart: cents.default(0),
     aid: z.enum(['no', 'yes', 'unknown']).default('no'),
     /** What the health insurer answered; without it the allowance is given provisionally. */
     answer: z.object({
@@ -131,18 +138,27 @@ export const zPension = z.object({
       /** Highest amount that counts beside other income, before the allowance. */
       max: cents.nullable().default(null),
       multiple: z.enum(['no', 'above', 'below']).default('no'),
+      /** Only counts beside other pensions: a single one always has the allowance (allowanceOf). */
       allowance: z.enum(['yes', 'no', 'part']).default('yes'),
       allowanceAmount: cents.default(0),
       /** Later changes of the amount have to be reported. */
       changes: z.boolean().default(true),
-      ref: text(20).default(null),
+      /** As the insurer writes it, with leading blanks. */
+      ref: z.string().max(20).nullable().default(null),
+      /** Taken over from the insurer's file; otherwise typed in. */
+      fromFile: z.boolean().optional(),
     }).nullable().default(null),
   })).min(1).max(6),
+  /** The insurer reported the death itself: it gets no notice about it. */
+  deathReported: z.boolean().optional(),
+  /** The month a pension ends in is paid in full, as usual after a death. */
+  fullEnd: z.boolean().optional(),
 })
 
 /** Part in a fund of the building trades. */
 export const zConstruction = z.object({
   staff: z.enum(['worker', 'clerk', 'none']).default('worker'),
+  foreman: z.boolean().optional(),
   wageGroup: text(20).default(null),
   number: text(20).default(null),
   /** Trainees: first day of the training, when it is not that of the job. */
@@ -201,6 +217,8 @@ export const zJob = z.object({
   start: date,
   end: date.nullable().default(null),
   contributionGroup: z.string().regex(/^\d{4}$/).default('1111'),
+  /** Net pay of a month, for the subsidy to the maternity benefit (§ 20 Abs. 2 MuSchG). */
+  net: cents.nullable().optional(),
 })
 export type Job = z.output<typeof zJob>
 
@@ -268,22 +286,32 @@ export const zInbound = z.object({
   note: text(400),
 })
 
+/** Number of children from a day on, for a subscription (`to` empty) or a past period; `parentFrom` is empty when no child is known. */
+export const zChildReport = z.object({ from: date, to: date.nullable().default(null), parentFrom: date.nullable().default(null), counts: z.array(z.object({ from: date, count: z.number().int().min(0).max(99) })).max(50).default([]) })
+export type ChildReport = z.output<typeof zChildReport>
+
 export const zRecord = z.object({
   firstName: z.string().trim().min(1).max(60),
   lastName: z.string().trim().min(1).max(60),
   title: text(30).default(null),
+  /** Namenszusatz, a former title of nobility like „Freiherr“. Words like „von“ stand in small letters before the name. */
+  nameAddition: text(20).default(null),
   birthName: text(60).default(null),
+  birthNameAddition: text(20).default(null),
   birthDate: date.nullable().default(null),
   birthPlace: text(60).default(null),
   /** ISO code; only needed to apply for an insurance number. */
   birthCountry: z.string().length(2).nullable().default(null),
   sex: z.enum(Object.keys(sexes) as [keyof typeof sexes]).default('x'),
   /** ISO code. */
-  nationality: z.string().length(2).default('DE'),
+  /** Empty: not told yet. */
+  nationality: z.string().length(2).or(z.literal('')).default('DE'),
   street: text().default(null),
   zip: text(12).default(null),
   city: text(80).default(null),
   country: z.string().length(2).default('DE'),
+  /** Adresszusatz: another name at the door, building, floor. */
+  addressExtra: text(40).default(null),
   email: text().default(null),
   phone: text(40).default(null),
 
@@ -301,6 +329,8 @@ export const zRecord = z.object({
   notice: text(80).default(null),
   jobTitle: text().default(null),
   department: text(80).default(null),
+  /** Betriebsnummer of the place of work when it has one of its own; null: that of the firm. */
+  site: text(8).default(null),
   payKind: z.enum(['salary', 'hourly']).default('salary'),
   /** Monthly pay, or pay for one hour. */
   salary: cents.default(0),
@@ -334,28 +364,56 @@ export const zRecord = z.object({
   svNumber: text(12).default(null),
   /** Betriebsnummer of the health insurer. */
   insurer: text(8).default(null),
+  /** Short-term jobs: how the person is insured against illness, for the registration (§ 28a Abs. 9a SGB IV). */
+  healthCover: z.enum(['statutory', 'private']).nullable().default(null),
   personGroup: z.string().regex(/^(\d{3})?$/).default('101'),
   contributionGroup: z.string().regex(/^\d{4}$/).default('1111'),
   /** Tätigkeitsschlüssel, nine digits. */
   activityKey: text(9).default(null),
   /** Gefahrtarifstelle of the Berufsgenossenschaft. */
   hazardClass: text(12).default(null),
+  /** More of them at the same time, with their part of the working time; the rest belongs to `hazardClass`. */
+  hazardShares: z.array(z.object({ nr: z.string().trim().min(1).max(12), percent })).max(8).default([]),
+  /** Unternehmensnummer the person belongs to when the firm has several; null: the usual one. */
+  accidentFirm: text(15).default(null),
   /** Spouse, registered partner or descendant of the employer: marked in the registration (§ 28a Abs. 3 SGB IV). */
   family: z.boolean().default(false),
+  /** A managing director who also holds shares of the GmbH: marked in the registration (§ 7a Abs. 1 Satz 2 SGB IV); null: not said yet. */
+  shareholder: z.boolean().nullable().default(null),
   /** Seasonal worker from abroad: marked in the registration (§ 28a Abs. 3 Nr. 1 Buchst. f SGB IV). */
   seasonal: z.boolean().default(false),
   /** Parenthood is proven, also for grown-up children. */
   parent: z.boolean().default(false),
   children: z.array(z.object({ name: z.string().trim().max(60).default(''), birthDate: date })).max(15).default([]),
+  /** What the Bundeszentralamt has said about children for the care insurance and somebody has taken over; the last one that covers a month wins over the own proofs. */
+  childCount: z.array(zChildReport).max(20).default([]),
   /** Monthly premiums of a private health insurance. */
   privateHealth: cents.default(0),
   privateCare: cents.default(0),
   privateSickPay: z.boolean().default(true),
+  /** Voluntary members of the statutory health insurance: who pays the insurer, what the subsidy follows, the day lower contributions were applied for during short-time work, and the monthly contribution the agricultural fund has told. */
+  voluntary: z.object({ selfPays: z.boolean().default(false), subsidy: z.enum(['pay', 'ceiling']).default('pay'), reducedFrom: date.nullable().default(null), health: cents.optional() }).nullable().default(null),
   /** Contribution to a professional pension scheme per month, and its membership number. */
   pensionFund: cents.default(0),
   pensionFundNumber: text(40).default(null),
+  /** Betriebsnummer of the scheme: it gets the notices and the monthly pay (§ 28a Abs. 10 and 11 SGB IV). */
+  pensionFundOffice: z.string().regex(/^\d{8}$/).nullable().default(null),
+  /** Voluntary service that follows an insured job within four weeks: unemployment insurance from the Bezugsgröße (§ 344 Abs. 2 SGB III). */
+  serviceAfterJob: z.boolean().default(false),
+  /** Levies the firm pays, but not for this person. */
+  noLevies: z.array(z.enum(['u1', 'u2', 'insolvency'])).max(3).default([]),
+  /** Training outside a firm paid for by the Agentur für Arbeit (§ 76 SGB III): no levies (§ 11 Abs. 2 Nr. 3 AAG). */
+  fundedTraining: z.boolean().default(false),
+  /** Training with Qualifizierungsgeld (§ 82a SGB III). Soll- and Ist-Entgelt and the tax class are those of the month of reference, `hours` the length of the whole training. */
+  qualification: z.object({ name: text(120), start: date, end: date, customer: text(20), hours: z.number().min(0).max(9999).nullable().default(null), target: cents, actual: cents, taxClass: z.number().int().min(1).max(6).nullable().default(null) }).nullable().default(null),
+  /** Workshops and facilities for people with disabilities (person groups 107 and 111): the institution takes over the surcharge for the childless, a pension insurer pays for the measure, or it is a training. */
+  workshop: z.object({ surcharge: z.boolean().default(false), pensionCarrier: z.boolean().default(false), training: z.boolean().default(false) }).nullable().default(null),
   otherJobs: z.boolean().default(false),
   jobs: z.array(zJob).max(10).default([]),
+  /** Pension drawn beside the job, see pensioner.ts. `waiver`: freedom from pension insurance given up, received by the employer and valid from a day; null: not said. `miner`: Anpassungsgeld of the mining industry came before it. */
+  oldAge: z.object({
+    kind: z.enum(Object.keys(oldAgeKinds) as [OldAgeKind]), start: date.nullable().default(null), waiver: z.boolean().nullable().default(null), received: date.nullable().default(null), from: date.nullable().default(null), miner: z.boolean().default(false),
+  }).nullable().default(null),
   disability: z.object({ degree: z.number().int().min(20).max(100), equal: z.boolean().default(false), until: date.nullable().default(null) }).nullable().default(null),
 
   iban: text(34).default(null),
@@ -382,3 +440,5 @@ export const zRecord = z.object({
 export type EmployeeRecord = z.output<typeof zRecord>
 export type RecordInput = z.input<typeof zRecord>
 export const zPatch = z.object(Object.fromEntries(Object.entries(zRecord.shape).map(([k, v]) => [k, (v instanceof z.ZodDefault ? v.unwrap() : v).optional()]))) as unknown as z.ZodType<Partial<EmployeeRecord>, Partial<EmployeeRecord>>
+/** Premiums of a private insurance count for people without a statutory one. In the record they may stay after a change, for the day somebody goes back. */
+export const paysPremiums = (e: Pick<EmployeeRecord, 'kind' | 'contributionGroup' | 'voluntary' | 'pension'>): boolean => (e.contributionGroup ?? '0')[0] === '0' && !e.voluntary?.selfPays && (e.kind !== 'companyPension' || e.pension?.cover === 'private')

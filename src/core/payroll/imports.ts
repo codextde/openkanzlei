@@ -1,6 +1,8 @@
+import countries from '../../data/formats/staaten.json' with { type: 'json' }
 import { splitCsv } from '../bank/csv.ts'
 import { formatMonth, isDate, parseDate, today } from '../dates.ts'
 import { formatCents, parseCents } from '../money.ts'
+import { countryName } from './abroadKinds.ts'
 import { churches, employmentKinds, type EmploymentKind, evenWeek, kindKeys, weekHours } from './kinds.ts'
 import type { EmployeeRecord, RecordInput } from './record.ts'
 
@@ -137,6 +139,12 @@ export function readMovements(text: string, month: string): MovementFile {
 
 const churchKeys: Record<string, keyof typeof churches> = { ev: 'ev', evangelisch: 'ev', rk: 'rk', katholisch: 'rk', roemischkatholisch: 'rk', roemkatholisch: 'rk' }
 const yes = (v: string) => /^(ja|j|x|1|wahr|true)$/i.test(v.trim())
+/** "DE", "deutsch" or "Deutschland". */
+const countryOf = (text: string): string | null => {
+  const t = text.trim()
+  if (/^[a-z]{2}$/i.test(t)) return t.toUpperCase() in countries.codes ? t.toUpperCase() : null
+  return /^deutsch/i.test(t) ? 'DE' : (Object.keys(countries.codes).find((c) => plain(countryName(c)) === plain(t)) ?? null)
+}
 interface PeopleColumn {
   label: string
   key: keyof EmployeeRecord
@@ -165,6 +173,7 @@ const moneyField = (label: string, key: keyof EmployeeRecord, other: string[] = 
 /** Columns of the employee list, for reading and writing. */
 export const peopleColumns: PeopleColumn[] = [
   field('Nachname', 'lastName', ['Name', 'Familienname']), field('Vorname', 'firstName'), field('Titel', 'title'), field('Geburtsname', 'birthName'), dateField('Geburtsdatum', 'birthDate', ['geboren']), field('Geburtsort', 'birthPlace'),
+  { label: 'Staatsangehörigkeit', key: 'nationality', other: ['Nationalität', 'Staatsang.'], read: (t, r) => { const c = countryOf(t); if (c) r.nationality = c; return Boolean(c) }, write: (e) => e.nationality },
   { label: 'Geschlecht', key: 'sex', read: (t, r) => { const s = ({ m: 'm', w: 'w', f: 'w', d: 'd' } as const)[t[0]!.toLowerCase() as 'm']; if (s) r.sex = s; return Boolean(s) }, write: (e) => (e.sex === 'x' ? '' : e.sex) },
   field('Straße', 'street', ['Anschrift', 'Straße und Hausnummer']), field('PLZ', 'zip', ['Postleitzahl']), field('Ort', 'city', ['Wohnort']), field('E-Mail', 'email', ['Mail']), field('Telefon', 'phone', ['Handy']),
   { label: 'Beschäftigung', key: 'kind', other: ['Art der Beschäftigung'], read: (t, r) => { const k = (Object.keys(employmentKinds) as EmploymentKind[]).find((key) => plain(employmentKinds[key]).startsWith(plain(t))); if (k) Object.assign(r, { kind: k, ...kindKeys[k], ...(k === 'minijob' ? { taxMode: 'flat2' } : {}) }); return Boolean(k) }, write: (e) => employmentKinds[e.kind] },
@@ -236,7 +245,7 @@ export function readPeople(text: string, insurers: { id: string; name: string }[
   return {
     unknown: header.filter((h, i) => h && !used.has(i)),
     rows: all.slice(1).map((row, i) => {
-      const record: Partial<RecordInput> = {}
+      const record: Partial<RecordInput> = { nationality: '' }
       const problems: string[] = []
       for (const c of peopleColumns) {
         // Our own export puts an apostrophe before text that Excel would take for a formula.

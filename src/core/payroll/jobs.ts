@@ -16,9 +16,11 @@ export interface InsurerAnswer {
   onceRv: Cents | null
   /** One-time pay of the other employers in this month, as the employee says. */
   otherOnce: Cents
+  /** SV days of all jobs together; missing: the program counts them. */
+  days?: number | null
 }
 export interface OtherJobs {
-  list: { pay: Cents; full: Cents; pension: boolean }[]
+  list: { pay: Cents; full: Cents; pension: boolean; unemployment?: boolean }[]
   /** Pay of a Minijob elsewhere that is insured in the pension insurance. */
   mini: Cents
   /** SV days any of the jobs covers. */
@@ -27,24 +29,24 @@ export interface OtherJobs {
 }
 
 export const isMini = (j: Pick<Job, 'contributionGroup'>) => /^[60]5|^61/.test(j.contributionGroup)
-/** The other jobs of a month next to the days of this one. */
-export function otherJobs(jobs: Job[] | undefined, month: string, own: { from: IsoDate; to: IsoDate }, answer: InsurerAnswer | null = null): OtherJobs | null {
-  const first = `${month}-01`
-  const last = endOfMonth(first)
+/** The other jobs of a month, or of a period of it, next to the days of this one. */
+export function otherJobs(jobs: Job[] | undefined, month: string, own: { from: IsoDate; to: IsoDate }, answer: InsurerAnswer | null = null, period = { from: `${month}-01`, to: endOfMonth(`${month}-01`) }): OtherJobs | null {
+  const { from: first, to: last } = period
+  const wholeMonth = first.endsWith('-01') && last === endOfMonth(first)
   const here = (jobs ?? []).filter((j) => j.start <= last && (!j.end || j.end >= first) && j.contributionGroup !== '0000')
   if (!here.length && !answer) return null
   const part = here.map((j) => {
     const [from, to] = [j.start > first ? j.start : first, j.end && j.end < last ? j.end : last]
-    const whole = from === first && to === last
+    const whole = wholeMonth && from === first && to === last
     return { j, from, to, pay: whole ? j.pay : round((j.pay * (diffDays(from, to) + 1)) / 30) }
   })
   const insured = part.filter(({ j }) => !isMini(j))
   const from = insured.reduce((d, p) => (p.from < d ? p.from : d), own.from)
   const to = insured.reduce((d, p) => (p.to > d ? p.to : d), own.to)
   return {
-    list: insured.map(({ j, pay }) => ({ pay, full: j.pay, pension: /[13]/.test(j.contributionGroup[1]!) })),
+    list: insured.map(({ j, pay }) => ({ pay, full: j.pay, pension: /[13]/.test(j.contributionGroup[1]!), unemployment: /[12]/.test(j.contributionGroup[2]!) })),
     mini: part.filter(({ j }) => j.contributionGroup.startsWith('61')).reduce((n, p) => n + p.pay, 0),
-    frame: from === first && addDays(to, 1) > last ? 30 : diffDays(from, to) + 1, answer,
+    frame: wholeMonth && answer?.days ? answer.days : wholeMonth && from === first && addDays(to, 1) > last ? 30 : diffDays(from, to) + 1, answer,
   }
 }
 
@@ -74,8 +76,10 @@ export interface Split {
   rvAlv: Share
   /** Yearly ceilings cut so that the regular pay of this job comes out at its share. */
   params: SvParams
-  /** Regular pay elsewhere for the Übergangsbereich. */
+  /** Pay elsewhere for the Übergangsbereich: of a whole month, and in this one. A second Minijob is not added in the unemployment insurance (§ 27 Abs. 2 SGB III). */
   regular: Cents
+  now: Cents
+  unemployment: { regular: Cents; now: Cents } | null
   how: { kv: string[]; rv: string[] }
 }
 export function splitJobs(o: OtherJobs, pay: Cents, svDays: number, p: SvParams): Split {
@@ -84,6 +88,9 @@ export function splitJobs(o: OtherJobs, pay: Cents, svDays: number, p: SvParams)
     return { ...shareRegular(pay, list.reduce((n, j) => n + Math.min(j.pay, ceiling), 0), ceiling, reported), ceiling, yearly }
   }
   const pension = o.list.filter((j) => j.pension)
+  const insured = o.list.filter((j) => j.unemployment !== false)
+  const sum = (list: OtherJobs['list'], key: 'pay' | 'full') => list.reduce((n, j) => n + j[key], 0)
+  const reported = o.answer?.totalRv ? Math.max(0, o.answer.totalRv - pay) : null
   const kv = share(p.bbgKvJahr, o.list, o.answer?.totalKv ?? null)
   const pv = share(p.bbgPvJahr, o.list, o.answer?.totalKv ?? null)
   const rvAlv = share(p.bbgRvAlvJahr, pension, o.answer?.totalRv ?? null)
@@ -92,7 +99,7 @@ export function splitJobs(o: OtherJobs, pay: Cents, svDays: number, p: SvParams)
   const how = (s: typeof kv) => (s.total > s.ceiling ? [`Mehrere Beschäftigungen: zusammen ${formatEuro(s.total)}, über der Grenze von ${formatEuro(s.ceiling)}. Hier zählen ${formatEuro(Math.min(pay, s.ceiling))} × ${formatEuro(s.ceiling)} ÷ ${formatEuro(s.total)} = ${formatEuro(s.base)} (§ 22 Abs. 2 SGB IV), ${source}`] : [])
   return {
     kv, pv, rvAlv, params: { ...p, bbgKvJahr: yearly(kv), bbgPvJahr: yearly(pv), bbgRvAlvJahr: yearly(rvAlv) },
-    regular: o.answer?.totalRv ? Math.max(0, o.answer.totalRv - pay) : o.list.reduce((n, j) => n + j.full, 0), how: { kv: how(kv), rv: how(rvAlv) },
+    regular: reported ?? sum(o.list, 'full'), now: reported ?? sum(o.list, 'pay'), unemployment: insured.length < o.list.length ? { regular: sum(insured, 'full'), now: sum(insured, 'pay') } : null, how: { kv: how(kv), rv: how(rvAlv) },
   }
 }
 

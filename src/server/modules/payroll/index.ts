@@ -18,9 +18,12 @@ import { partialRetirementRoutes } from './partialRetirementFiles.ts'
 import { pensionApi } from './pensionApi.ts'
 import { pensionRoutes } from './pensionFiles.ts'
 import { peopleApi } from './peopleApi.ts'
+import { clearanceApi, clearanceRoutes } from './clearanceApi.ts'
 import { requestRoutes } from './requestFiles.ts'
 import { requestsApi } from './requestsApi.ts'
 import { svFileRoutes, svFilesApi } from './svFilesApi.ts'
+import { applyMasterFile, keepMasterFile, masterDataApi } from './masterData.ts'
+import { recheckApi } from './recheck.ts'
 import { runApi } from './runApi.ts'
 import { payrollSchema } from './schema.ts'
 import { tariffApi } from './tariffApi.ts'
@@ -28,6 +31,8 @@ import { tariffRoutes } from './tariffFiles.ts'
 import { shortTimeApi } from './shortTimeApi.ts'
 import { shortTimeRoutes } from './shortTimeFiles.ts'
 import { sickClaimRoutes } from './sickClaims.ts'
+import { transportApi, transportRoutes } from './transport/api.ts'
+import { forgetUnread } from './transport/fetch.ts'
 
 onFilingSent((db, filing) => {
   if (filing.type === 'LStA' && isFiled(filing.status)) finishDeadline(db, `lsta:${filing.clientId}:${filing.period}`)
@@ -35,4 +40,4 @@ onFilingSent((db, filing) => {
 
 followCashOffice()
 
-export default defineModule({ migrations: payrollSchema, api: { ...requestsApi, ...answersApi, ...peopleApi, ...inputApi, ...runApi, ...officeApi, ...tariffApi, ...constructionApi, ...shortTimeApi, ...partialRetirementApi, ...timeCreditApi, ...pensionApi, ...formsApi, ...eubpApi, ...svFilesApi }, routes: { ...routes, ...constructionRoutes, ...shortTimeRoutes, ...sickClaimRoutes, ...tariffRoutes, ...partialRetirementRoutes, ...timeCreditRoutes, ...pensionRoutes, ...formsRoutes, ...requestRoutes, ...eubpRoutes, ...svFileRoutes }, demo })
+export default defineModule({ migrations: payrollSchema, api: { ...requestsApi, ...answersApi, ...peopleApi, ...inputApi, ...runApi, ...recheckApi, ...masterDataApi, ...officeApi, ...tariffApi, ...constructionApi, ...shortTimeApi, ...partialRetirementApi, ...timeCreditApi, ...pensionApi, ...formsApi, ...eubpApi, ...svFilesApi, ...clearanceApi, ...transportApi }, routes: { ...routes, ...constructionRoutes, ...shortTimeRoutes, ...sickClaimRoutes, ...tariffRoutes, ...partialRetirementRoutes, ...timeCreditRoutes, ...pensionRoutes, ...formsRoutes, ...requestRoutes, ...eubpRoutes, ...svFileRoutes, ...clearanceRoutes, ...transportRoutes }, ready: applyMasterFile, jobs: [{ name: 'forgetSvAnswers', every: 720, run: forgetUnread }, { name: 'masterFile', every: 1440, run: keepMasterFile }], demo })

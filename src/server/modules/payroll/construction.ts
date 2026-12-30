@@ -33,6 +33,13 @@ function accountOf(slips: [string, Slip][], carry: Map<number, HolidayCarry>, ye
   return painter ? painterAccount(year, own(year, before), start, rest, painterNow(person.e, person.month)) : holidayAccount(year, own(year, before), start, rest, isSevere(person.e, person.month), person.fund)
 }
 
+/** Holiday account at the start of a month, from the slips known then; null: the fund keeps none for this person. */
+export function holidayBefore(db: Db, client: Client, e: EmployeeRecord & { id: number }, month: string, slips: [string, Slip][]): HolidayAccount | null {
+  const { fund } = payrollSettings(client).construction
+  if (fund === 'none' || !holidayFunds.includes(fund) || roleOf(e) !== 'worker') return null
+  return accountOf([...new Map(slips)], carries(db, e.id), Number(month.slice(0, 4)), { fund, e, month }, month)
+}
+
 /** What the calculation of a month needs to know about the fund. */
 export function constructionOf(c: Case, e: EmployeeRecord, month: string): ConstructionInput | undefined {
   const settings = c.shared.settings.construction

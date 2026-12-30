@@ -289,8 +289,8 @@ describe('general rules', () => {
     expect(line(r, 'kv').arbeitgeber + line(r, 'kvZusatz').arbeitgeber).toBe(508_59)
     // the half care rate (0002) is reported together with 0001 (common rules for the Beitragsnachweis, no. 8)
     expect(line(calc({ params: P2026, laufend: 1000_00, beitragsgruppe: '1112' }), 'pv').gruppe).toBe('0001')
-    // Beihilfe: half rate, borne by the member alone (§ 61 Abs. 7 SGB XI)
-    expect(shares(calc({ params: P2026, laufend: 1000_00, beitragsgruppe: '9112' }), 'pv')).toEqual([18_00, 18_00, 0])
+    // Beihilfe: half rate, borne by the member alone (§ 61 Abs. 7 SGB XI); the base is the ceiling (§ 240 SGB V)
+    expect(shares(calc({ params: P2026, laufend: 1000_00, beitragsgruppe: '9112' }), 'pv')).toEqual([104_63, 104_63, 0])
   })
   test('Geringverdiener: the employer bears everything, one-time pay above 325 EUR is shared', () => {
     const r = calc({ params: P2026, personengruppe: '121', laufend: 300_00, zusatzbeitrag: 4.3, kinderlos: true })
@@ -316,7 +316,7 @@ describe('general rules', () => {
     expect([svTage(2026, 2), svTage(2026, 3), svTage(2026, 3, 1, 30), svTage(2026, 3, 17), svTage(2026, 2, 15)]).toEqual([30, 30, 30, 15, 14])
   })
   test('unknown keys are refused', () => {
-    expect(() => calc({ params: P2026, laufend: 1000_00, beitragsgruppe: '4111' })).toThrow(RangeError)
+    expect(() => calc({ params: P2026, laufend: 1000_00, beitragsgruppe: '7111' })).toThrow(RangeError)
     expect(() => calc({ params: P2026, laufend: 1000_00, personengruppe: '122' })).toThrow(RangeError)
     expect(() => calc({ params: P2026, laufend: 1000_00, zusatzbeitrag: undefined })).toThrow(RangeError)
     expect(() => calc({ params: P2026, laufend: -1 })).toThrow(RangeError)

@@ -1,17 +1,32 @@
-import { endOfMonth } from '../dates.ts'
-import { formatEuro } from '../money.ts'
+import { addMonths, endOfMonth } from '../dates.ts'
+import { type Cents, formatEuro } from '../money.ts'
 import type { Finding } from './checks.ts'
 import { isMini } from './jobs.ts'
 import { yearParams } from './params.ts'
 import { monthHours } from './kinds.ts'
 import type { EmployeeRecord } from './record.ts'
 
+/** A Minijob may pass its limit in two months of twelve, up to twice of it (§ 8 Abs. 1b SGB IV). `months`: contributable pay up to this month. */
+export function minijobHints(months: { month: string; pay: Cents }[], limitOf: (month: string) => Cents): string[] {
+  const now = months.at(-1)!
+  const limit = limitOf(now.month)
+  if (now.pay <= limit) return []
+  const from = addMonths(`${now.month}-01`, -11).slice(0, 7)
+  const over = months.filter((m) => m.month >= from && m.pay > limitOf(m.month))
+  const year = months.filter((m) => m.month.slice(0, 4) === now.month.slice(0, 4)).reduce((n, m) => n + m.pay, 0)
+  return [
+    ...(now.pay > 2 * limit ? [`${formatEuro(now.pay)} sind mehr als das Doppelte der Minijob-Grenze von ${formatEuro(limit)}. Bitte prüfen, ob es noch ein Minijob ist (§ 8 Abs. 1b SGB IV).`] : []),
+    ...(over.length > 2 ? [`Die Minijob-Grenze ist in ${over.length} Monaten von zwölf überschritten. Unvorhersehbar darf das nur zweimal sein (§ 8 Abs. 1b SGB IV). Bitte prüfen, ob es noch ein Minijob ist.`] : []),
+    ...(year > 14 * limit ? [`Im Kalenderjahr sind es ${formatEuro(year)}, mehr als das Vierzehnfache der Minijob-Grenze. Bitte prüfen, ob es noch ein Minijob ist (§ 8 SGB IV).`] : []),
+  ]
+}
+
 /** What several jobs of one person lead to. */
 export function jobFindings(e: EmployeeRecord, month: string): Finding[] {
   const jobs = (e.jobs ?? []).filter((j) => j.start <= endOfMonth(`${month}-01`) && (!j.end || j.end >= `${month}-01`))
   const list: Finding[] = []
   const hint = (text: string) => void list.push({ level: 'hint', field: 'jobs', text })
-  if (e.otherJobs && !(e.jobs ?? []).length && e.personGroup !== '') hint('Für die weitere Beschäftigung fehlt das Entgelt. Beitragsgrenzen und Übergangsbereich rechnen bis dahin ohne sie.')
+  if (e.otherJobs && !(e.jobs ?? []).length && e.personGroup !== '') hint('Für die weitere Beschäftigung fehlt das Entgelt. Bis dahin rechnet das Programm ohne Übergangsbereich, und im Minijob mit der Mindestbemessungsgrundlage von 175 €.')
   if (!jobs.length) return list
   const p = yearParams(Math.min(2027, Math.max(2025, Number(month.slice(0, 4)))))
   const pay = e.payKind === 'hourly' ? Math.round(monthHours(e) * e.salary) : e.salary

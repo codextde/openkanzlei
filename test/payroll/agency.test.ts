@@ -4,15 +4,12 @@
  */
 import { beforeAll, describe, expect, test } from 'bun:test'
 import { type AgencyMonth, gapsOf, payPeriods, reported } from '../../src/core/payroll/agencyPay.ts'
-import type { FieldValues } from '../../src/core/payroll/recordFormat.ts'
 import type { RecordInput } from '../../src/core/payroll/record.ts'
-import { checkSvFile } from '../../src/core/payroll/svRecords.ts'
-import { saveClientSetting } from '../../src/server/modules/clients/index.ts'
-import { weeksOf } from '../../src/server/modules/payroll/requestAgency.ts'
+import { weeksOf } from '../../src/server/modules/payroll/requestSideIncome.ts'
 import { setAbsence } from '../../src/server/modules/payroll/service.ts'
 import { addDays, type IsoDate, weekday } from '../../src/core/dates.ts'
 import { type World, world } from '../helpers.ts'
-import { person } from './locked.ts'
+import { agencyPerson, all, only } from './bea.ts'
 
 const workdays = (from: IsoDate, to: IsoDate) => {
   const list: IsoDate[] = []
@@ -59,25 +56,7 @@ test('weeks of a month run from Monday to Sunday and end with the month', () => 
 
 let w: World
 beforeAll(async () => void (w = await world()))
-const make = (record: Partial<RecordInput> = {}) => {
-  const p = person(w.db, { record: { svNumber: '15070685C108', birthDate: '1985-06-07', sex: 'w', activityKey: '714022112', street: 'Hauptstr. 12 a', zip: '70173', city: 'Stuttgart', ...record }, settings: { companyNumber: '12345671', since: '2026-01' } })
-  w.db.update('clients', p.client.id, { street: 'Lange Str. 5', zip: '70173', city: 'Stuttgart' })
-  saveClientSetting(w.db, p.client.id, 'eubp', { sender: '', contact: { sex: 'W', name: 'Eva Muster', phone: '0711 123', email: 'lohn@example.de' }, reason: 1, questions: null, resultMail: '' })
-  /** Saves the certificate, writes the file and reads it back by its positions. */
-  const written = async (kind: string, start: string, end: string, data: Record<string, string | number | boolean | null>) => {
-    await w.call('payroll.saveRequest', { clientId: p.client.id, employeeId: p.employeeId, kind, start, end, data })
-    const { groups, waiting } = await w.call('payroll.svFiles', { clientId: p.client.id, month: start.slice(0, 7) })
-    expect(waiting.filter((x: { what: string }) => x.what.includes('BEA'))).toEqual([])
-    expect(groups.find((g: { procedure: string }) => g.procedure === 'agency').findings).toEqual([])
-    const id = await w.call('payroll.writeSvFile', { clientId: p.client.id, month: start.slice(0, 7), procedure: 'agency', receiver: '76665732' })
-    const text = w.db.value<string>('SELECT text FROM payFiles WHERE id = ?', [id])!
-    expect(text.slice(0, 9)).toBe('VOSZAGTBA')
-    return checkSvFile(text, '2030-01-01').records.at(-2)!.values
-  }
-  return { ...p, written }
-}
-const only = (v: FieldValues, name: string) => (v[name] as FieldValues[])[0]!
-const all = (v: FieldValues, name: string) => v[name] as FieldValues[]
+const make = (record: Partial<RecordInput> = {}) => agencyPerson(w, record)
 const lock = (p: ReturnType<typeof make>, from: number, to: number) => {
   for (let m = from; m <= to; m++) p.lock(`2026-${String(m).padStart(2, '0')}`, m === 11 ? [{ nr: '2000', amount: 4_000_00 }] : [])
 }
@@ -116,14 +95,14 @@ describe('Arbeitsbescheinigung', () => {
     lock(p, 1, 1)
     setAbsence(w.db, p.client.id, { employeeId: p.employeeId, kind: 'sick', start: '2026-02-02', end: '2027-12-31' })
     lock(p, 2, 3)
-    const v = await p.written('work', '2026-03-15', '2026-03-15', { exhausted: '2026-12-01', limited: 'N', benefits: 'N' })
+    const v = await p.written('work', '2026-03-15', '2026-03-15', { exhausted: '2026-12-01', limited: 'N', benefits: 'N', earlierPay: [{ from: '2024-12-01', to: '2025-12-31', gross: 0 }] })
     // Paid until 15 March, sick pay until 30 November, then nothing.
     expect(all(v, 'DBFZ')).toMatchObject([{ fehlbeg: '20260316', fehlart: '01', fehlend: '20261130' }, { fehlbeg: '20261201', fehlart: '11', fehlend: '00000000' }])
     expect(only(v, 'DBKE')).toMatchObject({ avend: '00000000', bvend: '20260315' })
     expect(all(v, 'DBEN').map((x) => x.monatbeg)).toEqual(['20260101', '20260201'])
   })
   test('between 603.01 and 2,000 euros: reduced base and the real pay beside it (key 1)', async () => {
-    const p = make({ salary: 1_200_00, end: '2026-02-28' })
+    const p = make({ salary: 1_200_00, start: '2026-01-01', end: '2026-02-28' })
     const { slip } = p.lock('2026-01')
     p.lock('2026-02')
     const v = await p.written('work', '2026-02-28', '2026-02-28', { ...employer, givenOn: '2025-12-20', benefits: 'N' })

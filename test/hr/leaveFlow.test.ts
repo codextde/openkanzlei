@@ -95,6 +95,20 @@ describe('sickness', () => {
     const a = await w.call('hr.absence', { clientId: client.id, id })
     expect(a).toMatchObject({ status: 'approved', end: addDays(today(), 3), certificate: 'asked' })
   })
+  test('the employee says when, what and whether there is a certificate; who pays and what is asked of the insurer is for the employer', async () => {
+    const uwe = staffMember(w, client, { firstName: 'Uwe' })
+    const own = signIn(w, 'employee', { client, employeeId: uwe })
+    const start = monday(90)
+    const stored = (id: number) => JSON.parse(w.db.value<string>('SELECT data FROM hrAbsences WHERE id = ?', [id])!)
+    const { id } = await own.call('hr.myRequest', { kind: 'sick', start, end: addDays(start, 4), certificate: 'received', data: { cause: 'donation', reported: false, certifiedUntil: '2020-01-01', pay: 'until', paidUntil: '2030-01-01', partTime: true } as never })
+    expect(stored(id)).toEqual({})
+    expect(payAbsences(w.db, client.id, { employeeId: uwe })).toMatchObject([{ kind: 'sick', cause: null, paidUntil: null }])
+    const child = await own.call('hr.myRequest', { kind: 'childSick', start: addDays(start, 7), end: addDays(start, 8), data: { child: 'Mia', alone: true, cause: 'accident' } as never })
+    expect(stored(child.id)).toEqual({ child: 'Mia', alone: true })
+    // The day of the request decides whether it was in time: it is today, whatever the person says.
+    const leave = await own.call('hr.myRequest', { kind: 'parental', start: addDays(start, 70), end: addDays(start, 130), data: { childBorn: addDays(start, 10), asked: '2020-01-01', cut: true, partTime: true } as never })
+    expect(stored(leave.id)).toEqual({ childBorn: addDays(start, 10), asked: today() })
+  })
 })
 
 describe('rights', () => {

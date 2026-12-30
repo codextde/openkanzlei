@@ -1,0 +1,11 @@
+{
+  "source": "https://www.itsg.de/produkte/trust-center/oeffentliche-zertifikate-und-verzeichnisse/",
+  "asOf": "2026-12-30",
+  "roots": [
+    { "name": "PCA 50", "from": "2021-11-30", "to": "2029-01-30", "sha256": "426fcfde08b8775f2e1fb9f5bf48e1a80bc2c3e3b71291f967b7535b94fd89d8" },
+    { "name": "PCA 5A", "from": "2025-12-02", "to": "2033-01-27", "sha256": "2babf339f3c50623a10b116d6b97dd4629d5b229648110634b188d04e6495b3b" }
+  ],
+  "receivers": "https://trustcenter-data.itsg.de/agv/annahme-rsa4096.agv",
+  "revoked": "https://trustcenter-data.itsg.de/agv/sperrliste-ag-rsa4096.crl",
+  "request": "https://www.itsg.de/produkte/trust-center/zertifikat-beantragen/"
+}

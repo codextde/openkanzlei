@@ -40,16 +40,34 @@ Gestrichelte Tage im Kalender sind noch offen. Ein Klick auf einen Eintrag öffn
 
 Bei Krankheit halten Sie fest, ob die Krankschreibung vorliegt. Die elektronische Bescheinigung (eAU) ruft das Programm nicht ab. Welche noch fehlt, steht unter [Meldungen](/m/:id/lohn-meldungen) im Reiter „Dateien“. Fragen Sie sie im SV-Meldeportal ab und stellen Sie den Eintrag auf „liegt vor“.
 
+- **„Krankschreibung gilt bis“** tragen Sie ein, wenn die Krankheit länger dauert als die Bescheinigung. Vom Tag danach an steht der nächste Abruf bereit.
+- **Nicht krankgemeldet:** Nehmen Sie den Haken bei der Krankmeldung weg. Ohne Krankmeldung dürfen Sie die Krankenkasse nicht fragen (§ 5 EFZG).
+- **„Ursache“** entscheidet, wer nach sechs Wochen zahlt, zum Beispiel nach einem Arbeitsunfall die Unfallversicherung.
+
 ### Was das Programm dabei tut
 
 - Krankheit, unbezahlter Urlaub, Mutterschutz und Elternzeit gehen von selbst in die Lohnabrechnung. Nur „Überstunden abbauen“ ändert den Lohn nicht.
 - Fällt Krankheit in den Urlaub und liegt die Krankschreibung vor, bekommt der Mitarbeiter diese Urlaubstage zurück (§ 9 BUrlG).
+- Ein „Beschäftigungsverbot“ lässt den Lohn weiterlaufen. Die Krankenkasse erstattet ihn aus der Umlage U2.
+- Ist ein Kind krank, zahlt meist die Krankenkasse. Zahlt der Betrieb nach § 616 BGB weiter, wählen Sie das bei „Lohn an diesen Tagen“.
 - Beim Mutterschutz rechnet es die Schutzfrist aus dem erwarteten Geburtstermin. Tragen Sie nach der Geburt den wirklichen Tag nach.
 - Bei der Elternzeit prüft es die Anmeldefrist. Den Urlaub kürzt es für volle Monate.
 
+### Quarantäne und Tätigkeitsverbot
+
+Ordnet das Gesundheitsamt an, dass jemand nicht arbeiten darf, wählen Sie „Quarantäne“ oder „Tätigkeitsverbot (Infektionsschutz)“. Der Betrieb zahlt bis zu sechs Wochen den Verdienstausfall für die Behörde (§ 56 IfSG). Das Programm rechnet ihn mit Lohnart 6040 aus und trägt die Beiträge des Mitarbeiters mit. Danach zahlt die Behörde selbst. Bei einem Tätigkeitsverbot läuft in dieser Zeit nur die Rentenversicherung weiter, die Meldungen dazu entstehen von selbst.
+
+Die Erstattung beantragen Sie bei der Behörde, bis zwei Jahre nach dem Ende. Lohnart 5250 zeigt die Beiträge, die sie ersetzt. Beides steht als Forderung in der Buchführung. Wer in dieser Zeit krank ist, gehört als „Krank“ in den Kalender.
+
+### Streik und unentschuldigtes Fehlen
+
+„Streik oder Aussperrung“ gilt nur für einen rechtmäßigen Arbeitskampf. Die Mitgliedschaft in der Krankenkasse läuft dann bis zum Ende weiter. Einen wilden Streik tragen Sie als „Unentschuldigt“ ein, dort endet sie nach einem Monat.
+
 ### Häufige Fehler
 
-- **Der Mitarbeiter war mehrmals wegen derselben Krankheit weg.** Die Lohnabrechnung zählt die sechs Wochen Lohnfortzahlung nur je zusammenhängender Krankheit. Geben Sie den Einträgen dieselbe Bezeichnung und prüfen Sie das Ende der Fortzahlung selbst.
+- **Der Mitarbeiter war mehrmals wegen derselben Krankheit weg.** Geben Sie den Einträgen unter „Krankheit (freiwillig)“ dieselbe Bezeichnung. Dann zählen die sechs Wochen Lohnfortzahlung zusammen, bis sechs Monate ohne diese Krankheit oder zwölf Monate seit dem ersten Tag vergangen sind (§ 3 EFZG).
+- **Der Betrieb zahlt länger als sechs Wochen.** Wählen Sie bei „Lohn bei Krankheit“ „anders, bis zu einem Tag“ und tragen Sie „Lohn gezahlt bis“ ein. Das gilt auch, wenn die sechs Wochen in einem anderen Programm schon begonnen haben. Die Umlage erstattet höchstens, was das Gesetz verlangt.
+- **Eine Rente beginnt rückwirkend, aber die Kasse hatte schon Krankengeld gezahlt.** Wählen Sie bei „Ursache“ „Krankheit, Krankengeld trotz rückwirkender Rente“. Sonst rechnet das Programm ohne Krankengeld und meldet den Mitarbeiter nach einem Monat ab.
 - **Es steht: „In dieser Zeit wird ohnehin nicht gearbeitet.“** Der Zeitraum enthält nur freie Tage. Prüfen Sie Wochenplan und Feiertage.
 - **Der Stundenzettel ist schon abgeschlossen.** Öffnen Sie ihn zuerst unter [Arbeitszeiten](/m/:id/zeiten) wieder. Ist der Monat schon abgerechnet, bleiben die alten Stunden im Lohn, bis Sie den Stundenzettel neu abschließen. Die nächste Abrechnung gleicht dann den Unterschied aus.
 

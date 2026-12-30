@@ -50,7 +50,7 @@ const said = new Set(['documentMessages', 'portalMessages', 'entryNotes'])
 export async function readClient(db: Db, archive: Archive, o: { number: number; userId: number; rehearse: boolean }): Promise<ImportResult> {
   const { manifest } = archive
   await checkLevels(db, manifest, pkg.version)
-  const [{ brokenDay }, { getBook }, { logbookIntact }, { sealImported, verifyApprovals }] = await Promise.all([import('../cash/closing.ts'), import('../cash/books.ts'), import('../hr/drives.ts'), import('../portal/approvals.ts')])
+  const [{ brokenDay }, { getBook }, { logbookIntact }, { sealImported, verifyApprovals }, { importedSender }] = await Promise.all([import('../cash/closing.ts'), import('../cash/books.ts'), import('../hr/drives.ts'), import('../portal/approvals.ts'), import('../payroll/fileNumbers.ts')])
   const children = Object.values(shared).flatMap((s) => s.child?.table ?? [])
   const info = infoOf(db, [...taken, ...Object.keys(shared), ...children, 'auditLog'])
   const own = manifest.by === 'client'
@@ -107,6 +107,7 @@ export async function readClient(db: Db, archive: Archive, o: { number: number; 
     for (const table of Object.keys(shared)) if (info.has(table)) common.set(table, joinShared(table))
 
     const newId = find('clients', manifest.client.id)!
+    const sender = rows('payFiles').length ? importedSender(db, String(client.settings ?? '{}')) : null
     const settled = new Map<string, Row[]>()
     withoutLocks(db, [...taken], 'INSERT', () => {
       for (const [table, columns] of info) {
@@ -180,6 +181,8 @@ export async function readClient(db: Db, archive: Archive, o: { number: number; 
     /** Nothing may go on by itself here while the other installation still runs, and nothing may wait for people who are not here. */
     function settle(table: string, row: Row, was: Row): Row {
       if (table === 'clients') return { ...row, number: o.number, archived: 0, settings: withoutPeople(String(row.settings ?? '{}')) }
+      // Files that went through another firm belong to no sender here.
+      if (table === 'payFiles' && row.sender !== sender) return { ...row, sender: '' }
       if (table === 'subscriptions') return { ...row, active: 0 }
       if (table === 'documentRequests') return { ...row, nextAt: null }
       if (table === 'approvalSteps' && /^(waiting|open)$/.test(String(row.status))) return { ...row, status: 'withdrawn' }
@@ -279,6 +282,7 @@ export async function readClient(db: Db, archive: Archive, o: { number: number; 
     tell(count('SELECT COUNT(*) FROM documentMessages WHERE clientId = $id AND open = 1'), 'Offene Rückfragen zu Belegen stehen am Beleg, werden aber nicht mehr als offen gezählt.')
     tell(count("SELECT COUNT(*) FROM bankPayments WHERE clientId = $id AND status IN ('open','approved')"), 'Es gibt offene Zahlungen. Bitte nur noch in einer der beiden Installationen zahlen.')
     tell(rows('approvalSteps').filter((r) => /^(waiting|open)$/.test(String(r.status))).length, 'Angefangene Freigaben von Rechnungen sind zurückgenommen, weil die Personen hier fehlen. Bitte die Freigabe neu einrichten.')
+    tell(count("SELECT COUNT(*) FROM payFiles WHERE clientId = $id AND sender = ''"), 'Die Dateinummern der bisherigen Kanzlei für Krankenkassen und andere Stellen zählen hier nicht weiter. Sendet dieselbe Kanzlei jetzt von hier, trägt ein Administrator unter Lohn, „Senden“, die letzten Nummern ein.')
     tell(rows('approvalAnswers').length, 'Freigaben des Mandanten kommen mit ihren Nachweisen mit. Ihre Prüfsummenkette lässt sich nur in der bisherigen Installation nachrechnen; hier wird geprüft, ob sie seit dem Einlesen unverändert sind.')
     tell(manifest.limited, `${manifest.limited === 1 ? 'Ein Dokument war' : `${manifest.limited} Dokumente waren`} auf einzelne Personen beschränkt und ${manifest.limited === 1 ? 'fehlt' : 'fehlen'} im Auszug.`)
     return {

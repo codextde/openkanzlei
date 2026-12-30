@@ -53,13 +53,14 @@ const link = (previous: string, row: Record<string, unknown>) => createHash('sha
 export async function deleteClient(db: Db, client: Client, userId: number): Promise<number> {
   const { reasons, basis } = retention(db, client)
   if (reasons.length) throw new AppError(reasons.join(' '))
-  const tables = (await clientTables(db)).sort((a, b) => b.depth - a.depth)
+  const [tables, { forgetInbox }] = await Promise.all([clientTables(db).then((list) => list.sort((a, b) => b.depth - a.depth)), import('../payroll/transport/fetch.ts')])
   const orphans: string[] = []
   const id = db.tx(() => {
     db.raw.run('PRAGMA defer_foreign_keys = ON')
     // Locks protect the books while they must be kept. This is the one place where that time is over.
     const locks = db.all<{ name: string; sql: string }>(`SELECT name, sql FROM sqlite_master WHERE type = 'trigger' AND sql LIKE '%RAISE(%' AND tbl_name IN (SELECT value FROM json_each(?))`, [JSON.stringify(tables.map((t) => t.table))])
     for (const t of locks) db.raw.run(`DROP TRIGGER ${quoted(t.name)}`)
+    forgetInbox(db, client)
     const shas = db.all<{ sha: string }>(tables.filter((t) => t.columns.includes('sha')).map((t) => `SELECT sha FROM ${quoted(t.table)} WHERE sha IS NOT NULL AND (${t.where})`).join(' UNION '), { clientId: client.id }).map((r) => r.sha)
     const people = outsiders(db, client.id, tables.filter((t) => t.columns.includes('userId')).map((t) => `SELECT userId FROM ${quoted(t.table)} WHERE ${t.where}`))
     const counts: Record<string, number> = {}

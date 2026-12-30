@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Download, FileText, HardHat } from 'lucide-react'
 import { formatDate, formatMonth } from '~/core/dates.ts'
-import { bavaria, holidayFunds, parts } from '~/core/payroll/constructionRates.ts'
+import { bavaria, canSendToFund, holidayFunds, parts, sendsToFund } from '~/core/payroll/constructionRates.ts'
 import { refundDue, trainingScheme } from '~/core/payroll/constructionTraining.ts'
 import { api, type Out } from '../../api.ts'
 import { useCan, useClient } from '../../context.tsx'
@@ -28,12 +28,12 @@ export function ConstructionTab({ month }: { month: string }) {
     <>
       {views.length > 1 && <div><Segmented label="Ansicht" value={view} onChange={setView} items={views} /></div>}
       {data.report.open.length > 0 && <Callout tone="warn" actions={<Button size="sm" href="/mitarbeiter">Mitarbeiter</Button>}>Gewerblich oder angestellt fehlt bei {data.report.open.join(', ')}. Beiträge sind dafür nicht gerechnet.</Callout>}
-      {view === 'training' ? <ConstructionTraining year={Number(month.slice(0, 4))} /> : view === 'holiday' ? <Holidays year={Number(month.slice(0, 4))} state={bau ? data.state : ''} fund={fund} /> : <Month report={data.report} levy={data.settings.levy} bau={bau} training={views.some((v) => v.value === 'training')} />}
+      {view === 'training' ? <ConstructionTraining year={Number(month.slice(0, 4))} /> : view === 'holiday' ? <Holidays year={Number(month.slice(0, 4))} state={bau ? data.state : ''} fund={fund} /> : <Month report={data.report} levy={data.settings.levy} files={sendsToFund(data.settings, data.report.month)} bau={canSendToFund(data.settings)} training={views.some((v) => v.value === 'training')} />}
     </>
   )
 }
 
-function Month({ report: r, levy, bau, training }: { report: Report; levy: boolean; bau: boolean; training: boolean }) {
+function Month({ report: r, levy, files, bau, training }: { report: Report; levy: boolean; files: boolean; bau: boolean; training: boolean }) {
   const client = useClient()
   const maySubmit = useCan('lohn:commit')
   const [ticking, setTicking] = useState(false)
@@ -51,9 +51,11 @@ function Month({ report: r, levy, bau, training }: { report: Report; levy: boole
         <Stat label={`${r.fund}, zahlen bis ${formatDate(r.payable.due)}`} value={<Money cents={r.totals.contribution - r.totals.refund} euro />} delta={r.totals.refund ? <>Beitrag <Money cents={r.totals.contribution} euro />, Erstattung <Money cents={r.totals.refund} euro /></> : undefined} />
         {levy && r.totals.levy !== 0 && <Stat label="Winterumlage" value={<Money cents={r.totals.levy} euro />} delta="eigene Überweisung" />}
       </Stats>
-      <Callout tone="plain" title="Melden von Hand">
-        {bau ? 'Das Programm stellt die Angaben zusammen und übermittelt nichts. Ab Januar 2027 nimmt SOKA-BAU Meldungen nur noch aus geprüften Lohnprogrammen an, der Onlineservice geht vorübergehend mit Zustimmung der Kasse (§ 4 VTV).' : 'Das Programm stellt die Angaben zusammen und übermittelt nichts. Sie geben sie im Portal der Kasse ein.'}
-      </Callout>
+      {files ? <Callout tone="plain" title="Der Monat geht als Datei" actions={<Button size="sm" href="/lohn-meldungen?ansicht=dateien">Dateien</Button>}>Monatsmeldungen, Ein- und Austritte und Korrekturen liegen unter „Dateien“. Mit der ersten Datei gilt der Monat als gemeldet.</Callout> : (
+        <Callout tone="plain" title="Melden von Hand">
+          {bau ? 'Das Programm stellt die Angaben zusammen. Ab Januar 2027 nimmt SOKA-BAU Meldungen nur noch als Datei aus geprüften Lohnprogrammen an (§ 110 SGB IV). Ab welchem Monat sie von hier gehen, steht in den Lohn-Einstellungen. Der Onlineservice geht vorübergehend mit Zustimmung der Kasse (§ 4 VTV).' : 'Das Programm stellt die Angaben zusammen und übermittelt nichts. Sie geben sie im Portal der Kasse ein.'}
+        </Callout>
+      )}
       <div className="flex flex-wrap items-center gap-2 no-print">
         <Button icon={FileText} href={file(client.id, `building-fund?month=${r.month}`)}>Blatt zum Eingeben</Button><Button icon={Download} href={file(client.id, `building-fund?month=${r.month}&format=xlsx`)}>Excel</Button>
         {maySubmit && <Button onClick={() => setTicking(true)}>{r.submittedAt ? 'Erneut gemeldet' : 'Gemeldet'}</Button>}

@@ -28,16 +28,15 @@ export function AbsenceSheet({ id, onClose }: { id: number; onClose: () => void 
         <div className="grid grid-cols-1 gap-4">
           <Facts items={[
             ['Zeitraum', spanText(a.start, a.end)], ['Arbeitstage', `${daysText(a.days)}${a.halfStart || a.halfEnd ? ' (mit halbem Tag)' : ''}`], ['Stand', <Badge key="s" tone={statusTone[a.status]}>{a.cancelAsked ? 'soll zurückgenommen werden' : statusText[a.status]}</Badge>],
-            ['Beantragt', a.status === 'requested' ? moment(a.createdAt) : null], ['Entschieden', a.decidedAt && `${moment(a.decidedAt)}${a.decidedName ? `, ${a.decidedName}` : ''}`], ['Begründung', a.reason], ['Notiz', a.note], ['Anlass', a.data.occasion], ['Kind', a.data.child],
+            ['Beantragt', a.status === 'requested' ? moment(a.createdAt) : null], ['Entschieden', a.decidedAt && `${moment(a.decidedAt)}${a.decidedName ? `, ${a.decidedName}` : ''}`], ['Begründung', a.reason], ['Notiz', a.note], ['Anlass', a.data.occasion], ['Kind', a.data.child], ['Lohn gezahlt bis', a.kind === 'childSick' && a.data.pay === 'until' ? formatDate(a.data.paidUntil) : null], ['Unfall in Kita oder Schule', a.kind === 'childSick' && a.data.cause === 'accident' ? 'Ja' : null],
           ]} />
           {a.account && <Facts items={[['Anspruch im Jahr', daysText(a.account.entitlement)], ['Noch frei', daysText(a.account.rest)], ['Offene Anträge', a.account.asked ? daysText(a.account.asked) : null]]} />}
           {a.sick && (
             <>
               <Facts items={[
-                ['Krankschreibung', certificates[a.certificate]], ['Nachweis ab', a.sick.due && a.certificate !== 'received' ? formatDate(a.sick.due) : null], ['Krankheit', a.illness], ['Lohnfortzahlung', a.sick.paidUntil ? `${a.sick.paidDays} Kalendertage bis ${formatDate(a.sick.paidUntil)}` : 'keine'], ['Schon verbraucht', a.sick.usedBefore ? `${a.sick.usedBefore} von 42 Tagen` : null], ['Krankengeld ab', a.sick.insurerFrom && formatDate(a.sick.insurerFrom)],
+                ['Krankschreibung', `${certificates[a.certificate]}${a.certificate === 'received' && a.data.certifiedUntil ? ` bis ${formatDate(a.data.certifiedUntil)}` : ''}`], ['Krankgemeldet', a.data.reported === false ? 'nein, kein Abruf' : null], ['Nachweis ab', a.sick.due && a.certificate !== 'received' ? formatDate(a.sick.due) : null], ['Krankheit', a.illness], ['Lohnfortzahlung', a.sick.paidUntil ? `${a.sick.paidDays} Kalendertage bis ${formatDate(a.sick.paidUntil)}` : 'keine'], ['Schon verbraucht', a.sick.usedBefore ? `${a.sick.usedBefore} von 42 Tagen` : null], ['Krankengeld ab', a.sick.insurerFrom && formatDate(a.sick.insurerFrom)],
               ]} />
               <p className="text-sm text-muted">{a.sick.reason}</p>
-              {a.sick.insurerFrom && a.sick.usedBefore > 0 && <Callout tone="warn">Der Lohnlauf zählt sechs Wochen je zusammenhängender Krankheit. Hier zählen frühere Zeiten derselben Krankheit mit: Bitte das Ende der Lohnfortzahlung im Lohnlauf prüfen.</Callout>}
               {a.documentId && <div><Button href={`/api/hr/file/${client.id}/${a.employeeId}/${a.documentId}`}>Krankmeldung ansehen</Button></div>}
               {a.sick.others.length > 0 && <div><div className="text-sm font-medium text-muted mb-1">Weitere Krankheitszeiten</div>{a.sick.others.map((o) => <div key={o.id} className="flex justify-between gap-4"><span>{spanText(o.start, o.end)}</span><span className="text-muted">{o.illness}</span></div>)}</div>}
             </>

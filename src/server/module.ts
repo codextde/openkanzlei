@@ -192,6 +192,8 @@ export interface Module {
   /** Same without a session, e.g. webhooks. */
   publicRoutes?: Record<string, (c: { db: Db; params: Record<string, string>; url: URL; req: Request }) => Response | Promise<Response>>
   jobs?: Job[]
+  /** Runs once with every start, after the migrations. */
+  ready?: (db: Db) => void
   /** Fills the demo firm; runs in module order, after the ledger of the demo clients exists. */
   demo?: (db: Db) => void | Promise<void>
   /** What has to wait until every module has filled the demo. */

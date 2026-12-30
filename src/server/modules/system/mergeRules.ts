@@ -37,6 +37,7 @@ export const locked: { table: string; where: string; one: string; many: string }
   { table: 'withholdingReturns', where: '1', one: 'eine abgegebene Anmeldung zum Steuerabzug', many: 'abgegebene Anmeldungen zum Steuerabzug' },
   { table: 'payRuns', where: '1', one: 'ein abgerechneter Lohnmonat', many: 'abgerechnete Lohnmonate' },
   { table: 'payNotices', where: "state <> 'open'", one: 'eine abgegebene Meldung zur Sozialversicherung', many: 'abgegebene Meldungen zur Sozialversicherung' },
+  { table: 'payAccidentProofs', where: "state <> 'open'", one: 'ein abgegebener Lohnnachweis für die Unfallversicherung', many: 'abgegebene Lohnnachweise für die Unfallversicherung' },
   { table: 'payPensionNotices', where: "state <> 'open'", one: 'eine abgegebene Meldung zu einer Betriebsrente', many: 'abgegebene Meldungen zu Betriebsrenten' },
   { table: 'payRequests', where: "state <> 'open'", one: 'eine abgegebene Entgeltbescheinigung', many: 'abgegebene Entgeltbescheinigungen' },
   { table: 'payStatements', where: 'submittedAt IS NOT NULL', one: 'ein abgegebener Beitragsnachweis', many: 'abgegebene Beitragsnachweise' },

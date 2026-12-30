@@ -1,13 +1,15 @@
 import { useState } from 'react'
 import { Link, useSearch } from 'wouter'
-import { Banknote, FileText, Lock, RotateCcw, Undo2 } from 'lucide-react'
+import { Banknote, FileText, ListChecks, Lock, RotateCcw, Undo2 } from 'lucide-react'
 import { formatDate, formatMonth, monthNames, today } from '~/core/dates.ts'
 import { api } from '../../api.ts'
-import { useCan, useClient, usePeriod } from '../../context.tsx'
+import { useCan, useClient, useMe, usePeriod } from '../../context.tsx'
 import { Badge, Button, Callout, Card, confirm, Details, Empty, Menu, Money, Page, Spinner, Stat, Stats, Table, Tabs } from '../../kit/index.ts'
 import { Delta, difference, file, nextMonth, plural, type Row, useMonth } from './parts.tsx'
+import { MasterFileCallout } from './MasterFile.tsx'
 import { Payments } from './Payments.tsx'
 import { Postings } from './Postings.tsx'
+import { RecheckDialog } from './Recheck.tsx'
 import { SlipSheet } from './SlipSheet.tsx'
 
 const statusText = { approved: 'freigegeben', locked: 'festgeschrieben' } as const
@@ -17,9 +19,11 @@ export default function RunPage() {
   const month = useMonth()
   const period = usePeriod()
   const mayWrite = useCan('lohn:write')
+  const staff = useMe().kind === 'staff'
   const mayLock = useCan('lohn:commit')
   const asked = new URLSearchParams(useSearch()).get('person')
   const [person, setPerson] = useState<number | null>(asked ? Number(asked) : null)
+  const [rechecking, setRechecking] = useState(false)
   const [tab, setTab] = useState<'people' | 'postings' | 'payments'>('people')
   const [choice, setChoice] = useState<{ month: string; runId: number | null; correction: boolean } | null>(null)
   const view = choice?.month === month ? choice : { month, runId: null, correction: false }
@@ -40,7 +44,7 @@ export default function RunPage() {
     if (run && (await confirm({ title: `${formatMonth(month)} festschreiben`, text: 'Danach lässt sich der Monat nicht mehr ändern, nur noch korrigieren. Die Löhne werden gebucht, Meldungen und Fristen angelegt.', action: 'Festschreiben' }))) lock.mutate({ clientId: client.id, id: run.id })
   }
   const actions = data.problem ? undefined : !run ? (
-    mayWrite && data.rows.length > 0 && <Button look="primary" busy={approve.isPending} disabled={stops.length > 0} onClick={() => approve.mutate({ clientId: client.id, month, correction: view.correction })}>{view.correction ? 'Korrektur freigeben' : 'Freigeben'}</Button>
+    mayWrite && data.rows.length > 0 && <Button look="primary" busy={approve.isPending} disabled={stops.length + data.firm.length > 0} onClick={() => approve.mutate({ clientId: client.id, month, correction: view.correction })}>{view.correction ? 'Korrektur freigeben' : 'Freigeben'}</Button>
   ) : run.status === 'approved' ? (
     <>
       {mayWrite && <Button icon={Undo2} busy={reopen.isPending} onClick={() => reopen.mutate({ clientId: client.id, id: run.id })}>Freigabe zurücknehmen</Button>}
@@ -57,6 +61,7 @@ export default function RunPage() {
           { label: 'Lohnbuchungsbeleg', href: file(client.id, `booking/${run.id}`) },
           { label: 'Beitragsnachweise', href: file(client.id, `statements?month=${month}`) },
           isLast && mayWrite && { label: 'Korrekturlauf', icon: RotateCcw, onSelect: () => setChoice({ month, runId: null, correction: true }) },
+          isLast && mayWrite && { label: 'Festgeschriebene Monate prüfen', icon: ListChecks, onSelect: () => setRechecking(true) },
         ]}
       />
       {isLast && period.months.includes(nextMonth(month)) && <Button look="primary" onClick={() => period.set({ month: nextMonth(month) })}>{`Weiter mit ${monthNames[Number(nextMonth(month).slice(5)) - 1]}`}</Button>}
@@ -71,7 +76,10 @@ export default function RunPage() {
       )}
       {data.problem && <Callout tone="plain" actions={view.correction ? <Button size="sm" onClick={() => setChoice(null)}>Zurück</Button> : undefined}>{data.problem}</Callout>}
       {data.stale && <Callout tone="warn" title="Seit der Freigabe haben sich Daten geändert">Unten steht der freigegebene Stand. Bitte noch einmal freigeben, damit die Änderungen zählen.</Callout>}
+      {staff && run?.status !== 'locked' && data.rows.length > 0 && <MasterFileCallout />}
+      {data.updated && mayWrite && !data.correction && <Callout title="Das Programm wurde aktualisiert" actions={<Button size="sm" onClick={() => setRechecking(true)}>Prüfen</Button>}>Festgeschriebene Monate bleiben, wie sie sind. Sehen Sie nach, ob das Programm heute etwas anders rechnen würde.</Callout>}
       {run?.status === 'locked' && isLast && data.waiting && !data.correction && <Callout title="Es gibt Änderungen für abgerechnete Monate">Sie werden mit der nächsten Abrechnung von selbst nachberechnet. Soll das Geld früher ankommen, nehmen Sie den Korrekturlauf.</Callout>}
+      {data.firm.map((text) => <Callout key={text} tone="bad" title="Bitte zuerst klären" actions={<Button size="sm" href="/lohn-einstellungen">Lohn-Einstellungen</Button>}>{text}</Callout>)}
       {!run && stops.length > 0 && (
         <Callout tone="bad" title={`${plural(stops.length, 'Angabe fehlt', 'Angaben fehlen')}, bevor freigegeben werden kann`}>
           <ul>{stops.slice(0, 8).map((f, i) => <li key={i}><PersonLink id={f.employeeId} name={f.name} />: {f.text}</li>)}</ul>
@@ -98,6 +106,7 @@ export default function RunPage() {
           )}
         </>
       )}
+      {rechecking && data.last && <RecheckDialog last={data.last} onClose={() => setRechecking(false)} />}
       {person !== null && <SlipSheet view={{ ...view, runId: run?.id ?? null, correction: data.correction }} employeeId={person} locked={run?.status === 'locked'} onClose={() => setPerson(null)} />}
     </Page>
   )

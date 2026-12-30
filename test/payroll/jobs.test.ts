@@ -8,6 +8,10 @@ import { jobFindings } from '../../src/core/payroll/jobChecks.ts'
 import { shareOnce, shareRegular } from '../../src/core/payroll/jobs.ts'
 import { type Job, type RecordInput, zRecord } from '../../src/core/payroll/record.ts'
 import { type JoinerForm, toRecord, zOffer } from '../../src/server/modules/hr/joiners.ts'
+import { getClient } from '../../src/server/access.ts'
+import { computeRun } from '../../src/server/modules/payroll/run.ts'
+import { saveInsurerAnswer } from '../../src/server/modules/payroll/requests.ts'
+import { addMovement, createEmployee } from '../../src/server/modules/payroll/service.ts'
 import { type World, world } from '../helpers.ts'
 import { person } from './locked.ts'
 
@@ -79,6 +83,15 @@ describe('in the pay run', () => {
   })
 })
 
+test('one-time pay of both jobs in the Übergangsbereich: the formula takes all of it, the levies only the regular pay (circular of 20.12.2022, 4.3.4.2)', () => {
+  const p = person(w.db, { record: { salary: 220_00, parent: true, jobs: [job(1_700_00)] } })
+  saveInsurerAnswer(w.db, p.client.id, p.employeeId, '2026-07', { totalKv: null, totalRv: null, onceKv: null, onceRv: null, otherOnce: 50_00 })
+  const { slip } = p.lock('2026-07', [{ nr: '2030', amount: 30_00 }])
+  const base = (branch: string) => slip.sv.lines.find((l) => l.branch === branch)!.basis
+  // 220 + 1,700 + 30 + 50 = 2,000, where the base is the pay itself: 2,000 × 250 / 2,000. Levies: 1,908.33 from 1,920 × 220 / 1,920.
+  expect([base('kv'), base('rv'), base('u2')]).toEqual([250_00, 250_00, 218_66])
+})
+
 describe('answer of the health insurer', () => {
   test('its totals replace the statement of the employee and are paid as a correction', async () => {
     const { client, employeeId, lock } = person(w.db, { record: { salary: 5_000_00, jobs: [job(2_000_00)] } })
@@ -88,6 +101,12 @@ describe('answer of the health insurer', () => {
     const correction = w.db.one<{ data: string }>("SELECT data FROM payslips WHERE employeeId = ? AND month = '2026-07' AND payMonth = '2026-08'", [employeeId])!
     const line = (JSON.parse(correction.data) as typeof next.slip).sv.lines.find((l) => l.branch === 'kv')!
     expect(line.basis).toBe(3_379_36)
+  })
+  test('its SV days set the ceiling, when a job elsewhere lasted longer than the employee said', async () => {
+    const { client, employeeId, lock } = person(w.db, { settings: { partial: 'calendar' }, record: { start: '2026-07-16', salary: 5_000_00, jobs: [job(6_000_00, { start: '2026-07-16' })] } })
+    await w.call('payroll.saveInsurerAnswer', { clientId: client.id, employeeId, month: '2026-07', totalKv: 8_600_00, totalRv: 8_600_00, onceKv: null, onceRv: null, otherOnce: 0, days: 30 })
+    // 5,000 × 16 / 31 = 2,580.65, of it 5,812.50 / 8,600.
+    expect(lock('2026-07').slip.sv.lines.find((l) => l.branch === 'kv')!.basis).toBe(1_744_19)
   })
 })
 
@@ -119,4 +138,20 @@ test('other jobs from the joiner form arrive with their pay and group', () => {
   const other = (employer: string, kind: string, pay: number) => ({ employer, kind, pay, since: '2025-04-01' })
   const form = { firstName: 'Kim', lastName: 'Muster', birthDate: '1988-04-02', insurance: 'public', children: [], otherJobs: [other('A GmbH', 'main', 900_00), other('B GmbH', 'minijob', 300_00)] } as unknown as JoinerForm
   expect(zRecord.parse(toRecord(form, offer))).toMatchObject({ otherJobs: true, jobs: [{ employer: 'A GmbH', pay: 900_00, start: '2025-04-01', end: null, contributionGroup: '1111' }, { employer: 'B GmbH', pay: 300_00, contributionGroup: '6100' }] })
+})
+
+describe('one after the other at the same firm: the ceilings for one-time pay count all of them (§ 23a Abs. 3 Satz 2 SGB IV)', () => {
+  const kim = { salary: 3_000_00, week: [8, 8, 8, 8, 8, 0, 0], parent: true }
+  test('two in earlier months, and one in the same month that is not settled yet', () => {
+    const p = person(w.db, { record: { ...kim, start: '2026-01-01', end: '2026-02-28' }, settings: { partial: 'calendar' } })
+    const again = (record: Partial<RecordInput>) => createEmployee(w.db, p.client.id, { firstName: 'Kim', lastName: 'Muster', birthDate: '1988-04-02', taxClass: 1, insurer: '67450665', ...kim, start: '2026-01-01', ...record })
+    p.lock('2026-01')
+    p.lock('2026-02')
+    again({ start: '2026-07-01', end: '2026-07-10' })
+    const third = again({ start: '2026-07-21', end: '2026-07-31' })
+    addMovement(w.db, p.client.id, { employeeId: third, month: '2026-07', nr: '2030', amount: 14_000_00 })
+    const { slip } = computeRun(w.db, getClient(w.db, p.client.id), '2026-07', false).find((r) => r.employeeId === third)!
+    // 60 + 10 + 11 = 81 days: 69,750 x 81 / 360 = 15,693.75, less 6,000, 10/31 and 11/31 of 3,000.
+    expect(slip.sv.once.kv).toBe(15_693_75 - 6_000_00 - 967_74 - 1_064_52)
+  })
 })

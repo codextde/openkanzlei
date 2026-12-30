@@ -9,6 +9,8 @@ export type Person = Out<'payroll', 'person'>
 export type Row = Out<'payroll', 'month'>['rows'][number]
 export type WageType = Out<'payroll', 'wageTypes'>[number]
 
+/** Options by their name; keys that look like numbers would stand in their own order. */
+export const byLabel = (options: Record<string, string>) => Object.entries(options).map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label, 'de'))
 export const plural = (n: number, one: string, many: string): string => `${n.toLocaleString('de-DE')} ${n === 1 ? one : many}`
 /** Why a last day is later than the law says. */
 export const movedFrom = (day: string | null): string | undefined => (day ? `verschoben vom ${new Date(day).toLocaleDateString('de-DE', { weekday: 'long', timeZone: 'UTC' })}, ${formatDate(day)}` : undefined)

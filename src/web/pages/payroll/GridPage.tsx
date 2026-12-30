@@ -2,10 +2,10 @@ import { useMemo, useRef, useState } from 'react'
 import { ClipboardList, Copy, Lock, Pencil, Plus, Trash2, Upload, X } from 'lucide-react'
 import { formatMonth, monthNames } from '~/core/dates.ts'
 import { formatCents, formatEuro } from '~/core/money.ts'
-import { units } from '~/core/payroll/wagetypes.ts'
+import { dailyRates, units } from '~/core/payroll/wagetypes.ts'
 import { api, type Out } from '../../api.ts'
 import { useCan, useClient, usePeriod } from '../../context.tsx'
-import { Badge, Button, Callout, Card, CostInput, Dialog, Empty, Field, Fields, Form, Kbd, MoneyInput, NumberInput, Page, Select, Spacer, Spinner, Table, TextInput, Toolbar } from '../../kit/index.ts'
+import { Badge, Button, Callout, Card, CostInput, DateInput, Dialog, Empty, Field, Fields, Form, Kbd, MoneyInput, NumberInput, Page, Select, Spacer, Spinner, Table, TextInput, Toolbar } from '../../kit/index.ts'
 import { MovementImport } from './MovementImport.tsx'
 import { nextMonth, plural, useMonth, type WageType, WageTypeInput } from './parts.tsx'
 
@@ -143,7 +143,7 @@ function Lines({ data, byNr, mayWrite, onEdit }: { data: Grid; byNr: Map<string,
 function MovementForm({ data, month, movement: m, onClose }: { data: Grid; month: string; movement: Movement | null; onClose: () => void }) {
   const client = useClient()
   const types = api.payroll.wageTypes.use({ clientId: client.id }).data
-  const [v, setV] = useState({ employeeId: m?.employeeId ?? data.people[0]!.id, nr: m?.nr ?? '', quantity: m?.quantity ?? null, rate: m?.rate ?? null, amount: m?.amount ?? null, cost: m?.cost ?? null, text: m?.text ?? null })
+  const [v, setV] = useState({ employeeId: m?.employeeId ?? data.people[0]!.id, nr: m?.nr ?? '', quantity: m?.quantity ?? null, rate: m?.rate ?? null, amount: m?.amount ?? null, cost: m?.cost ?? null, text: m?.text ?? null, paidOn: m?.paidOn ?? null })
   const save = api.payroll.saveMovement.useMutation({ success: 'Gespeichert', onSuccess: onClose })
   const w = types?.find((t) => t.nr === v.nr)
   const amount = !w || w.unit === 'amount'
@@ -155,9 +155,10 @@ function MovementForm({ data, month, movement: m, onClose }: { data: Grid; month
           <Field label="Mitarbeiter"><Select value={v.employeeId} onChange={(employeeId) => setV({ ...v, employeeId })} options={data.people.map((p) => ({ value: p.id, label: p.name }))} /></Field>
           <Field label="Lohnart"><WageTypeInput value={v.nr} onChange={(nr) => setV({ ...v, nr })} /></Field>
           {amount ? <Field label="Betrag"><MoneyInput value={v.amount} onChange={(n) => setV({ ...v, amount: n })} /></Field> : (
-            <><Field label={units[w.unit]} hint={w.nr === '6031' ? 'Leer: aus den Fehlzeiten' : undefined}><NumberInput value={v.quantity} onChange={(quantity) => setV({ ...v, quantity })} /></Field>
-              {(!w.counted || w.nr === '3040' || w.nr === '6031') && <Field label={w.nr === '6031' ? 'Krankengeld am Tag, brutto' : w.counted ? 'Sachbezugswert, wenn abweichend' : 'Satz, wenn abweichend'} hint={w.nr === '6031' ? 'Von der Krankenkasse bestätigt' : w.counted ? 'Sonst der Wert für Mittag- oder Abendessen' : w.rate ? `Sonst ${formatEuro(w.rate)}` : w.unit === 'hour' && rate ? `Sonst ${formatEuro(rate)}${w.percent === 100 ? '' : `, davon ${w.percent} %`}` : undefined}><MoneyInput value={v.rate} onChange={(n) => setV({ ...v, rate: n })} /></Field>}</>
+            <><Field label={units[w.unit]} hint={dailyRates[w.nr] ? 'Leer: aus den Fehlzeiten' : undefined}><NumberInput value={v.quantity} onChange={(quantity) => setV({ ...v, quantity })} /></Field>
+              {(!w.counted || w.nr === '3040' || dailyRates[w.nr]) && <Field label={dailyRates[w.nr] ? dailyRates[w.nr] : w.counted ? 'Sachbezugswert, wenn abweichend' : 'Satz, wenn abweichend'} hint={dailyRates[w.nr] ? 'Von der Krankenkasse bestätigt' : w.counted ? 'Sonst der Wert für Mittag- oder Abendessen' : w.rate ? `Sonst ${formatEuro(w.rate)}` : w.unit === 'hour' && rate ? `Sonst ${formatEuro(rate)}${w.percent === 100 ? '' : `, davon ${w.percent} %`}` : undefined}><MoneyInput value={v.rate} onChange={(n) => setV({ ...v, rate: n })} /></Field>}</>
           )}
+          {v.nr === '1640' && <Field label="Ausgezahlt am, wenn abweichend" hint="Sonst der Zahltag. Die Krankenkasse bekommt diesen Tag gemeldet"><DateInput value={v.paidOn} onChange={(paidOn) => setV({ ...v, paidOn })} /></Field>}
           <Field label="Kostenstelle, wenn abweichend"><CostInput dimension={1} value={v.cost} onChange={(cost) => setV({ ...v, cost: cost || null })} /></Field>
           <Field label="Text auf der Abrechnung"><TextInput value={v.text} onChange={(text) => setV({ ...v, text: text || null })} /></Field>
         </Fields>

@@ -68,11 +68,18 @@ export function specialTax(e: EmployeeRecord, month: string): NonNullable<CalcIn
   return tax === 'exempt' ? { tax, reason: 'commuter', country: e.commuter!.country } : tax ? { tax } : null
 }
 
+/** First day whose number of children somebody else tells from now on. */
+function childrenFrom(before: EmployeeRecord, next: EmployeeRecord): IsoDate {
+  const [old, now] = [before, next].map((e) => (e.childCount ?? []).map((r) => JSON.stringify(r))) as [string[], string[]]
+  const first = [...(before.childCount ?? []).filter((r) => !now.includes(JSON.stringify(r))), ...(next.childCount ?? []).filter((r) => !old.includes(JSON.stringify(r)))].map((r) => r.from).sort()[0]
+  return first && first > next.start ? first : next.start
+}
+
 /** Fields with dates of their own: a change holds for the whole history and is calculated again from the first day it touches. */
-export const datedFields = ['abroad', 'commuter', 'inbound'] as const
+export const datedFields = ['abroad', 'commuter', 'inbound', 'childCount'] as const
 export function datedFrom(before: EmployeeRecord, next: EmployeeRecord): IsoDate {
   const { start } = next
   const changed = datedFields.filter((k) => JSON.stringify(before[k]) !== JSON.stringify(next[k]))
-  const from = { abroad: () => abroadFrom(before.abroad, next.abroad, start), commuter: () => commuterFrom(before.commuter, next.commuter, start), inbound: () => inboundFrom(before.inbound, next.inbound, start) }
+  const from = { abroad: () => abroadFrom(before.abroad, next.abroad, start), commuter: () => commuterFrom(before.commuter, next.commuter, start), inbound: () => inboundFrom(before.inbound, next.inbound, start), childCount: () => childrenFrom(before, next) }
   return changed.map((k) => from[k]()).sort()[0] ?? start
 }

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { FileText, Trash2 } from 'lucide-react'
 import { formatDate, formatMonth, today } from '~/core/dates.ts'
 import { formatEuro } from '~/core/money.ts'
-import { employmentKinds, endReasons, netPays } from '~/core/payroll/kinds.ts'
+import { employmentKinds, endReasons, exitFields, netPays } from '~/core/payroll/kinds.ts'
 import type { EmployeeRecord } from '~/core/payroll/record.ts'
 import { type Place, stepName } from '~/core/payroll/tariff.ts'
 import { api, upload } from '../../api.ts'
@@ -16,7 +16,7 @@ import { SocialCertificates } from './SocialCertificates.tsx'
 
 type Tab = 'person' | 'contract' | 'tax' | 'social' | 'pay' | 'slips' | 'files' | 'history'
 /** Which tab a finding belongs to. */
-const tabOf = (field: string): Tab => (/^(tax|factor|child|church|spouse|allow|addition|mainJob|elstam|activePension|car|bike|abroad|commuter|inbound)/.test(field) && field !== 'children' ? 'tax' : /^(sv|insurer|personGroup|contribution|activity|hazard|parent|children|private|pensionFund|otherJobs|jobs|disability)/.test(field) ? 'social' : /^(kind|start|end|limited|salary|netPay|tariff|official|week|vacation|costs|job|construction|minWage|pension|partialRetirement|timeCredit|sea$)/.test(field) ? 'contract' : 'person')
+const tabOf = (field: string): Tab => (/^(tax|factor|child|church|spouse|allow|addition|mainJob|elstam|activePension|car|bike|abroad|commuter|inbound)/.test(field) && !/^child(ren|Count)$/.test(field) ? 'tax' : /^(sv|insurer|personGroup|contribution|activity|hazard|parent|child|private|pensionFund|otherJobs|jobs|disability)/.test(field) ? 'social' : /^(kind|start|end|limited|salary|netPay|tariff|official|week|vacation|costs|job|construction|minWage|pension|partialRetirement|timeCredit|sea$)/.test(field) ? 'contract' : 'person')
 
 export function PersonSheet({ id, onClose }: { id: number; onClose: () => void }) {
   const client = useClient()
@@ -40,7 +40,12 @@ function Loaded({ person: p, onClose }: { person: Person; onClose: () => void })
   const r = { ...p.record, ...patch }
   const dirty = Object.entries(patch).some(([k, v]) => JSON.stringify(v) !== JSON.stringify(p.record[k as keyof EmployeeRecord]))
   const form: FormProps = { r, set: (change) => setPatch({ ...patch, ...change }), disabled: !mayWrite, from, away: p.away }
-  const paid = from && p.lastLocked && from.slice(0, 7) <= p.lastLocked
+  // An exit holds from the last day of the job, also when it is entered later.
+  const isExit = (k: string) => (exitFields as readonly string[]).includes(k)
+  const exit = Object.keys(patch).some(isExit) ? ([patch.end, p.record.end].filter((d) => d && from && d < from).sort()[0] ?? null) : null
+  const onlyExit = exit !== null && Object.keys(patch).every(isExit)
+  const first = exit ?? from
+  const paid = first && p.lastLocked && first.slice(0, 7) <= p.lastLocked
   const close = async () => {
     if (!dirty || (await confirm({ title: 'Änderungen verwerfen', text: 'Die Eingaben sind noch nicht gespeichert.', action: 'Verwerfen', danger: true }))) onClose()
   }
@@ -50,8 +55,8 @@ function Loaded({ person: p, onClose }: { person: Person; onClose: () => void })
       open size="xl" onClose={() => void close()} title={p.name} hint={[`Personalnummer ${p.number}`, r.jobTitle, r.end ? `${r.end < today() ? 'ausgetreten' : 'Austritt'} ${formatDate(r.end)}` : `seit ${formatDate(r.start)}`].filter(Boolean).join(', ')}
       footer={dirty ? (
         <div className="flex flex-wrap items-end justify-end gap-2 w-full">
-          {paid && <p className="text-sm text-warn flex-1 min-w-52">{formatMonth(from)} ist schon abgerechnet. Den Unterschied rechnet die nächste Abrechnung nach.</p>}
-          <Field label="Gilt ab" className="w-32"><DateInput value={from} onChange={setFrom} /></Field>
+          {paid && <p className="text-sm text-warn flex-1 min-w-52">{exit && !onlyExit && `Der Austritt gilt ab ${formatDate(exit)}. `}{formatMonth(first)} ist schon abgerechnet. Den Unterschied rechnet die nächste Abrechnung nach.</p>}
+          <Field label="Gilt ab" className="w-32"><DateInput value={onlyExit ? exit : from} onChange={setFrom} disabled={onlyExit} /></Field>
           <Field label="Grund" className="w-56"><TextInput value={note} onChange={setNote} placeholder="z. B. Gehaltserhöhung" /></Field>
           <Button onClick={() => setPatch({})}>Verwerfen</Button>
           <Button look="primary" busy={save.isPending} disabled={!from} onClick={() => from && save.mutate({ clientId: client.id, id: p.id, validFrom: from, note: note.trim() || null, patch })}>Speichern</Button>
@@ -134,8 +139,8 @@ function Files({ person: p, mayWrite }: { person: Person; mayWrite: boolean }) {
 }
 
 const labels: Partial<Record<keyof EmployeeRecord, string>> = {
-  firstName: 'Vorname', lastName: 'Nachname', street: 'Straße', zip: 'Postleitzahl', city: 'Ort', email: 'E-Mail', phone: 'Telefon', kind: 'Beschäftigung', start: 'Eintritt', trainingFrom: 'Beginn der Ausbildung', end: 'Austritt', endReason: 'Grund des Austritts', endGiven: 'Kündigung oder Vereinbarung vom', jobTitle: 'Tätigkeit', department: 'Abteilung', payKind: 'Vergütung', salary: 'Gehalt', tariff: 'Einstufung', official: 'Beamter: Laufbahn, Familie, Zulagen', week: 'Arbeitszeit', vacationDays: 'Urlaubstage', costs: 'Kostenstellen',
-  taxMode: 'Besteuerung', taxIdNumber: 'Steuer-ID', taxClass: 'Steuerklasse', factor: 'Faktor', childAllowance: 'Kinderfreibeträge', church: 'Kirchensteuer', spouseChurch: 'Kirche Ehepartner', allowance: 'Freibetrag', addition: 'Hinzurechnung', mainJob: 'Hauptbeschäftigung', elstamDate: 'ELStAM verglichen', activePension: 'Aktivrente', svNumber: 'SV-Nummer', insurer: 'Krankenkasse', personGroup: 'Personengruppe', contributionGroup: 'Beitragsgruppen', activityKey: 'Tätigkeitsschlüssel', hazardClass: 'Gefahrtarifstelle', family: 'Angehörige des Arbeitgebers', seasonal: 'Saisonarbeit', birthCountry: 'Geburtsland', parent: 'Elterneigenschaft', otherJobs: 'Weitere Beschäftigung', jobs: 'Weitere Beschäftigungen', children: 'Kinder', privateHealth: 'Private Krankenversicherung', privateCare: 'Private Pflegeversicherung', disability: 'Behinderung', pension: 'Betriebsrente', partialRetirement: 'Altersteilzeit', timeCredit: 'Wertguthaben', sea: 'Seefahrt', abroad: 'Auslandseinsätze', commuter: 'Grenzgänger', inbound: 'Entsandt nach Deutschland', netPay: 'Nettolohn', iban: 'IBAN', payBy: 'Auszahlung', car: 'Firmenwagen', bike: 'Dienstrad', construction: 'Sozialkasse', minWageGroup: 'Mindestlohn der Branche', notes: 'Notizen',
+  firstName: 'Vorname', lastName: 'Nachname', nameAddition: 'Namenszusatz', birthNameAddition: 'Namenszusatz beim Geburtsnamen', street: 'Straße', addressExtra: 'Adresszusatz', zip: 'Postleitzahl', city: 'Ort', email: 'E-Mail', phone: 'Telefon', kind: 'Beschäftigung', start: 'Eintritt', trainingFrom: 'Beginn der Ausbildung', end: 'Austritt', endReason: 'Grund des Austritts', endGiven: 'Kündigung oder Vereinbarung vom', jobTitle: 'Tätigkeit', department: 'Abteilung', payKind: 'Vergütung', salary: 'Gehalt', tariff: 'Einstufung', official: 'Beamter: Laufbahn, Familie, Zulagen', week: 'Arbeitszeit', vacationDays: 'Urlaubstage', costs: 'Kostenstellen',
+  taxMode: 'Besteuerung', taxIdNumber: 'Steuer-ID', taxClass: 'Steuerklasse', factor: 'Faktor', childAllowance: 'Kinderfreibeträge', church: 'Kirchensteuer', spouseChurch: 'Kirche Ehepartner', allowance: 'Freibetrag', addition: 'Hinzurechnung', mainJob: 'Hauptbeschäftigung', elstamDate: 'ELStAM verglichen', activePension: 'Aktivrente', svNumber: 'SV-Nummer', insurer: 'Krankenkasse', personGroup: 'Personengruppe', contributionGroup: 'Beitragsgruppen', activityKey: 'Tätigkeitsschlüssel', hazardClass: 'Gefahrtarifstelle', family: 'Angehörige des Arbeitgebers', seasonal: 'Saisonarbeit', birthCountry: 'Geburtsland', parent: 'Elterneigenschaft', otherJobs: 'Weitere Beschäftigung', jobs: 'Weitere Beschäftigungen', children: 'Kinder', childCount: 'Kinder laut Bundeszentralamt', privateHealth: 'Private Krankenversicherung', privateCare: 'Private Pflegeversicherung', disability: 'Behinderung', pension: 'Betriebsrente', partialRetirement: 'Altersteilzeit', timeCredit: 'Wertguthaben', sea: 'Seefahrt', abroad: 'Auslandseinsätze', commuter: 'Grenzgänger', inbound: 'Entsandt nach Deutschland', netPay: 'Nettolohn', iban: 'IBAN', payBy: 'Auszahlung', car: 'Firmenwagen', bike: 'Dienstrad', construction: 'Sozialkasse', minWageGroup: 'Mindestlohn der Branche', notes: 'Notizen',
 }
 const shown = (key: string, value: unknown): string => {
   if (value === null || value === '') return 'leer'

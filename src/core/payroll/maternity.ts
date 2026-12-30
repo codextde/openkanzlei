@@ -40,9 +40,17 @@ export function dailyNet(base: PayBase, week: number, months: ReferenceMonth[]):
 export const countsForMaternity = (l: PayLine): boolean =>
   (l.kind !== 'earning' && l.kind !== 'benefit') || l.sv === 'laufend' || l.sv === 'pauschal' || (l.kind === 'earning' && l.sv === 'frei' && l.tax !== 'frei' && l.tax !== 'sonstig')
 
+/** What the employer adds for a day. Several share the 13 euros by the net pay each of them gives (§ 20 Abs. 2 MuSchG). */
+export function dailySubsidy(daily: Cents, others: Cents): Cents {
+  const all = Math.max(0, daily + others - BENEFIT)
+  return others ? round((all * daily) / (daily + others)) : all
+}
+
 /** What the pay lines of a month need: the average with the day it holds from. */
 export interface Subsidy {
   parts: { from: string; days: number; daily: Cents }[]
+  /** Net pay of a calendar day from other employers. */
+  others: Cents
   /** Where the average comes from, in words. */
   how: string
   warnings: string[]

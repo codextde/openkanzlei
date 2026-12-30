@@ -100,7 +100,7 @@ describe('rows that cannot be read', () => {
   test('answers on a claim: asked for again instead of guessed', async () => {
     const p = await firm()
     const note = { workedFirstDay: false, cause: 'workAccident', ban: 'doctor' } as const
-    const save = () => w.call('payroll.saveClaimNote', { clientId: p.client.id, employeeId: p.employeeId, month: '2026-01', kind: 'sick', note })
+    const save = () => w.call('payroll.saveClaimNote', { clientId: p.client.id, employeeId: p.employeeId, month: '2026-01', kind: 'sick', start: '2026-01-12', note })
     await save()
     expect(p.items('2026-01', 'refund')[0]).toMatchObject({ gaps: [], claim: { note } })
     for (const data of ['{broken', '[]', '{"cause":"other"}']) {

@@ -2,20 +2,28 @@ import { useState } from 'react'
 import { FileText, Plus, Trash2 } from 'lucide-react'
 import { formatDate, formatMonth } from '~/core/dates.ts'
 import { formatEuro } from '~/core/money.ts'
-import { requestKinds } from '~/core/payroll/requestKinds.ts'
+import { cancelCauses } from '~/core/payroll/cancelCauses.ts'
+import { isBenefit, requestKinds } from '~/core/payroll/requestKinds.ts'
 import { api, type Out } from '../../api.ts'
 import { useCan, useClient } from '../../context.tsx'
-import { Badge, Button, Callout, Card, confirm, Empty, Facts, Money, Sheet, Spinner, Table } from '../../kit/index.ts'
+import { Badge, Button, Callout, Card, confirm, Dialog, Empty, Facts, Field, Form, Money, Select, Sheet, Spinner, Table } from '../../kit/index.ts'
+import { Clearances } from './Clearances.tsx'
 import { InsurerAnswerDialog } from './InsurerAnswerDialog.tsx'
 import { file, plural, SubmittedDialog } from './parts.tsx'
+import { ChangedRequests, NotedDialog } from './RequestChanges.tsx'
 import { type RequestDraft, RequestDialog } from './RequestDialog.tsx'
 
 export type RequestsData = Out<'payroll', 'requests'>
-type Row = RequestsData['rows'][number]
+export type RequestRow = RequestsData['rows'][number]
+type Row = RequestRow
 type Job = RequestsData['jobs'][number]
 
 const period = (r: Pick<Row, 'kind' | 'start' | 'end'>) =>
-  r.kind === 'work' ? `zum ${formatDate(r.start)}` : /^month/.test(requestKinds[r.kind].period) ? (r.start.slice(0, 7) === r.end.slice(0, 7) ? formatMonth(r.start) : `${formatMonth(r.start)} bis ${formatMonth(r.end)}`) : requestKinds[r.kind].period === 'range' ? `${formatDate(r.start)} bis ${formatDate(r.end)}` : `ab ${formatDate(r.start)}`
+  r.kind === 'work' || r.kind === 'voluntaryInsurance' ? `zum ${formatDate(r.start)}` : r.kind === 'partialBenefit' ? `Stand ${formatDate(r.start)}` : /^month/.test(requestKinds[r.kind].period) ? (r.start.slice(0, 7) === r.end.slice(0, 7) ? formatMonth(r.start) : `${formatMonth(r.start)} bis ${formatMonth(r.end)}`) : requestKinds[r.kind].period === 'range' ? `${formatDate(r.start)} bis ${formatDate(r.end)}` : `ab ${formatDate(r.start)}`
+
+/** Records of these can be withdrawn. */
+const applications: Partial<Record<Row['kind'], true>> = { a1: true, a1Official: true, a1Several: true, a1Global: true, a1Border: true, a1Crew: true, exception: true, sva: true, svaException: true }
+const withdrawable = (kind: Row['kind']) => kind in applications || isBenefit(kind)
 
 /** Certificates insurers and offices want in single cases. */
 export function RequestsTab() {
@@ -34,17 +42,18 @@ export function RequestsTab() {
           <Table rows={data.suggestions} rowKey={(s) => `${s.employeeId}:${s.kind}:${s.start}`} columns={[
             { key: 'name', label: 'Mitarbeiter', render: (s) => <><div>{s.name}</div><div className="text-sm text-muted">{s.reason}</div></> },
             { key: 'kind', label: 'Bescheinigung', width: 190, wide: true, render: (s) => requestKinds[s.kind].title },
-            { key: 'x', label: '', width: 110, sortable: false, render: (s) => mayWrite && <Button size="sm" onClick={() => setDraft({ kind: s.kind, employeeId: s.employeeId, start: s.start, end: s.end })}>Erstellen</Button> },
+            { key: 'x', label: '', width: 110, sortable: false, render: (s) => mayWrite && <Button size="sm" onClick={() => setDraft({ kind: s.kind, employeeId: s.employeeId, start: s.start, end: s.end, data: s.data })}>Erstellen</Button> },
           ]} />
         </Card>
       )}
+      <ChangedRequests rows={data.rows.filter((r) => r.changed)} period={period} onNew={setShown} />
       <Card flush title="Bescheinigungen" actions={mayWrite && data.people.length > 0 && <Button size="sm" icon={Plus} onClick={() => setDraft({})}>Bescheinigung</Button>}>
         <Table rows={data.rows} rowKey={(r) => r.id} onRow={(r) => setShown(r.id)}
           empty={<Empty icon={FileText} title="Noch keine Bescheinigung">Krankengeld, Verletztengeld, Übergangsgeld, Mutterschaftsgeld, Elterngeld, Arbeitsbescheinigung, Einsätze im Ausland: Das Programm stellt die Angaben zusammen, Sie geben sie im SV-Meldeportal ein.</Empty>}
           columns={[
             { key: 'name', label: 'Mitarbeiter', render: (r) => <><div>{r.name}</div><div className="text-sm text-muted">Nr. {r.number}</div></> },
             { key: 'title', label: 'Bescheinigung', render: (r) => <><div>{r.title}</div><div className="text-sm text-muted">{period(r)}</div></> },
-            { key: 'state', label: 'Stand', width: 170, value: (r) => r.state, render: (r) => (r.state === 'submitted' ? <Badge tone="good">{`abgegeben ${formatDate(r.submittedAt)}`}</Badge> : r.gaps.length ? <Badge tone="bad">{plural(r.gaps.length, 'Angabe fehlt', 'Angaben fehlen')}</Badge> : <Badge tone="warn">offen</Badge>) },
+            { key: 'state', label: 'Stand', width: 170, value: (r) => r.state, render: (r) => (r.cancelled ? <Badge tone="plain">{r.cancelled === 'open' ? 'Stornierung offen' : 'storniert'}</Badge> : r.state === 'submitted' ? <Badge tone="good">{`abgegeben ${formatDate(r.submittedAt)}`}</Badge> : r.gaps.length ? <Badge tone="bad">{plural(r.gaps.length, 'Angabe fehlt', 'Angaben fehlen')}</Badge> : <Badge tone="warn">offen</Badge>) },
           ]} />
       </Card>
       {data.jobs.length > 0 && (
@@ -56,32 +65,37 @@ export function RequestsTab() {
           ]} />
         </Card>
       )}
-      {row && <Detail row={row} onClose={() => setShown(null)} onEdit={() => (setDraft({ id: row.id, kind: row.kind, employeeId: row.employeeId, start: row.start, end: row.end, data: row.data }), setShown(null))} />}
+      <Clearances />
+      {row && <Detail row={row} onClose={() => setShown(null)} onEdit={() => (setDraft({ id: row.id, kind: row.kind, employeeId: row.employeeId, start: row.start, end: row.end, data: row.data }), setShown(null))} onAgain={() => (setDraft({ kind: row.kind, employeeId: row.employeeId, start: row.start, end: row.end, data: row.data, follows: row.id }), setShown(null))} />}
       {draft && <RequestDialog data={data} draft={draft} onClose={() => setDraft(null)} onSaved={(id) => (setDraft(null), setShown(id))} />}
       {answering && <InsurerAnswerDialog person={answering} onClose={() => setAnswering(null)} />}
     </>
   )
 }
 
-function Detail({ row, onClose, onEdit }: { row: Row; onClose: () => void; onEdit: () => void }) {
+function Detail({ row, onClose, onEdit, onAgain }: { row: Row; onClose: () => void; onEdit: () => void; onAgain: () => void }) {
   const client = useClient()
   const mayWrite = useCan('lohn:write')
   const maySubmit = useCan('lohn:commit')
   const [ticking, setTicking] = useState(false)
+  const [cancelling, setCancelling] = useState(false)
   const submit = api.payroll.submitRequests.useMutation({ success: 'Als abgegeben vermerkt', onSuccess: () => setTicking(false) })
   const remove = api.payroll.removeRequest.useMutation({ success: 'Gelöscht', onSuccess: onClose })
   const open = row.state === 'open'
   return (
     <Sheet open size="xl" onClose={onClose} title={row.title} hint={`${row.name}, ${period(row)}`} footer={<>
       {open && mayWrite && <Button icon={Trash2} look="quiet" aria-label="Löschen" onClick={() => void confirm({ title: 'Bescheinigung löschen', text: 'Die Angaben dazu gehen verloren.', action: 'Löschen', danger: true }).then((ok) => ok && remove.mutate({ clientId: client.id, id: row.id }))} />}
-      {open && mayWrite && <Button onClick={onEdit}>Ändern</Button>}
+      {open && mayWrite && row.cancels === null && <Button onClick={onEdit}>Ändern</Button>}
+      {withdrawable(row.kind) && row.state === 'submitted' && row.cancels === null && mayWrite && (row.cancelled ? <Button onClick={onAgain}>{isBenefit(row.kind) ? 'Neu ausstellen' : 'Neuer Antrag'}</Button> : <Button onClick={() => setCancelling(true)}>Stornieren</Button>)}
+      {row.receipt && <Button icon={FileText} href={file(client.id, `request-confirmation?id=${row.id}`)}>Antragsbestätigung</Button>}
       <Button icon={FileText} href={file(client.id, `requests?ids=${row.id}`)}>Blatt zum Eingeben</Button>
       {open && maySubmit && <Button look="primary" disabled={row.gaps.length > 0} onClick={() => setTicking(true)}>Abgegeben</Button>}
     </>}>
       <div className="flex flex-col gap-4">
         {open && row.gaps.length > 0 && <Callout tone="bad" title="Es fehlt noch"><ul>{row.gaps.map((g) => <li key={g}>{g}</li>)}</ul></Callout>}
         {row.warnings.length > 0 && <Callout tone="warn"><ul className="flex flex-col gap-1">{row.warnings.map((w) => <li key={w}>{w}</li>)}</ul></Callout>}
-        <p className="text-muted">{open ? `${row.until}.` : `Abgegeben am ${formatDate(row.submittedAt)}${row.ticket ? `, ${row.ticket}` : ''}. Die Angaben bleiben so, wie sie eingegeben wurden.`}</p>
+        {row.cancelled && <Callout tone="plain">{row.cancelled === 'open' ? 'Die Stornierung geht mit der nächsten Datei hinaus.' : 'Storniert.'}</Callout>}
+        <p className="text-muted">{open && row.cancels !== null ? 'Geht mit der nächsten Datei hinaus, mit den Angaben, wie sie gesendet wurden.' : open ? `${row.until}.` : `Abgegeben am ${formatDate(row.submittedAt)}${row.ticket ? `, ${row.ticket}` : ''}. Die Angaben bleiben so, wie sie eingegeben wurden.`}</p>
         <Facts items={row.fields} />
         {row.tables.map((t, i) => (
           <Card key={i} flush title={t.title || undefined}>
@@ -94,7 +108,24 @@ function Detail({ row, onClose, onEdit }: { row: Row; onClose: () => void; onEdi
           </Card>
         ))}
       </div>
+      {cancelling && (!row.sent ? <NotedDialog row={row} period={period(row)} onClose={() => setCancelling(false)} onDone={onClose} /> : <CancelDialog row={row} onClose={() => setCancelling(false)} onDone={onClose} />)}
       {ticking && <SubmittedDialog title="Bescheinigung abgegeben" text="Eingegeben im SV-Meldeportal. Danach bleibt das Blatt unverändert." busy={submit.isPending} onClose={() => setTicking(false)} onSave={(v) => submit.mutate({ clientId: client.id, ids: [row.id], ...v })} />}
     </Sheet>
+  )
+}
+
+function CancelDialog({ row, onClose, onDone }: { row: Row; onClose: () => void; onDone: () => void }) {
+  const client = useClient()
+  const causes = cancelCauses[row.kind]
+  const [cause, setCause] = useState<string | null>(null)
+  const cancel = api.payroll.cancelRequest.useMutation({ success: 'Stornierung angelegt', onSuccess: onDone })
+  const chosen = causes && cause ? causes[cause] : null
+  return (
+    <Dialog open onClose={onClose} title={isBenefit(row.kind) ? 'Bescheinigung stornieren' : 'Antrag stornieren'} hint={`${row.title}, ${row.name}, ${period(row)}`} footer={<><Button onClick={onClose}>Abbrechen</Button><Button look="primary" type="submit" form="cancel" busy={cancel.isPending} disabled={Boolean(causes) && !cause}>Stornieren</Button></>}>
+      <Form id="cancel" className="flex flex-col gap-4" onSubmit={() => cancel.mutate({ clientId: client.id, id: row.id, cause })}>
+        {causes && <Field label="Grund"><Select value={cause} onChange={setCause} options={Object.entries(causes).map(([value, { text }]) => ({ value, label: text }))} /></Field>}
+        <p className="text-muted">Die Stornierung geht mit der nächsten Datei unter „Dateien“ hinaus. {chosen?.again === false ? '' : isBenefit(row.kind) ? 'Stimmten Angaben nicht, legen Sie danach mit „Neu ausstellen“ die richtige an.' : 'Stimmten Angaben nicht, stellen Sie danach mit „Neuer Antrag“ den richtigen.'}</p>
+      </Form>
+    </Dialog>
   )
 }

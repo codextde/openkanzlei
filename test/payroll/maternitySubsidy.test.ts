@@ -106,6 +106,18 @@ test('a minijob above 13 euros a day has it as well, below there is none', () =>
   expect(november({ ...mini, salary: 380_00 }).subsidy).toBe(0)
 })
 
+test('several employers share the 13 euros by their net pay (§ 20 Abs. 2 MuSchG)', () => {
+  const other = { employer: 'Andere GmbH', start: '2024-01-01' }
+  const alone = november().slip.lines.find((l) => l.nr === '6020')!.amount / 21 + 13_00
+  const daily = (net: number) => Math.round(((alone + net - 13_00) * alone) / (alone + net))
+  // A Minijob of 390 without pension insurance is 13 euros net a day.
+  const mini = november({ otherJobs: true, jobs: [{ ...other, pay: 390_00, contributionGroup: '6500' }] })
+  expect([mini.subsidy, mini.warnings]).toEqual([21 * daily(13_00), []])
+  // 900 net in a month are 30 a day.
+  const second = november({ otherJobs: true, jobs: [{ ...other, pay: 1_200_00, net: 900_00 }], taxClass: 1 })
+  expect(second.warnings).toEqual([])
+  expect(second.how.join()).toContain('30,00')
+})
 test('what the program cannot know is said', () => {
   const p = person(w.db, { record: w3500 })
   away(p, 'maternity', '2026-11-10', '2027-02-16')

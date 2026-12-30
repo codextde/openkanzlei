@@ -7,6 +7,10 @@
     {
       "title": "BA-BEA, Datensatz Nebeneinkommen DSNE, Version 4.6, gültig ab 01.01.2025",
       "url": "https://www.arbeitsagentur.de/datei/nebeneinkommensbescheinigung-ab-01-01-2025_ba050281.pdf"
+    },
+    {
+      "title": "BA-BEA, Datensatz Arbeitsbescheinigung für Zwecke des zwischen- und überstaatlichen Rechts DSEU, Version 4.6, gültig ab 01.01.2025",
+      "url": "https://www.arbeitsagentur.de/datei/arbeitsbescheinigung-fuer-zwecke-des-zwischen-und-ueberstaatlichen-rechts-ab-01-01-2025_ba050276.pdf"
     }
   ],
   "records": {
@@ -126,6 +130,45 @@
       {"name":"DBNE","kind":"block","length":0,"count":"mmne","use":"DBNE"},
       {"name":"DBSA","kind":"block","length":0,"count":"mmsa","use":"DBSA"},
       {"name":"DBNB","kind":"block","length":0,"count":"mmnb","use":"DBNB"}
+    ],
+    "DSEU": [
+      {"name":"ke","kind":"fixed","length":4,"must":true,"value":"DSEU"},
+      {"name":"vernr","kind":"number","length":2,"must":true},
+      {"name":"vf","kind":"text","length":5,"must":true},
+      {"name":"absn","kind":"text","length":15,"must":true},
+      {"name":"ed","kind":"number","length":20,"must":true,"check":"stamp","codes":{"date":"DSEU052"}},
+      {"name":"fekz","kind":"number","length":1,"must":true},
+      {"name":"fean","kind":"number","length":1,"must":true},
+      {"name":"vsnr","kind":"text","length":12,"must":true},
+      {"name":"bbnrvu","kind":"text","length":15,"must":true},
+      {"name":"azvu","kind":"text","length":20},
+      {"name":"bbnras","kind":"text","length":15},
+      {"name":"dsid","kind":"text","length":32,"must":true},
+      {"name":"reserve1","kind":"text","length":8,"blank":true},
+      {"name":"avbeg","kind":"date","length":8,"must":true,"codes":{"date":"DSEU012"}},
+      {"name":"mmna","kind":"text","length":1,"must":true,"pattern":"J","codes":{"value":"DSEU270"}},
+      {"name":"mman","kind":"text","length":1,"must":true,"pattern":"J","codes":{"value":"DSEU290"}},
+      {"name":"mmag","kind":"text","length":1,"must":true,"pattern":"J","codes":{"value":"DSEU650"}},
+      {"name":"mmab","kind":"text","length":1,"must":true,"pattern":"N|J","codes":{"value":"DSEU660"}},
+      {"name":"mmse","kind":"number","length":2,"must":true},
+      {"name":"reserve2","kind":"number","length":1,"blank":true},
+      {"name":"mmsa","kind":"text","length":1,"must":true,"pattern":"J","codes":{"value":"DSEU750"}},
+      {"name":"mmsb","kind":"number","length":2,"must":true},
+      {"name":"mmzu","kind":"number","length":2,"must":true},
+      {"name":"mmee","kind":"number","length":2,"must":true},
+      {"name":"mmfz","kind":"number","length":3,"must":true},
+      {"name":"mmku","kind":"text","length":1,"must":true,"pattern":"J","codes":{"value":"DSEU740"}},
+      {"name":"DBNA","kind":"block","length":0,"count":"mmna","use":"DBNA"},
+      {"name":"DBAN","kind":"block","length":0,"count":"mman","use":"DBAN"},
+      {"name":"DBAG","kind":"block","length":0,"count":"mmag","use":"DBAG"},
+      {"name":"DBAB","kind":"block","length":0,"count":"mmab","use":"DBAB"},
+      {"name":"DBSE","kind":"block","length":0,"count":"mmse","use":"DBSE"},
+      {"name":"DBSA","kind":"block","length":0,"count":"mmsa","use":"DBSA"},
+      {"name":"DBSB","kind":"block","length":0,"count":"mmsb","use":"DBSB"},
+      {"name":"DBEZ","kind":"block","length":0,"count":"mmzu","use":"DBEZ"},
+      {"name":"DBEE","kind":"block","length":0,"count":"mmee","use":"DBEE"},
+      {"name":"DBFZ","kind":"block","length":0,"count":"mmfz","use":"DBFZ"},
+      {"name":"DBKU","kind":"block","length":0,"count":"mmku","use":"DBKU"}
     ]
   },
   "blocks": {
@@ -299,6 +342,52 @@
       {"name":"stu4kw","kind":"number","length":4,"codes":{"number":"DBNB040"}},
       {"name":"stu5kw","kind":"number","length":4,"codes":{"number":"DBNB050"}},
       {"name":"stu6kw","kind":"number","length":4,"codes":{"number":"DBNB060"}}
+    ],
+    "DBEZ": [
+      {"name":"ke","kind":"fixed","length":4,"must":true,"value":"DBEZ"},
+      {"name":"azwoech","kind":"number","length":4},
+      {"name":"azaegr","kind":"number","length":2},
+      {"name":"azaebeg","kind":"date","length":8},
+      {"name":"azduwoech","kind":"number","length":4},
+      {"name":"atduwoe","kind":"number","length":3}
+    ],
+    "DBEE": [
+      {"name":"ke","kind":"fixed","length":4,"must":true,"value":"DBEE","error":"DBEE001"},
+      {"name":"monatbegeu","kind":"date","length":8,"must":true,"codes":{"date":"DBEE612"}},
+      {"name":"monatendeu","kind":"date","length":8,"must":true,"codes":{"date":"DBEE622"}},
+      {"name":"reserve1","kind":"text","length":9,"blank":true},
+      {"name":"gsbreglfeu","kind":"number","length":10},
+      {"name":"gsbregsoeu","kind":"number","length":10},
+      {"name":"reserve2","kind":"number","length":22,"blank":true}
+    ],
+    "DBKU": [
+      {"name":"ke","kind":"fixed","length":4,"must":true,"value":"DBKU"},
+      {"name":"avend","kind":"date","length":8},
+      {"name":"bvend","kind":"date","length":8,"must":true},
+      {"name":"avbfr","kind":"text","length":1,"must":true},
+      {"name":"avbfursp","kind":"date","length":8},
+      {"name":"avuwfwz","kind":"text","length":1},
+      {"name":"avuwfwzbeg","kind":"date","length":8},
+      {"name":"avkueam","kind":"date","length":8},
+      {"name":"avkuedu","kind":"number","length":1},
+      {"name":"avkuebetr","kind":"text","length":1},
+      {"name":"avkueschukl","kind":"text","length":1},
+      {"name":"avkueal","kind":"text","length":1},
+      {"name":"avenlz","kind":"text","length":1,"must":true,"pattern":"J|N|U","codes":{"value":"DBKU302"}},
+      {"name":"avenlzg","kind":"number","length":2},
+      {"name":"abf","kind":"text","length":1,"must":true,"pattern":"J|N|U","codes":{"value":"DBKU306"}},
+      {"name":"abfhoe","kind":"number","length":10,"codes":{"number":"DBKU311"}},
+      {"name":"betzu","kind":"number","length":2,"codes":{"number":"DBKU303"}},
+      {"name":"bvegen","kind":"text","length":1,"must":true,"pattern":"J|N|U","codes":{"value":"DBKU310"}},
+      {"name":"bvegenb","kind":"date","length":8},
+      {"name":"avenuag","kind":"text","length":1,"must":true,"pattern":"J|N|U","codes":{"value":"DBKU320"}},
+      {"name":"urltageav","kind":"number","length":3},
+      {"name":"avenur","kind":"date","length":8},
+      {"name":"uaghoe","kind":"number","length":10,"codes":{"number":"DBKU342"}},
+      {"name":"avverz","kind":"number","length":1,"must":true},
+      {"name":"kf","kind":"number","length":3,"codes":{"number":"DBKU350"}},
+      {"name":"kfze","kind":"number","length":1},
+      {"name":"kfbz","kind":"number","length":1}
     ]
   }
 }

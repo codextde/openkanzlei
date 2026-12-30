@@ -13,7 +13,9 @@ type View = 'calendar' | 'list' | 'accounts'
 /** Letter and colour of a kind in the calendar; the letter keeps it readable without colour. */
 const marks: Record<LeaveKind, [letter: string, colour: string]> = {
   vacation: ['U', 'bg-accent text-on-accent'], flex: ['F', 'bg-accent-soft text-accent'], special: ['S', 'bg-accent-soft text-accent'], training: ['W', 'bg-good-soft text-good'], sick: ['K', 'bg-warn-soft text-warn'], childSick: ['K', 'bg-warn-soft text-warn'],
-  unpaid: ['X', 'bg-sunken text-muted'], parental: ['E', 'bg-good-soft text-good'], maternity: ['M', 'bg-good-soft text-good'], unexcused: ['!', 'bg-bad-soft text-bad'],
+  unpaid: ['X', 'bg-sunken text-muted'], parental: ['E', 'bg-good-soft text-good'], maternity: ['M', 'bg-good-soft text-good'], ban: ['V', 'bg-good-soft text-good'], care: ['P', 'bg-good-soft text-good'], careShort: ['P', 'bg-good-soft text-good'], escort: ['B', 'bg-warn-soft text-warn'],
+  quarantine: ['Q', 'bg-warn-soft text-warn'], workBan: ['T', 'bg-warn-soft text-warn'],
+  sickEnded: ['X', 'bg-sunken text-muted'], jobless: ['X', 'bg-sunken text-muted'], released: ['F', 'bg-sunken text-muted'], strike: ['X', 'bg-sunken text-muted'], military: ['D', 'bg-sunken text-muted'], unexcused: ['!', 'bg-bad-soft text-bad'],
 }
 
 export default function Absences() {

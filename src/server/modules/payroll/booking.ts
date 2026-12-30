@@ -78,7 +78,7 @@ export function reconcile(db: Db, client: Client, run: RunRow): { entries: Entry
     { label: 'Nettolöhne', nr: a.wages, run: sum(positive) },
     { label: 'Lohn- und Kirchensteuer', nr: a.tax, run: sum((r) => change(r).tax + both(r, flat) - both(r, (s) => keptTax(s).support + keptTax(s).ship)) },
     { label: 'Sozialversicherung', nr: a.social, run: sum((r) => both(r, (s) => s.sv.employee + s.sv.employer + s.sv.levies + s.sv.flatTax)) },
-    ...(results.some((r) => r.slip.construction || r.before?.construction) ? [{ label: 'Sozialkasse und Winterumlage', nr: a.fund, run: sum((r) => both(r, (s) => sumLines(s.lines, (l) => l.nr.startsWith('52') && l.nr !== '5230'))) }] : []),
+    ...(results.some((r) => r.slip.construction || r.before?.construction) ? [{ label: 'Sozialkasse und Winterumlage', nr: a.fund, run: sum((r) => both(r, (s) => sumLines(s.lines, (l) => /^52[0-4]/.test(l.nr) && l.nr !== '5230'))) }] : []),
     ...(profileOf(db, client) ? [{ label: 'Zusatzversorgung und Einbehalte', nr: a.claims, run: sum((r) => both(r, (s) => sumLines(s.lines, (l) => l.payee !== undefined))) }] : [{ label: 'Verrechnungskonto', nr: a.clearing, run: 0 }]),
   ]
   const balance = (account: string) => entries.reduce((n, e) => n + entryPostings(db, e.id).filter((p) => p.account === account).reduce((m, p) => m + p.credit - p.debit, 0), 0)

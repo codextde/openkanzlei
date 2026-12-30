@@ -185,7 +185,7 @@ export function slipContent(client: Client, d: SlipDocument): Content[] {
   return [
     {
       columns: [
-        { width: 215, stack: [{ text: [client.name, client.street, [client.zip, client.city].filter(Boolean).join(' ')].filter(Boolean).join(' · '), fontSize: 6.5, color: ink.muted, margin: [0, 0, 0, 6] }, { text: [p.title, fullName(p)].filter(Boolean).join(' '), fontSize: 10 }, { text: p.street ?? '', fontSize: 10 }, { text: [p.zip, p.city].filter(Boolean).join(' '), fontSize: 10 }] },
+        { width: 215, stack: [{ text: [client.name, client.street, [client.zip, client.city].filter(Boolean).join(' ')].filter(Boolean).join(' · '), fontSize: 6.5, color: ink.muted, margin: [0, 0, 0, 6] }, { text: [p.title, fullName(p)].filter(Boolean).join(' '), fontSize: 10 }, ...(p.addressExtra ? [{ text: p.addressExtra, fontSize: 10 }] : []), { text: p.street ?? '', fontSize: 10 }, { text: [p.zip, p.city].filter(Boolean).join(' '), fontSize: 10 }] },
         { width: '*', stack: [{ text: d.before ? 'Entgeltabrechnung, Korrektur' : 'Entgeltabrechnung', fontSize: 15, bold: true, alignment: 'right' }, { text: formatMonth(s.month), fontSize: 11, alignment: 'right' }, { text: `${employmentKinds[p.kind]}${s.days.notes.length ? ` · ${s.days.notes.join(' · ')}` : ''}${d.draft ? ' · Entwurf, noch nicht festgeschrieben' : ''}`, style: 'muted', alignment: 'right', margin: [0, 3, 0, 0] }] },
       ],
       margin: [0, 0, 0, 14],

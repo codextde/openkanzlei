@@ -4,7 +4,7 @@ import { saveClientSetting } from '../../src/server/modules/clients/index.ts'
 import { addMovement, createEmployee, linkUser, socialCertificateFile, socialCertificates } from '../../src/server/modules/payroll/service.ts'
 import { payrollSettings } from '../../src/server/modules/payroll/settings.ts'
 import { approveRun, lockRun } from '../../src/server/modules/payroll/run.ts'
-import { certificateNotices } from '../../src/server/modules/payroll/socialCertificate.ts'
+import { certificateFields, certificateNotices } from '../../src/server/modules/payroll/socialCertificate.ts'
 import { testClient, world } from '../helpers.ts'
 
 const facts = { birthDate: '1988-04-02', salary: 4_000_00, taxClass: 1, insurer: '67450665', sex: 'w' as const, svNumber: '15070649C103', activityKey: '713021112', street: 'Weg 1', zip: '74523', city: 'Schwäbisch Hall', hazardClass: '100' }
@@ -87,4 +87,20 @@ test('another client\'s person is refused', async () => {
   const other = testClient(w.db)
   expect(() => socialCertificates(w.db, other.id, id)).toThrow('Diesen Mitarbeiter gibt es nicht.')
   expect((await w.fetch(`payroll/${other.id}/social-certificates?year=2025&employee=${id}`)).status).toBe(404)
+})
+
+// § 28a Abs. 5 SGB IV; Gemeinsames Rundschreiben Meldeverfahren 1.2.10: no tax data of a Minijob, no kind of the health insurance of short-term workers, keys in words.
+test('the employee reads the keys in words, and nothing about taxes', async () => {
+  const w = await year()
+  const id = w.add('Aas', { kind: 'minijob', personGroup: '109', contributionGroup: '6500', taxMode: 'flat2', salary: 500_00, taxIdNumber: '40817264309', activityKey: '541012112', jobTitle: 'Reinigungskraft' })
+  for (const month of ['2025-10', '2025-11', '2025-12']) w.lock(month)
+  await w.submit(() => true, '2026-02-01')
+  const [sheet] = certificateNotices(w.db, getClient(w.db, w.clientId), 2025, id)
+  const fields = Object.fromEntries(certificateFields(sheet!.notices.find((n) => n.reason === '50')!, 'Reinigungskraft'))
+  expect(Object.keys(fields).filter((k) => /Steuer/.test(k))).toEqual([])
+  expect(fields).toMatchObject({
+    Personengruppe: '109, Minijob',
+    'Beitragsgruppe KV, RV, ALV, PV': '6500: Krankenversicherung Pauschalbeitrag für Minijobs, Rentenversicherung Pauschalbeitrag für Minijobs, Arbeitslosenversicherung kein Beitrag, Pflegeversicherung kein Beitrag',
+    Tätigkeitsschlüssel: '541012112: Beruf 54101 (Reinigungskraft), Haupt- oder Volksschulabschluss, ohne Berufsausbildung, Teilzeit, unbefristet',
+  })
 })

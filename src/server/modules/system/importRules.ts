@@ -21,7 +21,7 @@ export const taken = new Set(
   reportChecks reportRuns reportShifts reportTalks reportTemplates
   vatAssetYears vatAssets vatIdChecks vatIdQueue vatReturns filingAssessments filingLog filings
   carryQueue closingDeferrals closingEvents closingNotes closingPapers closingPoints closingProvisionYears closingProvisions closingPublications closingSteps closingVersions closingWork closings shareholders taxonomyMappings partnerAssets partnerEntries
-  employeeChanges employeeDocuments employees payAbsences payCarry payClaims payLoans payMovements payNotices payPaid payPlans payRecalc payRecurring payRuns payStatements payslips wageTypes payBonusPools payFundReports payHolidayCarry payShortTime payShortTimeClaims payTariffs payPensionNotices payInsurerAnswers payRequests payDebtorStatements payDisabilityProofs payDisabilityYears paySurveyMonths payCashLines payFiles payClaimNotes payAnswers
+  employeeChanges employeeDocuments employees payAbsences payCarry payClaims payLoans payMovements payNotices payAccidentProofs payPaid payPlans payRecalc payRecurring payRuns payStatements payslips wageTypes payBonusPools payFundReports payHolidayCarry payShortTime payShortTimeClaims payTariffs payPensionNotices payInsurerAnswers payRequests payDebtorStatements payDisabilityProofs payDisabilityYears paySurveyMonths payCashLines payFiles payClaimNotes payLevyClaims payAnswers svSendings svSent
   hrAbsences hrApplicantEvents hrApplicantFiles hrApplicants hrBalances hrBonuses hrChanges hrCourses hrDeletions hrDrives hrExpenses hrFileAccess hrGoals hrModels hrPaperStates hrPositions hrProfiles hrReminders hrSheets hrShifts hrTalks hrTrainings hrTrips hrVehicles hrYears
   taxAssessments taxDistributions taxDues taxEntries taxFieldDocuments taxItems taxLosses taxPayments taxReceipts taxReturnLog taxReturns taxScenarios
   amlChecks clientContacts clientNotes clientPapers deadlineLog deadlines documentRequests engagementMonths engagements firmTasks postItems requestItems returnDemands taskLog taskSteps
@@ -56,6 +56,8 @@ const practice = 'Rundschreiben und Qualitätsprüfungen der bisherigen Kanzlei'
 export const left: Record<string, string> = {
   clientAccess: access, clientGroupMembers: access, exchangeAuditors: access, exchangeConnections: access, exchangeCalls: access, exchangeDeliveries: access, documentAccess: access, documentFlows: access, publicOfficers: access,
   bankEbics: logins, bankEbicsLog: logins, documentMailboxes: logins,
+  svKeys: 'Zertifikate für die Sozialversicherung, sie gelten für die bisherige Kanzlei', svInbox: 'Abgeholte Dateien der Annahmestellen, die Rückmeldungen daraus kommen mit',
+  svReleases: 'Freigaben für das Zertifikat der bisherigen Kanzlei',
   hrJoiners: links, intakes: links, intakeFiles: links, waitingAccess: links,
   feeInvoices: fees, feeLines: fees, feePayments: fees, feeDeductions: fees, feeDunnings: fees, feeExpenses: fees, offers: fees, workTimes: fees, workTimers: fees,
   legalTimes: fees, legalExpenses: fees, legalInvoices: fees, legalMoney: fees, legalMoneyBooks: fees, legalOutlays: fees,
@@ -198,7 +200,7 @@ export const texts: Record<string, string[]> = {
   'taxFieldDocuments.path': [...taxEntries.slice(0, -1).map((id) => `*/${id}${id.endsWith('*') ? '' : '/*'}`), ...['p{clients}/*', 'p{clients}-*'].map((id) => `partnership:*/${id}`), '*'],
   'taxItems.key': ['special:s{shareholders}', '*'],
   'firmTasks.ref': ['legal:{legalMatters}:receipt:{legalReceived}', 'legal:{legalMatters}:*'],
-  'payAbsences.ref': ['leave:{hrAbsences}'],
+  'payAbsences.ref': ['leave:{hrAbsences}'], 'payAbsences.sameRef': ['leave:{hrAbsences}'],
   'payMovements.ref': ['trip:{hrTrips}:*', 'time:payout:{hrBalances}', 'time:{employees}:*', 'goal:{employees}:*', 'lob:*:{employees}', 'retirement:{employees}:*', 'retirement:{employees}', 'credit:{employees}:*', 'credit:{employees}', 'file:*:{employees}:*:*'],
   'hrReminders.ref': ['document:{employees}:{documents}:*', 'training:{employees}:{hrCourses}:*', 'certificate:{employees}:{hrAbsences}', '*:{employees}:*'],
   'liquidityMoves.ref': ['opos:{entries}', 'entry:{recurring}:*', 'own:{liquidityItems}:*', 'vat:*', 'payroll:*', 'plan:*', 'rec:*'],
@@ -210,7 +212,7 @@ export const texts: Record<string, string[]> = {
 
 /** Columns that look like a reference or a JSON with ids and are none. */
 export const plain = new Set(
-  `bankTransactions.parts bankTransactions.bankRef bankTransactions.mandateRef closingSteps.key payNotices.key partners.mandateRef legalClaims.orderRef legalClaims.titleRef legalMatters.courtRef legalParties.ref`.split(' '),
+  `bankTransactions.parts bankTransactions.bankRef bankTransactions.mandateRef closingSteps.key payNotices.key payAccidentProofs.key partners.mandateRef legalClaims.orderRef legalClaims.titleRef legalMatters.courtRef legalParties.ref`.split(' '),
 )
 
 /** Emptied on import: the names of other clients of the old firm, and who was working on what at that moment. */

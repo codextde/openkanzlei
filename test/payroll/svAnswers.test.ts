@@ -73,10 +73,17 @@ describe('records with fixed positions', () => {
     expect(file.answers.map((a) => a.data)).toMatchObject([{ kind: 'pension', reason: '1', pension: 'BR-1', ref: 'KK-9', from: '2027-01-01', duty: '2', multiple: '2', max: 1500_00, allowance: '3', allowanceAmount: 97_50, changes: true }, { reason: '3', duty: null }])
     expect(file.answers[0]!.company).toBe('10700001')
   })
+  test('the sign of the insurer for a pension keeps its blanks and goes back the same way (Zahlstellen-Meldeverfahren)', () => {
+    const line = (azkk: string) => svLine({ name: 'DSVZ', values: { ...frame('ZAHLS'), bbnrvu: '10700001', azvu: 'BR-1', bbnrkk: '67450665', azkk, gd: 2, 'datensatz-id': 'vz1', vsnr: '15110260M004', DBNA: [name('Rentner', 'Emil')], DBKZ: [{ kennzst: 'N', gd: 1, kennzabf: 2, abfbg: '2027-01-01' }] } })
+    const { data } = read(line('  K  9')).answers[0]!
+    expect(data).toMatchObject({ kind: 'pension', ref: '  K  9' })
+    expect(line((data as { ref: string }).ref)).toBe(line('  K  9'))
+    expect(line('  K  9')).toContain('67450665         K  9              ')
+  })
 })
 
 const xml = (name: 'a1' | 'firm', body: string) => {
-  const [mark, space] = name === 'a1' ? ['SVA', 'http://www.gkv-datenaustausch.de/XMLSchema/SV_Header_SVTOAG/3.0'] : ['XBE', 'http://www.gkv-datenaustausch.de/XMLSchema/SV_Header_SVTOAG/3.0']
+  const [mark, space] = name === 'a1' ? ['A1S', 'http://www.gkv-datenaustausch.de/XMLSchema/SV_Header_SVTOAG/3.0'] : ['XBE', 'http://www.gkv-datenaustausch.de/XMLSchema/SV_Header_SVTOAG/3.0']
   return `<?xml version="1.0" encoding="UTF-8"?><SVTOAG xmlns="${space}"><SendungsHeaderSVTOAG><Vorlaufsatz><Verfahrensmerkmal>${mark}</Verfahrensmerkmal><Absendernummer>76665732</Absendernummer><Empfaengernummer>12345671</Empfaengernummer><Datum_Erstellung>2027-01-03T23:30:00</Datum_Erstellung><Dateifolgenummer>000004</Dateifolgenummer></Vorlaufsatz></SendungsHeaderSVTOAG><Sendungs_Body>${body}</Sendungs_Body></SVTOAG>`
 }
 const bytes = (text: string) => new TextEncoder().encode(text)
@@ -87,6 +94,13 @@ describe('XML', () => {
     expect(only(f)).toMatchObject({ key: 'firm:ba-1', reference: 'our-5', company: '12345671', created: '2027-01-04', data: { kind: 'firm', reason: 'B03', errors: [{ code: 'F0200', text: 'Straße?' }] } })
     // It is not as published, and that is said.
     expect(f.breaches.length).toBeGreaterThan(0)
+  })
+  test('an older edition of the description is no fault, a newer one is said', () => {
+    const file = (version: string) => readAnswers(bytes(xml('a1', '<Verarbeitungsergebnis><Response_ID>r1</Response_ID></Verarbeitungsergebnis>').replace('SV_Header_SVTOAG/3.0', `SV_Header_SVTOAG/${version}`))).breaches
+    expect(file('2.0')).toEqual([])
+    expect(file('4.0')).toEqual(['Die Datei folgt einer neueren Fassung der Beschreibung (4.0) als das Programm. Bitte vergleichen Sie den Inhalt im SV-Meldeportal.'])
+    const note = (space: string) => readAnswers(bytes(`<n:SVTOAG xmlns:n="${space}"><n:Rueckmeldung_eAU_KK><n:Datensatz_ID>1</n:Datensatz_ID></n:Rueckmeldung_eAU_KK></n:SVTOAG>`)).breaches
+    expect(note('http://www.gkv-datenaustausch.de/XMLSchema/SV_Header_SVTOAG_EAU/2.0')).toEqual([])
   })
   test('confirmed, refused as a file, refused by record', () => {
     const result = (inner: string) => readAnswers(bytes(xml('a1', `<Verarbeitungsergebnis><Response_ID>r1</Response_ID>${inner}</Verarbeitungsergebnis>`)))

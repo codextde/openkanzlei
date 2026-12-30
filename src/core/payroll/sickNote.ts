@@ -1,5 +1,5 @@
 import { splitStreet } from '../bank/sepa.ts'
-import type { IsoDate } from '../dates.ts'
+import { addDays, type IsoDate } from '../dates.ts'
 import type { EmployeeRecord } from './record.ts'
 import { latin1 } from './recordFormat.ts'
 import { type Firm, splitName, type SvFrame } from './svBuild.ts'
@@ -11,7 +11,7 @@ export interface SickNoteSource {
   id: string
   record: EmployeeRecord
   number: number
-  /** First day of the illness, or the day after the end the insurer already told. */
+  /** First day of the illness, or the day after the end that is known. */
   from: IsoDate
   receiver: string
   firm: Firm
@@ -42,8 +42,15 @@ export function sickNoteRecord(x: SvFrame, s: SickNoteSource): XmlFields {
 
 /** Answers that are not the last word: no note yet, still checking, passed on to another insurer (Verfahrensbeschreibung 3.1.3). */
 export const interimMarks = ['4', '7', '9']
-/** Days after which the employer may ask again; whoever gets the request passed on answers it unasked. */
-export const askAgainAfter: Record<string, number> = { '4': 14, '7': 28 }
+/** Days after an interim answer until the employer may ask again (Verfahrensbeschreibung 3.2.2.5). */
+export const askAgainAfter: Record<string, number> = { '4': 14, '7': 28, '9': 14 }
+/** Days without any answer until then. */
+const SILENT_DAYS = 5
+/** From when the same illness may be asked for once more: null after the last word of the insurer, at once where it is not in charge. */
+export const askAgainFrom = (sentOn: IsoDate, last: { mark: string | null; created: IsoDate } | undefined): IsoDate | null =>
+  !last?.mark ? addDays(sentOn, SILENT_DAYS) : last.mark === '1' ? last.created : askAgainAfter[last.mark] ? addDays(last.created, askAgainAfter[last.mark]!) : null
+/** Notes lie with the insurers since October 2021 and for four years after the year of the illness (§ 125 SGB V, § 109 SGB IV). */
+export const isKept = (start: IsoDate, today: IsoDate): boolean => start >= '2021-10-01' && Number(today.slice(0, 4)) <= Number(start.slice(0, 4)) + 4
 
 /** Takes a request back (3.1.3), with the data it was sent with. */
 export function sickNoteWithdrawal(x: SvFrame, s: { id: string; of: string; receiver: string; sent: XmlRead }): XmlFields {

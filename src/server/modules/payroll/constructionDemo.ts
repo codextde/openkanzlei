@@ -41,13 +41,15 @@ export function builderDemo(db: Db, y: number, userId: number, tools: BuilderToo
   const id = createClient(db, { number: 10030, name: 'Zimmerei Holder GmbH', legalForm: 'gmbh', chart: 'skr03', profitMethod: 'bilanz', vatMethod: 'soll', vatPeriod: 'none', country: 'DE', state: 'BW', fiscalYearStart: `${y}-01-01`, taxNumber: '84/083/61002', taxOffice: '2884', street: 'Crailsheimer Straße 52', ...ilshofen, email: 'buero@zimmerei-holder.example', phone: '07904 5550330', contact: 'Petra Holder', industry: 'Zimmerei', bankName: 'VR Bank', iban: demoIban('62290110', 970_100), bic: 'GENODES1SHA', since: `${from}-01`, notes: 'Nur Lohnabrechnung. Die Buchführung macht der Betrieb selbst.' })
   const client = () => getClient(db, id)
   post(db, id, [{ date: `${y}-01-01`, amount: 25_000_00, side: 'S', account: '1200', contra: '0800', text: 'Bankguthaben', phase: 'open' }, { date: `${y}-01-01`, amount: 60_000_00, side: 'S', account: '1200', contra: '0860', text: 'Bankguthaben', phase: 'open' }], { userId, origin: 'opening' })
+  // From 2027 on the last month is there as a file, the ones before were typed in.
+  const last = nextMonth(current, -1)
+  const filesFrom = last >= '2027-01' ? last : ''
   saveClientSetting(db, id, 'payroll', tools.settings(client(), {
     since: from, companyNumber: '99000100', instantReport: true, insurers: { '67450665': tools.insurer(1), '15027365': tools.insurer(2) },
-    bg: { name: 'BG BAU', member: '55 0117 302', pin: '', classes: [{ nr: '100', name: 'Zimmerei', rate: 10.4 }, { nr: '900', name: 'Büro', rate: 0.5 }] }, construction: { ...noConstruction, fund: 'bau', account: '8100 4711', from },
+    bg: { name: 'BG BAU', member: '55 0117 302', pin: '', classes: [{ nr: '100', name: 'Zimmerei', rate: 10.4 }, { nr: '900', name: 'Büro', rate: 0.5 }] }, construction: { ...noConstruction, fund: 'bau', account: '8100 4711', from, filesFrom },
   }))
   const people = crew(y).map((p, i) => createEmployee(db, id, tools.person(p), { number: i + 1, userId }))
   const [, stefan, dragan, jannik] = people as [number, number, number, number]
-  const last = nextMonth(current, -1)
   const training = from.slice(5) > '08' ? `${y}-08-01` : `${y - 1}-08-01`
   createEmployee(db, id, tools.person({ serial: '61', firstName: 'Nele', lastName: 'Haag', birthDate: `${y - 18}-03-11`, sex: 'w', street: 'Gartenweg 9', ...ilshofen, kind: 'trainee', start: training, jobTitle: 'Auszubildende Zimmerin', department: 'Baustelle', activityKey: '333223113', hazardClass: '100', salary: 1_122_00, taxClass: 1, insurer: '67450665', taxIdNumber: '47158866451', iban: demoIban('62250030', 976_734), parent: false, construction: { ...newConstruction(), number: '0000004711004' } }), { userId })
   // Lives in Alsace and works on the site in Kehl every day.
@@ -86,7 +88,7 @@ export function builderDemo(db: Db, y: number, userId: number, tools: BuilderToo
   tools.year(client(), from)
   for (const m of months) {
     const report = fundReport(db, client(), m)!
-    if (report.due.due <= end) submitFundReport(db, client(), m, { ticket: null, date: `${report.due.due.slice(0, 8)}11`, userId })
+    if (report.due.due <= end && !(filesFrom && m >= filesFrom)) submitFundReport(db, client(), m, { ticket: null, date: `${report.due.due.slice(0, 8)}11`, userId })
   }
   // The first claim is paid, the second one still has to go out.
   const first = lean.length === 2 ? claims(db, client(), lean[0]!, lean[0]!)[0] : undefined

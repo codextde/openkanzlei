@@ -8,11 +8,17 @@ import { Button, Callout, Card, Checkbox, CostInput, DateInput, Field, Fields, M
 import { AbroadFields } from './AbroadFields.tsx'
 import { ConstructionFields } from './ConstructionSettings.tsx'
 import { PartialRetirementFields } from './PartialRetirementFields.tsx'
+import { QualificationFields } from './QualificationFields.tsx'
+import { FundFields } from './FundFields.tsx'
+import { HealthFields } from './HealthFields.tsx'
 import { JobFields } from './JobFields.tsx'
 import { InsurerInput } from './parts.tsx'
 import { OfficialFields, OfficialPay, OfficialSocial } from './OfficialFields.tsx'
+import { OldAgeFields } from './OldAgeFields.tsx'
 import { PensionFields } from './PensionFields.tsx'
+import { ReportedChildren } from './ReportedChildren.tsx'
 import { SeaFields } from './SeaFields.tsx'
+import { PlaceFields } from './Sites.tsx'
 import { TimeCreditFields } from './TimeCredit.tsx'
 import { PayFields, TariffFields } from './TariffFields.tsx'
 
@@ -36,8 +42,8 @@ const Day = ({ r, set, name, label, hint, disabled }: FormProps & { name: Key<st
 const Cents = ({ r, set, name, label, hint, disabled }: FormProps & { name: Key<number>; label: string; hint?: string }) => (
   <Field label={label} hint={hint}><MoneyInput value={r[name]} onChange={(v) => set({ [name]: v ?? 0 })} disabled={disabled} /></Field>
 )
-const countries = { DE: 'Deutschland', AT: 'Österreich', CH: 'Schweiz', FR: 'Frankreich', IT: 'Italien', PL: 'Polen', RO: 'Rumänien', BG: 'Bulgarien', HR: 'Kroatien', GR: 'Griechenland', HU: 'Ungarn', ES: 'Spanien', PT: 'Portugal', NL: 'Niederlande', TR: 'Türkei', UA: 'Ukraine', SY: 'Syrien', AF: 'Afghanistan', IN: 'Indien', GB: 'Großbritannien', US: 'USA' } as const
-const countryOptions = (value: string) => ({ ...countries, ...(value in countries ? {} : { [value]: value }) }) as Record<string, string>
+export const countries = { DE: 'Deutschland', AT: 'Österreich', CH: 'Schweiz', FR: 'Frankreich', IT: 'Italien', PL: 'Polen', RO: 'Rumänien', BG: 'Bulgarien', HR: 'Kroatien', GR: 'Griechenland', HU: 'Ungarn', ES: 'Spanien', PT: 'Portugal', NL: 'Niederlande', TR: 'Türkei', UA: 'Ukraine', SY: 'Syrien', AF: 'Afghanistan', IN: 'Indien', GB: 'Großbritannien', US: 'USA' } as const
+export const countryOptions = (value: string) => ({ ...countries, ...(value in countries || !value ? {} : { [value]: value }) }) as Record<string, string>
 
 export function PersonFields(p: FormProps) {
   const { r, set, disabled } = p
@@ -47,15 +53,17 @@ export function PersonFields(p: FormProps) {
         <Field label="Vorname"><TextInput value={r.firstName} onChange={(firstName) => set({ firstName })} disabled={disabled} /></Field>
         <Field label="Nachname"><TextInput value={r.lastName} onChange={(lastName) => set({ lastName })} disabled={disabled} /></Field>
         <Text {...p} name="title" label="Titel" />
+        <Text {...p} name="nameAddition" label="Namenszusatz" hint="Zum Beispiel Freiherr oder Gräfin. „von“ oder „de“ gehört klein vor den Nachnamen" />
         <Day {...p} name="birthDate" label="Geburtsdatum" />
         <Text {...p} name="birthName" label="Geburtsname" />
+        {r.birthName && <Text {...p} name="birthNameAddition" label="Namenszusatz beim Geburtsnamen" />}
         <Text {...p} name="birthPlace" label="Geburtsort" />
         <Field label="Geburtsland" hint="Für die Versicherungsnummer und A1-Anträge"><Select value={r.birthCountry} onChange={(birthCountry) => set({ birthCountry: birthCountry || null })} options={countryOptions(r.birthCountry ?? 'DE')} disabled={disabled} /></Field>
         <Field label="Geschlecht"><Select value={r.sex} onChange={(sex) => set({ sex })} options={sexes} disabled={disabled} /></Field>
         <Field label="Staatsangehörigkeit"><Select value={r.nationality} onChange={(nationality) => set({ nationality })} options={countryOptions(r.nationality)} disabled={disabled} /></Field>
       </Fields>
       <Fields columns={3}>
-        <Text {...p} name="street" label="Straße und Hausnummer" /><Text {...p} name="zip" label="Postleitzahl" /><Text {...p} name="city" label="Ort" />
+        <Text {...p} name="street" label="Straße und Hausnummer" /><Text {...p} name="addressExtra" label="Adresszusatz" hint="Zum Beispiel bei Meier, Hinterhaus" /><Text {...p} name="zip" label="Postleitzahl" /><Text {...p} name="city" label="Ort" />
         <Field label="Land"><Select value={r.country} onChange={(country) => set({ country })} options={countryOptions(r.country)} disabled={disabled} /></Field>
         <Text {...p} name="email" label="E-Mail" /><Text {...p} name="phone" label="Telefon" />
       </Fields>
@@ -94,7 +102,7 @@ export function ContractFields(p: FormProps) {
         <Field label="Urlaubstage im Jahr"><NumberInput value={r.vacationDays} onChange={(v) => set({ vacationDays: v ?? 0 })} disabled={disabled} /></Field>
       </Fields>
       {official ? <OfficialFields {...p} /> : <><TariffFields {...p} />
-      <div className="flex flex-wrap gap-2 [&>section]:w-full"><PartialRetirementFields {...p} /><TimeCreditFields {...p} /><SeaFields {...p} /></div>
+      <div className="flex flex-wrap gap-2 [&>section]:w-full"><PartialRetirementFields {...p} /><TimeCreditFields {...p} /><QualificationFields {...p} /><SeaFields {...p} /></div>
       <ConstructionFields {...p} /></>}
       <Field label="Stunden an den Wochentagen" hint={`${weekHours(r).toLocaleString('de-DE')} Stunden in der Woche`}>
         <div className="grid grid-cols-7 gap-1.5 max-w-[560px]">
@@ -199,12 +207,24 @@ function BikeFields({ r, set, disabled }: FormProps) {
   )
 }
 
+const levyNames = { u1: 'U1', u2: 'U2', insolvency: 'Insolvenzgeldumlage' } as const
+/** A levy the firm pays, but not for this person. */
+function LevySwitch({ r, set, disabled }: FormProps) {
+  const free = r.noLevies ?? []
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2">
+      <span>Ohne Umlagen</span>
+      {(Object.keys(levyNames) as (keyof typeof levyNames)[]).map((k) => <Checkbox key={k} label={levyNames[k]} checked={free.includes(k)} disabled={disabled} onChange={(on) => set({ noLevies: on ? [...free, k] : free.filter((x) => x !== k) })} />)}
+    </div>
+  )
+}
+
 export function SocialFields(p: FormProps) {
   const { r, set, disabled } = p
   const retired = r.kind === 'companyPension'
   const official = r.kind === 'official'
   const insured = r.personGroup !== '' && !official
-  const privately = insured && r.contributionGroup[0] === '0' && !['109', '110', '106', '190'].includes(r.personGroup)
+  const more = r.hazardShares ?? []
   const under25 = r.children.filter((c) => addMonths(c.birthDate, 300) > new Date().toISOString().slice(0, 10)).length
   return (
     <div className="flex flex-col gap-5">
@@ -214,22 +234,41 @@ export function SocialFields(p: FormProps) {
         {!retired && <><Text {...p} name="activityKey" label="Tätigkeitsschlüssel" hint="Neun Ziffern" />
         <Field label="Personengruppe" hint={insured ? undefined : 'Leer: nicht sozialversichert'}><TextInput value={r.personGroup} maxLength={3} onChange={(personGroup) => set({ personGroup })} disabled={disabled} /></Field>
         <Field label="Beitragsgruppen" hint="Kranken, Rente, Arbeitslosen, Pflege"><TextInput value={r.contributionGroup} maxLength={4} onChange={(contributionGroup) => set({ contributionGroup })} disabled={disabled} /></Field>
-        <Text {...p} name="hazardClass" label="Gefahrtarifstelle" /></>}
+        <Text {...p} name="hazardClass" label="Gefahrtarifstelle" hint={more.length ? `${(100 - more.reduce((n, h) => n + h.percent, 0)).toLocaleString('de-DE')} % der Arbeitszeit` : undefined} /></>}
       </Fields>}
-      {(privately || r.kind === 'owner' || (retired && r.pension?.cover === 'private')) && (
-        <Fields columns={3}>
-          <Cents {...p} name="privateHealth" label="Private Krankenversicherung im Monat" /><Cents {...p} name="privateCare" label="Private Pflegeversicherung im Monat" />
-          {privately && <div className="self-end"><Switch checked={r.privateSickPay} disabled={disabled} onChange={(privateSickPay) => set({ privateSickPay })} label="Mit Anspruch auf Krankengeld" /></div>}
-        </Fields>
+      {insured && !retired && (more.length > 0 || r.hazardClass) && (
+        <div className="flex flex-col items-start gap-2">
+          {more.map((h, i) => (
+            <div key={i} className="flex items-center gap-2">
+              <div className="w-40"><TextInput aria-label="Weitere Gefahrtarifstelle" placeholder="Gefahrtarifstelle" value={h.nr} maxLength={12} disabled={disabled} onChange={(nr) => set({ hazardShares: more.map((x, n) => (n === i ? { ...x, nr } : x)) })} /></div>
+              <div className="w-24"><NumberInput aria-label="Anteil an der Arbeitszeit in Prozent" value={h.percent} disabled={disabled} onChange={(v) => set({ hazardShares: more.map((x, n) => (n === i ? { ...x, percent: v ?? 0 } : x)) })} /></div>%
+              {!disabled && <Button look="quiet" size="sm" icon={Trash2} aria-label="Gefahrtarifstelle entfernen" onClick={() => set({ hazardShares: more.filter((_, n) => n !== i) })} />}
+            </div>
+          ))}
+          {!disabled && more.length < 8 && <Button look="quiet" size="sm" icon={Plus} onClick={() => set({ hazardShares: [...more, { nr: '', percent: 0 }] })}>Weitere Gefahrtarifstelle</Button>}
+        </div>
       )}
+      {insured && !retired && <PlaceFields {...p} />}
+      {insured && !retired && (r.oldAge || ['119', '120'].includes(r.personGroup) || (r.birthDate !== null && addMonths(r.birthDate, 12 * 55) <= new Date().toISOString().slice(0, 10))) && <OldAgeFields {...p} />}
+      <HealthFields {...p} />
       {(insured || retired || (official && r.official?.health === 'voluntary')) && (
         <div className="max-w-[640px]">
           <Switch checked={r.parent} disabled={disabled} onChange={(parent) => set({ parent })} label="Elterneigenschaft nachgewiesen" hint="Dann entfällt der Zuschlag zur Pflegeversicherung" />
           {insured && !retired && <Switch checked={r.family} disabled={disabled} onChange={(family) => set({ family })} label="Ehegatte, Lebenspartner oder Nachkomme des Arbeitgebers" hint="Steht in der Anmeldung, die Rentenversicherung klärt dann den Status" />}
+          {insured && r.kind === 'director' && <Field label="An der GmbH beteiligt" hint="Steht bei Gesellschaftern in der Anmeldung (Statuskennzeichen 2), die Rentenversicherung klärt dann den Status"><Select value={r.shareholder === true ? 'yes' : r.shareholder === false ? 'no' : ''} disabled={disabled} onChange={(v) => set({ shareholder: v === '' ? null : v === 'yes' })} options={[{ value: '', label: 'Noch nicht angegeben' }, { value: 'no', label: 'Nein' }, { value: 'yes', label: 'Ja, als Gesellschafter' }]} /></Field>}
           {insured && !retired && <Switch checked={r.seasonal} disabled={disabled} onChange={(seasonal) => set({ seasonal })} label="Saisonarbeitnehmer aus dem Ausland" hint="Für höchstens acht Monate im Jahr, wird in der Anmeldung angegeben" />}
+          {r.personGroup === '123' && <Switch checked={r.serviceAfterJob} disabled={disabled} onChange={(serviceAfterJob) => set({ serviceAfterJob })} label="Vorher versicherungspflichtig beschäftigt" hint="Endete die Beschäftigung weniger als vier Wochen vor dem Freiwilligendienst, zählt für die Arbeitslosenversicherung die Bezugsgröße" />}
+          {r.personGroup === '122' && <Switch checked={r.fundedTraining} disabled={disabled} onChange={(fundedTraining) => set({ fundedTraining })} label="Von der Agentur für Arbeit gefördert" hint="Dann fallen keine Umlagen für Krankheit und Mutterschaft an" />}
+          {['107', '111'].includes(r.personGroup) && ([
+            ['surcharge', 'Einrichtung übernimmt den Pflege-Zuschlag für Kinderlose', 'Sonst trägt ihn der Mensch selbst (§ 59 Abs. 5 SGB XI)'],
+            ['pensionCarrier', 'Die Rentenversicherung bezahlt die Maßnahme', 'Dann gelten die Rentenbeiträge als gezahlt, gemeldet wird das Entgelt trotzdem (§ 176 Abs. 3 SGB VI)'],
+            ...(r.personGroup === '111' ? [['training', 'Berufsausbildung in der Einrichtung', 'Die Arbeitslosenversicherung zählt dann 1 % der Bezugsgröße, sonst 20 %'] as const] : []),
+          ] as const).map(([key, label, hint]) => <Switch key={key} checked={r.workshop?.[key] ?? false} disabled={disabled} onChange={(on) => set({ workshop: { surcharge: false, pensionCarrier: false, training: false, ...r.workshop, [key]: on } })} label={label} hint={hint} />)}
+          {insured && !retired && <LevySwitch {...p} />}
           {insured && <Switch checked={r.otherJobs} disabled={disabled} onChange={(otherJobs) => set({ otherJobs, ...(otherJobs ? {} : { jobs: [] }) })} label="Weitere Beschäftigungen" hint="Zählen für Beitragsgrenzen, Übergangsbereich und Minijob-Grenze zusammen" />}
         </div>
       )}
+      {(r.personGroup === '110' || r.personGroup === '106') && <Fields columns={3}><Field label="Krankenversichert" hint={r.personGroup === '110' ? 'Pflichtangabe in der Anmeldung' : 'Danach richtet sich, wer einen A1-Antrag bekommt'}><Select value={r.healthCover ?? ''} disabled={disabled} onChange={(x) => set({ healthCover: x || null })} options={[{ value: '', label: 'Noch nicht angegeben' }, { value: 'statutory', label: 'Gesetzlich' }, { value: 'private', label: 'Privat oder im Ausland' }]} /></Field></Fields>}
       {insured && r.otherJobs && <JobFields {...p} />}
       {(r.parent || r.children.length > 0) && (
         <Field label="Kinder" hint={under25 > 1 ? `${under25} Kinder unter 25 senken den Beitrag zur Pflegeversicherung` : 'Ab dem zweiten Kind unter 25 sinkt der Beitrag zur Pflegeversicherung'}>
@@ -245,9 +284,9 @@ export function SocialFields(p: FormProps) {
           </div>
         </Field>
       )}
+      <ReportedChildren {...p} />
       <Fields columns={3}>
-        {!retired && !official && <Cents {...p} name="pensionFund" label="Versorgungswerk im Monat" hint="Nur bei Befreiung von der Rentenversicherung" />}
-        {r.pensionFund > 0 && <Text {...p} name="pensionFundNumber" label="Mitgliedsnummer Versorgungswerk" />}
+        {!retired && !official && <FundFields {...p} />}
         <Field label="Grad der Behinderung"><NumberInput digits={0} min={20} max={100} value={r.disability?.degree ?? null} disabled={disabled} onChange={(v) => set({ disability: v ? { degree: v, equal: r.disability?.equal ?? false, until: r.disability?.until ?? null } : null })} /></Field>
         {r.disability && <Field label="Ausweis gültig bis"><DateInput value={r.disability.until} disabled={disabled} onChange={(until) => set({ disability: { ...r.disability!, until } })} /></Field>}
         {r.disability && r.disability.degree < 50 && <div className="self-end"><Checkbox checked={r.disability.equal} disabled={disabled} onChange={(equal) => set({ disability: { ...r.disability!, equal } })} label="Gleichgestellt" /></div>}

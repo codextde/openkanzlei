@@ -1,17 +1,21 @@
+import pkg from '../../../../package.json' with { type: 'json' }
 import { addDays, addMonths, endOfMonth, formatMonth, makeDate, today } from '../../../core/dates.ts'
 import { isBankDay } from '../../../core/bank/target.ts'
+import { insurerRates } from '../../../core/payroll/params.ts'
 import { type Slip, slipTax } from '../../../core/payroll/slip.ts'
 import { writeAudit } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
+import { saveClientSetting } from '../clients/index.ts'
 import { finishDeadline, setDeadline } from '../practice/service.ts'
 import { planAuthorities } from './authorities.ts'
 import { bookRun } from './booking.ts'
-import { Case, keepTaxOfYear, sameFigures, shared, type Shared } from './compute.ts'
+import { Case, keepTaxOfYear, lateOf, sameFigures, shared, type Shared } from './compute.ts'
 import { refreshNotices } from './notices.ts'
 import { refreshPensionNotices } from './pensionNotices.ts'
 import { planShortTime } from './shortTime.ts'
-import { type Employee, employees } from './service.ts'
+import { employee, type Employee, employees } from './service.ts'
+import { payrollSettings, refundProblems, settingsAt } from './settings.ts'
 
 export interface RunRow {
   id: number
@@ -70,7 +74,7 @@ export function computeRun(db: Db, client: Client, month: string, correction: bo
       const otherYear = m.slice(0, 4) !== month.slice(0, 4)
       if (otherYear && correction) continue
       const known = person.known.get(m)
-      let slip = person.slip(m)
+      let slip = person.slip(m, otherYear || !known ? 0 : lateOf(known.slip))
       if (otherYear) {
         const kept = keepTaxOfYear(slip, known?.slip)
         slip = kept.slip
@@ -110,12 +114,25 @@ export function checkMonth(db: Db, clientId: number, month: string, correction: 
   if (last && month > nextMonth(last)) throw new AppError(`Zuerst ${formatMonth(nextMonth(last))} abrechnen.`)
 }
 
+/** What somebody entered for the month and the program cannot settle; corrections of closed months only show a warning. */
+export const problemsOf = (results: Result[], month: string): { employeeId: number; text: string }[] => results.filter((r) => r.month === month && !r.before).flatMap((r) => (r.slip.problems ?? []).map((text) => ({ employeeId: r.employeeId, text })))
+
+/** The same for the firm: what its settings say does not hold for this month. */
+export function firmProblems(client: Client, results: Result[], month: string): string[] {
+  const levied = results.filter((r) => r.month === month && !r.before).flatMap((r) => r.slip.sv.lines.filter((l) => l.branch === 'u1').map((l) => l.insurer ?? r.slip.sv.insurer))
+  return refundProblems(settingsAt(payrollSettings(client), month), [...new Set(levied)].flatMap((id) => insurerRates(id, `${month}-01`) ?? []))
+}
+
 /** Stores the calculated month; until it is locked it can be calculated again. */
 export function approveRun(db: Db, client: Client, month: string, o: { correction?: boolean; userId?: number | null } = {}): RunRow {
   const correction = o.correction ?? false
   checkMonth(db, client.id, month, correction)
   const all = shared(db, client)
   const results = computeRun(db, client, month, correction, all)
+  const [problem, ...rest] = problemsOf(results, month)
+  if (problem) throw new AppError(`Bitte zuerst klären: ${nameOf(employee(db, client.id, problem.employeeId))}: ${problem.text}${rest.length ? ` Und ${rest.length} weitere.` : ''}`)
+  const [wrong] = firmProblems(client, results, month)
+  if (wrong) throw new AppError(wrong)
   if (results.length === 0) throw new AppError(correction ? 'Es gibt nichts zu korrigieren: Die Daten sind seit der Abrechnung unverändert.' : 'In diesem Monat ist niemand beschäftigt.')
   return db.tx(() => {
     db.run("DELETE FROM payRuns WHERE clientId = ? AND month = ? AND status = 'approved'", [client.id, month])
@@ -136,12 +153,16 @@ export function isStale(db: Db, client: Client, run: RunRow): boolean {
   return now.length !== stored.length || now.some((r) => !stored.some((s) => s.employeeId === r.employeeId && s.month === r.month && sameFigures(s.slip, r.slip)))
 }
 
+/** Remembers the program version the closed months were last compared with. */
+export const keepProgram = (db: Db, clientId: number): void => saveClientSetting(db, clientId, 'payrollProgram', { version: pkg.version, at: new Date().toISOString() })
+
 /** Festschreiben: from now on only corrections. Books the wages and notes what has to be reported. */
 export function lockRun(db: Db, client: Client, id: number, userId: number | null = null, checked = false): RunRow {
   return db.tx(() => {
     const run = getRun(db, client.id, id)
     if (run.status === 'locked') throw new AppError('Diese Abrechnung ist schon festgeschrieben.')
     if (!checked && isStale(db, client, run)) throw new AppError('Seit der Freigabe haben sich Daten geändert. Bitte noch einmal prüfen und freigeben.')
+    if (!lastLocked(db, client.id)) keepProgram(db, client.id)
     db.update('payRuns', id, { status: 'locked', lockedAt: new Date().toISOString(), lockedBy: userId })
     // A correction run leaves earlier years to the next monthly run: their tax falls due there.
     if (run.no > 1) db.run('DELETE FROM payRecalc WHERE clientId = ? AND month >= ?', [client.id, `${run.month.slice(0, 4)}-01`])

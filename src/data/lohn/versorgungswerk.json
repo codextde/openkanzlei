@@ -1,0 +1,77 @@
+{
+  "sources": [
+    {
+      "title": "Gemeinsame Grundsätze § 28b SGB IV, Anlage 5, Beitragserhebung der Versorgungseinrichtungen, gültig ab 01.01.2022",
+      "url": "https://www.gkv-datenaustausch.de/media/dokumente/arbeitgeber/deuev/gg/GG_28b_01.2022_Anlage_5.pdf"
+    }
+  ],
+  "records": {
+    "DSBE": [
+      {"name":"ke","kind":"fixed","length":4,"must":true,"value":"DSBE"},
+      {"name":"vernr","kind":"number","length":2},
+      {"name":"reserve1","kind":"text","length":2,"blank":true},
+      {"name":"vernr2","kind":"number","length":2},
+      {"name":"vf","kind":"text","length":5,"must":true},
+      {"name":"absn","kind":"text","length":15,"must":true},
+      {"name":"epnr","kind":"text","length":15,"must":true},
+      {"name":"ed","kind":"number","length":20,"check":"stamp"},
+      {"name":"fekz","kind":"number","length":1},
+      {"name":"fean","kind":"number","length":1},
+      {"name":"reserve2","kind":"text","length":1,"blank":true},
+      {"name":"prod-id","kind":"text","length":7},
+      {"name":"mod-id","kind":"text","length":8},
+      {"name":"ds-id","kind":"text","length":32,"must":true},
+      {"name":"intern1","kind":"number","length":20,"blank":true},
+      {"name":"na1","kind":"text","length":30,"must":true},
+      {"name":"na2","kind":"text","length":30},
+      {"name":"na3","kind":"text","length":30},
+      {"name":"str","kind":"text","length":33},
+      {"name":"hnr","kind":"text","length":9},
+      {"name":"plz","kind":"number","length":5},
+      {"name":"ort","kind":"text","length":34,"must":true},
+      {"name":"az-vu","kind":"text","length":20},
+      {"name":"bbnrvu","kind":"text","length":15,"must":true},
+      {"name":"bbnras","kind":"text","length":15},
+      {"name":"bbnrbv","kind":"text","length":15,"must":true},
+      {"name":"mnrbv","kind":"text","length":17,"must":true},
+      {"name":"abmo","kind":"number","length":6},
+      {"name":"vemo","kind":"number","length":6},
+      {"name":"mevo","kind":"text","length":1,"must":true},
+      {"name":"vzsvtg","kind":"text","length":1,"must":true,"pattern":"[\\+\\-]"},
+      {"name":"svtg","kind":"number","length":2},
+      {"name":"vzlga","kind":"text","length":1,"must":true,"pattern":"[\\+\\-]"},
+      {"name":"lga","kind":"number","length":8},
+      {"name":"lgaf","kind":"number","length":1},
+      {"name":"vzega","kind":"text","length":1,"must":true,"pattern":"[\\+\\-]"},
+      {"name":"ega","kind":"number","length":9},
+      {"name":"vzegab","kind":"text","length":1,"must":true,"pattern":"[\\+\\-]"},
+      {"name":"egab","kind":"number","length":8},
+      {"name":"bz","kind":"text","length":1,"must":true},
+      {"name":"vzpb","kind":"text","length":1,"must":true,"pattern":"[\\+\\-]"},
+      {"name":"pb","kind":"number","length":8},
+      {"name":"dbmiv","kind":"text","length":1,"must":true},
+      {"name":"dbhbv","kind":"text","length":1,"must":true},
+      {"name":"reserve3","kind":"text","length":2,"blank":true},
+      {"name":"DBMI","kind":"block","length":0,"count":"dbmiv","use":"DBMI"},
+      {"name":"DBHB","kind":"block","length":0,"count":"dbhbv","use":"DBHB"}
+    ]
+  },
+  "blocks": {
+    "DBMI": [
+      {"name":"ke","kind":"fixed","length":4,"must":true,"value":"DBMI"},
+      {"name":"kean","kind":"text","length":20,"must":true},
+      {"name":"fmna","kind":"text","length":30,"must":true},
+      {"name":"vona","kind":"text","length":30,"must":true},
+      {"name":"vosa","kind":"text","length":20},
+      {"name":"nazu","kind":"text","length":20},
+      {"name":"titel","kind":"text","length":20},
+      {"name":"ge","kind":"text","length":1,"must":true},
+      {"name":"gbdt","kind":"date","length":8}
+    ],
+    "DBHB": [
+      {"name":"ke","kind":"fixed","length":4,"must":true,"value":"DBHB"},
+      {"name":"vzhb","kind":"text","length":1,"must":true,"pattern":"[\\+\\-]"},
+      {"name":"hb","kind":"number","length":8}
+    ]
+  }
+}

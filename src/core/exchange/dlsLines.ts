@@ -2,7 +2,7 @@ import spec from '../../data/formats/dls.json' with { type: 'json' }
 import { round } from '../money.ts'
 import type { Church } from '../payroll/kinds.ts'
 import { churchFields } from '../payroll/reports.ts'
-import { inGross, isConversion, type PayLine, type Slip, taxOf } from '../payroll/slip.ts'
+import { inGross, isConversion, type PayLine, type Slip, taxOf, voluntaryLine } from '../payroll/slip.ts'
 import { standardWageType, type TaxKind, type Unit, type WageKind } from '../payroll/wagetypes.ts'
 import type { Cell } from './gdpdu.ts'
 
@@ -21,7 +21,7 @@ export interface DlsEntry {
   flatRate: number | null
 }
 
-const unitNames: Record<Unit, string> = { amount: '', hour: 'Stunden', day: 'Tage', km: 'Kilometer', trip: 'Fahrten', meal: 'Essen', piece: 'Stück' }
+const unitNames: Record<Unit, string> = { amount: '', hour: 'Stunden', day: 'Tage', km: 'Kilometer', trip: 'Fahrten', meal: 'Essen', piece: 'Stück', percent: 'Prozent' }
 const flatRates: Partial<Record<TaxKind, number>> = { pauschal2: 2, pauschal15: 15, pauschal20: 20, pauschal25: 25, pauschal30: 30 }
 const suffix: Record<TaxKind, string> = { laufend: 'L', sonstig: 'S', frei: 'F', pauschal2: 'P2', pauschal15: 'P15', pauschal20: 'P20', pauschal25: 'P25', pauschal30: 'P30' }
 /** Taxes, contributions and the payout: worked out by the program, neither pay nor a deduction from the net pay. */
@@ -48,8 +48,7 @@ export function entriesOf(s: Slip): DlsEntry[] {
     return [{ key: nr, nr, name: w.name, kind: w.kind, tax: w.tax, lstb: w.lstb, amount, calc: null, flatRate: null }]
   }
   // Voluntary members: 8020 and 9020 among the lines hold the whole contribution and the employer's half.
-  const voluntary = s.sv.lines.some((l) => l.gruppe === '9000')
-  const own = s.sv.lines.filter((l) => !(voluntary && ['kv', 'kvZusatz', 'pv'].includes(l.branch)))
+  const own = s.sv.lines.filter((l) => !voluntaryLine(l))
   const sum = (side: 'arbeitnehmer' | 'arbeitgeber' | 'gesamt', ...branches: string[]) => own.reduce((n, l) => (branches.includes(l.branch) ? n + l[side] : n), 0)
   const mini = s.person.personGroup === '109'
   const t = taxOf(s)

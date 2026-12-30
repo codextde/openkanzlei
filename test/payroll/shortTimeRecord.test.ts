@@ -3,10 +3,12 @@ import { beforeAll, expect, test } from 'bun:test'
 import { newConstruction, noConstruction } from '../../src/core/payroll/constructionRates.ts'
 import type { RecordInput } from '../../src/core/payroll/record.ts'
 import { firstAnswers } from '../../src/core/payroll/requestKinds.ts'
+import { checkXmlFile } from '../../src/core/payroll/svXml.ts'
+import { withApproval } from '../../src/core/payroll/transport/procedures.ts'
 import type { XmlFields } from '../../src/core/payroll/xmlSchema.ts'
 import type { Client } from '../../src/server/module.ts'
 import { saveClientSetting } from '../../src/server/modules/clients/index.ts'
-import { addMovement, changeEmployee, createEmployee, removeMovement } from '../../src/server/modules/payroll/service.ts'
+import { addMovement, changeEmployee, createEmployee, removeMovement, setAbsence } from '../../src/server/modules/payroll/service.ts'
 import { requestsPage } from '../../src/server/modules/payroll/requests.ts'
 import type { PayrollSettings } from '../../src/server/modules/payroll/settings.ts'
 import { type CaseInput, claims, saveCase, submitClaim } from '../../src/server/modules/payroll/shortTime.ts'
@@ -50,12 +52,23 @@ test('a month of Kurzarbeitergeld: amounts, hours and people', () => {
   expect(p.items()).toEqual([])
 })
 
+test('a quarantine in a month with short-time work: its first day in the month', () => {
+  const p = firm({ salary: 2_500_00, taxClass: 3, childAllowance: 1 })
+  saveCase(w.db, p.client().id, null, approval(), 1)
+  setAbsence(w.db, p.client().id, { employeeId: p.employeeId, kind: 'quarantine', start: '2026-01-28', end: '2026-02-05' })
+  p.lock('2026-02', [{ nr: '6000', quantity: 40 }])
+  const { text, findings } = p.file()
+  expect(findings).toEqual([])
+  has(text, 'Quarantaene_ab>2026-02-01<')
+})
+
 test('seasonal short-time work: Wintergeld and the refund of contributions', () => {
   const p = firm({ salary: 2_400_00, insurer: '15027365', construction: newConstruction() }, { construction: { ...noConstruction, fund: 'bau', account: '0815' } })
   saveCase(w.db, p.client().id, null, approval({ kind: 'seasonal', caseNumber: null, end: null }), 1)
   p.lock('2026-02', [{ nr: '6001', quantity: 80 }, { nr: '1530', quantity: 80 }, { nr: '1531', quantity: 12.5 }])
   const { text, findings } = p.file()
   expect(findings).toEqual([])
+  expect(checkXmlFile('shortTime', withApproval(text, { product: '7654321', modification: '12345678' }), true)).toEqual([])
   has(text, 'Umlage_Kontonummer>0815<', 'Geleistete_Stunden_MWG>80<', 'Betrag_MWG>80.00<', 'Ausfallstunden_ZWG>12.5<', 'Ausfallstunden_ZWG_Betrag>31.25<', 'Zusatzbeitrag>2.69<', 'SV_Erstattung_Umlage_Arbeitnehmer>', 'zu S-Kug aus Abschnitt 4.4', '<n4:SKug>')
   expect(text).not.toContain('Anzahl_Gesamt')
 })

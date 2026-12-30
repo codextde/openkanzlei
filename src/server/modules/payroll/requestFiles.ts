@@ -4,6 +4,7 @@ import type { Db } from '../../db.ts'
 import { AppError, type Client, type Module } from '../../module.ts'
 import { plainTable, reportPdf } from '../../pdf.ts'
 import { clientOf, file } from './files.ts'
+import { confirmationPdf } from './requestConfirmation.ts'
 import { listRequests } from './requests.ts'
 
 export function requestsPdf(db: Db, client: Client, ids: number[]): Promise<Uint8Array> {
@@ -31,6 +32,10 @@ export function requestsPdf(db: Db, client: Client, ids: number[]): Promise<Uint
 }
 
 export const requestRoutes: NonNullable<Module['routes']> = {
+  'GET /payroll/:clientId/request-confirmation': (c) => {
+    const client = clientOf(c)
+    return file(confirmationPdf(c.db, client, Number(c.url.searchParams.get('id'))), `Antragsbestätigung ${client.name}.pdf`)
+  },
   'GET /payroll/:clientId/requests': (c) => {
     const client = clientOf(c)
     const ids = (c.url.searchParams.get('ids') ?? '').split(',').map(Number)

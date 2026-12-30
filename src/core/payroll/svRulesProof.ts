@@ -22,13 +22,15 @@ function sharedRules({ r, v, today, say }: RuleCase) {
   if (!isCompanyNumber(text(v, 'bbnras'))) say('BBNRAS', code('241'), 'ist keine Betriebsnummer')
 }
 function proofRules({ v, say }: RuleCase) {
+  if (!/^UV0[135678]$/.test(text(v, 'mdgrund'))) say('MDGRUND', 'DSLN250', 'ist nicht zulässig')
+  // A cancellation carries no figures.
+  if (v.kennzst === 'J') return
   for (const [field, missing, other] of [['zrvon', 'DSLN204', 'DSLN205'], ['zrbis', 'DSLN207', 'DSLN208']] as const) {
     const d = day(v, field)
     if (!d) say(field.toUpperCase(), missing, 'fehlt')
     else if (Number(d.slice(0, 4)) !== num(v, 'jahr')) say(field.toUpperCase(), other, 'liegt nicht im Meldejahr')
   }
   if (!data.accidentOffices[text(v, 'bbnruv') as keyof typeof data.accidentOffices]) say('BBNRUV', v.bbnruv ? 'DSLN201' : 'DSLN200', v.bbnruv ? 'gehört keinem Unfallversicherungsträger' : 'fehlt')
-  if (!/^UV0[135678]$/.test(text(v, 'mdgrund'))) say('MDGRUND', 'DSLN250', 'ist nicht zulässig')
   const reason = text(v, 'uvgrund')
   if (reason && reason !== 'A09') say('UVGRUND', 'DSLN260', 'ist nicht zulässig')
   if (reason && !data.accidentByHead.includes(text(v, 'bbnruv'))) say('BBNRUV', 'DSLN202', 'rechnet nach dem Entgelt ab')

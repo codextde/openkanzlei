@@ -17,6 +17,7 @@ export default function TaxAuditPage() {
       <PackageCard />
       {mayPayroll && <WageTaxCard />}
       <ExportList kinds={['z3']} title="Bisherige Pakete" />
+      {mayPayroll && <Card title="Prüfung der Rentenversicherung (euBP)" actions={<Button href="/lohn-auswertungen?ansicht=pruefung">Öffnen</Button>}><p className="text-muted">Lohn und Buchführung in den Dateien der Rentenversicherung, die Buchführung auch für Mandanten ohne Lohn in diesem Programm.</p></Card>}
       <Auditors />
     </Page>
   )

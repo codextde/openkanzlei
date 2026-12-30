@@ -15,10 +15,10 @@ function pick(text: string, keys: string[]): Record<string, unknown> {
   const all = json<Record<string, unknown> | null>(text, null) ?? {}
   return Object.fromEntries(keys.flatMap((k) => (all[k] === undefined ? [] : [[k, all[k]]])))
 }
-/** The PIN for the accident insurer is a login. */
+/** The PINs for the accident insurers are logins. */
 function ownSettings(text: string, areas: Area[]): string {
-  const found = pick(text, areas.flatMap((a) => settings[a]?.split(' ') ?? [])) as Record<string, unknown> & { payroll?: { bg?: object } | null }
-  return JSON.stringify(found.payroll?.bg ? { ...found, payroll: { ...found.payroll, bg: { ...found.payroll.bg, pin: '' } } } : found)
+  const found = pick(text, areas.flatMap((a) => settings[a]?.split(' ') ?? [])) as Record<string, unknown> & { payroll?: { bg?: { others?: object[] } } | null }
+  return JSON.stringify(found.payroll?.bg ? { ...found, payroll: { ...found.payroll, bg: { ...found.payroll.bg, pin: '', ...(found.payroll.bg.others ? { others: found.payroll.bg.others.map((o) => ({ ...o, pin: '' })) } : {}) } } } : found)
 }
 
 /** Fields that hold both the client's own and the firm's: only what is named goes out, and only that is read in. */

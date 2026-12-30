@@ -63,7 +63,7 @@ function Ask({ data, job, onClose }: { data: Data; job?: number; onClose: () => 
   const free = data.holidays.filter((h) => start && to && h.date >= start && h.date <= to)
   return (
     <Dialog open size="sm" title="Freie Tage beantragen" onClose={onClose} footer={<><Button onClick={onClose}>Abbrechen</Button><Button look="primary" type="submit" form="ask" busy={ask.isPending} disabled={!start || (kind === 'parental' && !childBorn)}>Beantragen</Button></>}>
-      <Form id="ask" className="grid grid-cols-1 gap-3.5" onSubmit={() => start && ask.mutate({ ...span, note: note || null, data: kind === 'parental' ? { childBorn: childBorn!, asked: today() } : kind === 'special' ? { occasion: note } : {} })}>
+      <Form id="ask" className="grid grid-cols-1 gap-3.5" onSubmit={() => start && ask.mutate({ ...span, note: note || null, data: kind === 'parental' ? { childBorn: childBorn! } : kind === 'special' ? { occasion: note } : {} })}>
         <Field label="Was?"><Select value={kind} onChange={setKind} options={kinds.map((k) => ({ value: k.kind, label: k.label }))} /></Field>
         <Fields>
           <Field label="Erster freier Tag" error={error?.field === 'start' && error.message}><DateInput autoFocus value={start} onChange={(d) => (setStart(d), end && d && d > end && setEnd(d))} /></Field>

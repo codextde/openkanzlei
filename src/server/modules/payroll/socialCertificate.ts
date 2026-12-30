@@ -1,6 +1,8 @@
 import type { Content, TableCell } from 'pdfmake/interfaces'
 import { formatDate, today, year as yearOf } from '../../../core/dates.ts'
 import { dueBy } from '../../../core/payroll/due.ts'
+import { activityWords, contributionGroupWords, personGroupWords } from '../../../core/payroll/keyWords.ts'
+import { fundOf, inProfessionalFund } from '../../../core/payroll/professionalFunds.ts'
 import { fullName } from '../../../core/payroll/record.ts'
 import { getClient } from '../../access.ts'
 import type { Db } from '../../db.ts'
@@ -69,8 +71,19 @@ export function certificateNotices(db: Db, client: Client, year: number, employe
 }
 
 /** The same for everybody: it stands once at the top. */
-const onTop = ['Betriebsnummer des Arbeitgebers', 'Name des Arbeitgebers', 'Personalnummer', 'Versicherungsnummer', 'Name', 'Vorname', 'Titel', 'Abgabegrund', 'Stornierung']
-const grid = (rows: [string, string][]): Content => ({
+const onTop = ['Betriebsnummer des Arbeitgebers', 'Betriebsnummer des Beschäftigungsbetriebs', 'Hauptbetriebsnummer', 'Name des Arbeitgebers', 'Personalnummer', 'Versicherungsnummer', 'Name', 'Vorname', 'Titel', 'Abgabegrund', 'Stornierung']
+/** Data for the tax office and about the health insurance of short-term workers are not for this paper. */
+const notShown = ['Steuernummer des Arbeitgebers', 'Steuer-Identifikationsnummer', 'Art der Besteuerung', 'Krankenversicherungsschutz']
+/** What the employee reads of one notice, keys in words. */
+export const certificateFields = (n: Notice, jobTitle: string | null): [string, string][] =>
+  n.fields.filter(([k]) => !onTop.includes(k) && !notShown.includes(k)).map(([k, v]) => [k, k === 'Personengruppe' ? personGroupWords(v) : k.startsWith('Beitragsgruppe') ? contributionGroupWords(v.replaceAll(' ', '')) : k === 'Tätigkeitsschlüssel' ? activityWords(v, jobTitle) : v])
+const wordy = (v: string) => v.length > 60
+/** Two facts a line; what needs words gets one of its own. */
+const factsOf = (rows: [string, string][]): Content[] => [
+  grid(rows.filter(([, v]) => !wordy(v))),
+  { table: { widths: [116, '*'], body: rows.filter(([, v]) => wordy(v)).map(([k, v]): TableCell[] => [{ text: k, style: 'muted' }, v]) }, layout: plainTable, fontSize: 8.5 },
+].filter((g) => (g.table.body as unknown[]).length)
+const grid = (rows: [string, string][]) => ({
   table: { widths: [116, '*', 116, '*'], body: Array.from({ length: Math.ceil(rows.length / 2) }, (_, i): TableCell[] => [rows[i * 2]!, rows[i * 2 + 1] ?? ['', '']].flatMap(([k, v]): TableCell[] => [{ text: k, style: 'muted' }, v])) },
   layout: plainTable, fontSize: 8.5,
 })
@@ -84,20 +97,21 @@ export function socialCertificatePdf(db: Db, client: Client, year: number, emplo
     content: list.map((p, i): Content => {
       const e = employee(db, client.id, p.employeeId, '9999-12-31')
       const facts = new Map(p.notices.at(-1)!.fields)
+      const fund = inProfessionalFund(e) ? fundOf(e.pensionFundOffice) : null
       return {
         ...(i > 0 && { pageBreak: 'before' as const }),
         stack: [
           { text: client.name, bold: true }, { text: [client.street, [client.zip, client.city].filter(Boolean).join(' ')].filter(Boolean).join(', '), style: 'muted', margin: [0, 0, 0, 18] },
           { text: p.name }, { text: e.street ?? '' }, { text: [e.zip, e.city].filter(Boolean).join(' '), margin: [0, 0, 0, 22] },
           { text: `Meldebescheinigung zur Sozialversicherung ${year}`, style: 'title', margin: [0, 0, 0, 6] },
-          { text: 'Diese Angaben haben wir für Sie an die Sozialversicherung gemeldet (§ 28a Abs. 5 SGB IV). Aus dem gemeldeten Entgelt berechnet die Rentenversicherung später Ihre Rente. Bitte prüfen Sie die Angaben und bewahren Sie das Blatt auf.', margin: [0, 0, 0, 8] },
-          grid([['Versicherungsnummer', facts.get('Versicherungsnummer') ?? 'noch nicht bekannt'], ['Personalnummer', String(p.number)], ['Arbeitgeber', client.name], ['Betriebsnummer', facts.get('Betriebsnummer des Arbeitgebers') ?? '']]),
+          { text: `Diese Angaben haben wir für Sie an die Sozialversicherung gemeldet (§ 28a Abs. 5 SGB IV). ${fund ? 'Ihr Versorgungswerk hat eine Kopie der Meldungen bekommen.' : 'Aus dem gemeldeten Entgelt berechnet die Rentenversicherung später Ihre Rente.'} Bitte prüfen Sie die Angaben und bewahren Sie das Blatt auf.`, margin: [0, 0, 0, 8] },
+          grid([['Versicherungsnummer', facts.get('Versicherungsnummer') ?? 'noch nicht bekannt'], ['Personalnummer', String(p.number)], ['Arbeitgeber', client.name], ['Betriebsnummer', facts.get('Betriebsnummer des Beschäftigungsbetriebs') ?? facts.get('Betriebsnummer des Arbeitgebers') ?? ''], ...(fund ? [['Versorgungswerk', fund.name], ['Mitgliedsnummer', e.pensionFundNumber ?? 'noch nicht bekannt']] as [string, string][] : [])]),
           ...p.notices.map((n): Content => ({
             unbreakable: true,
             stack: [
               { text: n.fields.find(([k]) => k === 'Abgabegrund')![1], style: 'h2', margin: [0, 14, 0, 2] },
               { text: [`Gemeldet am ${formatDate(n.submittedAt)}`, n.cancels ? '. Damit wurde die frühere Meldung mit diesen Angaben storniert.' : n.state === 'replaced' ? '. Diese Meldung wurde später storniert.' : ''], style: 'muted', margin: [0, 0, 0, 3] },
-              grid(n.fields.filter(([k]) => !onTop.includes(k))),
+              ...factsOf(certificateFields(n, e.jobTitle)),
             ],
           })),
         ],

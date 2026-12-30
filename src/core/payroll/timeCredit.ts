@@ -122,6 +122,11 @@ export function creditFindings(e: EmployeeRecord, month: string, miniLimit: Cent
   if (e.partialRetirement?.model === 'block') say('stop', 'Zusammen mit der Altersteilzeit im Blockmodell rechnet das Programm es nicht.')
   if (e.netPay) say('stop', 'Zusammen mit einer Nettolohnvereinbarung rechnet das Programm es nicht.')
   if (e.payKind === 'salary' && e.kind !== 'minijob' && e.salary - c.saving <= miniLimit && creditPhase(e, month) === 'work') say('stop', `Es müssen mehr als ${formatEuro(miniLimit)} im Monat fällig bleiben (§ 7b Nr. 5 SGB IV).`)
+  // Who does not come back to work has no claim to Krankengeld in the leave (§ 243 SGB V, meeting of the insurers of 24./25.11.2009, no. 14).
+  if (creditPhase(e, month) === 'leave' && (!c.end || (e.end && c.end >= e.end))) {
+    if (e.contributionGroup[0] === '1') result.push({ level: 'hint', field: 'contributionGroup', text: 'Wertguthaben: Folgt auf die Freistellung keine Arbeit mehr, gilt der ermäßigte Beitragssatz zur Krankenversicherung. Bitte an erster Stelle der Beitragsgruppen 3 eintragen (§ 243 SGB V).' })
+    else if (e.privateSickPay && (e.contributionGroup[0] === '9' || (e.contributionGroup[0] === '0' && (e.privateHealth || e.voluntary?.selfPays)))) result.push({ level: 'hint', field: 'privateSickPay', text: 'Wertguthaben: Folgt auf die Freistellung keine Arbeit mehr, folgt der Zuschuss zur Krankenversicherung dem ermäßigten Beitragssatz. Bitte „Mit Anspruch auf Krankengeld“ ausschalten.' })
+  }
   if (e.kind === 'director' || e.kind === 'owner') say('hint', 'Bei beherrschenden Gesellschaftern erkennt die Finanzverwaltung Zeitwertkonten nicht an, der Lohn fließt sofort zu (BMF 08.08.2019).')
   return result
 }

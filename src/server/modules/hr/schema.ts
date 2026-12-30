@@ -142,4 +142,7 @@ export const hrSchema = [
      agreedAt TEXT, paid INTEGER, paidMonth TEXT, PRIMARY KEY (employeeId, year));`,
   // Registration papers of a car for the DLS-Fahrtenbuch.
   'ALTER TABLE hrVehicles ADD COLUMN papers TEXT',
+  // The names of illnesses stay here; payroll learns which sick notes belong together.
+  `UPDATE payAbsences SET sameRef = (SELECT 'leave:' || MIN(o.id) FROM hrAbsences h JOIN hrAbsences o ON o.employeeId = h.employeeId AND LOWER(TRIM(o.illness)) = LOWER(TRIM(h.illness))
+     WHERE 'leave:' || h.id = payAbsences.ref AND h.kind = 'sick' AND TRIM(h.illness) <> '' AND o.kind = 'sick' AND o.status = 'approved' HAVING COUNT(*) > 1) WHERE kind = 'sick'`,
 ]

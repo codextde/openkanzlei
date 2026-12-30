@@ -177,7 +177,7 @@ export function Switch({ checked, onChange, label, hint, disabled }: { checked: 
 }
 export const Checkbox = ({ checked, onChange, label, disabled }: { checked: boolean; onChange: (checked: boolean) => void; label: ReactNode; disabled?: boolean }) => (
   <label className="flex items-center gap-2 py-1 cursor-pointer">
-    <input type="checkbox" className="size-4 accent-(--accent)" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+    <input type="checkbox" className="size-4 shrink-0 accent-(--accent)" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
     <span>{label}</span>
   </label>
 )

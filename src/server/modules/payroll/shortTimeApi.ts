@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { shortTimeKinds, type ShortTimeKind } from '../../../core/payroll/shortTime.ts'
-import { client, zDate, zId, zMonth } from '../../module.ts'
+import { AppError, client, zDate, zId, zMonth } from '../../module.ts'
+import { employerNumbers } from './reportNumbers.ts'
 import { employees } from './service.ts'
 import { payrollSettings } from './settings.ts'
 import { sickClaims } from './sickClaims.ts'
@@ -28,6 +29,7 @@ export const shortTimeApi = {
     departments: [...new Set(employees(c.db, c.clientId, { who: 'active' }).flatMap((e) => (e.department ? [e.department] : [])))].sort((a, b) => a.localeCompare(b, 'de')),
   })),
   saveShortTime: client('lohn:write', { id: zId.nullable(), data: zCase }, (c, i) => {
+    if (!employerNumbers(c.client).includes(i.data.companyNumber)) throw new AppError(`${i.data.companyNumber} ist keine Betriebsnummer dieses Mandanten. Bitte zuerst in den Lohn-Einstellungen eintragen.`, 'companyNumber')
     const id = c.db.tx(() => saveCase(c.db, c.clientId, i.id, i.data, c.user.id))
     c.audit(i.id ? 'update' : 'create', 'payShortTime', id)
     return { id }

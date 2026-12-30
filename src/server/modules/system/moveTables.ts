@@ -232,34 +232,38 @@ const lists: Partial<Record<Area, string>> = {
     payRuns: id month no status payDate approvedAt lockedAt bookedAt paidAt
     payslips: id runId employeeId month payMonth gross tax social net payout cost data replaces
     payRecurring: id employeeId nr quantity rate amount months start end cost text
-    payMovements: id employeeId month nr quantity rate amount cost text source ref createdAt
-    payAbsences: id employeeId kind start end days data ref createdAt
+    payMovements: id employeeId month nr quantity rate amount cost text paidOn source ref createdAt
+    payAbsences: id employeeId kind cause sameRef paidUntil start end days data ref createdAt
     payStatements: id insurer month estimated groups total carried submittedAt ticket createdAt
-    payNotices: id employeeId key reason start due data state cancels submittedAt ticket createdAt
+    payNotices: id employeeId key reason start due data record source review state cancels submittedAt ticket createdAt
+    payAccidentProofs: id kind year key office firm due data answer state cancels change submittedAt ticket createdAt
     payPensionNotices: id employeeId key reason day data state cancels submittedAt ticket createdAt
     payCarry: employeeId year data
     payHolidayCarry: employeeId year data
     payRecalc: employeeId month reason
     payInsurerAnswers: employeeId month data
     payLoans: id employeeId text amount rate paidBefore start
-    payPlans: id employeeId kind provider contract employee employer start end iban bic
+    payPlans: id employeeId kind provider contract employee employer fromOnce taxed start end iban bic
     payClaims: id employeeId kind creditor reference served total monthly exempt dependants paidBefore start end iban bic
     payDebtorStatements: claimId state data sentAt documentId
-    payRequests: id employeeId kind start end data sheet state submittedAt ticket createdAt
+    payRequests: id employeeId kind start end data sheet state cancels cause follows kept submittedAt ticket createdAt
     payPaid: ref date
     payCashLines: ref reference name iban amount text
-    payFiles: id sender procedure receiver number content text createdAt
-    payClaimNotes: employeeId month kind data
-    payAnswers: id key kind employeeId reference data state createdAt doneAt
+    payFiles: id sender procedure receiver number content text month createdAt
+    svSendings: id fileId test server name request state trackingId text createdAt
+    svSent: id sendingId employeeId record who title about content freedAt
+    payClaimNotes: employeeId month kind start data
+    payLevyClaims: id employeeId month kind start data record state submittedAt ticket cancelledAt cancelTicket kept
+    payAnswers: id key kind employeeId reference data papers state createdAt doneAt
     payShortTime: id kind department companyNumber kugNumber caseNumber agency council start end createdAt
-    payShortTimeClaims: id caseId month state amount corrected list submittedAt paidAt paidAmount
+    payShortTimeClaims: id caseId month state amount corrected list submittedAt ticket paidAt paidAmount
     payDisabilityProofs: employeeId data
     payDisabilityYears: year data submittedAt ticket
     payFundReports: month submittedAt ticket
     paySurveyMonths: month data submittedAt
     payBonusPools: year data
     payTariffs: id data createdAt
-    wageTypes: nr data hidden
+    wageTypes: nr data hidden history
     hrProfiles: employeeId modelId tracksTime balanceFrom balanceStart permit permitUntil disabledFrom expecting positionId managerId
     hrModels: id name week breakMinutes start end archived
     hrShifts: id employeeId day start end breaks breakMinutes cost source status replaces removal reason answer createdAt decidedAt

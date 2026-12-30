@@ -157,4 +157,85 @@ export const payrollSchema = [
      id INTEGER PRIMARY KEY, clientId INTEGER NOT NULL REFERENCES clients(id), key TEXT NOT NULL, kind TEXT NOT NULL, employeeId INTEGER REFERENCES employees(id) ON DELETE CASCADE,
      reference TEXT, data TEXT NOT NULL, state TEXT NOT NULL DEFAULT 'open' CHECK (state IN ('open','taken','noted')), createdAt TEXT NOT NULL, createdBy INTEGER, doneAt TEXT, doneBy INTEGER, UNIQUE (clientId, key));
    CREATE INDEX payAnswersByReference ON payAnswers(clientId, reference);`,
+  // The way to the communication servers of the insurers and the pension insurance. A key without a certificate is a request on its way to the trust centre; without a client it is the firm's own.
+  `ALTER TABLE payFiles ADD COLUMN month TEXT;
+   CREATE TABLE svKeys (
+     id INTEGER PRIMARY KEY, clientId INTEGER REFERENCES clients(id), number TEXT NOT NULL, firm TEXT NOT NULL, person TEXT NOT NULL, key TEXT NOT NULL, request TEXT NOT NULL,
+     certificate TEXT, validFrom TEXT, validTo TEXT, createdAt TEXT NOT NULL, createdBy INTEGER);
+   CREATE UNIQUE INDEX svKeysOpen ON svKeys(number, COALESCE(clientId, 0)) WHERE certificate IS NULL;
+   CREATE TABLE svSendings (
+     id INTEGER PRIMARY KEY, clientId INTEGER NOT NULL REFERENCES clients(id), fileId INTEGER NOT NULL REFERENCES payFiles(id), test INTEGER NOT NULL, server TEXT NOT NULL, name TEXT NOT NULL, request TEXT NOT NULL,
+     state TEXT NOT NULL DEFAULT 'sending' CHECK (state IN ('sending','accepted','refused')), trackingId TEXT, text TEXT, createdAt TEXT NOT NULL, createdBy INTEGER);
+   CREATE UNIQUE INDEX svSendingsOnce ON svSendings(fileId) WHERE test = 0 AND state <> 'refused';
+   CREATE INDEX svSendingsByClient ON svSendings(clientId, id);
+   CREATE TABLE svInbox (
+     id INTEGER PRIMARY KEY, clientId INTEGER REFERENCES clients(id), number TEXT NOT NULL, trackingId TEXT NOT NULL, name TEXT NOT NULL, hash TEXT NOT NULL, receiver TEXT NOT NULL, test INTEGER NOT NULL, code TEXT, text TEXT,
+     data BLOB, unread INTEGER NOT NULL DEFAULT 0, fetchedAt TEXT NOT NULL, fetchedBy INTEGER, acknowledgedAt TEXT, UNIQUE (number, trackingId, name, hash));`,
+  // What went out, one copy of every record at the moment of sending: marks, refusals, corrections and cancellations work from it. `freedAt`: since then it may go out again.
+  // And the clients an administrator lets use the certificate of the firm, with the numbers this holds for.
+  `CREATE TABLE svSent (
+     id INTEGER PRIMARY KEY, clientId INTEGER NOT NULL REFERENCES clients(id), sendingId INTEGER NOT NULL REFERENCES svSendings(id), employeeId INTEGER REFERENCES employees(id) ON DELETE SET NULL,
+     record TEXT NOT NULL, who TEXT NOT NULL, title TEXT NOT NULL, about TEXT, content TEXT, freedAt TEXT);
+   CREATE INDEX svSentByRecord ON svSent(clientId, record);
+   CREATE INDEX svSentBySending ON svSent(sendingId);
+   CREATE TABLE svReleases (
+     clientId INTEGER PRIMARY KEY REFERENCES clients(id), sender TEXT NOT NULL, company TEXT NOT NULL, payer TEXT NOT NULL, createdAt TEXT NOT NULL, createdBy INTEGER);
+   ALTER TABLE payShortTimeClaims ADD COLUMN ticket TEXT;
+   UPDATE svInbox SET data = NULL WHERE unread = 0;`,
+  // What a sick note is for: after an accident at work or a cure somebody else pays.
+  'ALTER TABLE payAbsences ADD COLUMN cause TEXT;',
+  // Notices: `record` is what the master data said when it went out, `source` stands for the data it was worked out from ('' for those of earlier versions), `review` for what the program reports today although they have not changed.
+  `ALTER TABLE payNotices ADD COLUMN record TEXT;
+   ALTER TABLE payNotices ADD COLUMN source TEXT;
+   ALTER TABLE payNotices ADD COLUMN review TEXT;
+   UPDATE payNotices SET source = '' WHERE state = 'submitted';`,
+  // Lohnnachweis: query and proof of a year for one Unternehmensnummer, kept with every name as they went out (Beitragsabrechnung). `key`: its name in the files. `answer`: classes and way of charging from the carrier. `change`: what a proof that is out would say today ('' = nothing any more); it waits for the user.
+  `CREATE TABLE payAccidentProofs (
+     id INTEGER PRIMARY KEY, clientId INTEGER NOT NULL REFERENCES clients(id), kind TEXT NOT NULL CHECK (kind IN ('query','proof')), year INTEGER NOT NULL, key TEXT NOT NULL, office TEXT NOT NULL, firm TEXT NOT NULL,
+     due TEXT NOT NULL, data TEXT NOT NULL, answer TEXT, state TEXT NOT NULL DEFAULT 'open' CHECK (state IN ('open','submitted','replaced')), cancels INTEGER REFERENCES payAccidentProofs(id),
+     change TEXT, submittedAt TEXT, submittedBy INTEGER, ticket TEXT, createdAt TEXT NOT NULL);
+   CREATE INDEX payAccidentProofsByClient ON payAccidentProofs(clientId, year);`,
+  // What a wage type was before: closed months keep it. [{until: "2026-06", data}], an empty data stands for the standard one.
+  'ALTER TABLE wageTypes ADD COLUMN history TEXT;',
+  // Sick notes with the same value are for the same illness: they share the six weeks of pay.
+  'ALTER TABLE payAbsences ADD COLUMN sameRef TEXT;',
+  // What the user says about a refund claim belongs to one illness, not to the month: `start` is its first day, empty for those of earlier versions.
+  `CREATE TABLE payClaimNotesNew (
+     employeeId INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE, clientId INTEGER NOT NULL, month TEXT NOT NULL, kind TEXT NOT NULL, start TEXT NOT NULL DEFAULT '', data TEXT NOT NULL, PRIMARY KEY (employeeId, month, kind, start)) WITHOUT ROWID;
+   INSERT INTO payClaimNotesNew (employeeId, clientId, month, kind, data) SELECT employeeId, clientId, month, kind, data FROM payClaimNotes;
+   DROP TABLE payClaimNotes;
+   ALTER TABLE payClaimNotesNew RENAME TO payClaimNotes;`,
+  // Refund claims that were handed in, as they were then. `record`: id in the file, empty when somebody has typed it into the SV-Meldeportal. `kept`: the difference the user has seen and leaves ('' = the claim is not due any more).
+  `CREATE TABLE payLevyClaims (
+     id INTEGER PRIMARY KEY, clientId INTEGER NOT NULL REFERENCES clients(id), employeeId INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE, month TEXT NOT NULL, kind TEXT NOT NULL CHECK (kind IN ('sick','ban','maternity')), start TEXT NOT NULL,
+     data TEXT NOT NULL, record TEXT, state TEXT NOT NULL CHECK (state IN ('submitted','cancelling','cancelled')), submittedAt TEXT NOT NULL, submittedBy INTEGER, ticket TEXT, cancelledAt TEXT, cancelTicket TEXT, kept TEXT);
+   CREATE INDEX payLevyClaimsByClient ON payLevyClaims(clientId, month);`,
+  // Last day with pay in sickness as the employer has entered it; empty: six weeks by law.
+  'ALTER TABLE payAbsences ADD COLUMN paidUntil TEXT;',
+  // Certificates: a cancellation is a request of its own (`cancels` the first one, `cause` the reason the office asks for), a new application after it belongs to the same case (`follows`).
+  `ALTER TABLE payRequests ADD COLUMN cancels INTEGER REFERENCES payRequests(id) ON DELETE CASCADE;
+   ALTER TABLE payRequests ADD COLUMN cause TEXT;
+   ALTER TABLE payRequests ADD COLUMN follows INTEGER REFERENCES payRequests(id) ON DELETE SET NULL;`,
+  // Lump sums of a pension: the day of the payment, which the insurer is told. Empty: the pay day of the month.
+  'ALTER TABLE payMovements ADD COLUMN paidOn TEXT;',
+  // A first day moved to an earlier one stood before the record it belongs to: the record begins with the job.
+  `UPDATE employeeChanges SET validFrom = (SELECT MIN(f.validFrom) FROM employeeChanges f WHERE f.employeeId = employeeChanges.employeeId)
+     WHERE validFrom = (SELECT f.validFrom FROM employeeChanges f WHERE f.employeeId = employeeChanges.employeeId ORDER BY f.id LIMIT 1);`,
+  // Entgeltumwandlung taken from one-time pay instead of the monthly pay.
+  'ALTER TABLE payPlans ADD COLUMN fromOnce INTEGER NOT NULL DEFAULT 0;',
+  // Certificates that are out: the changes since that the user has seen and leaves as they are.
+  'ALTER TABLE payRequests ADD COLUMN kept TEXT;',
+  // The employee has given up the tax-free amount of a pension contract for the Riester allowance.
+  'ALTER TABLE payPlans ADD COLUMN taxed INTEGER NOT NULL DEFAULT 0;',
+  // A release holds for every number that can stand in a report; NULL: from the time when it knew two of them.
+  'ALTER TABLE svReleases ADD COLUMN numbers TEXT;',
+  // Papers of an answer (base64, a JSON list) lie beside it; in the answer an empty text stands for each. What is settled needs none. The result of an audit is for those who see wages, not taxes.
+  `ALTER TABLE payAnswers ADD COLUMN papers TEXT;
+   UPDATE payAnswers SET papers = json_extract(data, '$.papers') WHERE json_valid(data) AND state = 'open' AND kind IN ('a1','clearance') AND json_array_length(data, '$.papers') > 0;
+   UPDATE payAnswers SET papers = json_array(json_extract(data, '$.paper')) WHERE json_valid(data) AND state = 'open' AND kind = 'audit' AND json_extract(data, '$.paper') IS NOT NULL;
+   UPDATE payAnswers SET data = json_set(data, '$.papers', CASE WHEN papers IS NULL THEN json('[]') ELSE (SELECT json_group_array('') FROM json_each(papers)) END) WHERE json_valid(data) AND kind IN ('a1','clearance');
+   UPDATE payAnswers SET data = json_set(data, '$.paper', CASE WHEN papers IS NULL THEN NULL ELSE '' END) WHERE json_valid(data) AND kind = 'audit';
+   UPDATE documents SET kind = 'payroll' WHERE source = 'sv' AND kind = 'assessment' AND finalAt IS NULL;`,
+  // Benefits taxed at 30 percent have two wage types now: what comes every month is regular pay (§ 23a Abs. 1 Satz 2 Nr. 3 SGB IV). A client's own version of the old one keeps its rules.
+  `UPDATE payRecurring SET nr = '3071' WHERE nr = '3070' AND months IS NULL AND NOT EXISTS (SELECT 1 FROM wageTypes w WHERE w.clientId = payRecurring.clientId AND w.nr = '3070' AND w.data <> '');`,
 ]

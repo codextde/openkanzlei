@@ -26,6 +26,8 @@ import { getTrip, listExpenses, listTrips, removeExpense, removeTrip, saveExpens
 /** The job, when a person has more than one. */
 const job = { job: zId.optional() }
 const text = (max: number) => z.string().trim().max(max).nullable().default(null)
+/** What a person says beside dates, kind and certificate: only what the kind cannot do without. Who pays, and what the insurer is asked, is for the employer. */
+const zOwnAbsence = zAbsenceData.pick({ child: true, alone: true, occasion: true, childBorn: true })
 const ask = Object.entries(leaveKinds).filter(([, k]) => k.by !== 'staff').map(([k]) => k) as [keyof typeof leaveKinds]
 
 /** Papers an employee attaches must be their own upload. */
@@ -101,11 +103,11 @@ export const selfApi = {
     }
   }),
   myLeaveDays: self({ ...job, ...zSpan }, (c, { job: id, ...i }) => leavePreview(c.db, own(c, id), i)),
-  myRequest: self({ ...job, kind: z.enum(ask), start: zDate, end: zDate, halfStart: z.boolean().default(false), halfEnd: z.boolean().default(false), note: text(500), documentId: zId.nullable().default(null), certificate: z.enum(['none', 'received']).default('none'), data: zAbsenceData.default({}) }, (c, { job: id, ...i }) => {
+  myRequest: self({ ...job, kind: z.enum(ask), start: zDate, end: zDate, halfStart: z.boolean().default(false), halfEnd: z.boolean().default(false), note: text(500), documentId: zId.nullable().default(null), certificate: z.enum(['none', 'received']).default('none'), data: zOwnAbsence.default({}) }, (c, { job: id, ...i }) => {
     const p = own(c, id)
     requireOwnUpload(c, p, i.documentId)
     // A picture of the certificate is a hint; the employer confirms that it is there.
-    return { id: addAbsence(c.db, p.client, { ...i, certificate: i.kind === 'sick' && i.certificate === 'received' ? 'asked' : 'none', employeeId: p.e.id }, { userId: c.user.id, by: 'employee' }) }
+    return { id: addAbsence(c.db, p.client, { ...i, data: i.kind === 'parental' ? { ...i.data, asked: today() } : i.data, certificate: i.kind === 'sick' && i.certificate === 'received' ? 'asked' : 'none', employeeId: p.e.id }, { userId: c.user.id, by: 'employee' }) }
   }),
   /** The doctor extended it, or the certificate comes later. */
   mySickUpdate: self({ ...job, id: zId, end: zDate.optional(), certificate: z.boolean().default(false), documentId: zId.nullable().default(null) }, (c, i) => {

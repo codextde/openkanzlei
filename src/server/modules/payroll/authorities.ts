@@ -17,6 +17,7 @@ import { paidIn } from './effective.ts'
 import { computeRun, lastLocked, nextMonth, payDate } from './run.ts'
 import { employees } from './service.ts'
 import { payrollSettings, type PayrollSettings } from './settings.ts'
+import type { Kept } from './stored.ts'
 import { planSurvey } from './survey.ts'
 
 interface StatementRow {
@@ -69,12 +70,15 @@ export function monthGroups(db: Db, client: Client, month: string): MonthGroups 
   const settings = payrollSettings(client)
   const last = lastLocked(db, client.id)
   if (last && month <= last) return { groups: contributions(paidIn(db, client.id, month, month)), final: true }
+  const expected = () => contributions(computeRun(db, client, month, false))
   if (settings.contributions === 'previous' && last === nextMonth(month, -1)) {
     // One-time pay charged to the year before does not come again.
     const before = paidIn(db, client.id, last, last).filter((s) => !s.before).map((s) => ({ ...s, slip: { ...s.slip, sv: { ...s.slip.sv, lines: s.slip.sv.lines.filter((l) => String(l.year) === s.slip.month.slice(0, 4)) } } }))
-    return { groups: contributions(before), final: false }
+    // An insurer that is new here has no month before: what this one will bring (§ 23 Abs. 1 Satz 2 and 3 SGB IV).
+    const known = contributions(before)
+    return { groups: new Map([...expected()].map(([insurer, groups]) => [insurer, known.get(insurer) ?? groups])), final: false }
   }
-  return { groups: contributions(computeRun(db, client, month, false)), final: false }
+  return { groups: expected(), final: false }
 }
 
 /** Beitragsnachweise of a month, one for each insurer. */
@@ -105,19 +109,38 @@ export function statements(db: Db, client: Client, month: string, known: MonthGr
   }).sort((a, b) => a.name.localeCompare(b.name, 'de'))
 }
 
-/** The statement was entered in the SV-Meldeportal; its figures stay as they were. */
-export function submitStatement(db: Db, client: Client, month: string, insurer: string, o: { ticket: string | null; date: string; userId: number | null }, known: MonthGroups = monthGroups(db, client, month)): void {
-  if (db.value('SELECT id FROM payStatements WHERE clientId = ? AND insurer = ? AND month = ?', [client.id, insurer, month])) throw new AppError('Dieser Beitragsnachweis ist schon abgegeben.')
+type Done = { ticket: string | null; date: string; userId: number | null }
+/** The figures of a statement nobody has handed in yet. */
+export function statementCopy(db: Db, client: Client, month: string, insurer: string, known: MonthGroups = monthGroups(db, client, month)): Kept<'statement'> {
+  const row = db.one<StatementRow>('SELECT * FROM payStatements WHERE clientId = ? AND insurer = ? AND month = ?', [client.id, insurer, month])
+  if (row?.submittedAt) throw new AppError('Dieser Beitragsnachweis ist schon abgegeben.')
+  if (row) return { estimated: row.estimated === 1, groups: JSON.parse(row.groups) as Stored, total: row.total, carried: row.carried }
   const view = statements(db, client, month, known).find((s) => s.insurer === insurer)
   if (!view) throw new AppError('Für diese Krankenkasse gibt es in dem Monat keine Beiträge.')
   if (!insurer) throw new AppError('Ohne Krankenkasse lässt sich nichts melden. Bitte beim Mitarbeiter eintragen.')
   const own = known.groups.get(insurer) ?? {}
-  const all = Object.fromEntries(view.groups.map((g) => [g.code, g.amount]))
-  db.insert('payStatements', { clientId: client.id, insurer, month, estimated: view.estimated, groups: JSON.stringify({ own, carry: minus(all, own) } satisfies Stored), total: view.total, carried: view.carried, submittedAt: o.date, submittedBy: o.userId, ticket: o.ticket, createdAt: new Date().toISOString() })
+  return { estimated: view.estimated, groups: { own, carry: minus(Object.fromEntries(view.groups.map((g) => [g.code, g.amount])), own) }, total: view.total, carried: view.carried }
+}
+/** From now on its figures stay as they are. One that is noted already keeps its own. */
+export function storeStatement(db: Db, client: Client, month: string, insurer: string, c: Kept<'statement'>, o: Done, known: MonthGroups = monthGroups(db, client, month)): void {
+  const row = { estimated: c.estimated, groups: JSON.stringify(c.groups), total: c.total, carried: c.carried, submittedAt: o.date, submittedBy: o.userId, ticket: o.ticket }
+  const before = db.one<{ id: number; submittedAt: string | null }>('SELECT id, submittedAt FROM payStatements WHERE clientId = ? AND insurer = ? AND month = ?', [client.id, insurer, month])
+  if (before?.submittedAt) return
+  if (before) db.update('payStatements', before.id, row)
+  else db.insert('payStatements', { clientId: client.id, insurer, month, ...row, createdAt: new Date().toISOString() })
   // A month without contributions needs a statement too when pensions are paid (§ 28f Abs. 3 SGB IV, Grundsätze Beitragsnachweise der Zahlstellen).
   const left = statements(db, client, month, known).filter((s) => !s.submittedAt && (s.payer || s.total !== 0))
   if (!left.some((s) => !s.payer)) finishDeadline(db, `sv:${client.id}:${month}`, o.userId)
   if (!left.some((s) => s.payer)) finishDeadline(db, `svz:${client.id}:${month}`, o.userId)
+}
+/** The statement was entered in the SV-Meldeportal. */
+export const submitStatement = (db: Db, client: Client, month: string, insurer: string, o: Done, known: MonthGroups = monthGroups(db, client, month)): void =>
+  storeStatement(db, client, month, insurer, statementCopy(db, client, month, insurer, known), o, known)
+/** It never arrived. The next month builds on the figures of this one: then they stay, and only the mark goes. */
+export function reopenStatement(db: Db, clientId: number, id: number): void {
+  const row = db.one<{ insurer: string; month: string }>('SELECT insurer, month FROM payStatements WHERE id = ? AND clientId = ?', [id, clientId])!
+  if (db.value('SELECT 1 FROM payStatements WHERE clientId = ? AND insurer = ? AND month > ?', [clientId, row.insurer, row.month])) db.update('payStatements', id, { submittedAt: null, submittedBy: null, ticket: null })
+  else db.remove('payStatements', id)
 }
 
 export const statementDates = (month: string) => ({ ...contributionNoticeDue(month), pay: socialSecurityDue(month) })

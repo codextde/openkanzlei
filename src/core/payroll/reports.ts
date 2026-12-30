@@ -3,7 +3,7 @@ import { exemptPay } from './abroad.ts'
 import { type CertificatePension, certificatePensions, statementKey } from './pension.ts'
 import type { Church } from './record.ts'
 import type { SvBranch } from './sv.ts'
-import { keptTax, type PayLine, type Slip, sumLines, type SvLineYear, taxOf } from './slip.ts'
+import { keptTax, type PayLine, type Slip, sumLines, type SvLineYear, type SvPart, svParts, taxOf, voluntaryLine } from './slip.ts'
 
 /** A slip, and the one it replaces; sums count the difference. */
 export interface Counted {
@@ -31,6 +31,7 @@ export function contributions(list: Counted[]): Map<string, Record<string, Cents
     // A month without pay still needs a statement, with zeros.
     if (!s.sv.lines.length && !s.pension?.reported && (!s.person.personGroup || s.person.contributionGroup === '0000')) continue
     const insurer = statementKey(s)
+    for (const part of s.sv.parts ?? []) if (part.insurer) result.set(part.insurer, result.get(part.insurer) ?? {})
     result.set(insurer, result.get(insurer) ?? {})
     for (const l of s.sv.lines) {
       if (!l.gesamt) continue
@@ -50,6 +51,13 @@ export interface ContributionRow {
   group: string
   days: number
   pay: Cents
+  /** Behind it, for the bases and the shares: the lines, the contributable one-time pay, and what is special about the period. */
+  lines: SvLineYear[]
+  sign: 1 | -1
+  regular: Cents
+  once: SvPart['once']
+  midijob: boolean
+  lowPay: boolean
   /** Health with the additional rate, care, pension, unemployment, levies, flat tax. */
   branches: Cents[]
   employee: Cents
@@ -58,21 +66,30 @@ export interface ContributionRow {
 }
 const branchColumns: SvBranch[][] = [['kv', 'kvZusatz'], ['pv'], ['rv'], ['alv'], ['u1', 'u2', 'insolvenzgeld'], ['pauschsteuer']]
 export function contributionRows(list: Counted[]): ContributionRow[] {
-  return [...signed(list)].filter(([s]) => s.sv.lines.length).flatMap(([s, sign]) => {
-    const row = (insurer: string, lines: SvLineYear[], part: Pick<ContributionRow, 'group' | 'days' | 'pay'>): ContributionRow => {
+  // Recipients of a pension stand in it without contributions as well: below the limit, or when the insurer collects them.
+  return [...signed(list)].filter(([s]) => s.sv.lines.length || (s.pension && s.sv.insurer)).flatMap(([s, sign]) => {
+    const row = (insurer: string, lines: SvLineYear[], part: Pick<ContributionRow, 'group' | 'days' | 'pay' | 'regular' | 'once' | 'midijob' | 'lowPay'>): ContributionRow => {
       const sum = (pick: (l: SvLineYear) => Cents) => sign * lines.reduce((n, l) => n + pick(l), 0)
       return {
-        insurer, slip: s, correction: sign < 0, ...part,
+        insurer, slip: s, correction: sign < 0, lines, sign, ...part,
         branches: branchColumns.map((names) => sum((l) => (names.includes(l.branch) ? l.gesamt : 0))), employee: sum((l) => l.arbeitnehmer), employer: sum((l) => l.arbeitgeber), total: sum((l) => l.gesamt),
       }
     }
-    // One-time pay that went to December stands with the insurer of that month.
-    const moved = s.sv.lines.filter((l) => l.insurer)
-    const place = (at: number) => moved.map((l) => (/^\d{4}$/.test(l.gruppe) && l.gruppe !== '0050' ? l.gruppe[at]! : '0')).find((d) => d !== '0') ?? '0'
-    return [
-      row(statementKey(s), s.sv.lines.filter((l) => !l.insurer), { group: s.person.contributionGroup, days: sign * s.days.sv, pay: sign * (s.sv.regular + (moved.length ? 0 : s.sv.once.total)) }),
-      ...(moved.length ? [row(moved[0]!.insurer!, moved, { group: [0, 1, 2, 3].map(place).join(''), days: 0, pay: sign * s.sv.once.total })] : []),
-    ]
+    // Each period of a month stands with its insurer, and one-time pay that went to December with the insurer of that month.
+    return svParts(s).flatMap((p) => {
+      const insurer = s.sv.parts ? (p.insurer ?? '') : statementKey(s)
+      const moved = p.lines.filter((l) => l.insurer && l.insurer !== insurer)
+      const { midijob, lowPay } = p
+      const march = moved.some((l) => l.year < Number(s.month.slice(0, 4)))
+      const nothing = { ...p.once, kv: 0, pv: 0, rvAlv: 0, total: 0 }
+      const place = (at: number) => moved.map((l) => (/^\d{4}$/.test(l.gruppe) && l.gruppe !== '0050' ? l.gruppe[at]! : '0')).find((d) => d !== '0') ?? '0'
+      return [
+        ...(p.lines.length || s.pension ? [row(insurer, p.lines.filter((l) => !moved.includes(l)), { group: p.contributionGroup, days: sign * p.days, pay: sign * (p.regular + (march ? 0 : p.once.total)), regular: sign * p.regular, once: march ? nothing : p.once, midijob, lowPay })] : []),
+        // Levies of farm workers and a flat rate go elsewhere for the same days.
+        ...(moved.length && !march ? [row(moved[0]!.insurer!, moved, { group: [0, 1, 2, 3].map(place).join(''), days: sign * p.days, pay: sign * (p.regular + p.once.total), regular: sign * p.regular, once: p.once, midijob, lowPay })] : []),
+        ...(march ? [row(moved[0]!.insurer!, moved, { group: [0, 1, 2, 3].map(place).join(''), days: 0, pay: sign * p.once.total, regular: 0, once: p.once, midijob: false, lowPay: false })] : []),
+      ]
+    })
   })
 }
 export const groupSum = (groups: Record<string, Cents>): Cents => Object.values(groups).reduce((n, v) => n + v, 0)
@@ -164,26 +181,27 @@ export function certificate(slips: Slip[], carried: Record<string, Cents> = {}):
     gaps += s.days.gapU
     // One-time pay taxed without the wages of an earlier employer in the same year.
     if (s.taxable.once && s.person.start.slice(0, 4) === s.month.slice(0, 4) && !s.person.start.endsWith('-01-01') && !carried['3']) letters.add('S')
-    const part = (pick: (l: Slip['sv']['lines'][number]) => boolean, side: 'arbeitnehmer' | 'arbeitgeber' | 'gesamt') => s.sv.lines.filter(pick).reduce((n, l) => n + l[side], 0)
-    const mini = s.person.personGroup === '109'
+    // Nothing of a Minijob with the uniform tax of 2 percent is certified.
+    const certified = svParts(s).filter((p) => !p.lines.some((l) => l.branch === 'pauschsteuer')).flatMap((p) => p.lines)
+    const part = (pick: (l: Slip['sv']['lines'][number]) => boolean, side: 'arbeitnehmer' | 'arbeitgeber' | 'gesamt') => certified.filter(pick).reduce((n, l) => n + l[side], 0)
     // Not certified: contributions the employer bears alone for people with a full pension (group 3), and free of tax for partial retirement and short-time work.
-    add('22a', part((l) => l.branch === 'rv' && l.gruppe !== '0300' && (l.gruppe !== '0100' || l.basisArbeitnehmer > 0), 'arbeitgeber'))
+    add('22a', part((l) => l.branch === 'rv' && l.gruppe !== '0300' && !l.alone, 'arbeitgeber'))
     add('23a', part((l) => l.branch === 'rv', 'arbeitnehmer'))
     // Voluntary members: the whole contribution in 25 and 26, the subsidy in 24.
-    const voluntary = s.sv.lines.some((l) => l.gruppe === '9000')
     const health = (l: Slip['sv']['lines'][number]) => l.branch === 'kv' || l.branch === 'kvZusatz'
-    if (!mini) {
-      add('25', part(health, voluntary ? 'gesamt' : 'arbeitnehmer'))
-      add('26', part((l) => l.branch === 'pv', voluntary ? 'gesamt' : 'arbeitnehmer'))
-      if (voluntary) {
-        add('24a', part(health, 'arbeitgeber'))
-        add('24c', part((l) => l.branch === 'pv', 'arbeitgeber'))
-      }
-    }
+    const care = (l: Slip['sv']['lines'][number]) => l.branch === 'pv'
+    const paid = (branch: typeof health) => part((l) => branch(l) && voluntaryLine(l), 'gesamt') + part((l) => branch(l) && !voluntaryLine(l), 'arbeitnehmer')
+    add('25', paid(health))
+    add('26', paid(care))
+    add('24a', part((l) => health(l) && voluntaryLine(l), 'arbeitgeber'))
+    add('24c', part((l) => care(l) && voluntaryLine(l), 'arbeitgeber'))
     add('27', part((l) => l.branch === 'alv', 'arbeitnehmer'))
     add('22b', s.subsidy.fund)
-    if (s.subsidy.kv) add(s.lines.find((l) => l.nr === '9035')?.lstb ?? '24b', s.subsidy.kv)
+    const premium = sumLines(s.lines, (l) => l.nr === '9010')
+    add('24b', premium)
+    add(s.lines.find((l) => l.nr === '9035' || l.nr === '9020')?.lstb ?? '24b', s.subsidy.kv - premium)
     if (s.subsidy.pv) add('24c', s.subsidy.pv)
+    add(s.person.contributionGroup[0] === '9' || s.lines.some((l) => l.nr === '9020') ? '24a' : '24b', sumLines(s.lines, (l) => l.nr === '9012'))
     for (const l of s.lines) {
       if (!l.lstb || ['3', '4', '5', '6', '16c', '22a', '22b', '23a', '23b', '24a', '24b', '24c', '25', '26', '27'].includes(l.lstb)) continue
       if (l.lstb === '15a') add('15', l.amount)
@@ -222,7 +240,9 @@ export function wageAccount(slips: Map<string, Slip>, year: number): WageAccount
   const types = new Map<string, PayLine>()
   for (const s of slips.values()) for (const l of s.lines) if (!types.has(l.nr)) types.set(l.nr, l)
   const entries = (test: (l: PayLine) => boolean) => [...types.values()].filter(test).sort((a, b) => a.nr.localeCompare(b.nr)).map((l) => row(`l${l.nr}`, `${l.nr} ${l.name}`, (s) => sumLines(s.lines, (x) => x.nr === l.nr)))
-  const branch = (name: string, side: 'arbeitnehmer' | 'arbeitgeber') => (s: Slip) => s.sv.lines.filter((l) => (name === 'kv' ? l.branch === 'kv' || l.branch === 'kvZusatz' : l.branch === name)).reduce((n, l) => n + l[side], 0)
+  const branch = (name: string, side: 'arbeitnehmer' | 'arbeitgeber') => (s: Slip) => s.sv.lines.filter((l) => l.branch === name).reduce((n, l) => n + l[side], 0)
+  // Lost pay of short-time work, a quarantine or partial retirement: the employer bears its contributions alone.
+  const alone = (s: Slip) => svParts(s).flatMap((p) => p.lines).reduce((n, l) => (l.branch === 'rv' && l.alone && !l.credit ? n + l.basis : n), 0)
   const gross = (l: PayLine) => l.kind === 'earning' || l.kind === 'benefit' || l.nr === '6020' || l.nr === '6050'
   const all = [
     row('taxDays', 'Steuertage', (s) => s.days.tax, 'days'), row('svDays', 'SV-Tage', (s) => s.days.sv, 'days'),
@@ -231,9 +251,14 @@ export function wageAccount(slips: Map<string, Slip>, year: number): WageAccount
     row('treaty', 'Steuerfrei nach Doppelbesteuerungsabkommen', (s) => (s.abroad ? s.abroad.treaty.regular + s.abroad.treaty.once : 0)), row('decree', 'Steuerfrei nach Auslandstätigkeitserlass', (s) => (s.abroad ? s.abroad.decree.regular + s.abroad.decree.once : 0)),
     row('wage', 'Lohnsteuer', (s) => taxOf(s).wage), row('soli', 'Solidaritätszuschlag', (s) => taxOf(s).soli), row('church', 'Kirchensteuer', (s) => taxOf(s).church),
     row('svGross', 'SV-Brutto RV/ALV', (s) => s.sv.counted.rvAlv), row('svUnemployment', 'SV-Brutto ALV, wenn anders', (s) => s.sv.counted.alv ?? 0), row('svHealth', 'SV-Brutto KV/PV', (s) => s.sv.counted.kv),
-    row('kv', 'Krankenversicherung', branch('kv', 'arbeitnehmer')), row('pv', 'Pflegeversicherung', branch('pv', 'arbeitnehmer')), row('rv', 'Rentenversicherung', branch('rv', 'arbeitnehmer')), row('alv', 'Arbeitslosenversicherung', branch('alv', 'arbeitnehmer')),
+    row('onceRv', 'Darin Einmalzahlung RV/ALV', (s) => s.sv.once.rvAlv), row('onceKv', 'Darin Einmalzahlung KV/PV', (s) => s.sv.once.kv), row('alone', 'Betrieb zahlt RV allein aus', alone), row('charged', 'Beitragspflichtig neben einer Leistung (§ 23c SGB IV)', (s) => s.replacement?.charged ?? 0),
+    row('elsewhereRv', 'Andere Arbeitgeber, RV/ALV', (s) => s.sv.elsewhere?.rvAlv ?? 0), row('elsewhereKv', 'Andere Arbeitgeber, KV/PV', (s) => s.sv.elsewhere?.kv ?? 0),
+    // Room below the ceilings in months with a credit: it decides about contributions when the credit is paid out (§ 23b Abs. 2 SGB IV).
+    ...([['health', 'KV/PV'], ['pension', 'RV'], ['unemployment', 'ALV']] as const).map(([key, label]) => row(`room${key}`, `Wertguthaben, SV-Luft ${label}`, (s) => (s.partialRetirement ?? s.timeCredit)?.room[key] ?? 0)),
+    row('kv', 'Krankenversicherung', branch('kv', 'arbeitnehmer')), row('kvZusatz', 'Zusatzbeitrag', branch('kvZusatz', 'arbeitnehmer')), row('pv', 'Pflegeversicherung', branch('pv', 'arbeitnehmer')), row('rv', 'Rentenversicherung', branch('rv', 'arbeitnehmer')), row('alv', 'Arbeitslosenversicherung', branch('alv', 'arbeitnehmer')),
     row('net', 'Nettoentgelt', (s) => s.net, 'sum'),
     ...entries((l) => !gross(l) && (l.kind === 'net' || l.kind === 'deduction')), row('payout', 'Auszahlung', (s) => s.payout, 'sum'),
+    ...([['kv', 'Krankenversicherung'], ['kvZusatz', 'Zusatzbeitrag'], ['pv', 'Pflegeversicherung'], ['rv', 'Rentenversicherung'], ['alv', 'Arbeitslosenversicherung'], ['u1', 'Umlage U1'], ['u2', 'Umlage U2'], ['insolvenzgeld', 'Insolvenzgeldumlage']] as const).map(([key, label]) => row(`${key}Employer`, `Betrieb: ${label}`, branch(key, 'arbeitgeber'))),
     row('employer', 'Arbeitgeberanteil SV', (s) => s.sv.employer), row('levies', 'Umlagen', (s) => s.sv.levies), row('flat', 'Pauschale Steuern', (s) => s.sv.flatTax + s.tax.flat.reduce((n, f) => n + f.wage + f.soli + f.church, 0)), row('cost', 'Gesamtkosten', (s) => s.cost, 'sum'),
   ]
   return all.filter((r) => r.kind || r.total !== 0 || r.months.some((m) => m))

@@ -1,7 +1,8 @@
 import { formatMonth } from '../../../core/dates.ts'
 import { municipalAccounts } from '../../../core/payroll/municipal.ts'
-import { payrollAccounts, slipPostings } from '../../../core/payroll/posting.ts'
-import type { Slip } from '../../../core/payroll/slip.ts'
+import { statementKey } from '../../../core/payroll/pension.ts'
+import { payrollAccounts, slipPostings, socialPostings } from '../../../core/payroll/posting.ts'
+import type { Slip, SvLineYear } from '../../../core/payroll/slip.ts'
 import { allocate } from '../../../core/money.ts'
 import { makeReference } from '../../../core/public/reference.ts'
 import { json, type Db } from '../../db.ts'
@@ -13,13 +14,17 @@ import { onManyPayees } from '../public/paymentRuns.ts'
 import { payAccount } from './booking.ts'
 import type { PlannedPayment } from './payments.ts'
 import { getRun, type Result, storedRun } from './run.ts'
-import { payTo } from './settings.ts'
 
 /** A municipality pays through its cash office: on an order, with two signatures, and by product for the finance statement. */
 
 /** Expense accounts and products an amount is for; the key is "account|product". */
 type Shares = Map<string, number>
 const add = (to: Shares, key: string, amount: number) => void to.set(key, (to.get(key) ?? 0) + amount)
+
+/** The insurer a payment of contributions goes to: "payroll:3:sv:2026-07:15027365". */
+const insurerOf = (p: PlannedPayment) => p.ref.split(':')[4]
+/** What a slip owes one insurer; in a month with several periods that is not all of it. */
+const linesFor = (s: Slip, insurer: string | undefined): SvLineYear[] => s.sv.lines.filter((l) => (l.insurer ?? statementKey(s)) === insurer)
 
 /** What stands behind a payment in one payslip. Amounts kept back from the pay follow the pay. */
 function sharesOf(db: Db, client: Client, s: Slip, p: PlannedPayment, sign: 1 | -1, to: Shares): void {
@@ -32,7 +37,7 @@ function sharesOf(db: Db, client: Client, s: Slip, p: PlannedPayment, sign: 1 | 
   const fromPay = (amount: number) => allocate(amount, [...pay.values()]).forEach((part, i) => add(to, [...pay.keys()][i]!, sign * part))
   if (p.group === 'net' || p.group === 'tax' || p.group === 'social') {
     const debt = { net: a.wages, tax: a.tax, social: a.social }[p.group]
-    for (const i of posted) if (i.credit === debt) i.debit === a.clearing ? fromPay(i.amount) : add(to, `${payAccount(db, client, i.debit, i.official)}|${i.cost}`, sign * i.amount)
+    for (const i of p.group === 'social' ? socialPostings(s, client.chart, linesFor(s, insurerOf(p))) : posted) if (i.credit === debt) i.debit === a.clearing ? fromPay(i.amount) : add(to, `${payAccount(db, client, i.debit, i.official)}|${i.cost}`, sign * i.amount)
     return
   }
   for (const l of s.lines) {
@@ -41,11 +46,11 @@ function sharesOf(db: Db, client: Client, s: Slip, p: PlannedPayment, sign: 1 | 
     else allocate(l.amount, s.person.costs.map((c) => c.percent)).forEach((part, i) => add(to, `${payAccount(db, client, l.accounts[client.chart], official)}|${s.person.costs[i]!.nr}`, sign * part))
   }
 }
-/** "payroll:7:net:12" and "payroll:7:to:12:1" name the person, "payroll:3:sv:2026-07:15027365" the insurer. */
+/** "payroll:7:net:12" and "payroll:7:to:12:1" name the person. */
 function concerns(p: PlannedPayment, r: Result): boolean {
-  const [, , kind, third, last] = p.ref.split(':')
+  const [, , kind, third] = p.ref.split(':')
   if (kind === 'net' || kind === 'to') return r.employeeId === Number(third)
-  return kind !== 'sv' || payTo(r.slip.person) === last
+  return kind !== 'sv' || [r.slip, r.before].some((s) => s && linesFor(s, insurerOf(p)).length)
 }
 function split(db: Db, client: Client, results: Result[], list: PlannedPayment[]): Shares {
   const all: Shares = new Map()
