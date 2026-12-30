@@ -1,5 +1,6 @@
 import { join, normalize } from 'node:path'
 import { z } from 'zod'
+import pkg from '../../package.json'
 import { LedgerError } from '../core/ledger/types.ts'
 import { allowed, getClient, loadUser, makeCtx } from './access.ts'
 import type { Db } from './db.ts'
@@ -198,7 +199,7 @@ function openapi(modules: Record<string, Module>) {
   }
   return {
     openapi: '3.1.0',
-    info: { title: 'OpenKanzlei', version: '0.1.0', license: { name: 'AGPL-3.0-only' } },
+    info: { title: 'OpenKanzlei', version: pkg.version, license: { name: 'AGPL-3.0-only' } },
     components: { securitySchemes: { token: { type: 'http', scheme: 'bearer' } } },
     paths,
   }

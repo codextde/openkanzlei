@@ -11,9 +11,14 @@ const none = { contact: null, tracker: null, source: null, updates: null }
 const says = (body: unknown, status = 200) => async () => ({ status, body: typeof body === 'string' ? body : JSON.stringify(body) })
 
 describe('Angaben zum Programm', () => {
-  test('sind am Anfang leer', async () => {
-    expect(await w.call('system.info')).toEqual({ version: pkg.version, license: 'AGPL-3.0-only', contact: null, tracker: null, source: null, checked: null })
-    expect(await w.call('system.infoSettings')).toEqual(none)
+  test('nennen am Anfang die Seiten des Projekts, die öffentliche Fehlerliste nur der Kanzlei', async () => {
+    const source = 'https://github.com/codextde/openkanzlei'
+    expect(await w.call('system.info')).toEqual({ version: pkg.version, license: 'AGPL-3.0-only', contact: null, tracker: `${source}/issues`, source, checked: null })
+    expect(await w.call('system.infoSettings')).toEqual({ contact: null, tracker: `${source}/issues`, source, updates: 'https://api.github.com/repos/codextde/openkanzlei/releases/latest' })
+    const { createSession } = await import('../../src/server/modules/system/auth.ts')
+    const client = w.db.insert('users', { name: 'Mandantin', email: 'mandantin@test.example', kind: 'client', role: 'client', createdAt: '2026-01-01T00:00:00.000Z' })
+    const seen = await w.fetch('system.info', { method: 'POST', headers: { 'content-type': 'application/json', cookie: `ok_session=${createSession(w.db, client)}` }, body: '{}' })
+    expect(await seen.json()).toMatchObject({ tracker: null, source })
   })
   test('sehen alle, ändern darf sie nur die Administration', async () => {
     await w.call('system.saveInfo', { ...none, contact: 'edv@kanzlei.example', tracker: 'https://fehler.example.org/liste' })

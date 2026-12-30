@@ -1,4 +1,6 @@
 import { describe, expect, test } from 'bun:test'
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
 import { getClient } from '../../src/server/access.ts'
 import { defaultServices } from '../../src/core/practice/fee.ts'
 import { planDefaults } from '../../src/core/practice/plan.ts'
@@ -75,6 +77,8 @@ describe('Betriebe gewerblicher Art und § 2b UStG', () => {
     const [kst, gewst] = [kstFigures(w.db, getClient(w.db, pool.id), 2026).result, gewstFigures(w.db, getClient(w.db, pool.id), 2026).result]
     // 26.000 less 5.000 (§ 24 KStG) at 15 %; trade tax (26.000 - 5.000) x 3,5 % x 400 %.
     expect([kst.taxableIncome, kst.corporateTax, gewst.tax]).toEqual([21_000_00, 3_150_00, 2_940_00])
+    // The taxonomy is not part of the repository.
+    if (!existsSync(join(import.meta.dir, '../../src/data/ebilanz/taxonomy-6.9.json'))) return
     const report = ebilanzOf(w.db, getClient(w.db, pool.id), fiscalYearAt(w.db, pool.id, '2026-06-30')!)
     expect(xml(instanceOf(report))).toContain('genInfo.company.id.entityWithTaxablePurposeBusiness.publicLaw')
   })

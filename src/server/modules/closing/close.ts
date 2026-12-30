@@ -56,8 +56,8 @@ export function closeChecks(db: Db, client: Client, fy: FiscalYear): CloseCheck[
   }
 
   const next = fiscalYearAt(db, client.id, addDays(fy.end, 1))
-  const off = next ? carryDifferences(db, client.id, fy.id) : []
-  add('carry', 'Salden ins Folgejahr vorgetragen', next ? (off.length ? `${off.length} Konten sind im Folgejahr noch nicht auf dem Stand` : null) : null, next ? `Eröffnung ${next.name} stimmt überein` : 'Das Folgejahr wird beim Abschließen angelegt', 'block', 'abschluss/salden')
+  const off = next && !unopened(db, next) ? carryDifferences(db, client.id, fy.id) : []
+  add('carry', 'Salden ins Folgejahr vorgetragen', next ? (off.length ? `${off.length} Konten sind im Folgejahr noch nicht auf dem Stand` : null) : null, !next ? 'Das Folgejahr wird beim Abschließen angelegt' : unopened(db, next) ? 'Die Salden werden beim Abschließen vorgetragen' : `Eröffnung ${next.name} stimmt überein`, 'block', 'abschluss/salden')
 
   const open = points(db, fy).filter((p) => p.status === 'open').length
   add('points', 'Offene Punkte geklärt', open ? `${open} ${open === 1 ? 'Punkt ist' : 'Punkte sind'} offen` : null, 'Kein offener Punkt', 'block', 'abschluss')
@@ -84,12 +84,16 @@ export function closeChecks(db: Db, client: Client, fy: FiscalYear): CloseCheck[
   return list
 }
 
+/** Nothing carried into it yet, neither by us nor by an import: closing the year before does it. */
+const unopened = (db: Db, next: FiscalYear): boolean => next.status === 'open' && db.value("SELECT 1 FROM entries WHERE clientId = ? AND fiscalYearId = ? AND phase = 'open' LIMIT 1", [next.clientId, next.id]) === null
+
 export function closeYear(db: Db, client: Client, fy: FiscalYear, userId: number | null): void {
   if (fy.status === 'closed') throw new AppError(`Das Wirtschaftsjahr ${fy.name} ist schon abgeschlossen.`)
   const blocks = closeChecks(db, client, fy).filter((c) => c.state === 'block')
   if (blocks.length) throw new AppError(`Das Jahr lässt sich noch nicht abschließen. ${blocks.map((b) => b.text).join('. ')}.`)
   db.tx(() => {
-    if (!fiscalYearAt(db, client.id, addDays(fy.end, 1))) carryForward(db, client.id, fy.id, userId)
+    const next = fiscalYearAt(db, client.id, addDays(fy.end, 1))
+    if (!next || unopened(db, next)) carryForward(db, client.id, fy.id, userId)
     db.update('fiscalYears', fy.id, { status: 'closed' })
     logClosing(db, fy, userId, 'closed')
     writeAudit(db, userId, client.id, 'close', 'fiscalYear', fy.id, { name: fy.name })

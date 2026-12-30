@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { formatDate } from '../../../core/dates.ts'
+import { formatDate, today } from '../../../core/dates.ts'
 import type { Cents } from '../../../core/money.ts'
 import type { State } from '../../../core/tax/est.ts'
 import { type Holder, withholding } from '../../../core/tax/distribution.ts'
@@ -54,7 +54,7 @@ export const bookingApi = {
   /** Tax account beside the books: where they differ, and what is still to be booked. null for people without books. */
   ledger: client('steuern:read', {}, (c) => {
     if (c.client.legalForm === 'privat') return null
-    const years = fiscalYears(c.db, c.clientId).slice(0, 3)
+    const years = fiscalYears(c.db, c.clientId).filter((y) => y.start <= today()).slice(0, 3)
     const earliest = years.filter((y) => y.status !== 'closed').at(-1)?.start
     const done = { payment: bookedSources(c.db, c.clientId, 'paymentId'), distribution: bookedSources(c.db, c.clientId, 'distributionId') }
     const payments = earliest ? c.db.all<PaymentRow & Omit<DueRow, 'id'>>("SELECT p.id, p.dueId, p.date, p.amount, d.tax, d.kind, d.quarter, d.year, d.period FROM taxPayments p JOIN taxDues d ON d.id = p.dueId WHERE p.clientId = ? AND d.tax <> 'est' AND p.date >= ? ORDER BY p.date, p.id", [c.clientId, earliest]) : []

@@ -85,7 +85,7 @@ export const setupApi = {
   /** Closes a year for bookings, or opens it again. */
   removeYear: client('rewe:commit', { id: z.number().int() }, (c, i) => {
     requireFirm(c.user)
-    const years = c.db.all<{ id: number; name: string }>('SELECT id, name FROM fiscalYears WHERE clientId = ? ORDER BY start', [c.clientId])
+    const years = c.db.all<{ id: number; name: string; start: string }>('SELECT id, name, start FROM fiscalYears WHERE clientId = ? ORDER BY start', [c.clientId])
     const row = years.find((y) => y.id === i.id)
     if (!row) throw new AppError('Dieses Wirtschaftsjahr gibt es nicht.', undefined, 404)
     if (years.length === 1) throw new AppError('Das einzige Wirtschaftsjahr muss bleiben.')
@@ -97,6 +97,7 @@ export const setupApi = {
     } catch {
       throw new AppError(`Zu ${row.name} gibt es schon Unterlagen, zum Beispiel einen Abschluss oder eine Planung.`)
     }
+    if (row.id === years.at(-1)!.id) c.db.run("UPDATE clients SET settings = json_set(settings, '$.yearRemoved', ?) WHERE id = ?", [row.start, c.clientId])
     c.audit('delete', 'fiscalYear', i.id, { name: row.name })
     return true
   }),

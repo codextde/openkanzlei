@@ -41,7 +41,7 @@ beforeAll(async () => {
   files = await download(w, `exchange/${c.id}/export/${id}`)
 }, 60_000)
 
-test('DLS 2027.1: seven tables in the order of the description, valid against the DTD', () => {
+test.skipIf(!Bun.which('xmllint'))('DLS 2027.1: seven tables in the order of the description, valid against the DTD', () => {
   expect(complaints(files, 'lohn_dls_2026/index.xml')).toEqual([])
   const index = text(files['lohn_dls_2026/index.xml'])
   expect(index).toContain('<Version>2027.1</Version>')

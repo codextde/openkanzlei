@@ -215,7 +215,7 @@ Der Reiter „Abrechnung“ gilt für Ihre Honorarrechnungen. Dort stehen „Zah
 | „Verlauf“ | Jede Änderung mit Person, Zeit, altem und neuem Wert |
 | „Datenauszug und Archiv“ | Alle Daten als ZIP, Mandant archivieren |
 
-Das nächste Wirtschaftsjahr legt das Programm einen Monat vor Ablauf des letzten von selbst an, außer bei archivierten Mandanten und beendeten Mandaten. Ein Wirtschaftsjahr hat höchstens zwölf Monate. Ein kürzeres legen Sie als Rumpfjahr an. Löschen lässt sich nur das erste oder letzte Jahr, und nur ohne Buchungen. Schließen und öffnen Sie Jahre unter [Jahr abschließen](/m/:id/abschluss/schliessen).
+Das nächste Wirtschaftsjahr legt das Programm am letzten Tag des laufenden von selbst an, außer bei archivierten Mandanten, beendeten Mandaten und nach einem Rumpfjahr zwischendurch. Ein gelöschtes Jahr kommt nicht von selbst wieder. Ein Wirtschaftsjahr hat höchstens zwölf Monate. Ein kürzeres legen Sie als Rumpfjahr an. Löschen lässt sich nur das erste oder letzte Jahr, und nur ohne Buchungen. Schließen und öffnen Sie Jahre unter [Jahr abschließen](/m/:id/abschluss/schliessen).
 
 Unter „Zugriff“ stellen Sie auch ein, wie viele Personen beim Mandanten eine Freigabe erteilen müssen. Das gilt für neue Freigaben. Rechte ändert nur die Administration.
 

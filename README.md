@@ -13,6 +13,8 @@ The user interface is German. This page is English because the code is.
 You need [Bun](https://bun.sh) 1.5 or newer.
 
 ```sh
+git clone https://github.com/codextde/openkanzlei.git
+cd openkanzlei
 bun install
 bun run build
 bun run demo                          # fills ./data-demo with an invented firm
@@ -99,7 +101,7 @@ OpenKanzlei is not connected with DATEV eG. The name is used only to say which f
 
 ## Work on it
 
-One Bun process, one SQLite file, no other service. [docs/architecture.md](docs/architecture.md) explains the structure in five minutes, [CONTRIBUTING.md](CONTRIBUTING.md) says what we need. The sources for law, rates and formats are in [docs/research](docs/research).
+One Bun process, one SQLite file, no other service. [docs/architecture.md](docs/architecture.md) explains the structure in five minutes, [CONTRIBUTING.md](CONTRIBUTING.md) says what we need. Questions go to [Discussions](https://github.com/codextde/openkanzlei/discussions), errors to [Issues](https://github.com/codextde/openkanzlei/issues), without data of real clients. The sources for law, rates and formats are in [docs/research](docs/research).
 
 ```sh
 bun run dev      # server and web with reload

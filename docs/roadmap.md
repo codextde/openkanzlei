@@ -15,7 +15,6 @@ As of 29 December 2026, version 0.1. This page says what comes next and what wai
 3. **Payroll reports.** Preparing the ITSG system test, so that DEÜV reports and contribution statements go out directly.
 4. **EBICS with a real bank.** The client is written and tested against its own counterpart only.
 5. **Municipal books** for Schleswig-Holstein, Thuringia and Saarland, once their official charts can be had without a portal that refuses programs.
-6. **An open place for questions**: a public tracker and a forum, as soon as the source is public.
 
 ## Waits for others
 

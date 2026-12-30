@@ -126,7 +126,7 @@ function undoItems(db: Db, client: Client, id: number): void {
     else if (x.entity === 'recurring') db.run('DELETE FROM recurring WHERE id = ? AND clientId = ?', [Number(x.key), client.id])
     else if (x.entity === 'document') db.run("UPDATE documents SET deletedAt = ? WHERE id = ? AND clientId = ? AND NOT EXISTS (SELECT 1 FROM entries WHERE documentId = documents.id AND journalNo IS NOT NULL)", [new Date().toISOString(), Number(x.key), client.id])
     else if (x.entity === 'control') db.run('DELETE FROM exchangeControls WHERE id = ? AND clientId = ?', [Number(x.key), client.id])
-    else if (x.entity === 'year') db.run('DELETE FROM fiscalYears WHERE id = ? AND clientId = ? AND NOT EXISTS (SELECT 1 FROM batches WHERE fiscalYearId = fiscalYears.id)', [Number(x.key), client.id])
+    else if (x.entity === 'year') db.run('DELETE FROM fiscalYears WHERE id = ? AND clientId = ? AND NOT EXISTS (SELECT 1 FROM batches WHERE fiscalYearId = fiscalYears.id) AND NOT EXISTS (SELECT 1 FROM fiscalYears l WHERE l.clientId = fiscalYears.clientId AND l.start > fiscalYears.start)', [Number(x.key), client.id])
   }
   db.run('DELETE FROM exchangeImportItems WHERE importId = ?', [id])
   forgetChart(db, client.id)

@@ -1,9 +1,10 @@
 {
   "name": "openkanzlei",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "license": "AGPL-3.0-only",
   "description": "Open source accounting, tax, payroll and practice management for German tax firms and their clients",
+  "repository": "https://github.com/codextde/openkanzlei",
   "type": "module",
   "scripts": {
     "dev": "bun tools/dev.ts",

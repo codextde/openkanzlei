@@ -5,7 +5,7 @@ import { admin, AppError, self } from '../../module.ts'
 import { checkTarget, getOutside } from './outside.ts'
 import { getSetting, setSetting } from './settings.ts'
 
-/** Whom to ask about the program and where its source is. All empty until the administration fills them in. */
+/** Whom to ask about the program and where its source is. */
 interface Info {
   contact: string | null
   tracker: string | null
@@ -14,7 +14,8 @@ interface Info {
   /** Answers with JSON: {version, url}, or the latest release as GitHub, GitLab, Gitea and Forgejo describe it. */
   updates: string | null
 }
-const infoOf = (db: Db): Info => ({ contact: null, tracker: null, source: null, updates: null, ...getSetting<Partial<Info>>(db, 'system.info', {}) })
+const project: Info = { contact: null, tracker: `${pkg.repository}/issues`, source: pkg.repository, updates: `${pkg.repository.replace('github.com', 'api.github.com/repos')}/releases/latest` }
+const infoOf = (db: Db): Info => ({ ...project, ...getSetting<Partial<Info>>(db, 'system.info', {}) })
 
 const numbers = (version: string) => version.replace(/^v/i, '').split(/[-+]/)[0]!.split('.').map(Number)
 export function newer(version: string, than: string): boolean {
@@ -58,7 +59,9 @@ export const infoApi = {
   info: self({}, (c) => {
     const { contact, tracker, source } = infoOf(c.db)
     const check = getSetting<{ at: string; ok: boolean } | null>(c.db, 'system.check', null)
-    return { version: pkg.version, license: pkg.license, contact, tracker, source, checked: check && { at: check.at, ok: check.ok } }
+    // The project's own list is public: no place for a client's question about his books.
+    const reports = c.user.kind === 'staff' || tracker !== project.tracker ? tracker : null
+    return { version: pkg.version, license: pkg.license, contact, tracker: reports, source, checked: check && { at: check.at, ok: check.ok } }
   }),
   infoSettings: admin({}, (c) => infoOf(c.db)),
   saveInfo: admin({ contact: z.string().trim().max(200).nullable(), tracker: zWeb, source: zWeb, updates: zWeb }, (c, i) => {

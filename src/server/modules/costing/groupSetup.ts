@@ -54,7 +54,7 @@ export const consolidationApi = {
     return {
       ...group, members: members.map((m) => ({ ...m, problem: phasesOf(m).map(methodProblem).find(Boolean) ?? null })), companies,
       figures: c.db.all<{ memberId: number; year: string; equity: number; result: number; paid: number }>('SELECT f.* FROM groupFigures f JOIN groupMembers m ON m.id = f.memberId WHERE m.groupId = ? ORDER BY f.year', [i.id]),
-      years: fiscalYears(c.db, group.parentId).map((y) => ({ name: y.name, end: y.end })),
+      years: fiscalYears(c.db, group.parentId).map((y) => ({ name: y.name, start: y.start, end: y.end })),
       rates: c.db.all<{ memberId: number; year: string; closing: number; average: number }>('SELECT r.* FROM groupRates r JOIN groupMembers m ON m.id = r.memberId WHERE m.groupId = ?', [i.id]),
       links: c.db.all<Link & { id: number }>('SELECT id, clientId, account, otherId FROM groupLinks WHERE groupId = ? ORDER BY clientId, account', [i.id]).map((l) => ({ ...l, accountName: getChart(c.db, getClient(c.db, l.clientId)).get(l.account)?.name ?? '' })),
       stocks: c.db.all<StockRow>('SELECT id, year, sellerId, buyerId, position, amount, margin FROM groupStocks WHERE groupId = ? ORDER BY year DESC, id', [i.id]),

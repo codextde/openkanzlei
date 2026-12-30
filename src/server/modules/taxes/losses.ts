@@ -72,7 +72,7 @@ export const lossApi = {
   limitedAccounts: client('steuern:read', {}, (c) => {
     if (!isPartnership(c.client)) return []
     const rows = new Map(c.db.all<ReturnRow>("SELECT * FROM taxReturns WHERE clientId = ? AND kind = 'fest'", [c.clientId]).map((r) => [r.year, r]))
-    const years = new Set([...rows.keys(), ...fiscalYears(c.db, c.clientId).map((fy) => yearOf(fy.end))])
+    const years = new Set([...rows.keys(), ...fiscalYears(c.db, c.clientId).filter((fy) => fy.start <= today()).map((fy) => yearOf(fy.end))])
     const lines = [...years].filter((year) => isPartnership(taxedAs(c.db, c.client, year))).sort((a, b) => b - a).flatMap((year) => {
       const row = rows.get(year)
       const partners = row ? (figuresOf(c.db, c.client, row).outcome?.partners ?? []) : festFigures(c.db, c.client, year, null).result.partners

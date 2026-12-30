@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { addDays, addMonths, isDate, today, year } from '../../../core/dates.ts'
-import { allowed, levelsAt, visibleClients, writeAudit } from '../../access.ts'
+import { allowed, getClient, levelsAt, visibleClients, writeAudit } from '../../access.ts'
 import { type Db, json } from '../../db.ts'
 import { AppError, areas, type Client, client, corporations, defineModule, firm, legalForms, self, zDate, zId } from '../../module.ts'
 import { putAtSite } from '../system/sites.ts'
@@ -60,15 +60,26 @@ export function addFiscalYear(db: Db, clientId: number, start: string, end = add
   return db.insert('fiscalYears', { clientId, name, start, end, status: 'open' })
 }
 
-/** A month before a client's last financial year ends, the next one is there: nobody opens three hundred years on New Year's Day. */
+/**
+ * On the last day of a client's financial year the next one is there: nobody opens three hundred years on New Year's Day.
+ * After a short year in between, or when somebody deleted the year, a person decides.
+ */
 export function openYears(db: Db, day = today()): number {
-  const due = db.all<{ clientId: number; last: string }>(`
-    SELECT f.clientId, MAX(f."end") last FROM fiscalYears f JOIN clients c ON c.id = f.clientId
-    WHERE c.archived = 0 AND (c.until IS NULL OR c.until > (SELECT MAX("end") FROM fiscalYears WHERE clientId = c.id))
-    GROUP BY f.clientId HAVING last BETWEEN ? AND ?`, [addDays(day, -92), addDays(day, 31)])
+  const due = db.all<{ clientId: number }>(`
+    SELECT f.clientId FROM fiscalYears f JOIN clients c ON c.id = f.clientId WHERE c.archived = 0
+    GROUP BY f.clientId HAVING MAX(f."end") BETWEEN ? AND ? AND (c.until IS NULL OR c.until > MAX(f."end"))`, [addDays(day, -92), day])
   return db.tx(() => {
-    for (const { clientId, last } of due) writeAudit(db, null, clientId, 'create', 'fiscalYear', addFiscalYear(db, clientId, addDays(last, 1)))
-    return due.length
+    let opened = 0
+    for (const { clientId } of due) {
+      const [last, before] = fiscalYears(db, clientId)
+      if (!last) continue
+      const start = addDays(last.end, 1)
+      const usual = !before || addMonths(last.start, 12) === start || last.end.slice(5) === before.end.slice(5)
+      if (!usual || json<{ yearRemoved?: string }>(getClient(db, clientId).settings, {}).yearRemoved === start) continue
+      writeAudit(db, null, clientId, 'create', 'fiscalYear', addFiscalYear(db, clientId, start))
+      opened++
+    }
+    return opened
   })
 }
 

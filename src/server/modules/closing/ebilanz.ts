@@ -178,8 +178,9 @@ export interface EbilanzReport {
   differences: number
 }
 
-export function ebilanzOf(db: Db, client: Client, fy: FiscalYear, taxonomy = requireTaxonomy(db, taxonomyVersion(fy, yearChoices(db, fy)))): EbilanzReport {
+export function ebilanzOf(db: Db, client: Client, fy: FiscalYear, given?: Taxonomy): EbilanzReport {
   if (client.legalForm === 'kommune') throw new AppError('Eine Gemeinde gibt keine E-Bilanz für sich ab, nur für ihre Betriebe gewerblicher Art.')
+  const taxonomy = given ?? requireTaxonomy(db, taxonomyVersion(fy, yearChoices(db, fy)))
   const choices = yearChoices(db, fy)
   const chart = getChart(db, client)
   const form = taxForm(client)

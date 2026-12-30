@@ -1,5 +1,5 @@
 import type { TableCell } from 'pdfmake/interfaces'
-import { formatDate } from '../../../core/dates.ts'
+import { formatDate, today } from '../../../core/dates.ts'
 import { compareBalances, type Difference } from '../../../core/exchange/compare.ts'
 import { type Db, json } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
@@ -117,7 +117,7 @@ export function moveSteps(db: Db, client: Client, state: MoveState): MoveStep[] 
   }
   return steps
 }
-export const moveYears = (db: Db, client: Client, state: MoveState): FiscalYear[] => fiscalYears(db, client.id).filter((y) => !state.firstYear || y.start >= state.firstYear).reverse()
+export const moveYears = (db: Db, client: Client, state: MoveState): FiscalYear[] => fiscalYears(db, client.id).filter((y) => (!state.firstYear || y.start >= state.firstYear) && (y.start <= today() || db.value('SELECT 1 FROM entries WHERE fiscalYearId = ? LIMIT 1', [y.id]) !== null)).reverse()
 
 export interface Comparison {
   control: { name: string; asOf: string; createdAt: string; id: number } | null

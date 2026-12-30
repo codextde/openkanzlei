@@ -28,7 +28,7 @@ export interface TrustRow {
 }
 export function trust(db: Db, c: Client, day = today()): TrustRow[] {
   const years = fiscalYears(db, c.id)
-  const fy = years.filter((y) => y.start <= day).at(-1) ?? years[0]!
+  const fy = years.find((y) => y.start <= day) ?? years.at(-1)!
   const balances = new Map(balancesAt(db, c, fy, day > fy.end ? fy.end : day, 'hgb').list.map((a) => [a.account.nr, a.amount]))
   const costs = siteCosts(db, c, fy)
   const all = unitSheets(db, c, { day })

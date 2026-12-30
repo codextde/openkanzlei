@@ -26,7 +26,7 @@ Routes that start with `/m/:id` belong to one client, all others to the firm.
 | 16 Interfaces | 6 | 0 | 0 | 3 | 9 |
 | **Together** | **92** | **3** | **0** | **12** | **107** |
 
-The 11 complaints are counted apart: 10 done, 1 partial.
+The 11 complaints are counted apart: all done.
 
 ## 6. DATEV Unternehmen online, e-invoicing, cash
 
@@ -212,7 +212,7 @@ These pages appear after switching on Rechtsberatung `/verwaltung/rechtsberatung
 | 2. New versions do less | done | Every longer table (from ten rows on): button at its top right, Excel or CSV with all rows, filtered and sorted as shown; Datenauszug in Stammdaten `/m/:id/stammdaten` | Views made of cards, e.g. open bank transactions, have no such button; they are in the full export. None on phones. A journal of more than 5,000 entries is saved with the button of its page. |
 | 3. Outages, no honest status | done | Systemstatus `/verwaltung/status`, Mein Zugang `/ich/zugang`, tab Über das Programm, Sicherung `/verwaltung/sicherung` | Own server; database, postings and documents are checked every week, backups are tested. Everybody sees when that was and with which result. Without a connection receipts can be handed in and go out later; bookings and messages need the server. |
 | 4. Slow after updates | done | `tools/load.ts` | Tried with a client of 80,000 postings and 320 clients: every page of that client answers within three seconds on a busy computer, most in well under one. An update needs a restart of a few seconds. |
-| 5. Hard-to-reach support | partial | Hilfe `/hilfe`, Mein Zugang `/ich/zugang`, tab Über das Programm | A handbook in the program, and a page with version, licence, contact, tracker and source. These addresses are empty until the administration enters them in Systemstatus. No public forum or paid support is named. |
+| 5. Hard-to-reach support | done | Hilfe `/hilfe`, Mein Zugang `/ich/zugang`, tab Über das Programm | A handbook in the program, and a page with version, licence, contact, source and the project's public list of errors and questions. The firm can enter its own contact. Nobody sells paid support. |
 | 6. Rights and login | done | Personen und Rechte `/verwaltung/personen`, Mein Zugang `/ich/zugang`, Zugänge `/m/:id/zugaenge` | One rights model with groups of clients and separate sites, invitation by link, passkeys, own change of e-mail and password. The administrator of a client invites colleagues without asking the firm. |
 | 7. Old user interface | done | Buchen `/m/:id/buchen`, client view | One web interface, booking by keyboard, dark mode, phone. Short menus per role: a company sees ten entries, everything else is under „Alle Bereiche“ and in the search. |
 | 8. Payroll tools do not talk | done | Mitarbeiter `/m/:id/mitarbeiter`, Personal heute `/m/:id/personal`, self-service | – |

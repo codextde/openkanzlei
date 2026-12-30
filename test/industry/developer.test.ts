@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, setSystemTime, test } from 'bun:test'
+import { addFiscalYear } from '../../src/server/modules/clients/index.ts'
 import { type Contract, partKeys, planProblem, receivable, shares, stagesOf, securityFor, usualPlan } from '../../src/core/industry/developer/plan.ts'
 import { inputTax } from '../../src/core/industry/developer/vat.ts'
 import { sum } from '../../src/core/money.ts'
@@ -175,6 +176,16 @@ describe('Bauvorhaben von der ersten Rate bis zur Übergabe', () => {
     await run('devSaveProgress', { id: siteId, progress: { start: '2026-02-02' } })
     post(db, c.id, [{ date: '2026-02-20', amount: 200_000_00, side: 'S', account: '1200', contra: account, text: 'Zahlung' }], {})
     expect((await run<{ rows: object[] }>('devTrust')).rows[0]).toMatchObject({ received: 200_000_00, allowed: 125_000_00, excess: 75_000_00, missing: 75_000_00, unused: 200_000_00 })
+  })
+
+  test('§ 4 MaBV: Sonderkonto und Baukosten kommen aus dem laufenden Jahr, auch wenn es ältere und jüngere gibt', async () => {
+    const { db, c, run, account, siteId, unit } = await start({ fiscalYearStart: '2025-01-01' })
+    for (const y of [2026, 2027]) addFiscalYear(db, c.id, `${y}-01-01`)
+    await unit({ nr: '1' })
+    await run('devSaveSite', { ...site, id: siteId, escrow: '1210' })
+    await run('devSaveProgress', { id: siteId, progress: { start: '2026-02-02' } })
+    post(db, c.id, [{ date: '2026-02-20', amount: 200_000_00, side: 'S', account: '1210', contra: account, text: 'Zahlung' }], {})
+    expect((await run<{ rows: object[] }>('devTrust')).rows[0]).toMatchObject({ excess: 75_000_00, escrowBalance: 200_000_00, missing: 0 })
   })
 
   test('Verlust: erst sinkt der Bestand, eine Rückstellung nur mit Kaufvertrag und nur in der Handelsbilanz', async () => {

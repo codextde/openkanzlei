@@ -1,7 +1,7 @@
 import { type ReactNode, useState } from 'react'
 import { ChevronLeft, Pencil, Plus, Trash2 } from 'lucide-react'
 import { methods } from '~/core/costing/methods.ts'
-import { formatDate } from '~/core/dates.ts'
+import { formatDate, today } from '~/core/dates.ts'
 import { formatCents, formatEuro, formatWhole, sum } from '~/core/money.ts'
 import { api, type Out } from '../../api.ts'
 import { useCan } from '../../context.tsx'
@@ -24,7 +24,7 @@ export function GroupView({ id, onBack, onAdd, children }: { id: number; onBack?
   const [end, setEnd] = useState<string | null>(null)
   const [tab, setTab] = useState<'statement' | 'report' | 'members' | 'checks' | 'interim'>('statement')
   const [editing, setEditing] = useState(false)
-  const day = end ?? group?.years[0]?.end ?? null
+  const day = end ?? (group?.years.find((y) => y.start <= today()) ?? group?.years[0])?.end ?? null
   const sheet = api.costing.consolidation.use(day ? { id, end: day } : false)
   const remove = api.costing.removeGroup.useMutation({ success: 'Konzern gelöscht', onSuccess: () => onBack?.() })
   if (error) return <Page title="Konzernabschluss"><Card><Empty title={error.message} /></Card></Page>

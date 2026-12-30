@@ -234,6 +234,6 @@ Der [Systemstatus](/verwaltung/status) zeigt Version, Speicherplatz, letzte Sich
 2. Klicken Sie nach einem Update oder einer Störung auf „Alles prüfen“. Das Programm liest alle festgeschriebenen Buchungen und alle Belege und meldet, was fehlt oder verändert ist.
 3. Geben Sie „Letzte Fehler“ an die Person weiter, die den Server betreut.
 
-Unter „Hilfe und neue Versionen“ tragen Sie ein, wer bei Fragen zum Programm hilft und wo Fehler gemeldet werden. Alle Personen sehen das unter [Mein Zugang](/ich/zugang), Ansicht „Über das Programm“. Das Programm fragt nie von selbst nach Neuerungen. Erst wenn Sie eine „Adresse für neue Versionen“ eintragen und auf „Nach neuer Version suchen“ klicken, ruft es diese eine Adresse ab.
+Unter „Hilfe und neue Versionen“ tragen Sie ein, wer bei Fragen zum Programm hilft. Alle Personen sehen das unter [Mein Zugang](/ich/zugang), Ansicht „Über das Programm“. Für Fehlerberichte, Quellcode und neue Versionen stehen dort schon die Seiten des Projekts. Die Fehlerliste des Projekts ist öffentlich: Schreiben Sie keine Namen oder Zahlen von Mandanten hinein. Mandanten und Mitarbeiter von Mandanten sehen sie nicht. Das Programm fragt nie von selbst nach Neuerungen. Erst wenn Sie auf „Nach neuer Version suchen“ klicken, ruft es die eingetragene Adresse ab.
 
 Auch ELSTER, KI und Rechtsberatung stehen in der Verwaltung. Dazu gibt es eigene Kapitel: [Übermitteln mit ELSTER](uebermitteln.md), [KI](assistent.md) und [Rechtsberatung](rechtsberatung.md).

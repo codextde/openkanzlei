@@ -27,7 +27,7 @@ const pack = async (options: Record<string, unknown> = {}) => {
   return { id, files: await download(w, `exchange/${c.id}/export/${id}`) }
 }
 
-test('Beschreibungsstandard: index.xml is valid against the DTD of the tax administration', async () => {
+test.skipIf(!Bun.which('xmllint'))('Beschreibungsstandard: index.xml is valid against the DTD of the tax administration', async () => {
   const { files } = await pack()
   expect(complaints(files)).toEqual([])
   expect(files['gdpdu-01-09-2004.dtd']).toBeDefined()
