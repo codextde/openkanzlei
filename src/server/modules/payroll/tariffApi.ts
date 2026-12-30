@@ -91,7 +91,7 @@ export function fundYear(db: Db, c: Client, year: number): FundRow[] {
     const last = own.at(-1)![0]
     return [{
       id: e.id, number: e.number, name: nameOf(e), svNumber: e.svNumber, from: own[0]![0] === e.start.slice(0, 7) ? e.start : `${own[0]![0]}-01`, to: e.end?.startsWith(last) ? e.end : `${last}-${daysInMonth(Number(last.slice(0, 4)), Number(last.slice(5)))}`, months: own.length,
-      pensionable: own.reduce((n, [m, s]) => n + pensionable(s.lines, m), 0), levy: total(/^5140$/), levyOwn: total(/^5141$/), capital: total(/^5130$/), capitalOwn: total(/^510[01]$/), restructuring: total(/^1460$/),
+      pensionable: own.reduce((n, [m, s]) => n + pensionable(s.lines, m), 0), levy: total(/^514[02]$/), levyOwn: total(/^5141$/), capital: total(/^5130$/), capitalOwn: total(/^510[01]$/), restructuring: total(/^1460$/),
     }]
   })
 }

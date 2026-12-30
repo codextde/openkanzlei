@@ -77,6 +77,11 @@
       "sources": [{ "name": "VBL, Rechengrößen 2025 bis 2027 Ost", "url": "https://www.vbl.de/documents/d/vbl/rechengroessen_2027_ost" }, { "name": "§ 16 Abs. 2 ATV", "url": "https://www.bmi.bund.de/SharedDocs/downloads/DE/veroeffentlichungen/themen/oeffentlicher-dienst/tarifvertraege/atv.pdf?__blob=publicationFile&v=6" }]
     }
   },
+  "payLimit": {
+    "voluntary": {"table": "tvoed-bund", "group": "E15", "step": 5, "factor": 1.181, "percent": 8, "law": "§ 82 Abs. 1 VBLS"},
+    "levy": {"table": "tvoed-vka", "group": "E15", "step": 6, "factor": 1.133, "percent": 9, "law": "§ 82 Abs. 2 VBLS, § 76 der Mustersatzung"},
+    "sources": [{"name": "VBL, Satzung in der Fassung der 35. Änderung, § 82", "url": "https://www.vbl.de/documents/d/vbl/vbl-satzung-35"}, {"name": "VBL, Rechengrößen 2027 West, Nr. 2 und 3", "url": "https://www.vbl.de/documents/d/vbl/rechengroessen_2027_west"}]
+  },
   "levyTax": {
     "svShare": 2.5, "svDeduction": 1330, "svLimit": 10000,
     "sources": [

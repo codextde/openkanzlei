@@ -1,11 +1,11 @@
 /** The part of Markdown the handbook and the answers of the assistant use. Everything else stays plain text, above all pictures and foreign links. */
 type Styled<T> = { type: T; text: string }
-export type LinkKind = 'konto' | 'buchung' | 'beleg' | 'gesetz' | 'urteil' | 'kapitel' | 'seite'
+export type LinkKind = 'konto' | 'buchung' | 'beleg' | 'gesetz' | 'urteil' | 'kommentar' | 'werk' | 'kapitel' | 'seite'
 export type Inline = Styled<'text'> | Styled<'strong'> | Styled<'code'> | { type: 'link'; text: string; kind: LinkKind; target: string }
 export type Block = { type: 'text'; content: Inline[] } | { type: 'title'; content: Inline[] } | { type: 'list'; ordered: boolean; items: Inline[][] } | { type: 'table'; head: Inline[][]; rows: Inline[][][]; right: boolean[] }
 
 /** [Konto 4930](konto:4930), [§ 17 UStG](gesetz:ustg_1980/17), the same as it read on a day (gesetz:ustg_1980/17@2024-12-31), a chapter [Bank](bank.md#abgleich), a page of the program [Bank](/m/:id/bank). */
-const pattern = /\[([^\]\n]+)\]\((?:(konto|buchung|beleg|gesetz|urteil):((?![\w./@-]*\.\.)[\w./@-]+)|([a-z0-9-]+\.md(?:#[a-z0-9-]*)?)|(\/(?!\/)[\w:/?=-]*))\)|\*\*(.+?)\*\*|`([^`\n]+)`/g
+const pattern = /\[([^\]\n]+)\]\((?:(konto|buchung|beleg|gesetz|urteil|kommentar|werk):((?![\w./@-]*\.\.)[\w./@-]+)|([a-z0-9-]+\.md(?:#[a-z0-9-]*)?)|(\/(?!\/)[\w:/?=-]*))\)|\*\*(.+?)\*\*|`([^`\n]+)`/g
 
 export function inline(text: string): Inline[] {
   const parts: Inline[] = []

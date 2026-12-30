@@ -248,7 +248,7 @@ export function employerPdf(db: Db, client: Client, employeeId: number): Promise
   return reportPdf(db, client, {
     title: 'Angaben zur Arbeitsbescheinigung', subtitle: `${fullName(e)}, § 312 SGB III`,
     content: [
-      { text: 'Die Arbeitsbescheinigung geht elektronisch an die Bundesagentur für Arbeit (BEA), von Hand im SV-Meldeportal. Dieses Blatt enthält die Angaben dafür.', style: 'muted', margin: [0, 0, 0, 8] },
+      { text: 'Die Arbeitsbescheinigung geht elektronisch an die Bundesagentur für Arbeit (BEA), von Hand im SV-Meldeportal. Dieses Blatt enthält die Angaben aus der Abrechnung. Vollständig, mit Gründen und Fristen, erstellen Sie sie unter Meldungen, Bescheinigungen.', style: 'muted', margin: [0, 0, 0, 8] },
       { table: { widths: [170, '*'], body: facts.filter(([, v]) => v).map(([k, v]): TableCell[] => [{ text: k, style: 'muted' }, v]) }, layout: plainTable },
       { text: 'Entgelt der letzten zwölf Monate', style: 'h2' },
       { table: { headerRows: 1, widths: ['*', 60, 90, 90], body: [[th('Monat'), th('SV-Tage', true), th('Laufend, beitragspflichtig', true), th('Einmalig', true)], ...all.slice(-12).map((s): TableCell[] => [formatMonth(s.month), { text: String(s.days.sv), alignment: 'right' }, moneyCell(s.sv.regular), moneyCell(s.sv.once.total)])] }, layout: plainTable },

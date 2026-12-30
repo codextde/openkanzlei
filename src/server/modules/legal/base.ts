@@ -3,7 +3,7 @@ import { today } from '../../../core/dates.ts'
 import type { covers, MatterArea, sides } from '../../../core/legal/labels.ts'
 import type { State } from '../../../core/tax/est.ts'
 import type { Db } from '../../db.ts'
-import { AppError, type Ctx, firm, type Level, type RouteCtx } from '../../module.ts'
+import { AppError, type Ctx, firm, type Level, type RouteCtx, self } from '../../module.ts'
 import { feeSettings } from '../practice/feeData.ts'
 import { inOffice, mustSee } from '../practice/rights.ts'
 import { type FirmProfile, getSetting } from '../system/settings.ts'
@@ -35,6 +35,13 @@ export function mustBeOn(db: Db): void {
 export const desk = <S extends z.ZodRawShape, O>(level: 'read' | 'write', shape: S, run: (c: Ctx, i: z.output<z.ZodObject<S>>) => O | Promise<O>) =>
   firm<S, O>(`kanzlei:${level}`, shape, (c, i) => {
     mustBeOn(c.db)
+    return run(c, i)
+  })
+
+/** Statutes and decisions are public, so everybody in the firm may read them. */
+export const staff = <S extends z.ZodRawShape, O>(shape: S, run: (c: Ctx, i: z.output<z.ZodObject<S>>) => O) =>
+  self<S, O>(shape, (c, i) => {
+    if (c.user.kind !== 'staff') throw new AppError('Diese Seite ist für die Kanzlei.', undefined, 403)
     return run(c, i)
   })
 

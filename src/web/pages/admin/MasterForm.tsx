@@ -1,9 +1,11 @@
 import { useState } from 'react'
+import type { State } from '~/core/tax/est.ts'
 import type { LegalForm } from '~/server/module.ts'
 import { api } from '../../api.ts'
 import { type ClientInfo, useClient } from '../../context.tsx'
 import { Button, Callout, DateInput, Field, Fields, Form, NumberInput, Select, Sheet, Switch, TextArea, TextInput } from '../../kit/index.ts'
 import { charts, inRegister, legalForms, paysTradeTax, profitMethods, vatMethods, vatPeriods } from './legal.ts'
+import { TradeRateHint } from '../propertyTax/Municipal.tsx'
 import { TaxFields } from './TaxFields.tsx'
 
 export type Section = 'company' | 'tax' | 'books' | 'bank' | 'mandate'
@@ -53,7 +55,7 @@ export function MasterForm({ section, onClose }: { section: Section; onClose: ()
               <TaxFields value={form} onChange={(c) => set(c as Partial<ClientInfo>)} />
               {text('taxId', 'Identifikationsnummer', { hint: 'Elf Ziffern, nur bei Personen.' })}
               {text('vatId', 'USt-IdNr.', { placeholder: 'DE' })}
-              {paysTradeTax(form.legalForm) && <Field label="Hebesatz der Gemeinde" hint="In Prozent."><NumberInput digits={0} value={form.tradeTaxRate} onChange={(tradeTaxRate) => set({ tradeTaxRate })} /></Field>}
+              {paysTradeTax(form.legalForm) && <Field label="Hebesatz der Gemeinde" hint={<>In Prozent.<TradeRateHint state={form.state as State} place={form.city ?? ''} value={form.tradeTaxRate} onTake={(tradeTaxRate) => set({ tradeTaxRate })} /></>}><NumberInput digits={0} value={form.tradeTaxRate} onChange={(tradeTaxRate) => set({ tradeTaxRate })} /></Field>}
               <Field label="Umsatzsteuer"><Select value={form.vatMethod} onChange={(vatMethod) => set({ vatMethod, vatPeriod: vatMethod === 'none' ? 'none' : form.vatPeriod })} options={vatMethods} /></Field>
               <Field label="Voranmeldung"><Select value={form.vatPeriod} disabled={form.vatMethod === 'none'} onChange={(vatPeriod) => set({ vatPeriod })} options={vatPeriods} /></Field>
             </Fields>

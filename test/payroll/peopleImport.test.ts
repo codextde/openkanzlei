@@ -1,4 +1,6 @@
 import { expect, test } from 'bun:test'
+import { readPeople } from '../../src/core/payroll/imports.ts'
+import { insurerList } from '../../src/core/payroll/params.ts'
 import { importPeople } from '../../src/server/modules/payroll/inputApi.ts'
 import { getClient } from '../../src/server/access.ts'
 import { testClient, world } from '../helpers.ts'
@@ -6,7 +8,7 @@ import { testClient, world } from '../helpers.ts'
 const setup = async () => {
   const { db } = await world()
   const client = getClient(db, testClient(db, { state: 'BW' }).id)
-  const load = (header: string, rows: string[], commit = false) => importPeople(db, client, [header, ...rows].join('\n'), commit, null)
+  const load = (header: string, rows: string[], commit = false) => importPeople(db, client, readPeople([header, ...rows].join('\n'), insurerList), commit, null)
   return { db, load }
 }
 
@@ -39,4 +41,7 @@ test('yearly sums: with new people and for those who are here', async () => {
   // Another person with the number of somebody else.
   expect(load(header, ['1;Probe;Uli;01.01.2024;300;50000;60000']).rows[0]!.problems).toEqual(['Personalnummer 1 ist schon vergeben'])
   expect(db.value('SELECT COUNT(*) FROM employees')).toBe(1)
+})
+test('a file with thousands of columns is no list of people', () => {
+  expect(() => readPeople(`Nachname;Vorname;Eintritt${';'.repeat(3000)}\nProbe;Uli;01.01.2024`, [])).toThrow('mehr als 2.000 Spalten')
 })

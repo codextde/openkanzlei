@@ -49,6 +49,13 @@ const oneTime = (l: PayLine) => l.tax === 'sonstig' || l.sv === 'einmal' || l.nr
 const extraWork = (l: PayLine) => /^1(1[012]|2[0-4])\d$/.test(l.nr)
 const conversion = (l: PayLine) => /^510[03]$/.test(l.nr)
 
+/** Employer's share of the contributions on a credit, in percent (§ 7d Abs. 1 SGB IV). */
+export function employerRate(i: Pick<CalcInput, 'employee' | 'insurer' | 'state'>, params: SvParams): number {
+  const [kv, ...rest] = i.employee.contributionGroup
+  const half = (rate: number) => rate / 2
+  return (kv === '0' ? 0 : half(kv === '3' ? params.kvErmaessigt : params.kvAllgemein) + half(i.insurer?.supplement ?? params.kvZusatzDurchschnitt)) + (rest[2] === '0' ? 0 : half(params.pv - (i.state === 'SN' ? 1 : 0))) + (rest[0] === '0' ? 0 : half(params.rv)) + (rest[1] === '0' ? 0 : half(params.alv))
+}
+
 /** What calculate() needs to know about the month. */
 export interface RetirementMonth {
   phase: RetirementPhase
@@ -94,8 +101,7 @@ export function retirementMonth(i: CalcInput, net: (i: CalcInput) => Cents): { i
     guaranteed > wanted ? `Netto-Zusage: ${percentText(p.net!)} aus ${formatEuro(netFull)}, davon ab ${formatEuro(netHalf)} Netto aus dem halben Entgelt` : `${percentText(p.topUp)} aus dem Regelarbeitsentgelt von ${formatEuro(regular - unhalved)} (§ 3 Abs. 1 Nr. 1a AltTZG)`,
     `Steuerfrei bis zum Netto ohne Altersteilzeit von ${formatEuro(netFull)}, mit Progressionsvorbehalt (§ 3 Nr. 28, § 32b EStG, R 3.28 LStR)`,
   ]
-  const half = (rate: number) => rate / 2
-  const share = (kv === '0' ? 0 : half(kv === '3' ? params.kvErmaessigt : params.kvAllgemein) + half(i.insurer?.supplement ?? params.kvZusatzDurchschnitt)) + (rest[2] === '0' ? 0 : half(params.pv - (i.state === 'SN' ? 1 : 0))) + (rest[0] === '0' ? 0 : half(params.rv)) + (rest[1] === '0' ? 0 : half(params.alv))
+  const share = employerRate(i, params)
   const credit = !base ? 0 : phase === 'work' ? more + p.moreCredit : phase === 'leave' ? -halfPay - p.moreCredit : 0
   return {
     input: {
@@ -131,8 +137,30 @@ function roomOf(r: RetirementMonth, params: SvParams, days: number, counted: { k
   return { health: works ? anteiligeBbg(params.bbgKvJahr, days) - counted.kv : 0, unemployment: works ? ceiling - counted.rvAlv : 0, pension: Math.min(2 * r.regular, ceiling) - r.regular - r.extraBase - oncePension }
 }
 
+export interface SecurityInput {
+  params: SvParams
+  common: Omit<SvInput, 'params' | 'svTage' | 'laufend' | 'einmal'>
+  regular: Cents
+  once: Cents
+  counted: { kv: Cents; pv: Cents; rvAlv: Cents }
+}
+/** Contributions on a credit that is paid out: each branch up to the room it has (§ 10 Abs. 5 AltTZG, § 23b Abs. 2a SGB IV). */
+export function creditPayout(paidOut: Cents, room: RetirementPay['room'], x: SecurityInput, year: number): { lines: SvLineYear[]; how: string[] } {
+  const base = (n: Cents) => Math.min(paidOut, Math.max(0, n))
+  const at = (once: { kv: Cents; pv: Cents; rvAlv: Cents }, levy: boolean) => {
+    const { u1: _, u2: __, ...common } = x.common
+    return svBeitraege({ ...common, params: x.params, svTage: 0, laufend: 0, einmal: once, insolvenzgeldumlage: levy && x.common.insolvenzgeldumlage }).zeilen
+  }
+  const health = base(room.health)
+  const lines = [
+    ...at({ kv: health, pv: health, rvAlv: base(room.unemployment) }, false).filter((l) => l.branch !== 'rv'),
+    ...at({ kv: 0, pv: 0, rvAlv: base(room.pension) }, true).filter((l) => l.branch === 'rv' || l.branch === 'insolvenzgeld'),
+  ].filter((l) => l.gesamt).map((l) => ({ ...l, year, credit: true as const }))
+  return { lines, how: [`Wertguthaben ${formatEuro(paidOut)} ausgezahlt. Beitragspflichtig sind in der Kranken- und Pflegeversicherung ${formatEuro(health)}, in der Arbeitslosenversicherung ${formatEuro(base(room.unemployment))}, in der Rentenversicherung ${formatEuro(base(room.pension))} (§ 10 Abs. 5 AltTZG, § 23b Abs. 2 SGB IV)`] }
+}
+
 /** Contributions beside those for the pay itself: the extra pension base, and a credit that is paid out. */
-export function retirementSecurity(i: CalcInput, lines: SvLineYear[], x: { params: SvParams; common: Omit<SvInput, 'params' | 'svTage' | 'laufend' | 'einmal'>; regular: Cents; once: Cents; counted: { kv: Cents; pv: Cents; rvAlv: Cents } }): { lines: SvLineYear[]; room: RetirementPay['room']; how: Record<string, string[]> } {
+export function retirementSecurity(i: CalcInput, lines: SvLineYear[], x: SecurityInput): { lines: SvLineYear[]; room: RetirementPay['room']; how: Record<string, string[]> } {
   const r = i.retirement!
   const year = Number(i.month.slice(0, 4))
   const { params, counted } = x
@@ -154,18 +182,9 @@ export function retirementSecurity(i: CalcInput, lines: SvLineYear[], x: { param
   }
   const room = roomOf(r, params, i.days.svDays, { kv: counted.kv, rvAlv: counted.rvAlv }, once)
   if (r.paidOut) {
-    const state = creditState([...r.before, { month: i.month, pay: { room, credit: 0, paidOut: 0 } as RetirementPay }], r.carried)
-    const base = (n: Cents) => Math.min(r.paidOut, Math.max(0, n))
-    const at = (once: { kv: Cents; pv: Cents; rvAlv: Cents }, levy: boolean) => {
-      const { u1: _, u2: __, ...common } = x.common
-      return svBeitraege({ ...common, params, svTage: 0, laufend: 0, einmal: once, insolvenzgeldumlage: levy && x.common.insolvenzgeldumlage }).zeilen
-    }
-    const health = base(state.health)
-    result.push(...[
-      ...at({ kv: health, pv: health, rvAlv: base(state.unemployment) }, false).filter((l) => l.branch !== 'rv'),
-      ...at({ kv: 0, pv: 0, rvAlv: base(state.pension) }, true).filter((l) => l.branch === 'rv' || l.branch === 'insolvenzgeld'),
-    ].filter((l) => l.gesamt).map((l) => ({ ...l, year, credit: true as const })))
-    how.sv = [`Wertguthaben ${formatEuro(r.paidOut)} ausgezahlt. Beitragspflichtig sind in der Kranken- und Pflegeversicherung ${formatEuro(health)}, in der Arbeitslosenversicherung ${formatEuro(base(state.unemployment))}, in der Rentenversicherung ${formatEuro(base(state.pension))} (§ 10 Abs. 5 AltTZG, § 23b Abs. 2 SGB IV)`]
+    const paid = creditPayout(r.paidOut, creditState([...r.before, { month: i.month, pay: { room, credit: 0, paidOut: 0 } as RetirementPay }], r.carried), x, year)
+    result.push(...paid.lines)
+    how.sv = paid.how
   }
   return { lines: result, room, how }
 }

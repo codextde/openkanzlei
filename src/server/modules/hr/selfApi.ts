@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { addDays, addMonths, endOfMonth, formatDate, today, year as yearOf } from '../../../core/dates.ts'
+import { addDays, addMonths, endOfMonth, formatDate, localDay, today, year as yearOf } from '../../../core/dates.ts'
 import { plannedHours } from '../../../core/hr/days.ts'
 import { countries } from '../../../core/hr/travel.ts'
 import { insurerName } from '../../../core/payroll/params.ts'
@@ -130,7 +130,7 @@ export const selfApi = {
       jobId: p.e.id, payslips: payslips(c.db, p.client.id, p.e.id), trainings: standings(c.db, p.client.id).filter((t) => t.employeeId === p.e.id && t.state !== 'missing').map((t) => ({ course: t.course, last: t.last, validUntil: t.validUntil, planned: t.planned })),
       years: [yearOf(today()) - 1, yearOf(today())].filter((y) => certificates(c.db, p.client, y, p.e.id).some((x) => x.complete)),
       socialYears: socialCertificates(c.db, p.client.id, p.e.id).filter((x) => x.complete).map((x) => x.year),
-      files: employeeDocuments(c.db, p.client.id, p.e.id).filter((d) => d.visible).map((d) => ({ id: d.id, title: d.title ?? d.name, folder: d.folder, date: d.date ?? d.createdAt.slice(0, 10) })),
+      files: employeeDocuments(c.db, p.client.id, p.e.id).filter((d) => d.visible).map((d) => ({ id: d.id, title: d.title ?? d.name, folder: d.folder, date: d.date ?? localDay(d.createdAt) })),
     }
   }),
   myData: self(job, (c, i) => {

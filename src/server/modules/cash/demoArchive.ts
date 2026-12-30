@@ -1,12 +1,16 @@
 import { zipSync } from 'fflate'
 import { addDays } from '../../../core/dates.ts'
 import type { TillReceipt, TillUnit } from '../../../core/cash/export.ts'
-import { type LogEvent, p256Signer, serialOf, writeTse } from '../../../core/cash/tse/write.ts'
+import { readCertificates } from '../../../core/cash/tse/certificate.ts'
+import { tarFiles } from '../../../core/cash/tse/tar.ts'
+import { demoAuthority, type LogEvent, p256Signer, serialOf, writeRevocations, writeTse } from '../../../core/cash/tse/write.ts'
 import { sampleReceipt, type SampleSale, signReceipts, utcTime, writeDsfinvk } from '../../../core/cash/write.ts'
 import type { Db } from '../../db.ts'
 import { random } from '../../demo.ts'
 import type { Client } from '../../module.ts'
 import { runImport } from './import.ts'
+import { checkFiles } from './revocation.ts'
+import { saveRoot } from './roots.ts'
 import { readUpload } from './upload.ts'
 
 type Dish = [text: string, price: number]
@@ -111,6 +115,14 @@ export function demoArchive(db: Db, client: Client, weeks: { end: string; food: 
     ...(saturdays.length ? folder('Kasse 1', writeDsfinvk({ register: { id: 'Kasse 1', serial: 'RK-88-20931', brand: 'Beispielkasse', model: 'RK 88', software: '' }, owner, unit: second, closings: saturdays })) : {}),
   }, { level: 1 })
   const from = `${Number(days[0]!.date.slice(0, 4)) - 1}-01-01T00:00:00`
-  const tar = writeTse(events, { signer, root: p256Signer(990_881n ** 7n), from, to: `${Number(from.slice(0, 4)) + 8}-01-01T00:00:00`, maker: 'Beispielkasse (erfunden)', model: 'Demo', description: 'Selbst erzeugt, keine echte TSE' })
+  const root = p256Signer(990_881n ** 7n)
+  const tar = writeTse(events, { signer, root, from, to: `${Number(from.slice(0, 4)) + 8}-01-01T00:00:00`, maker: 'Beispielkasse (erfunden)', model: 'Demo', description: 'Selbst erzeugt, keine echte TSE' })
   for (const file of [{ name: 'Kassendaten Theke und Kasse 1.zip', bytes: zip }, { name: 'TSE-Export Theke.tar', bytes: tar }]) runImport(db, client, null, readUpload([file]), [file], {}, userId)
+
+  // The firm compared the invented root and looked at an invented list, so that the page shows how a finished check reads.
+  const file = [...tarFiles(tar)].filter((f) => f.name.endsWith('.cer')).map((f) => f.bytes).find((b) => readCertificates(b)[0]!.authority)!
+  const printed = readCertificates(file)[0]!.fingerprint
+  saveRoot(db, { operator: 'Beispielkasse, erfunden', page: 'https://beispielkasse.example/tse', printed, file, from: null }, userId)
+  const at = (hours: number) => new Date(Date.now() + hours * 3_600_000).toISOString().slice(0, 19)
+  checkFiles(db, client.id, db.value<number>("SELECT id FROM tillFiles WHERE clientId = ? AND format = 'tse'", [client.id])!, [writeRevocations({ issuer: demoAuthority, from: at(-5), until: at(43), entries: [] }, root)])
 }

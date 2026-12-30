@@ -10,9 +10,10 @@ import { file, useMonth } from './parts.tsx'
 import { PayGap } from './PayGap.tsx'
 import { Survey } from './Survey.tsx'
 import { TariffReport } from './TariffReport.tsx'
+import { TimeCreditReport } from './TimeCredit.tsx'
 import { YearEnd } from './YearEnd.tsx'
 
-const tabs = ['kosten', 'listen', 'jahresende', 'entgelt', 'erhebung', 'pruefung', 'altersteilzeit', 'dienst'] as const
+const tabs = ['kosten', 'listen', 'jahresende', 'entgelt', 'erhebung', 'pruefung', 'altersteilzeit', 'wertguthaben', 'dienst'] as const
 type Tab = (typeof tabs)[number]
 
 export default function ReportsPage() {
@@ -21,12 +22,13 @@ export default function ReportsPage() {
   const client = useClient()
   const publicPay = api.payroll.publicPay.use({ clientId: client.id }).data
   const retired = api.payroll.retirements.use({ clientId: client.id, month }).data?.length
+  const saved = api.payroll.credits.use({ clientId: client.id, month }).data?.length
   const asked = new URLSearchParams(useSearch()).get('ansicht') as Tab
   const [, navigate] = useLocation()
   const tab = tabs.includes(asked) ? asked : 'kosten'
   return (
-    <Page title="Lohnauswertungen" hint={tab === 'listen' || tab === 'altersteilzeit' || tab === 'erhebung' ? formatMonth(month) : `Jahr ${year}`}>
-      <Tabs value={tab} onChange={(t) => navigate(`/lohn-auswertungen?ansicht=${t}`)} items={[{ value: 'kosten', label: 'Personalkosten' }, { value: 'listen', label: 'Journal und Konten' }, { value: 'jahresende', label: 'Jahresende' }, { value: 'entgelt', label: 'Frauen und Männer' }, { value: 'erhebung', label: 'Verdiensterhebung' }, { value: 'pruefung', label: 'Betriebsprüfung' }, ...(retired || tab === 'altersteilzeit' ? [{ value: 'altersteilzeit' as const, label: 'Altersteilzeit' }] : []), ...(publicPay?.bonus || publicPay?.fund || tab === 'dienst' ? [{ value: 'dienst' as const, label: 'Öffentlicher Dienst' }] : [])]} />
+    <Page title="Lohnauswertungen" hint={tab === 'listen' || tab === 'altersteilzeit' || tab === 'wertguthaben' || tab === 'erhebung' ? formatMonth(month) : `Jahr ${year}`}>
+      <Tabs value={tab} onChange={(t) => navigate(`/lohn-auswertungen?ansicht=${t}`)} items={[{ value: 'kosten', label: 'Personalkosten' }, { value: 'listen', label: 'Journal und Konten' }, { value: 'jahresende', label: 'Jahresende' }, { value: 'entgelt', label: 'Frauen und Männer' }, { value: 'erhebung', label: 'Verdiensterhebung' }, { value: 'pruefung', label: 'Betriebsprüfung' }, ...(retired || tab === 'altersteilzeit' ? [{ value: 'altersteilzeit' as const, label: 'Altersteilzeit' }] : []), ...(saved || tab === 'wertguthaben' ? [{ value: 'wertguthaben' as const, label: 'Wertguthaben' }] : []), ...(publicPay?.bonus || publicPay?.fund || tab === 'dienst' ? [{ value: 'dienst' as const, label: 'Öffentlicher Dienst' }] : [])]} />
       {tab === 'kosten' && <Costs year={year} />}
       {tab === 'listen' && <Lists month={month} year={year} />}
       {tab === 'jahresende' && <YearEnd year={year} />}
@@ -34,6 +36,7 @@ export default function ReportsPage() {
       {tab === 'erhebung' && <Survey month={month} />}
       {tab === 'pruefung' && <AuditFile />}
       {tab === 'altersteilzeit' && <PartialRetirementReport month={month} />}
+      {tab === 'wertguthaben' && <TimeCreditReport month={month} />}
       {tab === 'dienst' && <TariffReport year={year} />}
     </Page>
   )

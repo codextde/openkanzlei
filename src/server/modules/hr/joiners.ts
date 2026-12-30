@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import type { Content, TableCell } from 'pdfmake/interfaces'
 import { isIban } from '../../../core/checks.ts'
-import { addDays, addMonths, formatDate, isDate, today } from '../../../core/dates.ts'
+import { addDays, addMonths, formatDate, isDate, localDay, today } from '../../../core/dates.ts'
 import { cleanName, sniff } from '../../../core/fileKind.ts'
 import { ageOn } from '../../../core/hr/worktime.ts'
 import { isSvNumber, isTaxId, svBirthday } from '../../../core/hr/numbers.ts'
@@ -258,7 +258,7 @@ export async function acceptJoiner(db: Db, client: Client, id: number, userId: n
     if (joinerForm(db, client.id, id).status !== 'submitted') throw new AppError('Dieser Fragebogen ist schon übernommen.')
     db.update('employees', employeeId, { state: 'active' })
     if (j.form.permit || j.form.permitUntil) saveProfile(db, client.id, employeeId, { permit: j.form.permit, permitUntil: j.form.permitUntil })
-    const base = { source: 'hr', userId, date: j.submittedAt.slice(0, 10) }
+    const base = { source: 'hr', userId, date: localDay(j.submittedAt) }
     addEmployeeDocument(db, client.id, { employeeId, folder: 'Vertrag', visible: true, file: { ...base, name: `Personalfragebogen ${e.lastName}.pdf`, title: 'Personalfragebogen', mime: 'application/pdf', bytes: pdf } })
     j.uploads.forEach((u, n) => addEmployeeDocument(db, client.id, { employeeId, folder: 'Bescheinigungen', file: { ...base, name: u.name, title: u.name.replace(/\.\w+$/, ''), mime: u.mime, bytes: joinerUpload(db, client.id, id, n).bytes } }))
     takeOverApplicant(db, client.id, id, employeeId, { id: userId, name: db.value<string>('SELECT name FROM users WHERE id = ?', [userId]) ?? '' })
@@ -274,7 +274,7 @@ export function joinerPdf(client: Client, id: number, db: Db): Promise<Uint8Arra
     const filled = rows.filter(([, v]) => v)
     return filled.length ? [{ text: title, style: 'h2' }, { table: { widths: [170, '*'], body: filled.map(([k, v]): TableCell[] => [{ text: k, style: 'muted' }, v!]) }, layout: plainTable }] : []
   }
-  const signed = (label: string): Content => ({ stack: [{ image: signature, fit: [180, 60] }, { canvas: [{ type: 'line', x1: 0, y1: 0, x2: 220, y2: 0, lineWidth: 0.6, lineColor: ink.muted }] }, { text: `${formatDate(submittedAt.slice(0, 10))}, ${f.firstName} ${f.lastName}. ${label}`, style: 'muted', fontSize: 8, margin: [0, 3, 0, 0] }], margin: [0, 16, 0, 0], unbreakable: true })
+  const signed = (label: string): Content => ({ stack: [{ image: signature, fit: [180, 60] }, { canvas: [{ type: 'line', x1: 0, y1: 0, x2: 220, y2: 0, lineWidth: 0.6, lineColor: ink.muted }] }, { text: `${formatDate(localDay(submittedAt))}, ${f.firstName} ${f.lastName}. ${label}`, style: 'muted', fontSize: 8, margin: [0, 3, 0, 0] }], margin: [0, 16, 0, 0], unbreakable: true })
   const day = (d: string | null) => (d ? formatDate(d) : null)
   return renderPdf({
     info: { title: `Personalfragebogen ${f.lastName}` },
@@ -298,7 +298,7 @@ export function joinerPdf(client: Client, id: number, db: Db): Promise<Uint8Arra
                   { text: 'Ich beantrage die Befreiung von der Versicherungspflicht in der Rentenversicherung für meine geringfügig entlohnte Beschäftigung und verzichte damit auf den Erwerb von Pflichtbeitragszeiten. Die Hinweise zu den Folgen der Befreiung habe ich gelesen. Mir ist bekannt, dass der Antrag für alle Minijobs gilt, die ich gleichzeitig ausübe, und dass ich weitere Arbeitgeber darüber informieren muss.' } as Content,
                   signed('Antrag auf Befreiung.'),
                   { text: 'Vom Arbeitgeber auszufüllen', style: 'h2', margin: [0, 24, 0, 4] } as Content,
-                  { text: `Eingang des Antrags am ${formatDate(submittedAt.slice(0, 10))}. Die Befreiung wirkt ab dem 1. dieses Monats, frühestens ab Beginn der Beschäftigung, wenn sie der Minijob-Zentrale mit der nächsten Abrechnung, spätestens sechs Wochen nach Eingang, gemeldet wird (§ 6 Abs. 4 SGB VI).` } as Content,
+                  { text: `Eingang des Antrags am ${formatDate(localDay(submittedAt))}. Die Befreiung wirkt ab dem 1. dieses Monats, frühestens ab Beginn der Beschäftigung, wenn sie der Minijob-Zentrale mit der nächsten Abrechnung, spätestens sechs Wochen nach Eingang, gemeldet wird (§ 6 Abs. 4 SGB VI).` } as Content,
                 ]
               : [{ text: 'Es wurde keine Befreiung beantragt. Die Beschäftigung ist rentenversicherungspflichtig, der Arbeitnehmer trägt seinen Eigenanteil.' } as Content]),
           ]

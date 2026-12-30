@@ -37,7 +37,7 @@ Das Programm berechnet Wert, Messbetrag und Steuer nach dem Recht des Bundesland
 5. Tragen Sie „Hebesatz der Gemeinde in %“ ein. Unten steht sofort das Ergebnis.
 6. Klicken Sie auf „Speichern“.
 
-Bodenrichtwerte und Hebesätze holt das Programm nicht ab. Nur den Hebesatz von Hamburg kennt es. Einen neuen Hebesatz tragen Sie später am Grundstück über den Stift ein, mit dem ersten Jahr. Er gilt, bis ein neuer eingetragen ist.
+Einen neuen Hebesatz tragen Sie später am Grundstück über den Stift ein, mit dem ersten Jahr. Er gilt, bis ein neuer eingetragen ist.
 
 Die Liste zeigt je Grundstück die Steuer des Jahres und unter „Als Nächstes“, was offen ist. „Ausgeben“ schreibt alle Grundstücke in eine CSV-Datei.
 
@@ -46,6 +46,27 @@ Die Liste zeigt je Grundstück die Steuer des Jahres und unter „Als Nächstes�
 - **Das Land lässt sich nicht ändern.** Die Berechnung hängt davon ab. Löschen Sie das Grundstück und legen Sie es neu an.
 - **Ein Grundstück mit bezahlten Terminen lässt sich nicht löschen.** Tragen Sie im Menü unter „Stammdaten ändern“ den Tag bei „Verkauft am“ ein.
 - **Der Anteil einer Gemeinde ist null.** Unter 25 € geht der Anteil an die Gemeinde mit dem größten Anteil.
+
+### Bodenrichtwert nachschlagen
+
+In Berlin, Brandenburg, Hamburg, Niedersachsen, Nordrhein-Westfalen, Sachsen und Thüringen fragt das Programm den offenen Dienst des Landes.
+
+1. Tragen Sie Gemarkung, Flur und Flurstück ein und klicken Sie auf „Bodenrichtwert“.
+2. Klicken Sie im Fenster „Bodenrichtwert nachschlagen“ auf „Nachschlagen“. Gesendet wird nur das Flurstück.
+3. Vergleichen Sie Nutzung und Zone und klicken Sie auf „Übernehmen“.
+
+Nordrhein-Westfalen gibt nur das laufende Jahr und den 1.1.2022 heraus. In den anderen Ländern tragen Sie den Wert selbst ein: Hessen erlaubt Programmen die Abfrage nicht, Rheinland-Pfalz weist sie ab, sonst fehlt ein offener Dienst.
+
+### Hebesätze der Gemeinden einlesen
+
+Eine Liste je Jahr gilt für alle Mandanten der Kanzlei. Einlesen und löschen kann sie, wer für alle Standorte arbeitet.
+
+1. Laden Sie beim Statistischen Landesamt oder bei der Regionalstatistik den Realsteuervergleich mit allen Gemeinden. Abholen darf ihn nur ein Mensch, Programmen verbietet die Seite das.
+2. Öffnen Sie im Menü der Grundstücke „Hebesätze der Gemeinden“, wählen Sie das Jahr und legen Sie die Datei ab.
+3. Hält das Programm einen Satz für einen Fehler, fragt es nach. Das gilt unter 10 % und über 5.000 %. Prüfen Sie die Datei oder lesen Sie sie ohne diese Sätze ein.
+4. Weicht ein Hebesatz ab, steht über den Grundstücken ein Hinweis. „Übernehmen“ trägt die neuen Sätze ein.
+
+Beim Eintragen eines Hebesatzes bietet das Programm den Satz der Gemeinde zum Anklicken an, auch für die Gewerbesteuer in den Stammdaten. Ohne eigene Liste kennt es nur die Gewerbesteuer mit dem Stand von 2024. Die Grundsteuersätze von damals gelten seit der Reform nicht mehr.
 
 ### Grundstück in mehreren Gemeinden
 
@@ -153,9 +174,23 @@ Der Reiter „Fristen“ zeigt je Erwerber die Anzeige nach drei Monaten. Mit �
 4. Prüfen Sie rechts den Rechenweg und die Hinweise.
 5. Laden Sie das „Bewertungsblatt“ für die Akte.
 
-Der Wert geht von selbst in die Steuer ein. Bindend ist aber erst die Feststellung des Finanzamts am Ort des Grundstücks. Grundbesitz im Ausland und Nebenbetriebe eines Hofs bewertet das Programm nicht.
+Der Wert geht von selbst in die Steuer ein. Bindend ist aber erst die Feststellung des Finanzamts am Ort des Grundstücks. Grundbesitz im Ausland bewertet das Programm nicht.
 
 Steht „Noch keinem Gegenstand zugeordnet“ über der Bewertung, zählt sie nicht mit. Wählen Sie sie unter „Vermögen“ beim Grundstück aus.
+
+### Nebenbetrieb, Sonderkultur oder Abbauland
+
+Das Programm rechnet mit dem Einzelertragswert. Tragen Sie bei dieser Nutzung die Gewinne der letzten fünf Jahre und einen angemessenen Unternehmerlohn ein. Der Durchschnitt ohne den Lohn wird mit 18,6 vervielfacht.
+
+### Gemeinsamer Betrieb
+
+Gehört der Hof einer Gesellschaft, einer Erbengemeinschaft oder einer gemeinschaftlichen Tierhaltung, füllen Sie die Karte „Gemeinsamer Betrieb, § 168 BewG“ aus.
+
+1. Wählen Sie bei „Betrieb gehört“ die Art und tragen Sie alle Beteiligten mit Anteil, eigenen Maschinen und Schulden ein.
+2. Wählen Sie bei jeder Fläche und Wohnung, ob sie der Gesellschaft oder einem Beteiligten gehört.
+3. Wählen Sie „Es geht über der Anteil von“. Nur dieser Teil geht in die Steuer ein.
+
+Bei der gemeinschaftlichen Tierhaltung gilt der Mindestwert. Das Programm prüft auch, ob die Vieheinheiten zur Fläche passen (§ 13b EStG).
 
 ## Erbschaftsteuererklärung abgeben
 
@@ -176,14 +211,13 @@ Es gibt zwei Bereiche. „Ausland, § 50a“ gilt für Honorare und Lizenzen an 
 5. Lesen Sie die Vorschau: Steuer, Auszahlung und Grund. Überweisen Sie nur die Auszahlung.
 6. Speichern Sie. Die Zahlung steht in der passenden Anmeldung.
 
-Bei Bauleistungen zeigt „Zu prüfen“ Zahlungen aus der Buchführung über der Freigrenze. „Übernehmen“ trägt sie als nicht einbehalten ein. „Keine Bauleistung“ entfernt den Vorschlag auf Dauer. Zahlungen ins Ausland schlägt das Programm nicht vor.
+Bei Bauleistungen zeigt „Zu prüfen“ Zahlungen aus der Buchführung über der Freigrenze. „Übernehmen“ trägt sie als nicht einbehalten ein. „Keine Bauleistung“ entfernt den Vorschlag auf Dauer. Im Bereich Ausland stehen dort Lieferanten, die laut Buchführung für Lizenzen, Auftritte oder als Aufsichtsrat bezahlt wurden. Klicken Sie auf „Empfänger anlegen“ oder „Kein Steuerabzug“.
 
 ### Häufige Fehler
 
 - **„Zahlung“ fehlt.** Legen Sie zuerst einen Empfänger an.
 - **Der Betrag ging voll hinaus.** Haken Sie „Voll ausgezahlt, die Steuer wurde nicht einbehalten“ an. Der Mandant haftet dann. Anmelden müssen Sie trotzdem.
 - **Das Vorjahr fehlt in der Auswahl.** Dort stehen nur das laufende Jahr und Jahre mit eingetragenen Zahlungen. Tragen Sie eine Zahlung des Vorjahres von Hand ein, dann erscheint das Jahr samt Vorschlägen.
-- **Ein Kulturorchester ist befreit.** Dafür gibt es kein eigenes Feld. Tragen Sie die Zahlung im Portal des BZSt ein und legen Sie die Bescheinigung dort bei.
 
 ### Anordnung des Finanzamts
 
@@ -201,6 +235,8 @@ Sitzt der Mandant selbst im Ausland und unterlag seine Einnahme schon dem vollen
 
 Macht der Mandant später Betriebsausgaben geltend oder beantragt er Veranlagung oder Erstattung, wählen Sie im Menü der Zahlung „Steuerabzug nachholen“. Die Steuer kommt in die Anmeldung des laufenden Quartals.
 
+In der Importdatei fehlen Zahlungen der zweiten Stufe, weil Vorlage und Datensatz des BZSt kein Feld dafür haben. Tragen Sie sie im Portal ein.
+
 ## Freistellungsbescheinigung eintragen
 
 Ohne gültige Bescheinigung am Zahltag behält der Mandant die Steuer ein.
@@ -208,6 +244,8 @@ Ohne gültige Bescheinigung am Zahltag behält der Mandant die Steuer ein.
 1. Wählen Sie im Menü des Empfängers „Freistellungsbescheinigungen“ und klicken Sie auf „Bescheinigung“.
 2. Tragen Sie Nummer, Gültigkeit und „Liegt vor seit“ ein. Hängen Sie den Scan an.
 3. Prüfen Sie die Bescheinigung selbst auf der Seite des Bundeszentralamts. Das Programm fragt dort nicht nach.
+
+Ein Kulturorchester aus dem Ausland kann auch ohne Abkommen befreit sein. Haken Sie dann „Kulturorchestererlass (§ 50 Abs. 4 EStG), vom Finanzamt des Mandanten“ an. Der Bescheid gilt nur für Auftritte und steht auch in der Importdatei.
 
 Vor dem Ablauf erinnert eine Frist, bei Bauleistungen 30 und im Ausland 100 Tage vorher. Einen Widerruf tragen Sie bei „Widerrufen zum“ ein.
 
@@ -270,7 +308,7 @@ Aufträge, die Sie schon als Kosten erfasst haben, schlägt das Programm als Auf
 
 ## Strom- und Energiesteuer zurückholen
 
-Produzierende Betriebe und Landwirte bekommen Teile der Steuer erstattet. Sie brauchen die Jahresrechnungen der Versorger.
+Produzierende Betriebe und Landwirte bekommen Teile der Steuer erstattet, manche Verwendungen stehen jeder Branche offen. Sie brauchen die Jahresrechnungen der Versorger.
 
 1. Öffnen Sie den Reiter [Strom- und Energiesteuer](/m/:id/weitere-steuern?ansicht=energiesteuer) und wählen Sie das Jahr des Verbrauchs.
 2. Prüfen Sie „Branche“ und klicken Sie auf „Bestätigen“. Der Vorschlag ist nur geschätzt.
@@ -291,9 +329,21 @@ Wer viel verbraucht, muss nicht auf das Jahresende warten.
 
 Die Wahl gilt für das ganze Jahr und geht nur, solange kein Antrag gestellt ist. Sie geht auch dann nicht, wenn der Versorger oder das Hauptzollamt die Entlastung schon bei den Vorauszahlungen berücksichtigt. Das prüfen Sie selbst. Agrardiesel gibt es nur für das Kalenderjahr.
 
-### Elektrobusse im Nahverkehr
+### Welche Verwendung wofür
 
-Wählen Sie die Verwendung „Elektrobusse im Nahverkehr“. Das Programm rechnet je Fahrzeug aus Kilometern und geladenem Strom, wie im Berechnungsbogen C. Haben Sie den begünstigten Verbrauch schon, schalten Sie die Berechnung aus und tragen die Menge ein.
+| Verwendung | Entlastung | Vordruck |
+|---|---|---|
+| Strom, Heizen und Prozesse im Betrieb | §§ 9a, 9b StromStG, §§ 51, 54 EnergieStG | 1452, 1453, 1115, 1118 |
+| Eigene Stromerzeugung und Kraft-Wärme-Kopplung | §§ 53, 53a EnergieStG | 1131, 1135 |
+| Busse und Bahnen im Nahverkehr | § 9c StromStG, § 56 EnergieStG | 1120, für Busse bis Ende 2026 auch 1121 |
+| Kraftstoff verheizt | § 49 EnergieStG | 1111c |
+| Rohstoff, Lösemittel, Schiffe, Flugzeuge, Ausfuhr, Steuerlager, Eigenverbrauch | §§ 46 bis 48, 52 EnergieStG | 1100, 1101, 1103, 1104, 1111b |
+
+Von Mai bis Juni und von Oktober bis Dezember 2026 war die Steuer auf Diesel und Benzin gesenkt. Das Programm rechnet dann mit den niedrigeren Sätzen und verlangt den Monat. Für Diesel im Nahverkehr und im Eigenverbrauch gibt es in diesen Monaten nichts.
+
+### Busse und Bahnen im Nahverkehr
+
+Wählen Sie die Verwendung „Elektrobusse im Nahverkehr“ oder „Busse und Bahnen im Nahverkehr“. Das Programm rechnet je Fahrzeug aus Kilometern und geladenem Strom oder getanktem Kraftstoff, wie im Berechnungsbogen C. Haben Sie den begünstigten Verbrauch schon, schalten Sie die Berechnung aus und tragen die Menge ein.
 
 ### Erklärungen zu Beihilfen
 
@@ -314,7 +364,7 @@ Klicken Sie auf „Angaben zum Unternehmen“ und beantworten Sie die Fragen. Be
 - **Die Entlastung ist null.** Den Grund lesen Sie nach einem Klick auf die Zeile. Zum Beispiel liegt der Betrag unter dem Selbstbehalt.
 - **Das Programm verlangt einen Monat.** In diesem Jahr hat sich der Satz geändert, oder der Antrag läuft nicht nach dem Kalenderjahr. Teilen Sie die Menge nach Monaten auf.
 - **Alle Zeiträume stehen auf null.** Der erste Zeitraum erreicht den Mindestbetrag nicht. Wählen Sie einen längeren Zeitraum.
-- **§ 53 EnergieStG fehlt für 2025 und früher.** Das Programm kennt diese Entlastung erst ab dem Verbrauch 2026.
+- **§ 53 EnergieStG fehlt für 2025 und früher.** Das Programm kennt diese Entlastung erst ab dem Verbrauch 2026. Für 2025 lief die Frist am 31.12.2026 ab.
 
 ## Meldepflichten prüfen
 
@@ -337,7 +387,10 @@ Die Liste prüft zehn Pflichten, etwa Transparenzregister, Verpackungen, Intrast
 | Steuergestaltungen (DAC6) | XML nach dem Schema des BZSt, PDF | Hochladen im BZSt online.portal |
 | Intrastat | INSTAT/XML und zwei CSV-Dateien | Hochladen bei .CORE oder IDEV |
 | Transaktionsmatrix | PDF und CSV | Vorlage in der Außenprüfung |
-| Mindeststeuer | Blatt zur Gruppenträgermeldung, Test der Vereinfachungen | Eintippen im BZSt online.portal |
+| Mindeststeuer | Berechnung, Mindeststeuer-Bericht als XML, Blatt zur Gruppenträgermeldung | Bericht hochladen, Meldung eintippen im BZSt online.portal |
+| Plattformen | XML nach dem Datensatz des BZSt, Mitteilungen an die Anbieter | Hochladen im BZSt online.portal |
+| Ausland, § 138 Abs. 2 AO | Prüfung je Vorgang, Blatt mit allen Angaben | Mit der Steuererklärung in ELSTER |
+| Transparenzregister | Wirtschaftlich Berechtigte mit Art und Umfang | Eintippen im Transparenzregister |
 | Verpackungen, Einwegkunststoff | Mengenregister mit Jahresblatt | Eintippen bei LUCID und DIVID |
 
 Eine Datei gibt es nur dort, wo die Behörde ein Format veröffentlicht. Einen eigenen Zugang zum Portal brauchen Sie immer.
@@ -359,6 +412,33 @@ Steuernummer, Unterscheidungsnummer und Kennnummer der Kanzlei stehen unter „E
 3. Tragen Sie den Tag der Prüfungsanordnung ein. Die Matrix ist 30 Tage später fällig, sonst kostet es 5.000 €.
 
 Übernehmen Sie später noch einmal, ändern sich nur die Beträge.
+
+### Mindeststeuer berechnen
+
+1. Tragen Sie unter „Gruppenträger“ die Gesellschaften und den Ansprechpartner ein. Das Blatt zur Meldung laden Sie dort als PDF.
+2. Tragen Sie unter „Länderbericht“ die Zahlen je Staat ein. Besteht ein Staat einen Test des § 84 MinStG, entfällt dort die volle Berechnung.
+3. Klicken Sie unter „Einheiten“ auf „Aus der Buchführung“. Übernommen werden Gesellschaften der Gruppe, deren Bücher in der Kanzlei liegen. Fehlen für eine Gesellschaft die Bücher oder der Durchschnittskurs im [Konzernabschluss](/konzern), nennt das Programm sie und lässt Ihre Zahlen stehen. Diese tragen Sie selbst ein.
+4. Öffnen Sie jede Einheit und ergänzen Sie die Korrekturen zu Gewinn und Steuern.
+5. Prüfen Sie „Berechnung“: Gewinn, erfasste Steuern, effektiver Satz, Freibetrag und Erhöhungsbetrag je Staat, dazu die Steuer in Deutschland.
+6. Erstellen Sie unter „Bericht“ die Datei für das BZSt.
+
+Beträge in anderer Währung rechnen Sie vorher in Euro um. Hat ein Unternehmen im Lauf des Jahres den Eigentümer gewechselt, ergänzen Sie den Bericht im Portal. Ob das Portal jede Datei annimmt, ist nicht erprobt.
+
+### Anbieter einer Plattform melden
+
+1. Klicken Sie auf „Ändern“ und tragen Sie Steuernummer und Name der Plattform ein.
+2. Laden Sie die „Vorlage“ und lassen Sie den Mandanten die Liste füllen, eine Zeile je Anbieter und Tätigkeit. Legen Sie die Datei ab.
+3. Prüfen Sie den Stand. „Nicht zu melden“ heißt zum Beispiel: weniger als 30 Verkäufe und unter 2.000 €.
+4. Klicken Sie ab dem 1. Januar auf „Datei erstellen“ und laden Sie sie im Portal hoch. Letzter Tag ist der 31. Januar.
+5. Schicken Sie jedem Anbieter seinen Abschnitt aus „Mitteilungen an die Anbieter“.
+
+Eine neue Liste ersetzt die alte. Die nächste Datei enthält nur Änderungen, erst Berichtigungen, danach neue Anbieter.
+
+### Vorgänge im Ausland und wirtschaftlich Berechtigte
+
+Für § 138 Abs. 2 AO tragen Sie jeden Vorgang des Jahres ein. Das Programm sagt, ob er mitzuteilen ist und warum. Die Angaben gehen mit der Steuererklärung an das Finanzamt.
+
+Für das Transparenzregister übernimmt das Programm die Personen aus [Gesellschafter](/m/:id/gesellschafter). Ergänzen Sie Geburtsdatum, Wohnort und Staatsangehörigkeiten. Steht eine Gesellschaft dazwischen, wählen Sie, wer sie beherrscht. Ihr Anteil zählt dann ganz bei dieser Person.
 
 ### Berichtigung beim Länderbericht
 

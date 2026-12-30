@@ -5,6 +5,7 @@ import { api } from '../../api.ts'
 import { useClient } from '../../context.tsx'
 import { Button, Card, Dialog, Field, Form, Table, TextInput } from '../../kit/index.ts'
 import type { Overview } from './List.tsx'
+import { PartyDialog } from './Parties.tsx'
 
 type Row = Overview['suggestions'][number]
 
@@ -26,6 +27,28 @@ export function Suggestions({ rows, mayWrite }: { rows: Row[]; mayWrite: boolean
         </div>
       ))}
       {adopt && <AdoptDialog row={adopt} onClose={() => setAdopt(null)} />}
+    </Card>
+  )
+}
+
+/** Suppliers abroad who may be a recipient: the person decides what they were paid for. */
+export function Abroad({ rows, mayWrite }: { rows: Overview['abroad']; mayWrite: boolean }) {
+  const client = useClient()
+  const [adopt, setAdopt] = useState<Overview['abroad'][number] | null>(null)
+  const ignore = api.withholding.ignorePartner.useMutation({ success: 'Wird nicht mehr vorgeschlagen' })
+  return (
+    <Card title="Zu prüfen">
+      <p className="text-muted mb-1">Diese Lieferanten im Ausland wurden laut Buchführung für Rechte, Auftritte oder als Aufsichtsrat bezahlt. Dafür kann ein Steuerabzug fällig sein (§ 50a Abs. 1 EStG).</p>
+      {rows.map((r) => (
+        <div key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line pt-3 mt-3">
+          <div className="min-w-0 flex-1 basis-64">
+            <div className="font-medium">{r.name}</div>
+            <div className="text-sm text-muted">{formatEuro(r.total)}, {r.count === 1 ? 'eine Zahlung' : `${r.count} Zahlungen`}, gebucht auf {r.accounts.join(', ')}</div>
+          </div>
+          {mayWrite && <div className="flex gap-2"><Button size="sm" busy={ignore.isPending} onClick={() => ignore.mutate({ clientId: client.id, partnerId: r.id })}>Kein Steuerabzug</Button><Button size="sm" onClick={() => setAdopt(r)}>Empfänger anlegen</Button></div>}
+        </div>
+      ))}
+      {adopt && <PartyDialog kind="foreign" party={null} supplier={adopt} onClose={() => setAdopt(null)} />}
     </Card>
   )
 }

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { type Facts, isHousing, modelOf } from '../../../core/tax/property/types.ts'
 import type { State } from '../../../core/tax/est.ts'
+import { FIRST_YEAR } from '../../../core/tax/property/tables.ts'
 import { AppError, zCents, zDate } from '../../module.ts'
 
 const kinds = ['vacant', 'single', 'double', 'rental', 'flat', 'unit', 'business', 'mixed', 'other', 'farm'] as const
@@ -10,6 +11,8 @@ const zYear = z.number().int().min(1000, 'Bitte vier Ziffern angeben').max(2100)
 const zPercent = z.number().min(0).max(100, 'Höchstens 100 %')
 const zShare = z.number().positive().max(1e8)
 const text = (max: number) => z.string().trim().max(max)
+
+export const zTaxYear = z.number().int().min(FIRST_YEAR, `Die neue Grundsteuer gilt ab ${FIRST_YEAR}.`).max(2100)
 
 export const zFacts = z.object({
   kind: z.enum(kinds),

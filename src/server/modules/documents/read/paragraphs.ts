@@ -24,8 +24,10 @@ function withoutPageMark(c: Cell, page: number): Cell[] {
 const ends = /[.:;!?“"]\s*[⁰¹²³⁴⁵⁶⁷⁸⁹]*$/
 const middle = (list: number[]) => [...list].sort((a, b) => a - b)[list.length >> 1] ?? 0
 
+/** Before the number of a page when a text keeps its pages apart. */
+export const pageMark = '\ue000'
 /** Long texts as they are meant: broken lines put together again, page numbers and running heads gone, footnotes behind their paragraph, " | " between the cells of a table. */
-export function paragraphsOf(l: Layout): string {
+export function paragraphsOf(l: Layout, byPage = false): string {
   const pages = l.pages.map((_, page) => l.rows.filter((r) => r.page === page))
   const size = middle(l.rows.map((r) => r.h))
   const steps = pages.flatMap((rows) => rows.slice(1).map((r, n) => r.y - rows[n]!.y).filter((d) => d > 0.5 * size && d < 3 * size))
@@ -46,6 +48,7 @@ export function paragraphsOf(l: Layout): string {
     ;[open, notes] = ['', []]
   }
   for (const [page, all] of pages.entries()) {
+    if (byPage) (flush(), lines.push(`${pageMark}${page + 1}`))
     const rows = all
       .filter((r, n) => (n > 0 && n < all.length - 1) || !runs(r))
       .map((r) => ({ ...r, cells: r.cells.flatMap((c) => withoutPageMark(c, page + 1)).filter((c) => !pageNo.test(c.text)) }))

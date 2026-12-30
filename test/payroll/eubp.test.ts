@@ -1,5 +1,5 @@
 /** Files for the audit of the pension insurance, read back by their positions and compared with the locked payslips. */
-import { beforeAll, expect, test } from 'bun:test'
+import { beforeAll, expect, setSystemTime, test } from 'bun:test'
 import { makeSvNumber } from '../../src/core/payroll/checks.ts'
 import { checkEubp } from '../../src/core/payroll/eubpFormat.ts'
 import type { Slip } from '../../src/core/payroll/slip.ts'
@@ -15,7 +15,7 @@ let w: World
 let clientId: number
 let ids: number[]
 const settings = { sender: '67450665', contact: { sex: 'W' as const, name: 'Eva Sommer', phone: '0791 12340', email: 'lohn@test.example' }, reason: 1 as const, questions: { wageTaxAudit: false, family: true }, resultMail: 'lohn@test.example' }
-const person = (o: object) => ({ firstName: 'Jürgen', lastName: 'Groß', birthDate: '1988-04-02', street: 'Weg 1', zip: '74523', city: 'Schwäbisch Hall', start: '2024-01-01', salary: 3_500_00, taxClass: 1, taxIdNumber: '40817264370', insurer: '67450665', svNumber: makeSvNumber('15', '1988-04-02', 'M', '01'), activityKey: '223232121', hazardClass: '310', iban: IBAN, ...o })
+const person = (o: object) => ({ firstName: 'Jürgen', lastName: 'Groß', birthDate: '1988-04-02', street: 'Weg 1', zip: '74523', city: 'Schwäbisch Hall', start: '2024-01-01', salary: 3_500_00, taxClass: 1, taxIdNumber: '40817264370', insurer: '67450665', svNumber: makeSvNumber('15', '1988-04-02', 'M', '01'), activityKey: '223422211', hazardClass: '310', iban: IBAN, ...o })
 const read = async (path: string) => {
   const response = await w.fetch(`payroll/${clientId}/${path}`)
   return { status: response.status, text: new TextDecoder('iso-8859-1').decode(await response.arrayBuffer()) }
@@ -109,3 +109,17 @@ test('the page names what is missing, and nothing of another client or an empty 
   const fy = w.db.value<number>('SELECT id FROM fiscalYears WHERE clientId = ?', [testClient(w.db).id])!
   await expect(w.call('payroll.auditBooks', { clientId, fiscalYearId: fy })).rejects.toThrow()
 }, 60_000)
+
+test('stamps are German time: half past midnight on 4 January is not the evening before', async () => {
+  setSystemTime(new Date('2027-01-03T23:30:15.250Z'))
+  try {
+    const { records } = checkEubp((await read('audit-wages?from=2026-10&to=2026-12')).text)
+    expect([records[0]!.values.ed, records[1]!.values.ed]).toEqual(['20270104', expect.stringMatching(/^20270104003015/)])
+    // Locked in the last hour of the old year, by the clock in Germany.
+    w.db.run("UPDATE payRuns SET lockedAt = '2026-12-31T22:59:59.000Z' WHERE clientId = ? AND month = '2026-12'", [clientId])
+    const again = checkEubp((await read('audit-wages?from=2026-12&to=2026-12')).text).records
+    expect(JSON.stringify(again.filter((r) => r.name === 'DSLA'))).toContain('20261231235959001')
+  } finally {
+    setSystemTime()
+  }
+})

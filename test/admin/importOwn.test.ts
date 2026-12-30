@@ -4,6 +4,7 @@ import { strFromU8, unzipSync } from 'fflate'
 import { getClient, loadUser } from '../../src/server/access.ts'
 import type { Db } from '../../src/server/db.ts'
 import type { Client, User } from '../../src/server/module.ts'
+import { checkPending } from '../../src/server/modules/cash/devices.ts'
 import { openArchive } from '../../src/server/modules/system/importArchive.ts'
 import { originsOf } from '../../src/server/modules/system/importOrigin.ts'
 import { type ImportResult, readClient } from '../../src/server/modules/system/importRun.ts'
@@ -34,6 +35,8 @@ beforeAll(async () => {
     const bytes = await exported(old, loadUser(old, userId)!, client)
     moved.push({ client, files: unzipSync(bytes), result: await readClient(next, openArchive([bytes]), { number, userId: 1, rehearse: false }) })
   }
+  // The findings about a TSE are made again here from the original.
+  await checkPending(next)
 })
 afterAll(() => [old, next].forEach((db) => rmSync(db.dir, { recursive: true, force: true })))
 
@@ -51,6 +54,8 @@ const mayDiffer: Record<string, (now: string, was: string, old: Row) => boolean>
   'taxReturns.data': (now, _, r) => now === (r.filedData ?? '{}'), 'taxReturns.status': (now, _, r) => !r.filedAt && now === 'open', 'taxReturns.payable': (now, _, r) => !r.filedAt && now === 'null', 'taxReturns.total': (now, _, r) => !r.filedAt && now === 'null', 'taxReceipts.takenAt': (now) => now === 'null',
   'clients.settings': (now) => !keysOf(now).some((k) => /^(practice|documents|documentClient|portal|privacy|costing|liquidity|advisory|bwaScheme|eubp|exchange|audit|reportPackage)/.test(k)),
   'documents.data': (now) => !keysOf(now).some((k) => /^(reading|suggestion|handedOver|mail|confidential|matterId)$/.test(k)),
+  // Whether a certificate was revoked has to be asked again.
+  'tillFiles.revocation': (now) => now === 'null',
   // Nothing goes on by itself, and a payment is approved again.
   'documents.status': (now, was) => was === 'approval' && now === 'checked', 'subscriptions.active': nobody, 'bankPayments.status': (now, was) => was === 'approved' && now === 'open', 'bankPayments.approvedAt': (now) => now === 'null',
   'portalMessages.text': (now, was) => /^[\p{L}. ]+: /u.test(now) && now.endsWith(`: ${was}`),
@@ -59,7 +64,7 @@ const mayDiffer: Record<string, (now: string, was: string, old: Row) => boolean>
   // Numbers on paper, in locked entries and in what was sent stay as they were.
   'entries.doc1': same, 'entries.text': same, 'documents.name': same, 'bankPayments.endToEndId': same, 'filings.xml': same,
   // A person where the table wants one: nobody, instead of somebody who was not there.
-  ...Object.fromEntries(['publicBudgetChanges.requestedBy', 'publicReliefs.requestedBy', 'publicDays.closedBy', 'publicLevyRuns.createdBy', 'publicOrders.createdBy', 'publicPaymentRuns.createdBy', 'publicReservations.createdBy', 'publicPlans.createdBy', 'publicSeizures.createdBy', 'publicErrands.createdBy', 'publicRequests.createdBy', 'publicDisclosures.createdBy', 'publicSales.createdBy', 'publicMortgages.createdBy'].map((place) => [place, nobody])),
+  ...Object.fromEntries(['publicBudgetChanges.requestedBy', 'publicReliefs.requestedBy', 'publicDays.closedBy', 'publicLevyRuns.createdBy', 'publicOrders.createdBy', 'publicPaymentRuns.createdBy', 'publicReservations.createdBy', 'publicPlans.createdBy', 'publicSeizures.createdBy', 'publicErrands.createdBy', 'publicRequests.createdBy', 'publicDisclosures.createdBy', 'publicSales.createdBy', 'publicMortgages.createdBy', 'publicArrests.createdBy', 'publicLandCases.createdBy', 'publicServices.createdBy', 'publicCourtFiles.createdBy'].map((place) => [place, nobody])),
 }
 
 test('every row that is the client\'s arrives with its values, and every number follows its row', () => {

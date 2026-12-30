@@ -183,7 +183,36 @@ Der Reiter „Unterlagen“ leitet aus den Angaben ab, was der Mandant bringen m
 2. Tragen Sie „Bis wann“ und eine Nachricht ein. Der Mandant sieht die Liste im Portal und lädt dort hoch.
 3. Laden Sie Unterlagen aus Post oder E-Mail selbst hoch. Oder setzen Sie „Liegt schon vor“ oder „Nicht nötig“.
 
-Hochgeladenes erscheint in der Liste als „Da“. Setzen Sie dann oben unter „Stand“ „Unterlagen vollständig“. Nach einem Upload im Portal geschieht das nicht von selbst. Die Werte tragen Sie von Hand ein, Bescheinigungen liest das Programm nicht aus.
+Hochgeladenes erscheint in der Liste als „Da“. Setzen Sie dann oben unter „Stand“ „Unterlagen vollständig“. Nach einem Upload im Portal geschieht das nicht von selbst.
+
+## Bescheinigungen aus Mein ELSTER einlesen
+
+Arbeitgeber, Rentenversicherung und Krankenkassen melden ihre Daten an das Finanzamt. Ihr Mandant sieht sie in Mein ELSTER bei seinen Bescheinigungen und kann jede als PDF speichern. Diese Dateien liest das Programm in die Einkommensteuererklärung ein. Es liest auch die gedruckte Lohnsteuerbescheinigung und Scans davon.
+
+1. Lassen Sie sich die PDF-Dateien im Portal oder per E-Mail schicken.
+2. Öffnen Sie in der Erklärung den Reiter „Unterlagen“ und klicken Sie auf „Bescheinigungen einlesen“.
+3. Ziehen Sie die Dateien hinein, auch mehrere auf einmal. Oder wählen Sie sie unter „Schon in den Dokumenten“ aus.
+4. Prüfen Sie, ob jede Bescheinigung bei der richtigen Person steht. Das Programm erkennt sie an der Identifikationsnummer.
+5. Vergleichen Sie die Werte mit der Bescheinigung. Nehmen Sie das Häkchen weg, wo ein Wert nicht stimmt.
+6. Klicken Sie auf den Knopf zum Übernehmen.
+
+Danach steht unter jedem Feld, aus welcher Bescheinigung der Wert kommt. Die Büroklammer daneben öffnet die Datei. Ändern Sie den Wert, bleibt der Betrag der Bescheinigung zum Vergleich stehen.
+
+### Was das Programm dabei tut
+
+- Einen Wert, der schon in der Erklärung steht, überschreibt es nur, wenn Sie das Häkchen setzen. Bei Beträgen wählen Sie dann „Betrag ersetzen“ oder „Dazurechnen“.
+- Beiträge aus mehreren Bescheinigungen rechnet es im selben Feld zusammen, zum Beispiel Krankenversicherung von der Rente und von einer zweiten Kasse.
+- Dieselbe Bescheinigung in einer zweiten Datei erkennt es und zählt sie nicht noch einmal. Darunter steht „Aus einer anderen Datei schon übernommen“. Gibt es wirklich zwei gleiche Verträge, setzen Sie das Häkchen. Dann kommt der Betrag dazu.
+- Steht von derselben Kasse ein anderer Betrag da, fragt es. „Betrag ersetzen“ nehmen Sie für eine berichtigte Bescheinigung, „Dazurechnen“ für einen zweiten Vertrag.
+- Versorgungsbezüge, Abfindungen und Lohn für mehrere Jahre zieht es vom Bruttoarbeitslohn ab, weil sie eigene Felder haben.
+- Was kein Feld hat, zeigt es unter „Ohne eigenes Feld“. Das betrifft zum Beispiel steuerfreie Verpflegungszuschüsse und vermögenswirksame Leistungen. Auch Zeilen, die der Scan verdorben hat, stehen dort. Tragen Sie diese von Hand ein.
+
+### Häufige Fehler
+
+- **„Die Identifikationsnummer gehört zu niemandem in dieser Erklärung.“** Vergleichen Sie die Nummer unter „Familie“. Stimmt die Person, wählen Sie sie selbst aus. Bescheinigungen für Kinder gehören nicht hierher.
+- **„Diese Bescheinigung gilt für“ ein anderes Jahr.** Lesen Sie sie in der Erklärung dieses Jahres ein.
+- **„Hier ist keine Bescheinigung zu erkennen.“** Die Datei ist etwas anderes, oder der Scan ist zu schlecht. Tragen Sie die Werte von Hand ein.
+- **Bei der Rente fehlt der steuerfreie Teil.** Er steht nicht in der Mitteilung, sondern im Bescheid des Vorjahres.
 
 ## Belege vom Mandanten sammeln lassen
 
@@ -323,13 +352,18 @@ Die Personen kommen aus [Gesellschafter](/m/:id/gesellschafter). Das Häkchen �
 Legen Sie jeden Bescheid sofort an, dann läuft die Einspruchsfrist im [Fristenbuch](/fristen) mit. Elektronische Bescheide holt das Programm nicht ab. Laden Sie sie aus Mein ELSTER herunter.
 
 1. Öffnen Sie [Bescheide](/m/:id/bescheide) und klicken Sie auf „Bescheid erfassen“.
-2. Ziehen Sie PDF oder Scan in das Feld. Das Programm liest Art, Jahr, Datum und Beträge.
+2. Ziehen Sie PDF oder Scan in das Feld. Das Programm liest Art, Jahr, Datum und Beträge, auch bei Bescheiden für Ehepaare mit zwei Spalten.
 3. Vergleichen Sie alles mit dem Bescheid, der danebensteht. Prüfen Sie zuerst das Datum, davon hängt die Frist ab.
 4. Wählen Sie die „Bekanntgabe“. Kam der Bescheid später als vier Tage nach dem Datum an, tragen Sie „Tatsächlich angekommen“ ein.
-5. Ändern Sie im „Vergleich mit der Erklärung“ nur, was abweicht. Überall sonst steht schon der erklärte Betrag.
-6. Klicken Sie auf „Speichern“.
+5. Prüfen Sie unter „Weitere Beträge für das Steuerkonto“, was der Bescheid sonst noch festsetzt: neue Vorauszahlungen und Zuschläge. Nehmen Sie das Häkchen weg, wo etwas nicht dazugehört.
+6. Ändern Sie im „Vergleich mit der Erklärung“ nur, was abweicht. Wo nichts gelesen wurde, steht der erklärte Betrag.
+7. Klicken Sie auf „Speichern“.
 
-Lesbar sind Bescheide zu Einkommen-, Körperschaft- und Gewerbesteuer, Messbetrag, Feststellung und Verlustvortrag. Bescheide zur Umsatzsteuer halten Sie bei der Meldung fest: siehe [Übermitteln mit ELSTER](uebermitteln.md).
+Lesbar sind Bescheide zu Einkommen-, Körperschaft- und Gewerbesteuer, Messbetrag, Feststellung und Verlustvortrag. Bescheide zu Umsatzsteuer und Lohnsteuer halten Sie bei der Meldung fest: siehe [Übermitteln mit ELSTER](uebermitteln.md). Mahnung, Kontoauszug, Vorauszahlungs- und Zinsbescheid gehören in das Steuerkonto. Das Programm erkennt sie und führt Sie dorthin.
+
+Gewerbesteuerbescheide sehen in jeder Stadt anders aus. Das Programm übernimmt einen Betrag nur, wenn Messbetrag mal Hebesatz die Steuer ergibt. Ist es ein digitaler Gewerbesteuerbescheid, liest es die Daten, die in der PDF stecken. Gilt ein Bescheid für mehrere Jahre, erfassen Sie jedes Jahr einzeln über den Knopf im Hinweis.
+
+Bei der Gewerbesteuer steht im Feld „Gemeinde“, wer den Bescheid geschickt hat. So bleiben die Beträge mehrerer Orte im Steuerkonto getrennt. Fehlt der Name, tragen Sie ihn ein. Gibt es ihn mehrmals, etwa Halle oder Neustadt, wählen Sie die richtige Gemeinde aus der Liste. Stehen im Steuerkonto noch Beträge ohne Gemeinde, übernimmt das Programm sie bei gleichem Betrag für die Gemeinde des Bescheids. Bei einem anderen Betrag fragt es, ob sie dazugehören.
 
 ### Was das Programm dabei tut
 
@@ -339,6 +373,7 @@ Lesbar sind Bescheide zu Einkommen-, Körperschaft- und Gewerbesteuer, Messbetra
 
 ### Häufige Fehler
 
+- **„Das war im Bescheid nicht sicher zu lesen.“** Zahlen widersprechen sich, oder der Scan ist an der Stelle schlecht. Das Programm rät dann nicht und lässt das Feld leer. Die betroffenen Zeilen stehen im Hinweis darüber. Speichern können Sie, sobald die genannten Felder ausgefüllt sind.
 - **„In diesem Dokument ist kein lesbarer Text. Bitte die Werte von Hand eintragen.“** Der Scan ist zu schlecht. Die Datei bleibt gespeichert.
 - **Es gibt keine Erklärung zum Vergleichen.** Frist und Beträge erfassen Sie trotzdem.
 - **Die Rechtsbehelfsbelehrung fehlt.** Setzen Sie den Schalter unter „Weitere Angaben“. Dann beträgt die Frist ein Jahr.
@@ -378,23 +413,29 @@ Den Vergleich gibt es im Menü als „Prüfbericht als PDF“, zum Beispiel für
 Das Steuerkonto zeigt Vorauszahlungen, Nachzahlungen und Erstattungen. Umsatzsteuer und Lohnsteuer kommen von selbst dazu, sobald eine Anmeldung abgegeben ist. Das Konto beim Finanzamt fragt das Programm nicht ab.
 
 1. Öffnen Sie [Steuerkonto](/m/:id/steuerkonto) und klicken Sie auf „Vorauszahlungen“.
-2. Wählen Sie Steuer und Jahr und tragen Sie die vier Quartale aus dem Bescheid ein. Der erste Betrag füllt die leeren darunter.
-3. Tragen Sie im Menü unter „Bankverbindung der Empfänger“ die IBAN von Finanzamt und Gemeinde ein.
+2. Wählen Sie Steuer und Jahr und tragen Sie die vier Quartale aus dem Bescheid ein. Der erste Betrag füllt die leeren darunter. Bei der Gewerbesteuer prüfen Sie zuerst, ob die richtige Gemeinde im Feld steht.
+3. Tragen Sie im Menü unter „Bankverbindung der Empfänger“ die IBAN von Finanzamt und Gemeinde ein. Jede Gemeinde aus dem Steuerkonto hat dort ein eigenes Feld.
 4. Markieren Sie fällige Beträge und klicken Sie auf den Knopf zum Überweisen. Die Überweisungen kommen in [Zahlungen](/m/:id/zahlungen) und werden dort freigegeben.
 5. Wählen Sie nach der Abbuchung im Menü der Zeile „Zahlung eintragen“. Bei Umsatzsteuer und Lohnsteuer ist das nur nötig, wenn die Zahlung nicht gebucht ist.
 6. Buchen Sie offene Zahlungen über die Karte „Abgleich mit der Buchführung“.
 
 Die Knöpfe über der Liste zeigen nur eine Steuer.
 
-### Kontoauszug des Finanzamts eintragen
+### Kontoauszug, Mahnung und andere Schreiben eintragen
 
-Den Auszug bekommen Sie vom Finanzamt oder in Mein ELSTER.
+Den Kontoauszug bekommen Sie vom Finanzamt oder in Mein ELSTER. Das Programm liest ihn als PDF oder Scan, ebenso Mahnungen, Mitteilungen über Säumniszuschläge, Vorauszahlungsbescheide und Zinsbescheide.
 
-1. Wählen Sie im Menü „Kontoauszug des Finanzamts eintragen“ und tragen Sie unter „Stand des Auszugs“ den Tag ein.
-2. Tragen Sie je Zeile Steuer, Zeitraum, Fälligkeit und Betrag ein, dazu was gezahlt ist. „Zeile“ fügt eine weitere hinzu.
-3. Klicken Sie auf Speichern. Das Programm meldet, was neu ist, was übereinstimmt und was abweicht.
+1. Wählen Sie im Menü „Schreiben des Finanzamts eintragen“ und ziehen Sie die Datei hinein. Liegt sie schon in den Dokumenten, wählen Sie sie dort aus.
+2. Vergleichen Sie die Zeilen mit dem Schreiben. Ein Klick auf eine Zeile öffnet Steuer, Zeitraum, Fälligkeit und Betrag zum Ändern. „Zeile“ fügt eine weitere hinzu, auch ganz ohne Datei.
+3. Lesen Sie, was unter jeder Zeile steht: „Stimmt mit Ihrem Konto überein“, „Neu“ oder der andere Betrag, der hier steht.
+4. Klären Sie, was unter „Nur in Ihrem Steuerkonto“ steht. Das Finanzamt kennt diese Beträge nicht.
+5. Klicken Sie auf den Knopf zum Speichern.
 
-Einen anderen Betrag des Finanzamts trägt das Programm als eigene Zeile „Abweichung laut Kontoauszug“ ein. Einen Betrag allein erfassen Sie im Menü unter „Einzelnen Betrag erfassen“.
+Manche Auszüge zeigen Schulden mit Minus. Das erkennt das Programm am Vergleich mit Ihrem Konto. Sonst hilft „Vorzeichen umkehren“. Eine Mahnung nennt nur, was offen ist. Zahlungen, die hier schon stehen, ändert sie nicht.
+
+Was sich keiner Steuer, keinem Zeitraum oder keiner Spalte sicher zuordnen lässt, steht unter „Nicht zugeordnet“. Tragen Sie solche Zeilen von Hand nach. Findet das Programm das Datum des Schreibens nicht, bleibt das Feld leer, denn davon hängt die Einspruchsfrist ab.
+
+Bei einem Vorauszahlungs- oder Zinsbescheid trägt das Programm auch das Ende der Einspruchsfrist ein. Nennt das Finanzamt einen anderen Betrag, trägt es den Unterschied als eigene Zeile ein. Die Notiz sagt, aus welchem Schreiben er kommt. Einen Betrag allein erfassen Sie im Menü unter „Einzelnen Betrag erfassen“.
 
 ### Was das Programm dabei tut
 

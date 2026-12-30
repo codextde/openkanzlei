@@ -89,7 +89,7 @@ function PlanCard({ plan: p, inYear, method }: { plan: Plan; inYear: number; met
         </div>
       )}
       {dialog === 'letter' && <PlanLetter tax={p.tax} inYear={inYear} method={method} onClose={() => setDialog(null)} />}
-      {dialog === 'set' && <PrepaymentDialog initialYear={inYear} tax={p.tax} proposal={p.proposal.map(({ fixed: _, ...q }) => q)} onClose={() => setDialog(null)} />}
+      {dialog === 'set' && <PrepaymentDialog initialYear={inYear} tax={p.tax} proposal={p.shared ? undefined : p.proposal.map(({ fixed: _, ...q }) => q)} onClose={() => setDialog(null)} />}
     </Card>
   )
 }

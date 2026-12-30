@@ -76,6 +76,7 @@ export const peopleApi = {
       changes: changes(c.db, i.id).map(({ createdBy, ...ch }, n) => ({ ...ch, first: n === 0, by: createdBy ? (users.get(createdBy) ?? null) : null })).reverse(),
       recurring: rows<Recurring>('payRecurring'), plans: rows<PlanRow>('payPlans'), claims: rows<ClaimRow>('payClaims'), loans: rows<LoanRow>('payLoans'),
       absences: absences(c.db, c.clientId, { employeeId: i.id }).slice(-40).reverse().map((a) => ({ id: a.id, label: absenceKinds[a.kind], start: a.start, end: a.end, days: a.days })),
+      away: absences(c.db, c.clientId, { employeeId: i.id }).map((a) => ({ kind: a.kind, start: a.start, end: a.end })),
       documents: employeeDocuments(c.db, c.clientId, i.id, c.user.id).map((d) => ({ id: d.id, name: d.name, mime: d.mime, folder: d.folder, createdAt: d.createdAt, expires: d.expires })),
       slips: payslips(c.db, c.clientId, i.id), folders: employeeFolders,
       carry: c.db.all<{ year: number; data: string }>('SELECT year, data FROM payCarry WHERE employeeId = ? ORDER BY year DESC', [i.id]).map((r) => ({ year: r.year, data: JSON.parse(r.data) as Carry })),

@@ -5,6 +5,7 @@ import { type Rhythm, rhythmAllowed, RHYTHMS } from '~/core/tax/property/procedu
 import { api } from '../../api.ts'
 import { useClient } from '../../context.tsx'
 import { Button, Card, Checkbox, cx, Dialog, Field, Form, NumberInput, Select, Table } from '../../kit/index.ts'
+import { PropertyRateHint } from './Municipal.tsx'
 import { type Detail, useRights } from './shared.tsx'
 
 /** § 28 GrStG: what is due in the year and what has been paid. */
@@ -51,7 +52,7 @@ export function RateButton({ data }: { data: Detail }) {
       {open && (
         <Dialog open size="sm" onClose={() => setOpen(false)} title="Hebesatz" hint="Gilt, bis ein neuer eingetragen ist." footer={<><Button onClick={() => setOpen(false)}>Abbrechen</Button><Button look="primary" type="submit" form="rate" disabled={rate === null || !fromYear} busy={save.isPending}>Speichern</Button></>}>
           <Form id="rate" className="grid gap-4" onSubmit={() => rate !== null && fromYear && save.mutate({ clientId: client.id, propertyId: data.property.id, fromYear, rate })}>
-            <Field label="Hebesatz in %" hint="Manche Gemeinden haben eigene Sätze für Wohnen und Nichtwohnen."><NumberInput digits={2} value={rate === null ? null : rate / 100} onChange={(n) => setRate(n === null ? null : Math.round(n * 100))} /></Field>
+            <Field label="Hebesatz in %" hint={<>Manche Gemeinden haben eigene Sätze für Wohnen und Nichtwohnen.{data.view.statement && <PropertyRateHint state={data.property.state} place={data.property.place} year={fromYear ?? data.view.year} kind={data.view.statement.facts.kind} value={rate} onTake={setRate} />}</>}><NumberInput digits={2} value={rate === null ? null : rate / 100} onChange={(n) => setRate(n === null ? null : Math.round(n * 100))} /></Field>
             <Field label="Ab dem Jahr"><NumberInput digits={0} value={fromYear} onChange={setFromYear} /></Field>
           </Form>
         </Dialog>

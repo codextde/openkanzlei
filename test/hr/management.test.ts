@@ -3,6 +3,7 @@ import { addDays, addMonths, today, year } from '../../src/core/dates.ts'
 import type { Client } from '../../src/server/module.ts'
 import { employeeDocuments, movements } from '../../src/server/modules/payroll/service.ts'
 import { testClient, type World, world } from '../helpers.ts'
+import { person as payrollPerson } from '../payroll/locked.ts'
 import { signIn, staffMember } from './helpers.ts'
 
 let w: World
@@ -68,6 +69,15 @@ describe('talks and targets', () => {
     await call('payGoals', { employeeId: lea, year: y, month: null })
     expect(movements(w.db, client.id, month, lea)).toHaveLength(0)
     expect((await call('goalsPdf', { employeeId: lea, year: y, file: false })).pdf.length).toBeGreaterThan(1000)
+  })
+  test('a bonus that is paid stays in its month', async () => {
+    const p = payrollPerson(w.db)
+    const of = { clientId: p.client.id, employeeId: p.employeeId, year: 2026 }
+    await w.call('hr.saveGoals', { ...of, bonus: 100000, goals: [{ title: 'Meisterkurs', measure: null, due: null, weight: 100, achieved: 100 }] })
+    await w.call('hr.payGoals', { ...of, month: '2026-01' })
+    p.lock('2026-01')
+    await expect(w.call('hr.payGoals', { ...of, month: '2026-02' })).rejects.toThrow('schon abgerechnet')
+    expect(movements(w.db, p.client.id, '2026-01')).toMatchObject([{ nr: '2030', amount: 100000 }])
   })
   test('the day of the agreement stays when results come in, and goes when the targets change', async () => {
     const goals = [{ title: 'Reklamationen halbieren', measure: null, due: null, weight: 100, achieved: null as number | null }]

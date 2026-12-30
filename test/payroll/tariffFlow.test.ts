@@ -154,6 +154,12 @@ describe('public service', () => {
     const after = await w.call('payroll.bonusPool', { clientId, year: 2026 })
     expect([after.paidTotal, after.rest]).toEqual([230_60, 1_000_00 - 230_60])
     expect((await w.call('payroll.bonusPool', { clientId, year: 2027 })).before).toBe(1_000_00 - 230_60)
+    // Open it moves to another month, once paid it stays.
+    w.db.insert('fiscalYears', { ...w.db.one<Record<string, string | number>>('SELECT * FROM fiscalYears WHERE clientId = ?', [clientId])!, id: undefined, start: '2026-01-01', end: '2026-12-31' })
+    await w.call('payroll.payBonus', { clientId, year: 2026, month: '2026-01' })
+    p.lock('2026-01')
+    for (const again of [w.call('payroll.payBonus', { clientId, year: 2026, month: '2026-02' }), w.call('payroll.dropBonus', { clientId, year: 2026 })]) await expect(again).rejects.toThrow('Januar 2026 schon abgerechnet')
+    expect(await w.call('payroll.bonusPool', { clientId, year: 2026 })).toMatchObject({ paidTotal: 230_60, settled: true })
   })
 })
 

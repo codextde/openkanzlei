@@ -28,7 +28,7 @@ export interface InsurerRates {
 interface Dated {
   ab: string
 }
-type Insurer = { betriebsnummer: string; name: string; zusatzbeitrag: Record<string, (Dated & { satz: number })[]>; umlagen: Record<string, (Dated & { u1: { satz: number; erstattung: number }[]; u2: number })[]> }
+type Insurer = { betriebsnummer: string; name: string; annahmestelle?: string; zusatzbeitrag: Record<string, (Dated & { satz: number })[]>; umlagen: Record<string, (Dated & { u1: { satz: number; erstattung: number }[]; u2: number })[]> }
 const byNumber = new Map((insurers.kassen as unknown as Insurer[]).map((k) => [k.betriebsnummer, k]))
 export const insurerList = (insurers.kassen as unknown as Insurer[]).map((k) => ({ id: k.betriebsnummer, name: k.name }))
 
@@ -40,4 +40,6 @@ export function insurerRates(id: string | null, date: string): InsurerRates | nu
   const levies = at(found.umlagen)
   return { id: found.betriebsnummer, name: id === MINIJOB_CENTER ? 'Minijob-Zentrale' : found.name, supplement: at(found.zusatzbeitrag)?.satz ?? 0, u1: levies?.u1 ?? [], u2: levies?.u2 ?? 0 }
 }
+/** Where files for an insurer go (Annahmestelle). */
+export const receivingOffice = (id: string): string => byNumber.get(id)?.annahmestelle ?? id
 export const insurerName = (id: string | null): string => (id === MINIJOB_CENTER ? 'Minijob-Zentrale' : ((id && byNumber.get(id)?.name) ?? (id ? `Krankenkasse ${id}` : 'Ohne Krankenkasse')))

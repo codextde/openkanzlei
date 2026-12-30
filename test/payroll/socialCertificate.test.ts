@@ -7,7 +7,7 @@ import { approveRun, lockRun } from '../../src/server/modules/payroll/run.ts'
 import { certificateNotices } from '../../src/server/modules/payroll/socialCertificate.ts'
 import { testClient, world } from '../helpers.ts'
 
-const facts = { birthDate: '1988-04-02', salary: 4_000_00, taxClass: 1, insurer: '67450665', sex: 'w' as const, svNumber: '15070649C103', activityKey: '713020112', street: 'Weg 1', zip: '74523', city: 'Schwäbisch Hall', hazardClass: '100' }
+const facts = { birthDate: '1988-04-02', salary: 4_000_00, taxClass: 1, insurer: '67450665', sex: 'w' as const, svNumber: '15070649C103', activityKey: '713021112', street: 'Weg 1', zip: '74523', city: 'Schwäbisch Hall', hazardClass: '100' }
 
 async function year() {
   const w = await world()

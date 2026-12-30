@@ -5,7 +5,8 @@ import { incomeReturn } from '../../../core/tax/incomeReturn.ts'
 import { allowed, getClient } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Client, client, type ClientCtx, type RouteCtx, zId } from '../../module.ts'
-import { documentKinds, getDocument, openTo, saveDocument } from '../files/service.ts'
+import { namesFor, readDoc, sightSql } from '../documents/access.ts'
+import { documentKinds, saveDocument } from '../files/service.ts'
 import { approvalFor, requireStaff, withdrawApproval } from '../portal/service.ts'
 import { placeOf } from '../practice/plan.ts'
 import { dueInBook, setDeadline } from '../practice/service.ts'
@@ -212,7 +213,7 @@ function takeOver(c: ClientCtx, row: ReturnRow, wanted: (path: string, topic: st
 }
 
 const fieldDocuments = (db: Db, clientId: number, returnId: number) =>
-  db.all<{ path: string; id: number; name: string; title: string | null; mime: string }>('SELECT f.path, d.id, d.name, d.title, d.mime FROM taxFieldDocuments f JOIN documents d ON d.id = f.documentId WHERE f.returnId = ? AND d.clientId = ? AND d.deletedAt IS NULL ORDER BY d.id', [returnId, clientId])
+  db.all<{ path: string; id: number; name: string; title: string | null; mime: string; origin: string | null; taken: string | number | null }>('SELECT f.path, d.id, d.name, d.title, d.mime, f.origin, f.taken FROM taxFieldDocuments f JOIN documents d ON d.id = f.documentId WHERE f.returnId = ? AND d.clientId = ? AND d.deletedAt IS NULL ORDER BY d.id', [returnId, clientId])
 
 export const returnApi = {
   /** Every return of the client, newest year first. */
@@ -274,14 +275,15 @@ export const returnApi = {
     const last = lastRow && figuresOf(c.db, c.client, lastRow)
     const previous = last && flat(snapshot(last.reader))
     const staff = c.user.kind === 'staff'
+    const named = namesFor(c, c.clientId)
     return {
       id: row.id, year: row.year, kind: row.kind, form: row.form as RequestKey | null, name: nameOf(row), title: row.title, status: row.status, due: dueOf(c.db, row), userId: row.userId, corrected: Boolean(row.corrected), filedAt: row.filedAt, filingId: row.filingId, collectedAt: row.collectedAt, updatedAt: row.updatedAt,
       note: staff ? row.note : null, approval: approvalFor(c.db, approvalRef(row.id)),
       data: reader.data, suggestions: reader.suggestions, lines: linesOf(reader, row.year), outcome, previous,
       previousOutcome: last?.outcome ? { year: row.year - 1, total: last.outcome.total, payable: last.outcome.payable, steps: last.outcome.steps, headline: last.outcome.headline } : null,
       hints: isDone(row) ? [] : hintsFor(c.db, row, c.client, reader, previous, outcome),
-      documents: fieldDocuments(c.db, c.clientId, row.id),
-      papers: papersOf(c.db, c.client, row, reader),
+      documents: fieldDocuments(c.db, c.clientId, row.id).map((d) => ({ ...d, name: named(d.id, d.name), title: named(d.id, d.title) })),
+      papers: papersOf(c.db, c.client, row, reader, c),
       assessmentId: c.db.value<number>('SELECT id FROM taxAssessments WHERE returnId = ? ORDER BY id DESC LIMIT 1', [row.id]),
       log: staff ? c.db.all<{ id: number; at: string; action: string; detail: string | null; name: string | null }>('SELECT l.id, l.at, l.action, l.detail, u.name FROM taxReturnLog l LEFT JOIN users u ON u.id = l.userId WHERE l.returnId = ? ORDER BY l.id DESC', [row.id]) : [],
     }
@@ -353,16 +355,15 @@ export const returnApi = {
 
   attach: client('steuern:write', { id: zId, path: zPath, documentId: zId, on: z.boolean() }, (c, i) => {
     const row = getReturn(c.db, c.clientId, i.id)
-    const doc = getDocument(c.db, c.clientId, i.documentId)
-    if (i.on) c.db.run('INSERT OR IGNORE INTO taxFieldDocuments (returnId, path, documentId) VALUES (?, ?, ?)', [row.id, i.path, doc.id])
-    else c.db.run('DELETE FROM taxFieldDocuments WHERE returnId = ? AND path = ? AND documentId = ?', [row.id, i.path, doc.id])
+    if (i.on) c.db.run('INSERT OR IGNORE INTO taxFieldDocuments (returnId, path, documentId) VALUES (?, ?, ?)', [row.id, i.path, readDoc(c, i.documentId).id])
+    else c.db.run('DELETE FROM taxFieldDocuments WHERE returnId = ? AND path = ? AND documentId = ?', [row.id, i.path, i.documentId])
     return true
   }),
   /** Documents of the client that may prove a figure. */
   documents: client('steuern:read', { search: z.string().trim().max(80).optional() }, (c, i) =>
     c.db
       .all<{ id: number; name: string; title: string | null; kind: keyof typeof documentKinds; date: string | null; mime: string; createdAt: string }>(
-        `SELECT id, name, title, kind, date, mime, createdAt FROM documents d WHERE clientId = $clientId AND deletedAt IS NULL AND ${openTo(c.user.id)} AND ($all = 1 OR kind IN ('tax','assessment'))
+        `SELECT id, name, title, kind, date, mime, createdAt FROM documents d WHERE ${sightSql(c)} AND d.deletedAt IS NULL AND ($all = 1 OR kind IN ('tax','assessment'))
          AND ($search IS NULL OR name LIKE $search OR title LIKE $search OR partnerName LIKE $search) ORDER BY kind IN ('tax','assessment') DESC, id DESC LIMIT 40`,
         { clientId: c.clientId, search: i.search ? `%${i.search}%` : null, all: c.can('belege:read') })
       .map((d) => ({ ...d, kindName: documentKinds[d.kind] })),

@@ -140,4 +140,6 @@ export const hrSchema = [
    CREATE TABLE hrBonuses (
      employeeId INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE, clientId INTEGER NOT NULL REFERENCES clients(id), year INTEGER NOT NULL, amount INTEGER NOT NULL DEFAULT 0,
      agreedAt TEXT, paid INTEGER, paidMonth TEXT, PRIMARY KEY (employeeId, year));`,
+  // Registration papers of a car for the DLS-Fahrtenbuch.
+  'ALTER TABLE hrVehicles ADD COLUMN papers TEXT',
 ]

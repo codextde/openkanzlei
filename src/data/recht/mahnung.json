@@ -1,12 +1,14 @@
 {
-  "$comment": "Gerichtliches Mahnverfahren. Katalog und Gerichte aus der Broschüre der Mahngerichte (Justiz Bayern, 'Die maschinelle Bearbeitung des gerichtlichen Mahnverfahrens', Anhang 2, Ausgabe 03/2009; die Nummern gelten im Online-Mahnantrag fort, bitte dort prüfen). Formulare der Zwangsvollstreckung nach der ZVFV 2022.",
-  "source": "https://www.justiz.bayern.de/media/images/behoerden-und-gerichte/diemaschinellebearbeitungdesgerichtlichenmahnverfahrens.pdf",
+  "$comment": "Gerichtliches Mahnverfahren. Hauptforderungs-Katalog der Mahngerichte, abgerufen am 30.12.2026; ohne 30 bis 32, für Scheck und Wechsel gibt es ein eigenes Verfahren. Gerichte aus der Informationsschrift der Justizverwaltungen 'Die maschinelle Bearbeitung der gerichtlichen Mahnverfahren', Februar 2021. Formulare der Zwangsvollstreckung nach der ZVFV 2022.",
+  "source": "https://www.mahngerichte.de/verzeichnisse/katalognummern/",
   "catalogue": [
     [43, "Warenlieferungen"], [44, "Werkvertrag, Werklieferungsvertrag"], [8, "Handwerkerleistung"], [5, "Dienstleistungsvertrag"], [7, "Geschäftsbesorgung durch Selbständige"], [11, "Kaufvertrag"], [26, "Reparaturleistung"],
     [4, "Darlehensrückzahlung"], [17, "Miete für Geschäftsraum einschließlich Nebenkosten"], [18, "Miete für Kraftfahrzeug"], [19, "Miete für Wohnraum einschließlich Nebenkosten"], [20, "Mietnebenkosten, Renovierungskosten"], [21, "Miete, sonstige"],
     [23, "Pacht"], [15, "Leasing, Mietkauf"], [24, "Rechtsanwaltshonorar"], [2, "Ärztliche oder zahnärztliche Leistung"], [10, "Hotelkosten"], [34, "Speditionskosten"], [6, "Frachtkosten"], [14, "Lagerkosten"],
     [16, "Lehrgangs- und Unterrichtskosten"], [22, "Mitgliedsbeitrag"], [28, "Schadenersatz aus Vertrag"], [29, "Schadenersatz aus Unfall oder Vorfall"], [33, "Schuldanerkenntnis"], [37, "Ungerechtfertigte Bereicherung"], [39, "Vergleich, außergerichtlicher"],
-    [40, "Vermittlungs- oder Maklerprovision"], [41, "Versicherungsprämie"], [42, "Versorgungsleistung: Strom, Wasser, Gas, Wärme"], [45, "Zeitungs- und Zeitschriftenbezug"], [76, "Telekommunikationsleistungen"], [90, "Wohngeld, Hausgeld der Eigentümergemeinschaft"], [1, "Anzeigen in Zeitungen"], [3, "Bürgschaft"]
+    [40, "Vermittlungs- oder Maklerprovision"], [41, "Versicherungsprämie"], [42, "Versorgungsleistung: Strom, Wasser, Gas, Wärme"], [45, "Zeitungs- und Zeitschriftenbezug"], [76, "Telekommunikationsleistungen"], [90, "Wohngeld, Hausgeld der Eigentümergemeinschaft"], [1, "Anzeigen in Zeitungen"], [3, "Bürgschaft"],
+    [9, "Heimunterbringung"], [12, "Kontokorrentabrechnung"], [13, "Krankenhauskosten, Pflege, Behandlung"], [25, "Rentenrückstände"], [27, "Rückgriff aus Versicherungsvertrag wegen Unfall oder Vorfall"], [35, "Tilgungs- und Zinsraten"], [36, "Überziehung des Bankkontos"], [38, "Unterhaltsrückstände"],
+    [46, "Zinsrückstände, Verzugszinsen ohne die Hauptforderung"], [61, "Wahlleistungen bei stationärer Behandlung"], [70, "Kindertagesstättenbeitrag"], [75, "Reisevertrag"], [77, "Krankentransportkosten"], [78, "Tierärztliche Leistung"], [79, "Verpflegungskosten"], [80, "Rückgriff aus Bürgschaft oder Garantie"], [95, "Beiträge zur privaten Pflegeversicherung"]
   ],
   "courts": {
     "BW": "Amtsgericht Stuttgart", "BY": "Amtsgericht Coburg", "BE": "Amtsgericht Wedding", "BB": "Amtsgericht Wedding", "HB": "Amtsgericht Bremen", "HH": "Amtsgericht Hamburg", "MV": "Amtsgericht Hamburg", "HE": "Amtsgericht Hünfeld", "NI": "Amtsgericht Uelzen",

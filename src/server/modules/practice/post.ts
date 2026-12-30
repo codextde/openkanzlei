@@ -8,7 +8,7 @@ import { getClient, writeAudit } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import { mailReady, sendMail } from '../../mail.ts'
 import { AppError, type Client, type Ctx, fileResponse, firm, type RouteCtx, zCents, zDate, zId } from '../../module.ts'
-import { type DocumentKind, type DocumentRow, readDocument, requireOpen, saveDocument } from '../files/service.ts'
+import { type DocumentKind, type DocumentRow, openNames, readDocument, requireOpen, saveDocument } from '../files/service.ts'
 import { type FirmProfile, getSetting } from '../system/settings.ts'
 import { channels, postKinds, taxKinds } from './kinds.ts'
 import { type Address, clientAddress, fillLetter, letterTemplate, letterValues, officeAddress, renderLetter } from './letters.ts'
@@ -153,17 +153,18 @@ const view = `SELECT p.*, c.name AS clientName, c.number AS clientNumber, u.name
 export type PostView = PostRow & { clientName: string | null; clientNumber: number | null; userName: string | null; deadlineDue: string | null; deadlineStatus: string | null; mime: string | null; fileName: string | null }
 
 export const postApi = {
-  post: firm('kanzlei:read', { direction: z.enum(['in', 'out']), clientId: zId.optional(), state: z.enum(['open', 'all']).default('all'), from: zDate.optional(), search: z.string().trim().max(100).optional() }, (c, i) =>
-    c.db.all<PostView>(
+  post: firm('kanzlei:read', { direction: z.enum(['in', 'out']), clientId: zId.optional(), state: z.enum(['open', 'all']).default('all'), from: zDate.optional(), search: z.string().trim().max(100).optional() }, (c, i) => {
+    const named = openNames(c)
+    return c.db.all<PostView>(
       `${view} WHERE p.direction = $direction AND ${inSight('p.clientId', 'p.userId, p.createdBy')} AND ($clientId IS NULL OR p.clientId = $clientId) AND ($state = 'all' OR p.status <> 'done') AND ($from IS NULL OR p.date >= $from)
        AND ($search IS NULL OR p.subject LIKE $search OR p.partner LIKE $search OR c.name LIKE $search) ORDER BY p.status = 'done', p.date DESC, p.id DESC LIMIT 2000`,
       { seen: seen(c), direction: i.direction, clientId: i.clientId, state: i.state, from: i.from, search: i.search ? `%${i.search}%` : null },
-    ),
-  ),
+    ).map((row) => ({ ...row, fileName: named(row.documentId, row.fileName) }))
+  }),
   postItem: firm('kanzlei:read', { id: zId }, (c, i) => {
     rowOf(c, 'postItems', i.id, 'Diesen Eintrag im Postbuch', 'read')
     const row = c.db.one<PostView>(`${view} WHERE p.id = ?`, [i.id])!
-    return { ...row, address: addressOf(row), missing: row.status === 'draft' ? gaps(`${row.subject}\n${row.body}`) : [], mailReady: mailReady(c.db) }
+    return { ...row, fileName: openNames(c)(row.documentId, row.fileName), address: addressOf(row), missing: row.status === 'draft' ? gaps(`${row.subject}\n${row.body}`) : [], mailReady: mailReady(c.db) }
   }),
   /** Enters or corrects incoming mail. An assessment gets its objection deadline here. */
   savePost: firm(
@@ -253,6 +254,7 @@ export const postApi = {
     const post = load(c, i.id)
     const own = getSetting<FirmProfile>(c.db, 'firm', { name: '' })
     const doc = post.documentId ? c.db.one<DocumentRow>('SELECT * FROM documents WHERE id = ?', [post.documentId]) : null
+    if (doc) requireOpen(c, doc)
     if (!mailReady(c.db)) throw new AppError('Es ist noch kein Postausgang eingerichtet (Verwaltung, E-Mail).')
     const bytes = doc ? readDocument(c.db, doc) : await letterBytes(c.db, post, today())
     if (!doc && gaps(`${post.subject}\n${post.body}`).length) throw new AppError(`Im Brief fehlt noch: ${gaps(`${post.subject}\n${post.body}`).join(', ')}`)

@@ -16,6 +16,7 @@ import type { SickTopUp } from './sickTopUp.ts'
 import { isConversion, line, type Payee, type PayLine, sumLines, type YearState } from './slip.ts'
 import { monthWeeks } from './tariffData.ts'
 import { allowanceLines, tariffLines, type TariffMonth } from './tariffLines.ts'
+import { creditLines } from './timeCredit.ts'
 import { baseWageType, counted, isSfn, standardWageType, type WageType } from './wagetypes.ts'
 
 export interface Entry {
@@ -117,7 +118,7 @@ function entryLines(i: LineInput, m: Entry): PayLine[] {
   const extra = { cost: m.cost, text: m.text }
   const rate = m.rate ?? w.rate ?? (w.unit === 'hour' ? hourlyRate(i.employee) : null)
   const quantity = m.quantity
-  if (m.nr === '5110') return [line({ ...w, kind: 'earning' }, -Math.abs(m.amount ?? 0), [], extra)]
+  if (/^(5110|606[01])$/.test(m.nr)) return [line({ ...w, kind: 'earning' }, -Math.abs(m.amount ?? 0), [], extra)]
   if (m.amount !== null || quantity === null || rate === null) return m.amount ? [line(w, m.amount, [`Eingegebener Betrag ${formatEuro(m.amount)}`], { ...extra, quantity, rate: m.rate })] : []
   if (isSfn(m.nr) && m.nr <= '1221') return surcharge(i, w, quantity, rate, extra)
   const amount = round((quantity * rate * w.percent) / 100)
@@ -216,8 +217,8 @@ export function buildLines(i: LineInput): BuiltLines {
   const w = i.wageType(baseWageType(e)) ?? standardWageType(baseWageType(e))
   const leave = holidayLines(i, warnings)
   const basePay = (hours: number) => (e.payKind === 'hourly' ? hourlyLine(i, w, hours + leave.hours) : salaryLine(i, w, hours, leave.hours))
-  const base = retirementBase(i, basePay(lost))
-  let others = [...leave.lines, ...winterLines(i, warnings), ...i.entries.filter((m) => !isShortTime(m) && !counted.has(m.nr)).flatMap((m) => entryLines(i, m)).map((l) => withMealVat(i, l)), ...mealLines(i, warnings)]
+  const { base, lines: saved } = creditLines(e, i.month, retirementBase(i, basePay(lost)))
+  let others = [...saved, ...leave.lines, ...winterLines(i, warnings), ...i.entries.filter((m) => !isShortTime(m) && !counted.has(m.nr)).flatMap((m) => entryLines(i, m)).map((l) => withMealVat(i, l)), ...mealLines(i, warnings)]
   if (i.sickTopUp) others.push(line(standardWageType('6030'), i.sickTopUp.amount, i.sickTopUp.how, { quantity: i.sickTopUp.days, unit: 'day', funded: i.sickTopUp.funded, cost: i.sickTopUp.cost, text: i.sickTopUp.text }))
   if (base && i.tariff) base.how.push(i.tariff.label)
   others.push(...allowanceLines(i, [...(base ? [base] : []), ...others], (segments, type) => salaryLine({ ...i, segments }, type, lost, leave.hours)))

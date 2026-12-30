@@ -103,6 +103,18 @@ function Firm({ data }: { data: Data }) {
             )
           })}
           {!off && <div><Button size="sm" look="quiet" icon={Plus} onClick={() => setBg({ classes: [...s.bg.classes, { nr: '', name: '', rate: 0 }] })}>Tarifstelle</Button></div>}
+          <p className="text-sm font-medium text-muted mt-3">Höchstjahresarbeitsverdienst</p>
+          {(s.bg.caps ?? []).map((c, i, caps) => {
+            const change = (patch: Partial<typeof c>) => setBg({ caps: caps.map((x, n) => (n === i ? { ...x, ...patch } : x)) })
+            return (
+              <div key={i} className="grid grid-cols-[90px_180px_auto] gap-2 justify-start">
+                <NumberInput aria-label="Ab Jahr" digits={0} min={2000} max={2100} value={c.year} disabled={off} onChange={(year) => change({ year: year ?? new Date().getFullYear() })} /><MoneyInput aria-label="Höchstjahresarbeitsverdienst" value={c.amount || null} disabled={off} onChange={(amount) => change({ amount: amount ?? 0 })} />
+                {!off && <Button look="quiet" icon={Trash2} aria-label="Betrag entfernen" onClick={() => setBg({ caps: caps.filter((_, n) => n !== i) })} />}
+              </div>
+            )
+          })}
+          <p className="text-sm text-muted">Steht in der Satzung der Berufsgenossenschaft. Mehr wird je Person und Jahr nicht gemeldet.</p>
+          {!off && <div><Button size="sm" look="quiet" icon={Plus} onClick={() => setBg({ caps: [...(s.bg.caps ?? []), { year: new Date().getFullYear(), amount: 0 }] })}>Betrag ab Jahr</Button></div>}
         </div>
       </Card>
       {!data.taxNumber && <Callout tone="warn" actions={<Button size="sm" href="/stammdaten">Stammdaten</Button>}>Die Steuernummer des Mandanten fehlt. Ohne sie geht keine Lohnsteuer-Anmeldung hinaus.</Callout>}

@@ -79,8 +79,8 @@ export const outsideTables: Record<string, OutsideTable> = {
     rows: "status IN ('sent', 'accepted', 'manual') AND CASE WHEN type IN ('LStA', 'LStB') THEN 'lohn' WHEN type = 'EBilanz' THEN 'abschluss' ELSE 'steuern' END IN (SELECT value FROM json_each($areas))",
   },
   taxReturns: { area: 'steuern', columns: 'id year kind title payable filedAt', rows: 'filedAt IS NOT NULL' },
-  taxAssessments: { area: 'steuern', columns: 'id returnId kind year date delivered objectionEnd main soli church credited interest provisional documentId' },
-  taxDues: { area: 'steuern', columns: 'id tax year kind quarter period due main soli church assessmentId' },
+  taxAssessments: { area: 'steuern', columns: 'id returnId kind town year date delivered objectionEnd main soli church credited interest provisional documentId' },
+  taxDues: { area: 'steuern', columns: 'id tax town year kind quarter period due main soli church assessmentId' },
   taxPayments: { area: 'steuern', columns: 'id dueId date amount' },
 
   shareholders: { area: 'abschluss', columns: 'id name firstName role person numerator denominator nominal since until' },

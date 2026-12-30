@@ -123,3 +123,30 @@ export const libraryVersionSchema = `
 `
 /** Attempts to load a text from an address, counted before they start. */
 export const libraryTriesSchema = 'ALTER TABLE laws ADD COLUMN tries INTEGER NOT NULL DEFAULT 0;'
+/** Messages carry the record of the courts (XJustiz); messages exported from the beA are filed with the day of their service. */
+export const legalRecordSchema = `
+  ALTER TABLE legalMessages ADD COLUMN record TEXT;
+  CREATE TABLE legalReceived (
+    id INTEGER PRIMARY KEY, matterId INTEGER NOT NULL REFERENCES legalMatters(id), messageId TEXT NOT NULL DEFAULT '', sha TEXT NOT NULL, sender TEXT NOT NULL, reference TEXT, title TEXT NOT NULL, area TEXT NOT NULL DEFAULT '', at TEXT, urgent INTEGER NOT NULL DEFAULT 0, receipt INTEGER NOT NULL DEFAULT 0,
+    papers TEXT NOT NULL DEFAULT '[]', hearings TEXT NOT NULL DEFAULT '[]', documentId INTEGER REFERENCES documents(id) ON DELETE SET NULL, servedOn TEXT, createdAt TEXT NOT NULL, createdBy INTEGER);
+  CREATE INDEX legalReceivedByMatter ON legalReceived(matterId, id);
+  CREATE UNIQUE INDEX legalReceivedOnce ON legalReceived(matterId, sha);
+  CREATE INDEX legalReceivedById ON legalReceived(messageId);
+`
+/** The firm's own commentary, each note with its versions, and works it has a licence for. A note keeps its place as text, so that it finds back when a law is loaded again. */
+export const libraryOwnSchema = `
+  CREATE TABLE lawComments (
+    id INTEGER PRIMARY KEY, place TEXT NOT NULL, lawId INTEGER REFERENCES laws(id) ON DELETE SET NULL, path TEXT NOT NULL DEFAULT '', rulingId INTEGER REFERENCES rulings(id) ON DELETE SET NULL, siteId INTEGER REFERENCES sites(id), createdAt TEXT NOT NULL, createdBy INTEGER);
+  CREATE INDEX lawCommentsByPlace ON lawComments(lawId, path);
+  CREATE INDEX lawCommentsByRuling ON lawComments(rulingId);
+  CREATE TABLE lawCommentVersions (id INTEGER PRIMARY KEY, commentId INTEGER NOT NULL REFERENCES lawComments(id) ON DELETE CASCADE, title TEXT NOT NULL DEFAULT '', text TEXT NOT NULL, at TEXT NOT NULL, userId INTEGER);
+  CREATE INDEX lawCommentVersionsByComment ON lawCommentVersions(commentId, id);
+  CREATE TABLE books (
+    id INTEGER PRIMARY KEY, title TEXT NOT NULL, short TEXT NOT NULL, authors TEXT NOT NULL DEFAULT '', publisher TEXT NOT NULL, edition TEXT NOT NULL, unit TEXT NOT NULL CHECK (unit IN ('page','margin','section')), mayAsk INTEGER NOT NULL DEFAULT 0, note TEXT NOT NULL DEFAULT '',
+    siteId INTEGER REFERENCES sites(id), fileName TEXT NOT NULL, ready INTEGER NOT NULL DEFAULT 0, loadedAt TEXT NOT NULL, loadedBy INTEGER);
+  CREATE TABLE bookParts (id INTEGER PRIMARY KEY, bookId INTEGER NOT NULL REFERENCES books(id) ON DELETE CASCADE, position INTEGER NOT NULL, page TEXT NOT NULL, margin TEXT NOT NULL, heading TEXT NOT NULL, text TEXT NOT NULL);
+  CREATE UNIQUE INDEX bookPartsByPosition ON bookParts(bookId, position);
+  CREATE VIRTUAL TABLE bookText USING fts5(heading, text, content='bookParts', content_rowid='id', tokenize='trigram remove_diacritics 1');
+  CREATE TRIGGER bookTextInsert AFTER INSERT ON bookParts BEGIN INSERT INTO bookText(rowid, heading, text) VALUES (NEW.id, NEW.heading, NEW.text); END;
+  CREATE TRIGGER bookTextDelete AFTER DELETE ON bookParts BEGIN INSERT INTO bookText(bookText, rowid, heading, text) VALUES ('delete', OLD.id, OLD.heading, OLD.text); END;
+`

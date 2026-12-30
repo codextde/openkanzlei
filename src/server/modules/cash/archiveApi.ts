@@ -1,10 +1,13 @@
 import { z } from 'zod'
-import { client, zDate, zId } from '../../module.ts'
+import { certifiedOn } from '../../../core/cash/tse/trust.ts'
+import { admin, client, firm, zDate, zId } from '../../module.ts'
 import { removeFile } from './archive.ts'
 import { refreshComparisons } from './devices.ts'
+import { checkOnline } from './revocation.ts'
+import { listRoots } from './roots.ts'
 import { tillFiles, tillFindings, tillLines, tillLinks, tillReceipt, tillReceipts, tillRegisters } from './service.ts'
 
-const types: Record<string, string[] | undefined> = { sales: ['Beleg'], training: ['AVTraining'], other: ['AVRechnung', 'AVTransfer', 'AVBestellung', 'AVBelegstorno', 'AVBelegabbruch', 'AVSachbezug', 'AVSonstige'] }
+const types: Record<string, string[] | undefined> = { sales: ['Beleg'], training: ['AVTraining'], other: ['AVRechnung', 'AVTransfer', 'AVBestellung', 'AVVorbestellung', 'AVBelegstorno', 'AVBelegabbruch', 'AVSachbezug', 'AVSonstige'] }
 const span = { from: zDate, to: zDate, registerId: zId.optional() }
 
 /** Procedures of the tab "Kassenarchiv". */
@@ -18,6 +21,18 @@ export const archiveApi = {
     const { original, takenBackBy } = tillLinks(c.db, c.clientId, receipt)
     const short = (r: typeof original) => r && { id: r.id, number: r.number }
     return { ...receipt, lines: tillLines(c.db, c.clientId, [receipt.id]).get(receipt.id) ?? [], original: short(original), takenBackBy: short(takenBackBy) }
+  }),
+  /** Loads the revocation lists of the authorities named in the certificates. Nothing about the client goes out. */
+  checkRevocation: client('bank:write', { id: zId }, async (c, i) => {
+    const { results } = await checkOnline(c.db, c.clientId, i.id)
+    c.audit('checkRevocation', 'tillFile', i.id, results)
+    return { revoked: results.filter((r) => r.state === 'revoked').length, open: results.filter((r) => r.state === 'unchecked').length }
+  }),
+  roots: firm('bank:read', {}, (c) => ({ comparedOn: certifiedOn, rows: listRoots(c.db) })),
+  removeRoot: admin({ id: zId }, (c, i) => {
+    c.audit('delete', 'tseRoot', i.id, c.db.one('SELECT operator, page, fingerprint FROM tseRoots WHERE id = ?', [i.id]))
+    c.db.remove('tseRoots', i.id)
+    return true
   }),
   removeTillFile: client('bank:write', { id: zId }, (c, i) => {
     const { name, start, end } = removeFile(c.db, c.clientId, i.id)

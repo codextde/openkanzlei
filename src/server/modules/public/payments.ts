@@ -1,9 +1,6 @@
 import { z } from 'zod'
 import { diffDays } from '../../../core/dates.ts'
-import { parseCamt } from '../../../core/bank/camt.ts'
-import { decodeText } from '../../../core/bank/csv.ts'
-import { parseMt940 } from '../../../core/bank/mt940.ts'
-import { lineKey, type Statement, StatementError, type StatementLine } from '../../../core/bank/statement.ts'
+import { lineKey, type Statement, type StatementLine } from '../../../core/bank/statement.ts'
 import { findReferences, formatReference, isReference, plainReference } from '../../../core/public/reference.ts'
 import { AppError, zCents, zDate, zId } from '../../module.ts'
 import { post } from '../ledger/service.ts'
@@ -114,23 +111,18 @@ export interface ImportResult {
   runs: number
 }
 /** A bank statement: every line becomes a payment. Sums of our own payment runs only confirm what is booked. */
-export function importStatement(b: Books, account: string, bytes: Uint8Array): ImportResult {
+export function importStatement(b: Books, account: string, statements: Statement[]): ImportResult {
   requireLiquid(b, account)
-  const text = decodeText(bytes)
-  let statements: Statement[]
-  try {
-    statements = text.includes('<Document') ? parseCamt(text) : parseMt940(text)
-  } catch (error) {
-    if (error instanceof StatementError) throw new AppError(error.message)
-    throw error
-  }
   if (!statements.length) throw new AppError('Die Datei enthält keinen Kontoauszug. Möglich sind CAMT.053 und MT940.')
   const result: ImportResult = { lines: 0, known: 0, assigned: 0, unclear: 0, returned: 0, runs: 0 }
   b.db.tx(() => {
     for (const s of statements) {
-      for (const [n, line] of s.lines.entries()) {
+      const equal = new Map<string, number>()
+      for (const line of s.lines) {
         result.lines++
-        const key = line.bankRef ?? `${lineKey(line)}|${s.lines.slice(0, n).filter((l) => lineKey(l) === lineKey(line)).length}`
+        const [text, before] = [lineKey(line), equal.get(lineKey(line)) ?? 0]
+        equal.set(text, before + 1)
+        const key = line.bankRef ?? `${text}|${before}`
         if (b.db.value('SELECT 1 FROM publicPayments WHERE clientId = ? AND account = ? AND key = ?', [b.clientId, account, key])) {
           result.known++
           continue

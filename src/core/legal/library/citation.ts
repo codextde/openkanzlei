@@ -31,3 +31,9 @@ export const withoutCitation = (text: string, law: string): string =>
 /** File number of a German court: "V R 12/23", "1 BvR 2742/09", "B 12 KR 3/20 R". */
 export const findFileNumber = (text: string): string | null => /(?<![\p{L}\d])(?:[IVX]+\s|B?\s?\d+[a-z]?\s)?(?:[A-Z][A-Za-z]{0,5}\s?(?:\([A-Za-z]+\)\s?)?){1,3}\s?\d{1,5}\/\d{2}(?:\s?\([A-Z]+\)|\s[RSB](?![\p{L}\d]))?/u.exec(text)?.[0].trim() ?? null
 export const sameFileNumber = (text: string): string => text.toUpperCase().replace(/[^A-Z0-9/]/g, '')
+/** Where a text names this file number, however its parts are spaced: "V R 7/24", "VR 7/24"; -1 when it does not. */
+export function numberAt(text: string, fileNumber: string): number {
+  const parts = fileNumber.slice(0, 60).split(/\s+/).filter(Boolean)
+  const m = parts.length && text.includes(parts.at(-1)!) ? new RegExp(`(?<![\\p{L}\\d])${parts.map(escaped).join('\\s?')}(?!\\d)`, 'u').exec(text) : null
+  return m?.index ?? -1
+}

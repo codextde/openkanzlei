@@ -1,6 +1,7 @@
 import keys from '../../data/formats/staaten.json' with { type: 'json' }
 import { endOfMonth } from '../dates.ts'
 import { type Cents, round } from '../money.ts'
+import { isActivityKey } from './checks.ts'
 import { retirementPhase } from './partialRetirement.ts'
 import { weekHours } from './kinds.ts'
 import type { EmployeeRecord } from './record.ts'
@@ -83,13 +84,12 @@ export function surveyValues(record: (month: string) => EmployeeRecord, slips: S
 const sexKeys = { m: '1', w: '2', d: '3', x: '4' } as const
 /** Amtlicher Staatsangehörigkeitsschlüssel, three digits. */
 export const nationality = (iso: string): string | undefined => (keys.codes as Record<string, string>)[iso]
-const isActivityKey = (key: string | null) => /^\d{5}[12349][1234569][12][1234]$/.test(key ?? '')
 
 export function surveyGaps(e: EmployeeRecord, v: SurveyValues): string[] {
   const gaps: string[] = []
   if (!e.birthDate) gaps.push('Geburtsdatum')
   if (!nationality(e.nationality)) gaps.push('Staatsangehörigkeit')
-  if (e.personGroup && !isActivityKey(e.activityKey)) gaps.push('Tätigkeitsschlüssel mit neun Stellen')
+  if (e.personGroup && !isActivityKey(e.activityKey ?? '')) gaps.push('Tätigkeitsschlüssel mit neun Stellen')
   if ((v.overtime > 0) !== (v.overtimePay > 0) && v.overtime >= 0 && v.overtimePay >= 0) gaps.push(v.overtime ? 'Betrag zu den Überstunden' : 'Stunden zu den Überstunden')
   return gaps
 }
@@ -107,7 +107,7 @@ export interface SurveyMonthFlags {
 }
 /** People without social insurance, like managing directors with shares, are reported as group 900 with their occupation. */
 export const personRow = (number: number, e: EmployeeRecord, v: SurveyValues): string[] => [
-  'P', String(number), sexKeys[e.sex], mmyyyy(e.birthDate), nationality(e.nationality) ?? '', mmyyyy(e.start), e.personGroup || '900', e.personGroup ? (e.activityKey ?? '') : '', e.personGroup ? '' : isActivityKey(e.activityKey) ? e.activityKey! : '999999999',
+  'P', String(number), sexKeys[e.sex], mmyyyy(e.birthDate), nationality(e.nationality) ?? '', mmyyyy(e.start), e.personGroup || '900', e.personGroup ? (e.activityKey ?? '') : '', e.personGroup ? '' : isActivityKey(e.activityKey ?? '') ? e.activityKey! : '999999999',
   decimal(v.hours), decimal(v.overtime), euro(v.gross), euro(v.once), euro(v.overtimePay), euro(v.surcharges), euro(v.conversion),
 ]
 export const businessRow = (agreement: number, f: SurveyMonthFlags): string[] => ['B', String(agreement), ...[f.merger, f.shortTime, f.seasonal, f.strike, f.other].map((x) => (x ? '1' : '0')), (f.note ?? '').replace(/"/g, '').replace(/\s+/g, ' ').replace(/;\s*/g, ', ').slice(0, 250)]

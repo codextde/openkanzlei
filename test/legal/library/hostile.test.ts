@@ -27,15 +27,15 @@ async function upload(path: string, name: string, body: string | Uint8Array, fie
   return { status: answer.status, ...((await answer.json()) as { id: number; slug: string; error?: string }) }
 }
 /** A child that is stopped when it hangs; the last lines say where. */
-async function run(command: string[]) {
-  const child = Bun.spawn([process.execPath, ...command], { cwd: `${import.meta.dir}/../../..`, stdout: 'pipe', stderr: 'pipe', timeout: 80_000, killSignal: 'SIGKILL' })
+async function run(command: string[], timeout = 80_000) {
+  const child = Bun.spawn([process.execPath, ...command], { cwd: `${import.meta.dir}/../../..`, stdout: 'pipe', stderr: 'pipe', timeout, killSignal: 'SIGKILL' })
   const [out, errors, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited])
-  return { code, end: `${out.trim().split('\n').slice(-2).join('\n')}\n${errors.trim().split('\n').slice(-20).join('\n')}` }
+  return { code, end: `${out.trim().split('\n').slice(-6).join('\n')}\n${errors.trim().split('\n').slice(-20).join('\n')}` }
 }
 
-test('no pattern of the library runs long on repetitions of what it looks for', async () => {
-  expect(await run(['test/legal/library/patterns.ts'])).toMatchObject({ code: 0, end: expect.stringContaining('done') })
-})
+test('no reader of files from strangers runs long on repetitions of what it looks for', async () => {
+  expect(await run(['test/legal/library/patterns.ts'], 280_000)).toMatchObject({ code: 0, end: expect.stringContaining('done') })
+}, 300_000)
 test('a web server that means harm costs one visit', async () => {
   const { code, end } = await run(['test', './test/legal/library/stranger.ts'])
   expect({ code, end: code === 0 ? '' : end }).toEqual({ code: 0, end: '' })

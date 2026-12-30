@@ -10,7 +10,7 @@ export const startApi = {
     const { db, clientId, user } = c
     const areas = readableAreas(db, user, clientId)
     const staff = user.kind === 'staff'
-    const requests = requestsFor(db, clientId, areas)
+    const requests = requestsFor(c)
     const approvals = db
       .all<{ id: number; title: string; due: string | null; answered: number }>(
         `SELECT id, title, due, EXISTS (SELECT 1 FROM approvalAnswers w WHERE w.approvalId = a.id AND w.userId = $userId) AS answered FROM approvals a

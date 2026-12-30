@@ -47,6 +47,37 @@ export const zBike = z.object({
 export type Bike = z.output<typeof zBike>
 
 /** Partial retirement (Altersteilzeit). The pay in the record stays the one for the hours before; half of it is paid. */
+/** Work on a seagoing ship: keys of the DEÜV (Anlage 7) and the place in the table of the BG Verkehr. */
+export const zSea = z.object({
+  job: z.string().regex(/^\d\d$/).default('12'),
+  insurance: z.string().regex(/^\d\d$/).default('10'),
+  ship: z.string().regex(/^\d\d$/).default('40'),
+  licence: z.string().regex(/^\d\d$/).default('00'),
+  key: z.string().regex(/^(\d{4})?$/).default(''),
+  /** Average pay typed in, for a year the program has no table for. */
+  average: cents.nullable().default(null),
+  board: z.enum(['full', 'breakfast', 'lunch', 'dinner', 'none']).default('full'),
+  /** Who pays the Seemannskasse. */
+  fund: z.enum(['both', 'employer', 'none']).default('both'),
+  /** The company keeps the wage tax (§ 41a Abs. 4 EStG): merchant ship in the register and under the flag of the EU or EEA, in traffic with foreign ports. */
+  taxKept: z.boolean().default(false),
+})
+/** Wertguthaben for a paid leave (§ 7b SGB IV). */
+export const zTimeCredit = z.object({
+  start: date,
+  /** Saved each month from the basic pay. */
+  saving: cents.default(0),
+  /** First and last day of the agreed leave, in whole months, and its monthly pay. */
+  leave: date.nullable().default(null),
+  end: date.nullable().default(null),
+  pay: cents.default(0),
+  /** From another program, with the room up to the ceilings (SV-Luft). */
+  carried: z.object({ credit: cents, health: cents, unemployment: cents, pension: cents }).nullable().default(null),
+  /** Protection against insolvency (§ 7e SGB IV) and the day of the last yearly statement (§ 7d Abs. 2 SGB IV). */
+  security: text(200).default(null),
+  shown: date.nullable().default(null),
+})
+export type TimeCredit = z.output<typeof zTimeCredit>
 export const zPartialRetirement = z.object({
   model: z.enum(['block', 'continuous']).default('block'),
   start: date,
@@ -116,6 +147,7 @@ export const zConstruction = z.object({
   number: text(20).default(null),
   /** Trainees: first day of the training, when it is not that of the job. */
   trainingFrom: date.nullable().default(null),
+  holidayDays: z.union([z.literal(25), z.literal(28), z.literal(30)]).nullable().default(null),
 })
 
 /** Place in a collective pay table: the pay follows from it (tariff.ts). */
@@ -134,6 +166,8 @@ export const zTariff = z.object({
   guarantee: cents.default(0),
   /** Insured with the pension fund of the client's settings. */
   fund: z.boolean().default(true),
+  /** Additional levy paid already in December 2001 and January 2002 (§ 82 Abs. 2 VBLS). */
+  extraLevy: z.boolean().default(false),
 })
 
 /** Civil servants: what decides about the pay beside group and step (official.ts). */
@@ -193,6 +227,8 @@ export const zAbroad = z.object({
     sv: z.enum(['german', 'foreign']).default('german'),
     /** The A1 certificate or the one of the agreement is there. */
     proof: z.boolean().default(false),
+    /** The employer keeps the tax the person would pay at home and pays the foreign tax. */
+    hypoTax: z.boolean().default(false),
     note: text(400),
   })).max(40).default([]),
   /** Working days that differ from the weekly pattern; `both`: work in both countries on one day. */
@@ -239,6 +275,8 @@ export const zRecord = z.object({
   birthName: text(60).default(null),
   birthDate: date.nullable().default(null),
   birthPlace: text(60).default(null),
+  /** ISO code; only needed to apply for an insurance number. */
+  birthCountry: z.string().length(2).nullable().default(null),
   sex: z.enum(Object.keys(sexes) as [keyof typeof sexes]).default('x'),
   /** ISO code. */
   nationality: z.string().length(2).default('DE'),
@@ -254,6 +292,8 @@ export const zRecord = z.object({
   start: date,
   end: date.nullable().default(null),
   endReason: z.enum(Object.keys(endReasons) as [keyof typeof endReasons]).nullable().default(null),
+  /** Day the notice was given, the agreement made or the pension applied for. */
+  endGiven: date.nullable().default(null),
   limitedUntil: date.nullable().default(null),
   probationUntil: date.nullable().default(null),
   /** Trainees: first day of the training when it began before this job. */
@@ -300,6 +340,10 @@ export const zRecord = z.object({
   activityKey: text(9).default(null),
   /** Gefahrtarifstelle of the Berufsgenossenschaft. */
   hazardClass: text(12).default(null),
+  /** Spouse, registered partner or descendant of the employer: marked in the registration (§ 28a Abs. 3 SGB IV). */
+  family: z.boolean().default(false),
+  /** Seasonal worker from abroad: marked in the registration (§ 28a Abs. 3 Nr. 1 Buchst. f SGB IV). */
+  seasonal: z.boolean().default(false),
   /** Parenthood is proven, also for grown-up children. */
   parent: z.boolean().default(false),
   children: z.array(z.object({ name: z.string().trim().max(60).default(''), birthDate: date })).max(15).default([]),
@@ -323,6 +367,8 @@ export const zRecord = z.object({
   bike: zBike.nullable().default(null),
   pension: zPension.nullable().default(null),
   partialRetirement: zPartialRetirement.nullable().default(null),
+  timeCredit: zTimeCredit.nullable().default(null),
+  sea: zSea.nullable().default(null),
   construction: zConstruction.nullable().default(null),
   /** Group of the minimum wage of the trade, see bauMindestlohn.json; null: the general one. */
   minWageGroup: text(20).default(null),

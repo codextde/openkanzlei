@@ -20,7 +20,7 @@ const accounts: Record<string, Partial<Record<Role, string>>> = {
   HE: { pay: '6200', insurance: '6400', pension: '6470', officialPay: '6300', officialPension: '6450', officialAid: '6490', other: '6590', travel: '6850', wages: '4850', tax: '4830', social: '4840', people: '2650', agency: '2640' },
 }
 export function municipalAccounts(profile: StateProfile): Record<Role, string> {
-  const own = accounts[profile.state] ?? {}
+  const own: Partial<Record<Role, string>> = profile.payroll ?? (profile.own ? {} : accounts[profile.state]) ?? {}
   const expense = profile.classes.expense[0]!
   const [other, wages] = [`${expense}411`, own.wages ?? profile.accounts.payable!]
   return { pay: `${expense}012`, insurance: `${expense}032`, pension: `${expense}022`, officialPay: `${expense}011`, officialPension: `${expense}021`, officialAid: `${expense}041`, other, travel: own.other ?? other, tax: wages, social: wages, claims: wages, people: profile.accounts.receivablePrivate!, agency: profile.accounts.receivablePublic!, wages, ...own }
@@ -29,7 +29,7 @@ export function municipalAccounts(profile: StateProfile): Record<Role, string> {
 const collective: Record<keyof (typeof payrollAccounts)['skr03'], Role> = {
   clearing: 'wages', wages: 'wages', tax: 'tax', social: 'social', fund: 'claims', agency: 'agency', claims: 'claims', people: 'people', socialCost: 'insurance', miniCost: 'insurance', miniTax: 'pay', flatTax: 'pay', flatTaxShort: 'pay', pensionCost: 'pension',
   // The value of a benefit is pay and its own counter-entry: nothing is left to post.
-  car: 'pay', inKind: 'pay', food: 'pay', benefits: 'pay',
+  taxKept: 'pension', car: 'pay', inKind: 'pay', food: 'pay', benefits: 'pay',
 }
 const ofWageType: [RegExp, Role][] = [[/^(1500|1520)/, 'agency'], [/^1750/, 'claims'], [/^(1590|4139|4653)/, 'other'], [/^(4130|4138|4141|4144|4155)/, 'insurance'], [/^416[05]/, 'pension'], [/^(466|4985)/, 'travel'], [/^4/, 'pay']]
 const rolesOf = (chart: ChartName): Map<string, Role> => new Map([

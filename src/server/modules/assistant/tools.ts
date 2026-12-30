@@ -13,7 +13,7 @@ import { balances, type EntryRow } from '../ledger/service.ts'
 import { openItems } from '../opos/service.ts'
 import { bwa } from '../reports/service.ts'
 import { audienceOf, passages, searchHandbook } from './handbook.ts'
-import { findLaw, hasLibrary, readNorm, readRulingText } from './law.ts'
+import { findLaw, hasLibrary, readBookPiece, readComment, readNorm, readRulingText } from './law.ts'
 import type { ToolSpec } from './provider.ts'
 
 /** What an assistant may look things up in. */
@@ -162,19 +162,31 @@ export const tools = [
     name: 'gesetz_lesen', source: 'law', permission: 'stammdaten:read', description: 'Der Wortlaut einer Vorschrift, eines Abschnitts aus einem Anwendungserlass oder eines BMF-Schreibens, soweit die Kanzlei es geladen hat, mit Stand und Link. Immer benutzen, bevor eine Stelle genannt wird.',
     shape: { vorschrift: z.string().describe('zum Beispiel "§ 17 Abs. 2 UStG", "Abschn. 15.2a UStAE", "AEAO zu § 122 Nr. 1.7" oder "BMF v. 15.10.2024, Rz. 12"'), stichtag },
     step: (i) => `Liest ${i.vorschrift}${i.stichtag ? `, Fassung ${i.stichtag.length === 10 ? formatDate(i.stichtag) : i.stichtag}` : ''}`,
-    run: (c, i) => readNorm(c.db, i.vorschrift, i.stichtag),
+    run: (c, i) => readNorm(c, i.vorschrift, i.stichtag),
   }),
   tool({
-    name: 'recht_suchen', source: 'law', permission: 'stammdaten:read', description: 'Volltextsuche in den geladenen Gesetzen, Erlassen, Schreiben und Entscheidungen, wenn der Paragraf nicht bekannt ist. Findet nur Stellen, in denen alle Wörter stehen.',
-    shape: { suche: z.string().describe('ein bis drei Stichwörter, wie sie im Gesetz stehen'), nur: z.enum(['', 'gesetze', 'erlasse', 'entscheidungen']).describe('erlasse: Anwendungserlasse, BMF-Schreiben, Verfügungen, Landesrecht'), stichtag },
+    name: 'recht_suchen', source: 'law', permission: 'stammdaten:read', description: 'Volltextsuche in den geladenen Gesetzen, Erlassen, Schreiben und Entscheidungen, im Kanzleikommentar und in freigegebenen Verlagswerken, wenn der Paragraf nicht bekannt ist. Findet nur Stellen, in denen alle Wörter stehen.',
+    shape: { suche: z.string().describe('ein bis drei Stichwörter, wie sie im Gesetz stehen'), nur: z.enum(['', 'gesetze', 'erlasse', 'entscheidungen', 'kommentar', 'werke']).describe('erlasse: Anwendungserlasse, BMF-Schreiben, Verfügungen, Landesrecht; kommentar: eigene Anmerkungen der Kanzlei; werke: Bücher und Zeitschriften mit Lizenz'), stichtag },
     step: (i) => `Sucht „${i.suche}“ in Gesetzen und Urteilen`,
-    run: (c, i) => findLaw(c.db, i.suche, i.nur ? ({ gesetze: 'laws', erlasse: 'papers', entscheidungen: 'rulings' } as const)[i.nur] : undefined, i.stichtag),
+    run: (c, i) => findLaw(c, i.suche, i.nur ? ({ gesetze: 'laws', erlasse: 'papers', entscheidungen: 'rulings', kommentar: 'comments', werke: 'books' } as const)[i.nur] : undefined, i.stichtag),
   }),
   tool({
     name: 'urteil_lesen', source: 'law', permission: 'stammdaten:read', description: 'Eine Entscheidung, die die Kanzlei geladen hat, mit Leitsatz und Gründen.',
     shape: { aktenzeichen: z.string().describe('zum Beispiel "V R 7/24"') },
     step: (i) => `Liest ${i.aktenzeichen}`,
     run: (c, i) => readRulingText(c.db, i.aktenzeichen),
+  }),
+  tool({
+    name: 'kommentar_lesen', source: 'law', permission: 'stammdaten:read', description: 'Eine Anmerkung aus dem Kanzleikommentar: die eigene Meinung der Kanzlei zu einer Stelle, mit Verfasser und Datum. Die Nummern stehen in den Ergebnissen von recht_suchen und gesetz_lesen.',
+    shape: { nummer: z.number().int() },
+    step: () => 'Liest im Kanzleikommentar',
+    run: (c, i) => readComment(c, i.nummer),
+  }),
+  tool({
+    name: 'werk_lesen', source: 'law', permission: 'stammdaten:read', description: 'Eine einzelne Stelle aus einem Verlagswerk, das die Kanzlei für den Assistenten freigegeben hat. Die Nummer der Stelle steht in den Ergebnissen von recht_suchen.',
+    shape: { stelle: z.number().int() },
+    step: () => 'Liest in einem Verlagswerk nach',
+    run: (c, i) => readBookPiece(c, i.stelle),
   }),
 ]
 

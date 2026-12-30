@@ -1,10 +1,10 @@
 import { z } from 'zod'
 import { AppError, defineModule, type RouteCtx } from '../../module.ts'
 import type { CsvMapping } from '../../../core/bank/csv.ts'
-import { zipBudget } from '../../../core/zip.ts'
+import { readStatements } from '../documents/read/extract.ts'
 import { archiveRoutes } from './archive.ts'
 import { ebicsApi, ebicsRoutes, fetchAll } from './ebics/index.ts'
-import { importFile, type ImportResult } from './importer.ts'
+import { type ImportResult, storeFile, tablesFor } from './importer.ts'
 import { paymentRoutes, paymentsApi } from './payments.api.ts'
 import { dailyRates } from './rates.ts'
 import { followReleases } from './releases.ts'
@@ -41,9 +41,12 @@ async function upload(c: RouteCtx): Promise<Response> {
   const text = form.get('mapping')
   const mapping = typeof text === 'string' && text ? readMapping(text) : null
   const loaded = await Promise.all(files.map(async (f) => ({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) })))
-  const budget = zipBudget(100, 2000)
-  const results: ImportResult[] = loaded.flatMap((f) => importFile(c.db, client, f, { accountId, mapping, userId: c.user.id, budget }))
-  for (const r of results) if (r.state === 'done') c.audit('import', 'bankStatement', r.statements[0]?.id ?? null, { file: r.file, statements: r.statements.length })
+  const results: ImportResult[] = []
+  for await (const f of readStatements({ files: loaded, tables: tablesFor(c.db, client, { accountId, mapping }) })) {
+    const r = storeFile(c.db, client, f, { accountId, userId: c.user.id })
+    if (r.state === 'done') c.audit('import', 'bankStatement', r.statements[0]?.id ?? null, { file: r.file, statements: r.statements.length })
+    results.push(r)
+  }
   return Response.json(results)
 }
 

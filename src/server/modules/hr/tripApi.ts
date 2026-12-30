@@ -33,6 +33,10 @@ const tripPerson = (c: ClientCtx, id: number) => {
   return p
 }
 
+const zPapers = z.object({
+  vin: text(17), body: text(60), fuel: text(8), firstDate: zDate.nullable(), handedDate: zDate.nullable(), bought: z.enum(['0', '1', '2', '3']).nullable(), listPrice: z.number().int().min(0).nullable(), price: z.number().int().min(0).nullable(),
+  holder: text(80), battery: text(12), range: z.number().int().min(0).max(5000).nullable(), co2: z.number().int().min(0).max(2000).nullable(),
+})
 export const tripApi = {
   trips: client('lohn:read', { from: zDate.optional(), to: zDate.optional() }, (c, i) => {
     const staff = new Map(employees(c.db, c.clientId, { who: 'all' }).map((e) => [e.id, e]))
@@ -74,7 +78,7 @@ export const tripApi = {
   travelRates: client('lohn:read', { year: z.number().int().min(2020).max(2100) }, (_, i) => countries(i.year)),
 
   vehicles: client('lohn:read', {}, (c) => vehicles(c.db, c.clientId).map((v) => ({ ...v, driver: v.employeeId ? person(c.db, c.client, v.employeeId).name : null, drives: currentDrives(c.db, v.id).length }))),
-  saveVehicle: client('lohn:write', { id: zId.optional(), plate: z.string().trim().min(3).max(15), name: text(80), employeeId: zId.nullable(), startKm: z.number().int().min(0), startDate: zDate, archived: z.boolean().default(false) }, (c, { id, ...i }) => {
+  saveVehicle: client('lohn:write', { id: zId.optional(), plate: z.string().trim().min(3).max(15), name: text(80), employeeId: zId.nullable(), startKm: z.number().int().min(0), startDate: zDate, archived: z.boolean().default(false), papers: zPapers.nullable().optional() }, (c, { id, ...i }) => {
     const saved = saveVehicle(c.db, c.clientId, i, id)
     c.audit('save', 'vehicle', saved, i)
     return { id: saved }

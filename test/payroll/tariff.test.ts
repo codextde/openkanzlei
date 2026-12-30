@@ -2,7 +2,7 @@
 import { describe, expect, test } from 'bun:test'
 import { readGrid } from '../../src/core/payroll/tariffPaste.ts'
 import { type EmployeeRecord, zRecord } from '../../src/core/payroll/record.ts'
-import { allowancesOn, newPlace, nextStep, payOn, regroup, type Tariff, withPay } from '../../src/core/payroll/tariff.ts'
+import { allowancesOn, newPlace, nextStep, payOn, regroup, stepBreaks, type Tariff, withPay } from '../../src/core/payroll/tariff.ts'
 import { agreement, fundRates, shippedTariffs, yearlyPercent } from '../../src/core/payroll/tariffData.ts'
 import { splitLevy } from '../../src/core/payroll/tariffFund.ts'
 import { missingMonths, yearlyBase, yearlyAmount } from '../../src/core/payroll/tariffYearly.ts'
@@ -187,4 +187,21 @@ describe('paste', () => {
 
 test('the agreements name what belongs to them', () => {
   expect([agreement('vka').vwl, agreement('vka').lob, agreement('bund').lob, agreement('tvl').lob]).toEqual([6_65, 2, 1, 0])
+})
+
+describe('time that does not count for the next step (§ 17 Abs. 3 TVöD, TV-L)', () => {
+  const leave = (kind: string, start: string, end: string) => ({ kind, start, end })
+  test('parental leave puts the step off; maternity leave and a few unpaid days do not', () => {
+    const at = (list: ReturnType<typeof leave>[]) => nextStep(table('tvoed-vka'), place({ step: 2, since: '2024-06-15' }), stepBreaks('vka', list))?.from
+    expect(at([])).toBe('2026-06-01')
+    expect(at([leave('maternity', '2025-01-10', '2025-04-18'), leave('unpaid', '2025-08-01', '2025-08-29')])).toBe('2026-06-01')
+    // 365 days: 15 June 2027. In the year 2026 only the first 18 days are away, which count.
+    expect(at([leave('parental', '2025-04-19', '2026-04-18')])).toBe('2027-06-01')
+    expect(at([leave('parental', '2025-04-19', '2026-01-18')])).toBe('2027-02-01') // 257 days from 15 June 2026: 27 February 2027
+  })
+  test('sickness counts for 39 weeks', () => {
+    // 1 January to 31 December 2025: 273 days count, 92 do not. 15 June 2026 and 92 days: 15 September.
+    expect(nextStep(table('tvl'), place({ table: 'tvl', group: 'E9b', step: 2, since: '2024-06-15' }), stepBreaks('tvl', [leave('sick', '2025-01-01', '2025-12-31')]))?.from).toBe('2026-09-01')
+    expect(stepBreaks('aerzte', [leave('parental', '2025-01-01', '2025-12-31')])).toEqual([])
+  })
 })

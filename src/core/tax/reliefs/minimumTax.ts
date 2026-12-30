@@ -1,5 +1,6 @@
 import data from '../../../data/steuer/meldungen.json'
 import { type Cents, sum } from '../../money.ts'
+import { emptyGlobe, type Globe } from './globe.ts'
 
 const rules = data.minimumTax
 type ByYear = Record<string, number>
@@ -23,7 +24,7 @@ export interface HarbourResult {
   needed: number
   allowance: Cents
 }
-export const lastHarbourYear = 2026
+export const lastHarbourYear = 2027
 
 /** CbCR safe harbour, § 84 Abs. 1 MinStG; `year`: calendar year in which the financial year begins. */
 export function safeHarbour(s: GroupState, year: number): HarbourResult {
@@ -64,7 +65,9 @@ export interface MinimumTax {
   contact: { name: string; phone: string; email: string }
   since: string
   states: GroupState[]
+  /** Full calculation, where the simplification does not help. */
+  globe: Globe
 }
 const nobody = (country = 'DE'): HeadParty => ({ name: '', street: '', zip: '', city: '', country, taxNumber: '', otherNumber: '' })
-export const emptyMinimumTax = (year: number): MinimumTax => ({ reason: 'parent', filer: 'agent', head: nobody(), parent: nobody(''), contact: { name: '', phone: '', email: '' }, since: `${year}-01-01`, states: [] })
+export const emptyMinimumTax = (year: number): MinimumTax => ({ reason: 'parent', filer: 'agent', head: nobody(), parent: nobody(''), contact: { name: '', phone: '', email: '' }, since: `${year}-01-01`, states: [], globe: emptyGlobe() })
 export const emptyState = (id: string, country: string): GroupState => ({ id, country, revenue: 0, profit: 0, tax: 0, payroll: 0, assets: 0 })

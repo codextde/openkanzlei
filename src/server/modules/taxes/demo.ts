@@ -17,6 +17,7 @@ import { saveAssessment } from './assessments.ts'
 import { type Line, linesFor } from './compare.ts'
 import { demoCollect } from './demoCollect.ts'
 import { kernYear } from './demoKern.ts'
+import { demoCertificates, demoNotices } from './demoNotices.ts'
 import { demoGroupPaid } from './demoPaid.ts'
 import { demoPartnerships } from './demoPartnerships.ts'
 import { demoTaxGroup } from './demoTaxGroup.ts'
@@ -153,6 +154,8 @@ export async function taxDemo(db: Db): Promise<void> {
       data['bank:A'] = [{ id: 'apo', values: { bank: 'Apobank', income: euro(3_180), allowance: euro(1_000), tax: euro(545), soli: euro(29.97) } }]
     })
   })
+  await demoNotices(db, nordlicht, brandt, by)
+  await demoCertificates(db, kern, by)
 }
 
 /** Our calculation beside another one of the same return. */

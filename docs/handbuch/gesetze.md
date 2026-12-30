@@ -10,7 +10,7 @@ pages:
 
 # Gesetze und Urteile
 
-Die Kanzlei hält sich eine eigene Sammlung der Gesetze, mit denen sie arbeitet. Dazu kommen Erlasse, Schreiben der Finanzverwaltung, Landesrecht und Entscheidungen der Gerichte. Suche und Text liegen auf Ihrem Server. Kommentare und bezahlte Datenbanken sind nicht dabei.
+Die Kanzlei hält sich eine eigene Sammlung der Gesetze, mit denen sie arbeitet. Dazu kommen Erlasse, Schreiben der Finanzverwaltung, Landesrecht und Entscheidungen der Gerichte. Eigene Anmerkungen und Fachbücher mit Lizenz stehen daneben. Suche und Text liegen auf Ihrem Server. Kommentare von Verlagen bringt das Programm nicht mit.
 
 ## Gesetze auswählen und laden
 
@@ -34,7 +34,7 @@ Das braucht das Recht „Kanzleiorganisation“ zum Schreiben. Lesen dürfen all
 2. Erlasse und Schreiben finden Sie genauso: Abschn. 15.2a UStAE, AEAO zu § 122 Nr. 1.7 oder BMF v. 15.10.2024, Rz. 12.
 3. Steht ein Jahr im Zitat, öffnet sich die Fassung dieses Jahres. § 19 UStG 2024 zeigt den Text vom 31. Dezember 2024.
 4. Mit einem Aktenzeichen wie V R 7/24 öffnen Sie eine gespeicherte Entscheidung.
-5. Mit Stichwörtern suchen Sie im Volltext. Gefunden wird, was alle Wörter enthält. „Stand am“ sucht in den Fassungen eines Tages.
+5. Mit Stichwörtern suchen Sie im Volltext, auch im Kanzleikommentar und in Verlagswerken. Gefunden wird, was alle Wörter enthält. „Stand am“ sucht in den Fassungen eines Tages.
 
 ### Häufige Fehler
 
@@ -73,6 +73,16 @@ Diese Texte stehen im Reiter „Erlasse und Landesrecht“.
 
 Das Programm bewahrt den Text auf, nicht die Datei. Bilder und das Aussehen der Tabellen gehen dabei verloren.
 
+### Mehrere Landesgesetze auf einmal
+
+Jedes Land veröffentlicht sein Recht in einem eigenen Portal. Das Programm kennt alle 16.
+
+1. Klicken Sie auf „Landesrecht laden“ und wählen Sie das Land. Der Link öffnet das Portal.
+2. Bei Bayern, Brandenburg, Bremen, Niedersachsen, Nordrhein-Westfalen und Sachsen kopieren Sie die Adressen der Gesetze in das Feld „Adressen“. Den Text holt der Server.
+3. Bei den anderen Ländern speichern Sie jedes Gesetz im Browser als PDF. Ziehen Sie alle Dateien zusammen in das Feld, auch als ZIP. Bis zu 60 Dateien gehen auf einmal.
+4. Prüfen Sie Kurzname, Titel und Beginn. Das Programm liest sie aus dem Kopf des Gesetzes und hängt das Land an, zum Beispiel KAG NRW.
+5. Übernehmen Sie die Auswahl. Steht der Kurzname schon in der Sammlung, wird daraus eine neue Fassung.
+
 ### Neue Schreiben des Bundesministeriums der Finanzen
 
 Mit dem Schalter „Neue Schreiben des Bundesministeriums der Finanzen“ liest der Server einmal am Tag die Liste auf der Website des Ministeriums. Sie bekommen Datum, Thema und Link. „Text laden“ holt das Schreiben dazu.
@@ -100,8 +110,48 @@ Wählen Sie im Menü „Angaben ändern“ und tragen Sie unter „Ersetzt durch
 Entscheidungen stehen im Reiter „Entscheidungen“ der Seite [Gesetze und Urteile](/gesetze).
 
 - **Bundesfinanzhof:** Mit dem Schalter „Neue Entscheidungen des Bundesfinanzhofs“ liest der Server einmal am Tag die öffentliche Liste des Gerichts. Sie enthält Aktenzeichen, Thema und Link, nicht den Text. Solche Einträge tragen den Vermerk „nur Hinweis“.
-- **Alle Bundesgerichte:** Öffnen Sie die Entscheidung bei rechtsprechung-im-internet.de und speichern Sie sie als XML oder ZIP. Klicken Sie hier auf „Entscheidung hochladen“. Danach steht der ganze Text in der Suche.
+- **Alle Bundesgerichte:** Öffnen Sie die Entscheidung bei rechtsprechung-im-internet.de und speichern Sie sie als XML oder ZIP. Klicken Sie hier auf „Entscheidungen hochladen“. Mehrere hundert Dateien gehen auf einmal, auch als ZIP mit vielen ZIP-Dateien darin. Danach steht der ganze Text in der Suche.
 
 Von rechtsprechung-im-internet.de holt das Programm nichts von selbst, denn das Portal erlaubt keine automatischen Abrufe.
+
+### Wie Entscheidungen und Gesetze zusammenhängen
+
+- In der Entscheidung führen die Normen zu den Vorschriften, die Ihre Kanzlei geladen hat.
+- „Zitiert diese Entscheidungen“ und „Zitiert in“ verbinden die Urteile Ihrer Sammlung über das Aktenzeichen.
+- Unter einer Vorschrift steht „Entscheidungen dazu“. Das sind Urteile, die das Gericht selbst dieser Vorschrift zuordnet.
+- „Zitiert bei Mandanten“ gibt es auch bei Entscheidungen.
+
+## Kanzleikommentar schreiben
+
+Halten Sie fest, wie Ihre Kanzlei eine Vorschrift versteht. Die Anmerkung steht neben dem Text und in der Suche. Schreiben darf, wer das Recht „Kanzleiorganisation“ zum Schreiben hat.
+
+1. Öffnen Sie die Vorschrift, das Schreiben oder die Entscheidung und klicken Sie auf „Anmerkung schreiben“.
+2. Prüfen Sie die Stelle. Sie dürfen sie genauer angeben, zum Beispiel mit Absatz oder Randziffer.
+3. Schreiben Sie das Thema und den Text. Namen von Mandanten gehören nicht hinein.
+4. Hat Ihre Kanzlei mehrere Standorte, wählen Sie unter „Zu sehen für“, wer die Anmerkung liest.
+5. Klicken Sie auf „Speichern“. Ihr Name und das Datum stehen dabei. Ändert jemand den Text, bleibt die alte Fassung erhalten.
+
+Der Reiter „Kanzleikommentar“ zeigt alle Anmerkungen. Die KI zitiert sie als Meinung Ihrer Kanzlei, mit Namen und Datum, nie als Gesetz.
+
+### Anmerkungen aus einer Datei übernehmen
+
+Klicken Sie im Reiter „Kanzleikommentar“ auf „Aus Datei“. Möglich sind Word, PDF, HTML und Text. Über jeder Anmerkung steht ihre Stelle in einer eigenen Zeile, nach einem Doppelpunkt das Thema. Eine Tabelle mit der Stelle in der ersten Spalte geht auch. Vor dem Speichern sehen Sie, was das Programm gefunden hat.
+
+## Verlagswerke hochladen
+
+Hat Ihre Kanzlei einen Kommentar, ein Handbuch oder eine Zeitschrift als Datei gekauft, kann sie auch darin suchen. Prüfen Sie vorher, ob die Lizenz das Speichern auf dem eigenen Server erlaubt.
+
+1. Öffnen Sie den Reiter „Verlagswerke“ und klicken Sie auf „Werk hochladen“.
+2. Wählen Sie die Datei: PDF, EPUB, Word, HTML oder Text, höchstens 60 MB. Kopiergeschützte Bücher gehen nicht.
+3. Tragen Sie Kurznamen, Auflage und Verlag ein. Mit dem Kurznamen zitiert das Programm.
+4. Halten Sie unter „Lizenz“ fest, was der Verlag erlaubt.
+
+Das Programm teilt das Werk dort, wo man zitiert: nach Randnummern, gedruckten Seitenzahlen oder Überschriften. Ein Treffer heißt dann zum Beispiel Muster, UStG, 3. Aufl., § 15, Rz. 12. Erkennt es die Randnummern falsch, laden Sie das Werk neu und wählen Sie bei „Zitiert nach“ die Seiten.
+
+### Darf die KI das Werk lesen?
+
+Ohne Ihre Zustimmung nicht. Mit dem Stift beim Werk schalten Sie „Der Assistent darf passende Stellen lesen“ ein. An das Sprachmodell gehen dann kurze Suchtreffer und höchstens acht einzelne Stellen je Frage, nie das ganze Werk. Viele Lizenzen verbieten auch das. Fragen Sie im Zweifel den Verlag.
+
+Endet die Lizenz, löschen Sie das Werk mit dem Papierkorb. Dann ist der Text vom Server verschwunden, in älteren Datensicherungen steht er noch.
 
 Die KI auf der Seite [Fragen](/m/:id/fragen) schlägt in dieser Sammlung nach, siehe [Fragen zu den Zahlen eines Mandanten stellen](assistent.md#fragen-zu-den-zahlen-eines-mandanten-stellen).

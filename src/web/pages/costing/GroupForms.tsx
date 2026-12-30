@@ -32,11 +32,11 @@ export function LinkForm({ group, onClose }: { group: GroupData; onClose: () => 
 
 const stockPositions = { 'aktiva.B.I.1': 'Roh-, Hilfs- und Betriebsstoffe', 'aktiva.B.I.2': 'Unfertige Erzeugnisse', 'aktiva.B.I.3': 'Fertige Erzeugnisse und Waren', 'aktiva.A.II.2': 'Technische Anlagen und Maschinen', 'aktiva.A.II.3': 'Betriebs- und Geschäftsausstattung' }
 
-export function StockForm({ group: all, end, stock, onClose }: { group: GroupData; end: string; stock: GroupData['stocks'][number] | null; onClose: () => void }) {
+export function StockForm({ group: all, end, stock, positions = stockPositions, onClose }: { group: GroupData; end: string; stock: GroupData['stocks'][number] | null; positions?: Record<string, string>; onClose: () => void }) {
   // Companies at cost and those that are sold have no part in the profits of the group.
   const apart = new Set(all.members.map((m) => memberOn(m, stock?.year ?? end)).filter((m) => m.method === 'cost' || m.share === 0).map((m) => m.clientId))
   const group = { ...all, companies: all.companies.filter((c) => !apart.has(c.id)) }
-  const [form, setForm] = useState(() => ({ year: stock?.year ?? end, sellerId: stock?.sellerId ?? group.companies[1]?.id ?? group.companies[0]!.id, buyerId: stock?.buyerId ?? group.companies[0]!.id, position: stock?.position ?? 'aktiva.B.I.3', amount: (stock?.amount ?? null) as number | null, margin: (stock?.margin ?? null) as number | null }))
+  const [form, setForm] = useState(() => ({ year: stock?.year ?? end, sellerId: stock?.sellerId ?? group.companies[1]?.id ?? group.companies[0]!.id, buyerId: stock?.buyerId ?? group.companies[0]!.id, position: stock?.position ?? ('aktiva.B.I.3' in positions ? 'aktiva.B.I.3' : Object.keys(positions)[0]!), amount: (stock?.amount ?? null) as number | null, margin: (stock?.margin ?? null) as number | null }))
   const set = (change: Partial<typeof form>) => setForm({ ...form, ...change })
   const save = api.costing.saveStock.useMutation({ success: 'Bestand gespeichert', onSuccess: onClose })
   const remove = api.costing.removeStock.useMutation({ success: 'Bestand gelöscht', onSuccess: onClose })
@@ -46,7 +46,7 @@ export function StockForm({ group: all, end, stock, onClose }: { group: GroupDat
         <Fields>
           <Field label="Verkauft von"><Select value={form.sellerId} onChange={(sellerId) => set({ sellerId })} options={companyOptions(group)} /></Field>
           <Field label="Liegt bei"><Select value={form.buyerId} onChange={(buyerId) => set({ buyerId })} options={companyOptions(group)} /></Field>
-          <Field label="Position"><Select value={form.position} onChange={(position) => set({ position })} options={stockPositions} /></Field>
+          <Field label="Position"><Select value={form.position} onChange={(position) => set({ position })} options={positions} /></Field>
           <Field label="Wert zum Preis des Verkäufers"><MoneyInput value={form.amount} onChange={(amount) => set({ amount })} /></Field>
           <Field label="Gewinn darin in Prozent" hint="Anteil am Verkaufspreis, nicht Aufschlag auf die Kosten."><NumberInput value={form.margin} onChange={(margin) => set({ margin })} /></Field>
         </Fields>

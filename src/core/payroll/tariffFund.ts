@@ -1,7 +1,9 @@
+import { endOfMonth } from '../dates.ts'
 import { type Cents, percentOf, round } from '../money.ts'
 import { yearParams } from './params.ts'
 import { type PayLine, sumLines } from './slip.ts'
-import { type FundRates, levyTax } from './tariffData.ts'
+import { type AgreementKey, versionAt } from './tariff.ts'
+import { type FundRates, levyTax, payLimits, shippedTariffs, yearlyPercent } from './tariffData.ts'
 
 /** Zusatzversorgung of the public service: levies and contributions, their tax and social security. */
 
@@ -13,6 +15,18 @@ export function pensionable(lines: PayLine[], month: string): Cents {
   const yearly = lines.find((l) => l.nr === '1450')
   const cap = round((2.5 * yearParams(Number(month.slice(0, 4))).grenzen.rvAlvJahr) / 12) * (yearly ? 2 : 1)
   return Math.max(0, Math.min(cap, sumLines(lines, isPensionable) + lines.reduce((n, l) => n + (l.funded ?? 0), 0) - (yearly?.unfunded ?? 0)))
+}
+
+/** `voluntary`: Bund and states pay into the voluntary insurance; `levy`: people whose additional levy goes back before 2002. */
+export type LimitKind = 'voluntary' | 'levy'
+export const limitRule = (kind: LimitKind) => payLimits[kind]
+/** Pay from which more is due (§ 82 VBLS); in the month of the Jahressonderzahlung the limit rises by it. */
+export function payLimit(kind: LimitKind, month: string, yearly: boolean): Cents | null {
+  const r = payLimits[kind]
+  const t = shippedTariffs.find((x) => x.id === r.table)!
+  const amount = versionAt(t, endOfMonth(`${month}-01`))?.amounts[r.group]?.[r.step - 1]
+  const bonus = yearly ? (yearlyPercent(t.agreement as AgreementKey, r.group, Number(month.slice(0, 4)), false) ?? 0) : 0
+  return amount == null ? null : round(amount * r.factor * (1 + bonus / 100))
 }
 
 export interface Levy {
@@ -28,8 +42,9 @@ export interface Levy {
 }
 
 /** `freeRoom`: what is left of § 3 Nr. 56 EStG. `first`: first job; for a second one everything is taxed. */
-export function splitLevy({ base, rates, freeRoom, first }: { base: Cents; rates: Pick<FundRates, 'levy' | 'levyOwn' | 'flatMonth'>; freeRoom: Cents; first: boolean }): Levy {
-  const levy = percentOf(base, rates.levy)
+/** `extra`: additional levy, taxed together with the usual one. */
+export function splitLevy({ base, rates, freeRoom, first, extra = 0 }: { base: Cents; rates: Pick<FundRates, 'levy' | 'levyOwn' | 'flatMonth'>; freeRoom: Cents; first: boolean; extra?: Cents }): Levy {
+  const levy = percentOf(base, rates.levy) + extra
   const free = first ? Math.min(levy, Math.max(0, freeRoom)) : 0
   const flat = first ? Math.min(levy - free, rates.flatMonth) : 0
   const untaxed = free + flat

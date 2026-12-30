@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { emptyFarm, type Farm, type FarmUse, livestock, valueFarm } from '../../src/core/tax/estate/farm.ts'
+import { emptyFarm, type Farm, type FarmUse, livestock, livestockUnits, valueFarm } from '../../src/core/tax/estate/farm.ts'
+import { type FarmJoint, type FarmPartner, splitFarm } from '../../src/core/tax/estate/farmJoint.ts'
 import { emptyProperty, sampleBuilding } from '../../src/core/tax/estate/property.ts'
 
 // Expected values: ErbStH 2019, H B 163 (3) to (7), 164 (1), 164 (9), 165; the rest from §§ 160 to 169 BewG by hand.
@@ -104,4 +105,53 @@ test('livestock limit of § 169 BewG', () => {
   expect(livestock([{ unit: 'Mastschweine', count: 2000 }], 60)).toEqual({ units: 320, limit: 420 })
   // 120 ha: 200 + 70 + 120 + 150 + 20 x 1.5
   expect(livestock([], 120).limit).toBe(570)
+})
+
+describe('side business and own result, § 163 Abs. 8 BewG', () => {
+  test('average of five years less the wage, times 18.6', () => {
+    // (30,000 + 32,000 + 28,000 + 35,000 + 25,000) / 5 = 30,000 less 18,000 = 12,000 x 18.6 = 223,200; stock at its market value for the minimum.
+    const side = use({ group: 'side', code: 'Räucherei', results: [30_000, 32_000, 28_000, 35_000, 25_000].map(euro), wage: euro(18_000), stock: euro(40_000) })
+    const r = run({ uses: [side] })
+    expect([r.going, r.minimum, r.business]).toEqual([euro(223_200), euro(40_000), euro(223_200)])
+    expect(run({ uses: [use({ group: 'side', code: 'Brennerei' })] }).missing.join()).toContain('Ergebnisse')
+  })
+  test('a loss year counts; land for quarrying with its own result instead of 270 euro a hectare', () => {
+    // (−2,000 + 6,000) / 2 = 2,000 x 18.6 = 37,200; without years 1 ha x 270 x 18.6 = 5,022
+    expect(run({ uses: [use({ group: 'quarry', owned: ha(1), results: [euro(-2_000), euro(6_000), null, null, null] })] }).going).toBe(euro(37_200))
+    expect(run({ uses: [use({ group: 'quarry', owned: ha(1) })] }).going).toBe(euro(5_022))
+  })
+})
+
+describe('shared farm, § 168 Abs. 3 to 6 BewG, examples of H B 168 ErbStH', () => {
+  const partner = (id: string, over: Partial<FarmPartner> = {}): FarmPartner => ({ id, name: id, share: 50, goods: 0, debts: 0, area: 0, units: 0, ...over })
+  test('land and buildings of V, machines of X, land of the company', () => {
+    const j: FarmJoint = { kind: 'company', goods: 0, mine: 'V', given: 100, givenOwn: 100, partners: [partner('V', { goods: euro(20_000) }), partner('X', { goods: euro(180_000), debts: euro(10_000) })] }
+    const split = splitFarm(j, { business: euro(142_700), grounds: [{ owner: '', value: euro(46_500) }, { owner: 'V', value: euro(46_500) }], stock: euro(83_700), debts: euro(24_000), homes: [] })
+    expect(split.map((p) => p.value)).toEqual([euro(66_120), euro(76_580)])
+  })
+  test('gift of half the share with the whole tractor', () => {
+    const j: FarmJoint = { kind: 'company', goods: euro(650_000), mine: 'B', given: 50, givenOwn: 100, partners: [partner('A', { goods: euro(300_000) }), partner('B', { goods: euro(200_000) })] }
+    const [, b] = splitFarm(j, { business: euro(1_000_000), grounds: [{ owner: '', value: euro(750_000) }], stock: euro(250_000), debts: 0, homes: [{ owner: '', value: euro(600_000) }, { owner: '', value: euro(400_000) }] })
+    // 187,500 + 35,326 + 43,478 for the business part
+    expect(b!.given.business).toBe(26_630_435)
+    expect(b!.given.homes).toEqual([euro(150_000), euro(100_000)])
+  })
+  test('the farm takes over the part that passes', () => {
+    const uses = [use({ group: 'forest', code: 'other', owned: ha(10), owner: 'V' }), use({ group: 'forest', code: 'other', owned: ha(10) })]
+    const joint: FarmJoint = { kind: 'company', goods: 0, mine: 'V', given: 100, givenOwn: 100, partners: [partner('V'), partner('X')] }
+    const r = run({ uses, joint })
+    // 20 ha x 11 x 18.6 = 4,092; the land stands 3 to 1 for V.
+    expect([r.going, r.value]).toEqual([euro(4_092), euro(3_069)])
+    expect(run({ uses, joint: { ...joint, partners: [partner('V')] } }).missing.join()).toContain('zusammen 100 %')
+  })
+  test('joint livestock: minimum value only, limits of § 13b Abs. 1 EStG', () => {
+    const joint: FarmJoint = { kind: 'livestock', goods: 0, mine: 'A', given: 100, givenOwn: 100, partners: [partner('A', { area: ha(30), units: 200 }), partner('B', { area: ha(20), units: 150 })] }
+    const animals = [{ unit: livestockUnits.find(([, n]) => n === 1)![0], count: 340 }]
+    const r = run({ form: 'pigs', size: 1, uses: [use({ owned: 0, worked: ha(5) })], animals, joint })
+    expect(r.business).toBe(r.portions[0]!.value)
+    expect(r.portions[0]!.value * 2).toBe(r.minimum)
+    // 350 units are handed over, but 55 ha allow 20 x 10 + 10 x 7 + 20 x 6 + 5 x 3 = 405: the units handed over decide.
+    expect(r.notes.join()).toContain('erlaubt sind 350')
+    expect(run({ form: 'pigs', size: 1, uses: [use({ worked: ha(5) })], animals: [{ ...animals[0]!, count: 410 }], joint }).notes.join()).toContain('350 übertragene Vieheinheiten und 405')
+  })
 })

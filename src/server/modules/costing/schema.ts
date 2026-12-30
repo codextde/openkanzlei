@@ -76,4 +76,7 @@ export const costingSchema = [
      reason TEXT NOT NULL DEFAULT '', equity INTEGER, paid INTEGER NOT NULL DEFAULT 0, reserves INTEGER NOT NULL DEFAULT 0, reserveYears REAL NOT NULL DEFAULT 10, goodwillYears REAL NOT NULL DEFAULT 10, rate REAL, UNIQUE (memberId, day));
    ALTER TABLE consolidationGroups ADD COLUMN shareView TEXT NOT NULL DEFAULT 'purchase';
    ALTER TABLE consolidationGroups ADD COLUMN segments TEXT;`,
+  // The group accounts of a municipality are kept on its own page. A resting member keeps what was entered for it, but does not count.
+  `ALTER TABLE consolidationGroups ADD COLUMN municipal INTEGER NOT NULL DEFAULT 0;
+   ALTER TABLE groupMembers ADD COLUMN resting INTEGER NOT NULL DEFAULT 0;`,
 ]

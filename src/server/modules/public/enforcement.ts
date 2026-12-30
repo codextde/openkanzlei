@@ -13,7 +13,7 @@ import { createItem, isOthers, items, type OpenItem } from './items.ts'
 
 export const ruleOf = (b: Books): EnforcementRule | null => enforcementRules[b.profile.state] ?? null
 type LawKey = keyof EnforcementRule['laws']
-const typed: Partial<Record<LawKey, (c: Books['config']) => string>> = { seize: (c) => c.enforcementLaw, goods: (c) => c.enforcementLaw, disclose: (c) => c.disclosureLaw, enter: (c) => c.disclosureLaw, sale: (c) => c.saleLaw, land: (c) => c.landLaw }
+const typed: Partial<Record<LawKey, (c: Books['config']) => string>> = { seize: (c) => c.enforcementLaw, goods: (c) => c.enforcementLaw, disclose: (c) => c.disclosureLaw, enter: (c) => c.disclosureLaw, sale: (c) => c.saleLaw, land: (c) => c.landLaw, arrest: (c) => c.arrestLaw }
 /** Law a measure rests on. Without rules of the state only what the municipality typed in, and that for the act itself. */
 export const lawFor = (b: Books, key: LawKey): string => ruleOf(b)?.laws[key] || (typed[key]?.(b.config) ?? '')
 export function requireLaw(b: Books, key: LawKey = 'seize'): void {

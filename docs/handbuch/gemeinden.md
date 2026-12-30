@@ -8,11 +8,12 @@ pages:
   /m/:id/gemeindekasse: anordnung-schreiben
   /m/:id/jahresrechnung: jahresrechnung-lesen
   /m/:id/gemeindevermoegen: anlagen-und-sonderposten-fuehren
+  /m/:id/gesamtabschluss: gesamtabschluss-aufstellen
 ---
 
 # Gemeinden
 
-Diese Seiten gibt es nur für Mandanten mit der Rechtsform „Kommune, öffentliche Körperschaft“. Sie stehen im Menü unter „Kommunal“ und decken Haushalt, Abgaben, Kasse und Jahresrechnung ab. Ausgeliefert sind zehn Länder: Baden-Württemberg, Bayern, Brandenburg, Hessen, Mecklenburg-Vorpommern, Niedersachsen, Nordrhein-Westfalen, Rheinland-Pfalz, Sachsen und Sachsen-Anhalt. Was je Land dabei ist, steht weiter unten in der Tabelle zu den Ländern.
+Diese Seiten gibt es nur für Mandanten mit der Rechtsform „Kommune, öffentliche Körperschaft“. Sie stehen im Menü unter „Kommunal“ und decken Haushalt, Abgaben, Kasse, Jahresrechnung und Gesamtabschluss ab. Ausgeliefert sind zehn Länder: Baden-Württemberg, Bayern, Brandenburg, Hessen, Mecklenburg-Vorpommern, Niedersachsen, Nordrhein-Westfalen, Rheinland-Pfalz, Sachsen und Sachsen-Anhalt. Was je Land dabei ist, steht weiter unten in der Tabelle zu den Ländern. In jedem anderen Land laden Sie Konten, Produkte und Formulare aus einer Datei.
 
 Im Menü einer Gemeinde ersetzen sie die kaufmännischen Seiten für Bank, Zahlungen, Kasse, offene Posten, Mahnungen, Anlagen und Abschluss. [Buchen](/m/:id/buchen), [Konten](/m/:id/konten) und Belege bleiben.
 
@@ -59,11 +60,46 @@ Das Land wechseln Sie unter „Einstellungen“ in der Karte „Land“, solange
 ### Häufige Fehler
 
 - **Der Kontenrahmen lässt sich nicht einrichten.** In dem Mandanten ist schon gebucht, oder die Sachkonten sind länger als vier Stellen. Legen Sie einen neuen Mandanten an.
-- **Mein Land steht nicht zur Wahl.** Für das Saarland, Schleswig-Holstein, Thüringen und die Stadtstaaten gibt es noch keinen Kontenrahmen. Das Programm nennt beim Einrichten den Grund.
+- **Mein Land steht nicht zur Wahl.** Für das Saarland, Schleswig-Holstein, Thüringen und die Stadtstaaten liefert das Programm keinen Kontenrahmen mit. Laden Sie Ihren eigenen, wie im nächsten Abschnitt beschrieben.
 - **Ein Bescheid lässt sich nicht freigeben, weil die Belehrung fehlt.** Tragen Sie den Text unter „Einstellungen“ ein. Fragen Sie im Zweifel Ihre Rechtsstelle.
 - **Eine Person soll anordnen und zahlen.** Das geht nicht. Jede Person hat nur eine Rolle, die neue ersetzt die alte.
 - **Ein Produkt lässt sich nicht löschen.** Es hat Ansätze oder Buchungen. Schalten Sie „Wird verwendet“ aus.
 - **Der Knopf „Bestand übernehmen“ fehlt.** Er erscheint nur, solange es keinen einzigen Posten gibt und „Alle“ gewählt ist. Außerdem brauchen Sie für Bank und Zahlungen das Recht „abschließen“.
+
+## Eigenen Kontenrahmen laden
+
+Für ein Land, das nicht mitgeliefert ist, richten Sie die Gemeinde mit den amtlichen Unterlagen Ihres Landes ein. Sie brauchen Kontenrahmen, Produktrahmen und die Muster für Ergebnisrechnung, Finanzrechnung und Bilanz. Planen, Buchen und Abschließen gehen danach wie in jedem anderen Land.
+
+1. Öffnen Sie [Gemeinde](/m/:id/kommunal). Wählen Sie unter „Mit eigenen Unterlagen einrichten“ Ihr Land und bei „Aufbau wie in“ ein Land, dessen Kontenklassen Ihren gleichen. Klicken Sie auf „Beginnen“.
+2. Laden Sie mit „Als Excel“ die Vorlage. Sie enthält den Aufbau des gewählten Landes.
+3. Ersetzen Sie den Inhalt der Blätter durch die Angaben aus Ihren Dokumenten und ziehen Sie die Datei auf „Excel oder CSV hierher ziehen oder auswählen“.
+4. Arbeiten Sie die Karte „Prüfung“ ab. Das Programm nennt jedes Konto ohne Platz in Ergebnisrechnung, Finanzrechnung oder Bilanz und schlägt fehlende Zuordnungen vor. „Eintragen“ öffnet die Stelle.
+5. Vergleichen Sie jeden Teil, der noch „Aus der Vorlage“ stammt, mit Ihrem Dokument und bestätigen Sie ihn mit „Verglichen“.
+6. Klicken Sie auf „Einrichten“. Das geht erst ohne Fehler.
+
+Fristen, Mahngebühr, Stundungszinsen, den Wortlaut der Satzung und die Rechtsgrundlagen tragen Sie auf derselben Seite unter „Fristen, Wortlaut, Gebühren“ ein. Was im gewählten Land Gesetz ist, übernimmt das Programm nicht. Was leer bleibt, nennt die Prüfung als Hinweis. Später finden Sie alles im Reiter „Eigener Rahmen“.
+
+### Aufbau der Datei
+
+Jedes Blatt lässt sich auch einzeln laden, als Excel oder als CSV. Was nicht in der Datei steht, bleibt, wie es war.
+
+| Blatt | Spalten |
+|---|---|
+| Konten | Konto (vier Stellen), Bezeichnung, Merkmal (darf leer sein) |
+| Produkte | Produktbereich (zwei Ziffern), Produktgruppe (drei Ziffern oder 11.10), Bezeichnung |
+| Formulare | Formular, Nummer, Bezeichnung, Art (Ertrag, Aufwand, Einzahlung, Auszahlung oder Summe, bei Aktiva und Passiva leer), Konten (Anfänge der Nummern, mit Komma), Summe aus (Nummern der Zeilen) |
+| Zuordnung | Schlüssel, Bedeutung, Wert, Hinweis: welches Konto welche Aufgabe hat |
+| Wortlaut | Schlüssel, Bedeutung, Wert, Hinweis: Fristen, Gebühren und Texte |
+
+Für die Konten reicht auch die Kontenliste Ihres bisherigen Programms mit den Spalten Konto und Bezeichnung. Unterkonten mit mehr als vier Stellen fasst das Programm zusammen, Überschriften lässt es weg.
+
+### Häufige Fehler
+
+- **Konten, die mit 0 beginnen, fehlen.** Excel hat die führenden Nullen entfernt. Formatieren Sie die Spalte als Text und laden Sie die Datei noch einmal.
+- **Für eine Aufgabe gibt es im amtlichen Rahmen kein Konto.** Legen Sie es mit „Konto ergänzen“ an, zum Beispiel die Barkasse.
+- **Die Datei wird nicht übernommen, weil Konten fehlen.** Mit ihnen ist schon gearbeitet worden. In einem Rahmen, der in Gebrauch ist, dürfen Sie Konten ergänzen, aber benutzte weder entfernen noch in eine andere Kontengruppe legen.
+- **Die Änderung wird abgelehnt, weil sich ein abgeschlossenes Jahr ändern würde.** Der Rahmen gilt für alle Jahre. Ein Konto, das in einem abgeschlossenen Jahr benutzt ist, bleibt deshalb in seiner Zeile. Legen Sie für die neue Zuordnung ein neues Konto an.
+- **Die Stufen der Mahngebühr werden abgelehnt.** Es fehlt, was für hohe Forderungen gilt. Schreiben Sie zum Beispiel: 50 = 5; 500 = 10; darüber = 20.
 
 ## Haushaltsplan aufstellen
 
@@ -237,12 +273,34 @@ Ein Gebot unter der Hälfte des gewöhnlichen Werts lehnt das Programm ab, wo da
 
 1. Fragen Sie vorher beim zentralen Vollstreckungsgericht, ob es ein Verzeichnis aus den letzten zwei Jahren gibt, und tragen Sie den Tag ein.
 2. Legen Sie Termin und Ort fest und klicken Sie auf „Ladung schreiben“. Das Schreiben fordert zuerst zur Zahlung in zwei Wochen auf. Lassen Sie es der Person selbst förmlich zustellen.
-3. Tragen Sie die Zustellung ein, nach dem Termin das Ergebnis. Es entsteht eine Niederschrift. Das Verzeichnis hinterlegen Sie selbst elektronisch beim Gericht.
+3. Tragen Sie die Zustellung ein, nach dem Termin das Ergebnis. Es entsteht eine Niederschrift. Wie das Verzeichnis zum Gericht kommt, steht unten.
 4. Kam die Person nicht, reicht ihr Vermögen nicht oder zahlt sie einen Monat lang nicht, wählen Sie „Eintragung anordnen“. Das Programm sagt, ab wann Sie die Anordnung an das Gericht übermitteln dürfen.
 
 In Bayern nehmen nur größere Städte, Landkreise und Bezirke die Auskunft selbst ab. Andere Gemeinden wählen „Der Gerichtsvollzieher nimmt die Auskunft ab“, dann entsteht der Auftrag an ihn. Einen Haftbefehl beantragen Sie selbst beim Amtsgericht.
 
+**Datei für das zentrale Vollstreckungsgericht.** Vermögensverzeichnis und Eintragungsanordnung nimmt das Gericht nur als Datei nach XJustiz an.
+
+1. Wählen Sie in der Tabelle der Vermögensauskünfte im Menü „Datei für das Gericht“. Prüfen Sie Name, Geburtstag und Anschrift.
+2. Klicken Sie auf „Datei schreiben“. Sie laden ein ZIP mit der Nachricht und, beim Verzeichnis, dem PDF.
+3. Senden Sie die Dateien mit Ihrem besonderen Behördenpostfach oder EGVP. Dafür muss die Gemeinde beim Gericht als Einlieferer registriert sein. Das Programm sendet nicht selbst.
+4. Lesen Sie die Antwort im selben Fenster ein. Das Programm übernimmt Tag und Verfahrensnummer. Für Berichtigung und Löschung schreibt es mit dieser Nummer eine neue Datei. Solange die Antwort fehlt, gibt es keine zweite neue Datei. Haben Sie die erste nicht gesendet, klicken Sie dort auf „Verwerfen“.
+
+Drei Monate nach der Hinterlegung darf das Verzeichnis bei Ihnen nicht mehr als Datei liegen (§ 5 Abs. 2 der Vermögensverzeichnisverordnung). Das Programm gibt die Datei dann nicht mehr heraus. Löschen Sie auch Ihre eigenen Kopien.
+
 **Forderung im Grundbuch sichern.** Wählen Sie unter „Weitere Maßnahmen“ den Punkt „Hypothek eintragen lassen“ und tragen Sie Grundbuchamt, Blatt und Flurstück ein. Das geht nur für mehr als 750 Euro ohne Zinsen, bei mehreren Grundstücken für jeden Teil. Grundsteuer und Beiträge sind öffentliche Lasten. Für sie beantragt das Programm die Hypothek nur für den Fall, dass ihr Vorrang wegfällt. Das Ersuchen braucht Unterschrift und Siegel. Ist alles gezahlt, schreibt „Löschung bewilligen“ die Bewilligung für die Person.
+
+**Arrest anordnen.** Der Arrest sichert eine Forderung, die Sie noch nicht vollstrecken können, wenn jemand sein Vermögen beiseiteschafft. Klicken Sie über den Fällen auf „Weitere Schritte“ und „Arrest anordnen“.
+
+1. Tragen Sie Person, Forderungen, die Hinterlegungssumme und die Tatsachen ein. Schlechte Zahlungsmoral genügt nicht. Je nach Land schreibt das Programm die Anordnung oder den Antrag an das Amtsgericht. Die Anordnung unterschreiben Sie mit der Hand.
+2. Wählen Sie unter „Arrest“ im Menü „Pfänden oder Hypothek eintragen lassen“. Die Vollziehung geht nur einen Monat lang, die Liste nennt den letzten Tag.
+3. Ist die Forderung festgesetzt, gemahnt und übergeben, wählen Sie „Forderung ist vollstreckbar“. Dann zieht das Programm die gepfändete Forderung mit ihrem alten Rang ein. Eine Arresthypothek schreibt das Grundbuchamt auf Ihren Antrag um. Tragen Sie das im selben Menü mit „Arresthypothek beenden“ ein, bei beweglichen Sachen mit „Pfändung der Sachen beenden“. Dort heben Sie beides auch auf, wenn gezahlt ist.
+4. Hinterlegt die Person die Summe, wählen Sie „Arrest aufheben“. Alle Stellen bekommen ein Schreiben.
+
+**Grundstück versteigern oder verwalten lassen.** Der Punkt steht im Fall unter „Weitere Maßnahmen“. Das Programm schreibt den Antrag an das Vollstreckungsgericht mit den Ansprüchen in der Rangfolge des Zwangsversteigerungsgesetzes und die Mitteilung an die Person. Laufende Grundsteuer und Rückstände aus zwei Jahren stehen vor den Hypotheken der Banken (§ 10 Abs. 1 Nr. 3 ZVG). Prüfen Sie den Rang bei jedem Anspruch.
+
+- Betreibt schon ein anderer Gläubiger das Verfahren, treten Sie ihm bei. Wollen Sie nur Ihre Lasten anmelden, wählen Sie „Weitere Schritte“ und „Zur Zwangsversteigerung anmelden“.
+- Tragen Sie Aktenzeichen, Beschlagnahme und Termin mit „Nachricht des Gerichts eintragen“ ein. Mit „Ansprüche zum Termin anmelden“ schicken Sie den Stand zum Termin nach.
+- „Verfahren beenden“ schreibt die Rücknahme, wenn alles gezahlt ist.
 
 **Andere Behörden.** „Andere Behörde ersuchen“ unter „Weitere Maßnahmen“ schreibt ein Vollstreckungsersuchen, wenn die Person woanders wohnt. Es gibt es auch als CSV. Kommt ein Ersuchen zu Ihnen, erfassen Sie es mit „Ersuchen erfassen“ oder „Datei einlesen“. Was Sie dafür einziehen, bleibt fremdes Geld. „Eingezogenes weiterleiten“ stellt es in den nächsten Zahlungslauf, „Abschließen“ schreibt der Behörde das Ergebnis.
 
@@ -253,7 +311,7 @@ In Bayern nehmen nur größere Städte, Landkreise und Bezirke die Auskunft selb
 | Bayern | hinterlegt | Ihr Betrag | Ihr Betrag |
 | Hessen, Mecklenburg-Vorpommern, Rheinland-Pfalz, Sachsen-Anhalt | tragen Sie für jede Maßnahme ein | Ihr Betrag | Ihr Betrag |
 
-Eigene Beträge, die Rechtsgrundlagen und die Belehrung unter den Schreiben stehen bei [Gemeinde](/m/:id/kommunal) unter „Einstellungen“. Für Baden-Württemberg gilt die Fassung des Gesetzes von 2017 und der Kostenordnung von 2013. Prüfen Sie dort, ob sich etwas geändert hat.
+Eigene Beträge, die Rechtsgrundlagen und die Belehrung unter den Schreiben stehen bei [Gemeinde](/m/:id/kommunal) unter „Einstellungen“. Für Baden-Württemberg gilt die Fassung des Gesetzes von 2017 und der Kostenordnung von 2013. Prüfen Sie dort, ob sich etwas geändert hat. Für den Arrest ist auch in Bayern keine Rechtsgrundlage hinterlegt.
 
 ### Häufige Fehler
 
@@ -262,6 +320,26 @@ Eigene Beträge, die Rechtsgrundlagen und die Belehrung unter den Schreiben steh
 - **Eine Maßnahme fehlt unter „Weitere Maßnahmen“.** Für Ihr Land ist kein Recht hinterlegt. Tragen Sie die Rechtsgrundlage unter „Einstellungen“ ein.
 - **„Termin zu früh“ steht bei der Vermögensauskunft.** Die Ladung kam zu spät an. Heben Sie den Termin auf und laden Sie neu.
 - **Das Ergebnis braucht eine Erlaubnis.** Der Besuch lag zwischen 21 und 6 Uhr, an einem Sonntag oder an einem Feiertag.
+
+## Dokumente zustellen
+
+Ladungen, Pfändungen und Arreste wirken erst, wenn sie nachweisbar zugestellt sind. Öffnen Sie in der [Gemeindekasse](/m/:id/gemeindekasse) den Reiter „Zustellung“.
+
+1. Klicken Sie auf „Dokument zustellen“. Wählen Sie Dokument, Weg und Tag und prüfen Sie die Anschrift.
+2. Drucken Sie den Vordruck, den das Programm dazu schreibt: das Empfangsbekenntnis, den Vermerk über die Aufgabe zur Post oder die Benachrichtigung für den Aushang.
+3. Kommt der Nachweis zurück, wählen Sie im Menü „Zustellung eintragen“ und legen den Scan dazu. Der Tag steht dann auch bei der Ladung, der Pfändung oder dem Arrest.
+4. Kam das Dokument nicht an, wählen Sie „Kam nicht an“ und danach einen anderen Weg.
+
+| Weg | Zugestellt am |
+|---|---|
+| Post mit Zustellungsurkunde | Tag auf der Urkunde |
+| Einschreiben mit Rückschein | Tag auf dem Rückschein |
+| Einschreiben mit Übergabe | vierter Tag nach der Aufgabe, wenn es nicht später ankam |
+| Übergabe durch die Gemeinde, Behörde oder Kanzlei | Tag auf dem Empfangsbekenntnis |
+| Öffentliche Zustellung | zwei Wochen nach der Bekanntmachung |
+
+- Den Auftrag und die Urkunde der Post druckt das Programm nicht. Nehmen Sie die amtlichen Vordrucke.
+- De-Mail, das Postfach von BundID und das Behördenpostfach mit eBO brauchen einen eigenen Vertrag oder eine Registrierung der Gemeinde. Das Programm sendet dort nicht. Haben Sie selbst gesendet, halten Sie Zugang und Bestätigung mit dem Weg „Elektronisch, außerhalb des Programms gesendet“ fest.
 
 ## Tagesabschluss der Gemeindekasse
 
@@ -306,6 +384,47 @@ Steht über der Finanzrechnung eine Zahlung ohne Platz, klicken Sie auf „Zuord
 - **Aktiva und Passiva sind verschieden.** Meist fehlt ein Teil der Eröffnungsbilanz. Ergänzen Sie ihn im selben Reiter.
 - **Anlagenverzeichnis und Konten sind verschieden.** Eine angeordnete Anlage fehlt im Verzeichnis, oder die Abschreibung ist nicht gebucht.
 - **„Beschluss buchen“ fehlt.** Der Vortrag aus dem Vorjahr steht noch aus, oder Sie haben keine Anordnungsbefugnis.
+
+## Gesamtabschluss aufstellen
+
+Der [Gesamtabschluss](/m/:id/gesamtabschluss) fasst die Gemeinde mit ihren Gesellschaften, Eigenbetrieben und Verbänden zusammen, in den Zeilen und Posten der Jahresrechnung. Führt die Kanzlei die Bücher eines Trägers als Mandanten, kommen seine Zahlen von dort.
+
+1. Lesen Sie im Reiter „Aufgabenträger“ die Karte „Pflicht und Befreiung“. Sie nennt die Vorschrift Ihres Landes. Kennt das Land feste Grenzen, prüft das Programm sie an beiden Stichtagen.
+2. Legen Sie mit „Aufgabenträger“ jeden Träger an: Anteil, Einfluss, Anschaffungskosten und wer ihn hält. Aus dem Einfluss folgt, ob er voll, at equity oder zu Anschaffungskosten zählt. Tragen Sie den Tag der ersten Einbeziehung und stille Reserven ein.
+3. Klicken Sie auf „Entscheidung“ und wählen Sie, ob die Kommune den Gesamtabschluss oder den Beteiligungsbericht erstellt.
+4. Prüfen Sie im Reiter „Abstimmung“ die Unterschiede zwischen den Büchern und die Karte „Posten der Aufgabenträger in den Zeilen der Kommune“. Mit „Anpassung“ gleichen Sie andere Regeln der Bewertung aus, mit „Bestand“ nehmen Sie Gewinne aus Lieferungen untereinander heraus.
+5. Lesen Sie den Reiter „Abschluss“: Ergebnisrechnung, Bilanz, Kapitalflussrechnung nach DRS 21, Eigenkapital und Übersichten. Jede Spalte zeigt einen Schritt der Rechnung.
+6. Ergänzen Sie im Reiter „Anhang und Bericht“, was unter „Vor der Endfassung zu klären“ steht. Geben Sie dann die „Endfassung als PDF“ oder Excel aus.
+
+Der Reiter „Beteiligungsbericht“ zeigt zu jeder Beteiligung Zweck, Organe, Zahlen und die Beziehungen zur Gemeinde. Texte und Jahreszahlen tragen Sie beim Träger ein, die Zahlen eines Jahres mit dem Knopf „Angaben“ in seiner Zeile.
+
+### Was das Programm dabei tut
+
+- Es verrechnet den Wert der Anteile mit dem Eigenkapital am Tag der ersten Einbeziehung. Ein Rest wird Firmenwert oder steht als Unterschiedsbetrag auf der Passivseite.
+- Es rechnet Forderungen, Schulden, Erträge und Aufwendungen untereinander heraus und zeigt die Anteile anderer Gesellschafter.
+- Firmenwert, stille Reserven und Anpassungen schreibt es Jahr für Jahr fort. In Rheinland-Pfalz schreibt es den Firmenwert nicht ab.
+- Es bucht nichts, weder bei der Gemeinde noch bei den Trägern.
+
+| Land | Gesamtabschluss | Befreiung |
+|---|---|---|
+| Nordrhein-Westfalen | Pflicht | zwei von drei Grenzen, § 116a GO NRW |
+| Baden-Württemberg | als erweiterter Beteiligungsbericht | nach Bilanzsumme und Krediten |
+| Rheinland-Pfalz, Sachsen-Anhalt (ab 2028) | Pflicht | bis 20 Prozent der Bilanzsumme oder der Schulden |
+| Niedersachsen | Pflicht | bei untergeordneter Bedeutung, ohne feste Grenze |
+| Bayern | Pflicht | keine nach der Größe |
+| Mecklenburg-Vorpommern | nur große und kreisfreie Städte | entfällt für die anderen |
+| Sachsen | freiwillig | Verzicht der Aufsicht anzeigen |
+| Hessen, Brandenburg | nicht verlangt | Beteiligungsbericht genügt |
+
+Mit eigenem Kontenrahmen tragen Sie die Vorschrift Ihres Landes unter „Rechtsgrundlage“ ein. Für Baden-Württemberg, Hessen, Mecklenburg-Vorpommern, Niedersachsen, Rheinland-Pfalz und Sachsen-Anhalt stammt der Wortlaut aus privaten Sammlungen. Vergleichen Sie ihn mit dem Gesetzblatt.
+
+### Häufige Fehler
+
+- **Ein Träger steht nur im Beteiligungsbericht.** Bei „Bücher bei der Kanzlei“ ist kein Mandant gewählt. Der Abschluss braucht einen, auch wenn Sie bei einem Träger at equity nur Eigenkapital und Ergebnis eintragen.
+- **Ein Träger soll vorerst nicht dazugehören.** Wählen Sie bei ihm „Nicht einbeziehen“. Das gilt für alle Jahre. Seine Angaben, verknüpften Konten und Anpassungen bleiben gespeichert und gelten wieder, wenn Sie ihn einbeziehen. Verloren gehen sie nur, wenn Sie ihn entfernen oder einen anderen Mandanten wählen.
+- **Zahlen für die Befreiung fehlen.** Tragen Sie sie bei „Vorjahr der Kommune eintragen“ und beim Träger unter „Angaben“ ein.
+- **Ein Unterschied bleibt in der Abstimmung.** Eine Rechnung ist nur auf einer Seite gebucht, Geld ist unterwegs, oder die Gemeinde hat Umsatzsteuer mitgebucht, die sie nicht abziehen kann.
+- **Eine Gesellschaft hält eine andere, und ihr Anteil ändert sich.** Tragen Sie den „Kauf oder Verkauf“ bei beiden ein. Den Anteil der Gemeinde an der unteren rechnet das Programm beim Anlegen aus, spätere Änderungen nicht.
 
 ## Betriebe und Steuern der Gemeinde
 

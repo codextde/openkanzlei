@@ -59,7 +59,7 @@ function foreignRows(l: Line): [string, string][] {
     ['Auftritte', l.shows.map((s) => `${formatDate(s.date)}${s.count > 1 ? ` (${s.count})` : ''}`).join(', ')], ['Mitglieder der Gruppe', l.kind === 'performance' && p.form === 'transparent' ? String(l.members) : ''],
     ['Rechte', l.rightKind ? (l.rightKind === 'other' ? l.rightText : rights[l.rightKind]) : ''], ['Vereinbarte Vergütung', formatEuro(l.amount)], ['Nettovereinbarung', l.net ? 'Ja' : ''], ['Ausgezahlter Betrag', formatEuro(l.payout)],
     ['Übernommene Kosten', l.costs ? formatEuro(l.costs) : ''], ['Betriebsausgaben, Werbungskosten', l.expenses ? formatEuro(l.expenses) : ''], ['Steuersatz', percent(l.kind === 'board' || (l.expenses && p.form !== 'company') ? 3_000 : 1_500)],
-    ['Steuersatz nach DBA', l.free === 'certificate' || l.free === 'limit' ? percent(l.legalRate) : ''], ['Freistellungsbescheinigung', l.free === 'certificate' ? `${l.certificate!.number}, ${formatDate(l.certificate!.validFrom)} bis ${formatDate(l.certificate!.validTo)}` : ''],
+    ['Steuersatz nach DBA', (l.free === 'certificate' && !l.certificate!.orchestra) || l.free === 'limit' ? percent(l.legalRate) : ''], ['Freistellung nach dem Kulturorchestererlass', l.free === 'certificate' && l.certificate!.orchestra ? 'Ja' : ''], ['Freistellungsbescheinigung', l.free === 'certificate' ? `${l.certificate!.number}, ${formatDate(l.certificate!.validFrom)} bis ${formatDate(l.certificate!.validTo)}` : ''],
     ['Begründung', l.free || l.secondStage ? l.reason : ''], ['Einbehaltene Steuer', formatEuro(l.tax)], ['Einbehaltener Solidaritätszuschlag', formatEuro(l.soli)],
   ]
   return rows.filter(([, v]) => v)
@@ -112,10 +112,10 @@ export function gapsOf(db: Db, owner: Client, period: Period): string[] {
       need(!l.order.taxNumber, 'Steuernummer fehlt')
       continue
     }
-    need(l.free === 'stage', 'Zahlung der zweiten Stufe. Sie steht nicht in der Importdatei, weil die Vorlage dafür keinen Grund nennt. Tragen Sie sie im Portal von Hand ein')
+    need(l.free === 'stage', 'Zahlung der zweiten Stufe. Sie steht nicht in der Importdatei, denn Vorlage und Datensatz des BZSt haben kein Feld dafür. Tragen Sie sie im Portal von Hand ein')
     need(p.form === 'person' && !p.birthDate && l.paidOn >= '2026-01-01' && eeaCountries.includes(p.country) && !['IS', 'LI', 'NO'].includes(p.country) && (l.kind === 'board' || l.rightKind === 'copyright' || l.rightKind === 'industrial'), 'Geburtsdatum fehlt, das Formular verlangt es für Zahlungen seit 2026')
     need(l.kind === 'performance' && p.form === 'transparent' && l.members < 3, 'Das Formular nimmt Gruppen erst ab drei Mitgliedern an. Bitte tragen Sie die Personen einzeln ein')
-    need(l.free === 'certificate' && l.certificate!.share === null, 'Freistellungssatz laut Bescheinigung fehlt')
+    need(l.free === 'certificate' && !l.certificate!.orchestra && l.certificate!.share === null, 'Freistellungssatz laut Bescheinigung fehlt')
   }
   if (period.kind === 'foreign' && !optionsOf(db, owner.id).bzstNumber) gaps.add('Steuernummer des Mandanten beim BZSt fehlt')
   if (period.kind !== 'foreign' && !owner.taxNumber) gaps.add('Steuernummer des Mandanten fehlt')
@@ -144,10 +144,11 @@ export function importFile(period: Period): string {
   if (period.lines.length > MAX_ROWS) throw new AppError(`Das Portal prüft höchstens ${MAX_ROWS.toLocaleString('de-DE')} Zeilen je Datei.`)
   return bzstImport(period.lines.filter((l) => l.free !== 'stage').map((l): BzstRow => {
     const p = l.party
-    const relief = l.free === 'certificate' ? { by: 'certificate' as const, rate: l.certificate!.rate, share: l.certificate!.share, from: l.certificate!.validFrom, to: l.certificate!.validTo } : l.free === 'limit' ? { by: 'limit' as const, rate: p.treatyRate!, share: null, from: null, to: null } : null
+    const orchestra = l.free === 'certificate' && l.certificate!.orchestra ? { attached: l.certificate!.documentId !== null } : null
+    const relief = orchestra ? null : l.free === 'certificate' ? { by: 'certificate' as const, rate: l.certificate!.rate, share: l.certificate!.share, from: l.certificate!.validFrom, to: l.certificate!.validTo } : l.free === 'limit' ? { by: 'limit' as const, rate: p.treatyRate!, share: null, from: null, to: null } : null
     return {
       form: p.form, salutation: p.salutation, first: p.first, last: p.last, organisation: p.organisation, foreignTin: p.foreignTin, bzstNumber: p.bzstNumber, country: p.country, street: p.street, zip: p.zip, city: p.city, paidOn: l.paidOn, kind: l.kind as ForeignKind,
-      shows: l.shows, members: l.members, right: l.rightKind, rightText: l.rightText, birthDate: p.birthDate, amount: l.amount, net: Boolean(l.net), payout: l.payout, costs: l.costs, expenses: l.expenses, rate: l.kind === 'board' || (l.expenses && p.form !== 'company') ? 3_000 : 1_500, relief, tax: l.tax, soli: l.soli,
+      shows: l.shows, members: l.members, right: l.rightKind, rightText: l.rightText, birthDate: p.birthDate, amount: l.amount, net: Boolean(l.net), payout: l.payout, costs: l.costs, expenses: l.expenses, rate: l.kind === 'board' || (l.expenses && p.form !== 'company') ? 3_000 : 1_500, relief, orchestra, tax: l.tax, soli: l.soli,
     }
   }))
 }

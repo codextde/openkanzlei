@@ -1,3 +1,4 @@
+import activities from '../../data/lohn/taetigkeiten.json' with { type: 'json' }
 import { addMonths, formatDate, isDate } from '../dates.ts'
 import { isIban } from '../checks.ts'
 import { type Cents, formatEuro } from '../money.ts'
@@ -8,10 +9,19 @@ import { jobFindings } from './jobChecks.ts'
 import { officialFindings } from './officialChecks.ts'
 import { yearParams } from './params.ts'
 import { retirementFindings } from './partialRetirementChecks.ts'
+import { seaFindings } from './sea.ts'
+import { creditFindings } from './timeCredit.ts'
 import { pensionFindings } from './pensionChecks.ts'
 import { kindKeys, monthHours } from './kinds.ts'
 import { trainingFindings } from './trainingPay.ts'
 import type { EmployeeRecord } from './record.ts'
+
+/** Unternehmensnummer of the accident insurance: eleven digits, a check digit, three digits for the firm (weights 4 and 9, 3.1 of the description of the Lohnnachweis). */
+export function isFirmNumber(nr: string): boolean {
+  if (!/^\d{15}$/.test(nr) || nr.endsWith('000')) return false
+  const sum = [...nr.slice(0, 11)].reduce((n, d, i) => n + Number(d) * (i % 2 ? 9 : 4), 0)
+  return (10 - (sum % 10)) % 10 === Number(nr[11])
+}
 
 const digitSum = (n: number) => (n > 9 ? Math.floor(n / 10) + (n % 10) : n)
 
@@ -50,12 +60,19 @@ export function isTaxId(text: string): boolean {
   return (11 - product) % 10 === Number(nr[10])
 }
 
-export const isCompanyNumber = (text: string): boolean => {
-  if (!/^\d{8}$/.test(text)) return false
-  const sum = [...text.slice(0, 7)].reduce((n, d, i) => n + digitSum(Number(d) * (i % 2 ? 2 : 1)), 0)
+export const isCompanyNumber = (text: string): boolean => /^\d{8}$/.test(text) && closes(text)
+/** Whoever has no Betriebsnummer sends under an A and seven digits (Gemeinsames Rundschreiben, 1.3.2.4). */
+export const isSenderNumber = (text: string): boolean => isCompanyNumber(text) || (/^A\d{7}$/.test(text) && closes(text.slice(1)))
+function closes(digits: string): boolean {
+  const last = Number(digits.at(-1))
+  const sum = [...digits.slice(0, -1)].reduce((n, d, i) => n + digitSum(Number(d) * (i % 2 ? 2 : 1)), 0)
   // Numbers given out by some offices end with the sum plus 5.
-  return sum % 10 === Number(text[7]) || (sum + 5) % 10 === Number(text[7])
+  return sum % 10 === last || (sum + 5) % 10 === last
 }
+
+const occupations = new Set(activities.codes.split(' '))
+/** Tätigkeitsschlüssel: occupation, school, training, leased out, form of the contract. */
+export const isActivityKey = (key: string): boolean => /^\d{5}[12349][1234569][12][1234]$/.test(key) && occupations.has(key.slice(0, 5))
 
 export interface Finding {
   /** stop: pay cannot be calculated or reported correctly. hint: worth a look. */
@@ -66,7 +83,7 @@ export interface Finding {
 
 /** Missing or implausible master data in plain words. `fullWeek`: weekly hours of a full-time job in this firm. */
 export function checkRecord(e: EmployeeRecord, month: string, fullWeek: number): Finding[] {
-  const list: Finding[] = [...pensionFindings(e, month), ...retirementFindings(e, month), ...jobFindings(e, month), ...officialFindings(e), ...trainingFindings(e, month, fullWeek), ...abroadFindings(e, month), ...commuterProblems(e.commuter, e, month).map((text): Finding => ({ level: 'hint', field: 'commuter', text })), ...inboundProblems(e.inbound, month).map((text): Finding => ({ level: 'hint', field: 'inbound', text }))]
+  const list: Finding[] = [...pensionFindings(e, month), ...retirementFindings(e, month), ...creditFindings(e, month, yearParams(Math.min(2027, Math.max(2025, Number(month.slice(0, 4))))).minijob.grenzeMonat), ...seaFindings(e), ...jobFindings(e, month), ...officialFindings(e), ...trainingFindings(e, month, fullWeek), ...abroadFindings(e, month), ...commuterProblems(e.commuter, e, month).map((text): Finding => ({ level: 'hint', field: 'commuter', text })), ...inboundProblems(e.inbound, month).map((text): Finding => ({ level: 'hint', field: 'inbound', text }))]
   const pension = e.kind === 'companyPension'
   const stop = (field: Finding['field'], text: string) => void list.push({ level: 'stop', field, text })
   const hint = (field: Finding['field'], text: string) => void list.push({ level: 'hint', field, text })
@@ -96,6 +113,7 @@ export function checkRecord(e: EmployeeRecord, month: string, fullWeek: number):
     else if (e.birthDate && e.svNumber.slice(6, 8) !== e.birthDate.slice(2, 4)) hint('svNumber', 'Das Geburtsjahr in der Versicherungsnummer passt nicht zum Geburtsdatum.')
     if (!e.insurer && e.personGroup !== '109' && e.personGroup !== '110') stop('insurer', 'Die Krankenkasse fehlt.')
     if (!e.activityKey) hint('activityKey', 'Der Tätigkeitsschlüssel fehlt.')
+    else if (!isActivityKey(e.activityKey)) hint('activityKey', 'Den Tätigkeitsschlüssel gibt es nicht.')
     if (!e.hazardClass) hint('hazardClass', 'Die Gefahrtarifstelle der Berufsgenossenschaft fehlt.')
     if (e.contributionGroup[0] === '0' && e.personGroup === '101' && !e.privateHealth) hint('privateHealth', 'Ohne gesetzliche Krankenversicherung braucht der Arbeitgeberzuschuss die Prämie der privaten.')
     if (e.children.length && !e.parent) hint('parent', 'Kinder sind eingetragen, die Elterneigenschaft ist nicht nachgewiesen.')

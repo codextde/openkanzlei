@@ -1,3 +1,4 @@
+import { localDay, localTime } from '../../../core/dates.ts'
 import { type PackageDocument, packageLimits, type Proposal, proposalFile, proposalXml, documentXml, safeFileName } from '../../../core/exchange/documentPackage.ts'
 import { keyOut } from '../../../core/exchange/taxKeyBridge.ts'
 import type { ZipEntry } from '../../../core/exchange/zip.ts'
@@ -31,7 +32,7 @@ export function planPackage(db: Db, client: Client, q: DocumentQuery): { parts: 
      FROM documents d WHERE d.clientId = $clientId AND d.deletedAt IS NULL AND d.kind IN ('invoice_in','invoice_out','receipt','cash','bank','contract','letter','other') ORDER BY COALESCE(d.date, substr(d.createdAt, 1, 10)), d.id`,
     { clientId: client.id },
   ).filter((d) => {
-    const day = d.booked ?? d.date ?? d.createdAt.slice(0, 10)
+    const day = d.booked ?? d.date ?? localDay(d.createdAt)
     return day >= q.from && day <= q.to
   })
   const rows = all.filter((d) => !d.limited)
@@ -49,7 +50,7 @@ export function planPackage(db: Db, client: Client, q: DocumentQuery): { parts: 
     const { proposal, credit } = proposalOf(db, client, doc)
     if (proposal) proposals++
     if (credit) credits++
-    const month = (doc.booked ?? doc.date ?? doc.createdAt).slice(0, 7)
+    const month = (doc.booked ?? doc.date ?? localDay(doc.createdAt)).slice(0, 7)
     let part = parts.at(-1)
     if (!part || part.documents.length >= packageLimits.documents || part.bytes + doc.size > packageLimits.bytes) parts.push((part = { documents: [], bytes: 0 }))
     part.documents.push({ doc, guid: documentGuid(doc), fileName: safeFileName(doc.name, doc.id), title: doc.title ?? ([doc.partnerName, doc.number].filter(Boolean).join(' ') || null), month, folder: documentKinds[doc.kind], proposal })
@@ -126,5 +127,5 @@ export function packagePart(db: Db, client: Client, exportId: number, index: num
   if (!row || !file) throw new AppError('Diese Datei gibt es nicht.', undefined, 404)
   const wanted = new Set(file.ids)
   const all = planPackage(db, client, { ...(JSON.parse(row.options) as DocumentQuery), onlyNew: false }).parts.flatMap((p) => p.documents)
-  return { name: file.name, entries: packageEntries(db, client, { documents: all.filter((d) => wanted.has(d.doc.id)), bytes: 0 }, row.createdAt, receiverNumbers(db, client)) }
+  return { name: file.name, entries: packageEntries(db, client, { documents: all.filter((d) => wanted.has(d.doc.id)), bytes: 0 }, localTime(row.createdAt), receiverNumbers(db, client)) }
 }

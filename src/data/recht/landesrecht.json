@@ -1,0 +1,23 @@
+{
+  "source": "https://justiz.de/onlinedienste/bundesundlandesrecht/index.php",
+  "asOf": "2026-12-30",
+  "note": "Freie Portale der Länder für ihr Landesrecht. links: Die robots.txt des Portals lässt Programme an die Gesetze; die App fragt sie vor jedem Abruf selbst noch einmal.",
+  "states": [
+    { "state": "BW", "name": "Baden-Württemberg", "short": "BW", "url": "https://www.landesrecht-bw.de/bsbw/search", "links": false },
+    { "state": "BY", "name": "Bayern", "short": "Bay", "url": "https://www.gesetze-bayern.de/", "links": true },
+    { "state": "BE", "name": "Berlin", "short": "Bln", "url": "https://gesetze.berlin.de/bsbe/search", "links": false },
+    { "state": "BB", "name": "Brandenburg", "short": "Bbg", "url": "https://bravors.brandenburg.de/", "links": true },
+    { "state": "HB", "name": "Bremen", "short": "Brem", "url": "https://www.transparenz.bremen.de/", "links": true },
+    { "state": "HH", "name": "Hamburg", "short": "HH", "url": "https://www.landesrecht-hamburg.de/bsha/search", "links": false },
+    { "state": "HE", "name": "Hessen", "short": "HE", "url": "https://www.rv.hessenrecht.hessen.de/", "links": false },
+    { "state": "MV", "name": "Mecklenburg-Vorpommern", "short": "M-V", "url": "https://www.landesrecht-mv.de/bsmv/search", "links": false },
+    { "state": "NI", "name": "Niedersachsen", "short": "Nds.", "url": "https://voris.wolterskluwer-online.de/", "links": true },
+    { "state": "NW", "name": "Nordrhein-Westfalen", "short": "NRW", "url": "https://recht.nrw.de/", "links": true },
+    { "state": "RP", "name": "Rheinland-Pfalz", "short": "RP", "url": "https://www.landesrecht.rlp.de/bsrp/search", "links": false },
+    { "state": "SL", "name": "Saarland", "short": "SL", "url": "https://recht.saarland.de/", "links": false },
+    { "state": "SN", "name": "Sachsen", "short": "Sachsen", "url": "https://www.revosax.sachsen.de/", "links": true },
+    { "state": "ST", "name": "Sachsen-Anhalt", "short": "LSA", "url": "https://www.landesrecht.sachsen-anhalt.de/bsst/search", "links": false },
+    { "state": "SH", "name": "Schleswig-Holstein", "short": "SH", "url": "https://www.gesetze-rechtsprechung.sh.juris.de/", "links": false },
+    { "state": "TH", "name": "Thüringen", "short": "Thür", "url": "https://landesrecht.thueringen.de/bsth/search", "links": false }
+  ]
+}

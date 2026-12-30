@@ -14,6 +14,7 @@ export interface LevyClaim {
   employeeId: number
   name: string
   insurer: string
+  insurerId: string
   month: string
   kind: 'U1' | 'U2'
   reason: string
@@ -23,6 +24,8 @@ export interface LevyClaim {
   pay: number
   percent: number
   refund: number
+  /** The employer's contributions in the pay. */
+  shares: number
 }
 
 /** Continued pay during sickness (U1) and costs of maternity (U2) of a year, month by month. */
@@ -35,7 +38,7 @@ export function levyClaims(db: Db, client: Client, year: number): LevyClaim[] {
     for (const [month, s] of slips.get(e.id) ?? []) {
       const insurer = ratesFor(s.person, month)
       if (!insurer) continue
-      const base = { employeeId: e.id, name: nameOf(e), insurer: s.person.personGroup === '109' ? 'Minijob-Zentrale' : insurerName(insurer.id || MINIJOB_CENTER), month }
+      const base = { employeeId: e.id, name: nameOf(e), insurer: s.person.personGroup === '109' ? 'Minijob-Zentrale' : insurerName(insurer.id || MINIJOB_CENTER), insurerId: insurer.id || MINIJOB_CENTER, month, shares: 0 }
       const days = monthDays({ start: s.person.start, end: s.person.end, week: e.week }, month, own)
       const rate = levyRates(settings, insurer)
       if (rate && days.sick.workdays && days.paidWorkdays) {
@@ -49,7 +52,7 @@ export function levyClaims(db: Db, client: Client, year: number): LevyClaim[] {
         const share = l.nr === '1083' && s.sv.regular ? round((s.sv.employer * l.amount) / Math.max(1, s.sv.regular + s.sv.once.total)) : 0
         const from = l.nr === '6020' ? days.maternity.from : `${month}-01`
         const to = l.nr === '6020' ? days.maternity.to : endOfMonth(`${month}-01`)
-        list.push({ ...base, kind: 'U2', reason: l.nr === '6020' ? 'Zuschuss zum Mutterschaftsgeld' : 'Mutterschutzlohn bei Beschäftigungsverbot', from: from ?? `${month}-01`, to: to ?? endOfMonth(`${month}-01`), days: l.nr === '6020' ? days.maternity.calendar : days.workdays, pay: l.amount + share, percent: 100, refund: l.amount + share })
+        list.push({ ...base, kind: 'U2', reason: l.nr === '6020' ? 'Zuschuss zum Mutterschaftsgeld' : 'Mutterschutzlohn bei Beschäftigungsverbot', from: from ?? `${month}-01`, to: to ?? endOfMonth(`${month}-01`), days: l.nr === '6020' ? days.maternity.calendar : days.workdays, pay: l.amount + share, percent: 100, refund: l.amount + share, shares: share })
       }
     }
   }

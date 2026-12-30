@@ -3,7 +3,7 @@ import { exemptPay } from './abroad.ts'
 import { type CertificatePension, certificatePensions, statementKey } from './pension.ts'
 import type { Church } from './record.ts'
 import type { SvBranch } from './sv.ts'
-import { type PayLine, type Slip, sumLines, type SvLineYear, taxOf } from './slip.ts'
+import { keptTax, type PayLine, type Slip, sumLines, type SvLineYear, taxOf } from './slip.ts'
 
 /** A slip, and the one it replaces; sums count the difference. */
 export interface Counted {
@@ -108,16 +108,16 @@ export function wageTaxFigures(list: Counted[], people: number, year: number): W
       add(f.rate === 30 ? '44' : '41', sign * f.wage)
       add('47', sign * f.church)
     }
-    // § 100 EStG: 30 percent of the employer's contribution for low pay.
-    const support = sumLines(s.lines, (l) => l.nr === '5131')
+    const { support, ship } = keptTax(s)
+    add('33', sign * ship)
     if (support) {
-      add('45', sign * Math.round(support * 0.3))
+      add('45', sign * support)
       supported.add(`${s.person.svNumber ?? ''}${s.person.lastName}${s.person.firstName}`)
     }
   }
   if (supported.size) v['90'] = supported.size
   v['49'] ??= 0
-  v['48'] = (v['42'] ?? 0) + (v['41'] ?? 0) + (v['44'] ?? 0) - (v['45'] ?? 0)
+  v['48'] = (v['42'] ?? 0) + (v['41'] ?? 0) + (v['44'] ?? 0) - (v['33'] ?? 0) - (v['45'] ?? 0)
   const churches = [...new Set(Object.values(churchFields))].reduce((n, kz) => n + (v[kz] ?? 0), 0)
   v['83'] = v['48'] + v['49'] + (v['47'] ?? 0) + churches
   return { values: v, total: v['83'] }

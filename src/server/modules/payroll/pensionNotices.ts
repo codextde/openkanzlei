@@ -64,6 +64,25 @@ export function refreshPensionNotices(db: Db, client: Client): void {
   }
 }
 
+/** Open notices for the file, and the insurers that hear from this payer for the first time. */
+export function openPensionNotices(db: Db, client: Client) {
+  const people = recipients(db, client).map((e) => ({ e, history: changes(db, e.id) }))
+  if (!people.length) return { notices: [], first: [], idle: [] }
+  const rows = db.all<Row & { createdAt: string }>('SELECT * FROM payPensionNotices WHERE clientId = ?', [client.id]).map((row) => ({ ...row, notice: JSON.parse(row.data) as PensionNotice }))
+  const notices = rows.filter((r) => r.state === 'open').flatMap((r) => {
+    const person = people.find((p) => p.e.id === r.employeeId)
+    if (!person) return []
+    const record = recordAt(person.history, r.notice.day)
+    return [{ id: r.id, key: r.key, createdAt: r.createdAt, notice: r.notice, cancels: r.cancels !== null, record, number: person.e.number, gaps: gapsOf(client, record, r.notice) }]
+  })
+  // Pensions that ran before this program took over were reported by somebody else.
+  const since = `${firstMonth(db, client)}-01`
+  const known = new Set([...rows.filter((r) => r.state !== 'open').map((r) => r.notice.insurer), ...people.map((p) => recordAt(p.history, since)).filter((e) => e.start < since && e.pension?.list.some((p) => p.start < since)).map((e) => e.insurer)])
+  // Only notices that were taken back: these insurers never had anything to do with the payer.
+  const live = new Set(rows.filter((r) => r.state !== 'replaced' && r.cancels === null).map((r) => r.notice.insurer))
+  return { notices, idle: [...new Set(rows.map((r) => r.notice.insurer))].filter((i) => !live.has(i)), first: [...new Set(notices.filter((n) => n.notice.reason === '1' && !n.cancels && !known.has(n.notice.insurer)).map((n) => n.notice.insurer))] }
+}
+
 export interface PensionNoticeView extends Pick<Row, 'id' | 'employeeId' | 'state' | 'submittedAt' | 'ticket'> {
   name: string
   number: number
@@ -75,6 +94,7 @@ export interface PensionNoticeView extends Pick<Row, 'id' | 'employeeId' | 'stat
   gaps: string[]
 }
 
+export const pensionTitle = (n: PensionNotice, cancels: boolean): string => `${cancels ? 'Stornierung, ' : ''}${n.capital ? 'Kapitalleistung' : pensionReasons[n.reason]}`
 const aids = { yes: 'Ja', no: 'Nein', unknown: 'Unbekannt' }
 function fieldsOf(client: Client, e: EmployeeRecord, n: PensionNotice, cancels: boolean): [string, string][] {
   const part = e.pension?.list.find((p) => p.ref === n.ref)
@@ -110,7 +130,7 @@ export function listPensionNotices(db: Db, client: Client): PensionNoticeView[] 
     if (!person) return []
     const n = JSON.parse(data) as PensionNotice
     const e = recordAt(person.history, n.day)
-    return [{ id: row.id, employeeId: row.employeeId, state: row.state, submittedAt: row.submittedAt, ticket: row.ticket, name: fullName(e), number: person.e.number, title: `${cancels ? 'Stornierung, ' : ''}${n.capital ? 'Kapitalleistung' : pensionReasons[n.reason]}`, day: n.day, insurer: insurerName(n.insurer), fields: fieldsOf(client, e, n, cancels !== null), gaps: gapsOf(client, e, n) }]
+    return [{ id: row.id, employeeId: row.employeeId, state: row.state, submittedAt: row.submittedAt, ticket: row.ticket, name: fullName(e), number: person.e.number, title: pensionTitle(n, cancels !== null), day: n.day, insurer: insurerName(n.insurer), fields: fieldsOf(client, e, n, cancels !== null), gaps: gapsOf(client, e, n) }]
   })
 }
 

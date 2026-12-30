@@ -10,15 +10,19 @@ export interface Layout {
 }
 const entities: Record<string, string> = { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" }
 const plain = (text: string) => text.replace(/&(?:#x([\da-f]+)|#(\d+)|(\w+));/gi, (_, hex, dec, name) => (name ? (entities[name] ?? '') : String.fromCodePoint(hex ? Number.parseInt(hex, 16) : Number(dec))))
-const between = (xml: string, tag: string) => new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`).exec(xml)?.[1]
+const between = (xml: string, tag: string) => {
+  const from = xml.indexOf(`<${tag}>`)
+  const to = from < 0 ? -1 : xml.indexOf(`</${tag}>`, from)
+  return to < 0 ? undefined : xml.slice(from + tag.length + 2, to)
+}
 
 /** Tables by the name the description gives them, for example "Bonkopf". */
 export function readIndex(xml: string): Map<string, Layout> {
-  return new Map([...xml.matchAll(/<Table>([\s\S]*?)<\/Table>/g)].map(([, table]) => {
-    const head = table!.split(/<(?:VariableLength|FixedLength)>/)[0]!
+  return new Map(xml.split('</Table>').slice(0, -1).map((part) => part.slice(part.indexOf('<Table>'))).map((table) => {
+    const head = table.split(/<(?:VariableLength|FixedLength)>/)[0]!
     return [plain(between(head, 'Name') ?? '').trim(), {
       file: plain(between(head, 'URL') ?? '').trim().split(/[\\/]/).at(-1)!.toLowerCase(), encoding: /<ANSI\s*\/>/.test(head) ? 'windows-1252' : /<UTF16\s*\/>/.test(head) ? 'utf-16le' : /<OEM\s*\/>/.test(head) ? 'ibm866' : 'utf-8',
-      separator: plain(between(table!, 'ColumnDelimiter') ?? ';'), columns: [...table!.matchAll(/<Variable(?:Column|PrimaryKey)>\s*<Name>([\s\S]*?)<\/Name>/g)].map((m) => plain(m[1]!).trim().toUpperCase()),
+      separator: plain(between(table, 'ColumnDelimiter') ?? ';'), columns: table.split(/<Variable(?:Column|PrimaryKey)>/).slice(1).map((column) => plain(between(column, 'Name') ?? '').trim().toUpperCase()),
     }]
   }))
 }
@@ -38,6 +42,7 @@ function guess(bytes: Uint8Array): string {
 function careful(text: string, from: number, separator: string, last: boolean): { cells: string[]; next: number } | null {
   const cells: string[] = []
   let cell = ''
+  let blank = true
   let quoted = false
   // Some tills forget to double the quotes inside a text.
   let sloppy = false
@@ -48,14 +53,18 @@ function careful(text: string, from: number, separator: string, last: boolean): 
       const after = text[i + 1]
       if (char !== '"') cell += char
       else if (after === '"' && !(sloppy && ends(text[i + 2]))) (cell += '"', i++)
-      else if (ends(after)) quoted = false
+      else if (ends(after)) (quoted = false, (blank = !cell.trim()))
       else (cell += char, (sloppy ||= after !== '"'))
-    } else if (char === '"' && !cell.trim()) (quoted = true, (sloppy = false))
+    } else if (char === '"' && blank) (quoted = true, (sloppy = false))
     else if (char === separator || char === '\n') {
       cells.push(cell.trim())
       cell = ''
+      blank = true
       if (char === '\n') return { cells, next: i + 1 }
-    } else cell += char
+    } else {
+      cell += char
+      blank &&= !char.trim()
+    }
   }
   return last ? { cells: [...cells, cell.trim()], next: text.length } : null
 }

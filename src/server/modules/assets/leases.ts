@@ -6,6 +6,7 @@ import { type Cents, round, sum } from '../../../core/money.ts'
 import { type Db, json } from '../../db.ts'
 import { AppError, client, zCents, zDate, zId } from '../../module.ts'
 import { type FiscalYear, fiscalYear } from '../clients/index.ts'
+import { requireLink } from '../documents/access.ts'
 import { getChart } from '../ledger/chart.ts'
 import { post } from '../ledger/service.ts'
 import { standardAccount } from './accounts.ts'
@@ -148,6 +149,7 @@ export const leasesApi = {
   classifyLease: client('rewe:read', { lease: zLease.pick({ start: true, months: true, every: true, payment: true, special: true, terms: true }) }, (_, i) => ({ ...classifyLease(i.lease, i.lease.terms), end: leaseEnd(i.lease), total: i.lease.special + sum(leasePayments(i.lease).map((p) => p.amount)) })),
   saveLease: client('rewe:write', { id: zId.optional(), lease: zLease }, (c, i) => {
     if (!getChart(c.db, c.client).get(i.lease.account)) throw new AppError(`Konto ${i.lease.account} gibt es nicht.`, 'account')
+    requireLink(c, c.clientId, i.lease.documentId, i.id ? getLease(c.db, c.clientId, i.id).documentId : null)
     const id = saveLease(c.db, c.clientId, i.lease, i.id, c.user.id)
     c.audit(i.id ? 'update' : 'create', 'lease', id, i.lease)
     return { id }

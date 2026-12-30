@@ -133,8 +133,10 @@ Klären Sie es am selben Tag. Bis dahin ist offen, ob die Frist gewahrt ist.
 Weicht das Finanzamt von einer Voranmeldung, Lohnsteuer-Anmeldung oder Umsatzsteuererklärung ab, kommt ein Bescheid. Sie halten ihn bei der abgegebenen Meldung fest.
 
 1. Öffnen Sie die abgegebene Meldung und ziehen Sie den Bescheid in den Abschnitt „Bescheid“. „Ohne Datei eintragen“ geht auch.
-2. Vergleichen Sie Datum und Betrag und klicken Sie auf „Speichern“. Das Programm trägt die Einspruchsfrist ein.
-3. Klicken Sie auf „In Ordnung“. Oder klicken Sie auf „Einspruch schreiben“, dann entsteht ein Entwurf in der [Post](/post).
+2. Vergleichen Sie Datum und Betrag. Das Programm liest auch die einzelnen Beträge und legt sie unter „Einzelne Beträge vergleichen“ neben die Meldung. Abweichungen sind rot. War der festgesetzte Betrag nicht sicher zu lesen, bleibt das Feld leer. Tragen Sie ihn dann ein.
+3. Sehen Sie nach, was unter „Nicht zugeordnet“ steht. Diese Zeilen des Bescheids passen zu keinem Feld der Meldung.
+4. Klicken Sie auf „Speichern“. Das Programm trägt die Einspruchsfrist ein.
+5. Klicken Sie auf „In Ordnung“. Oder klicken Sie auf „Einspruch schreiben“, dann entsteht ein Entwurf in der [Post](/post).
 
 Der Entwurf ist noch kein Einspruch. Fertigen und verschicken Sie den Brief selbst. Bescheide zu Einkommen-, Körperschaft- und Gewerbesteuer prüfen Sie unter [Bescheide](steuern.md). Abholen kann das Programm keinen Bescheid.
 

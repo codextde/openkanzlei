@@ -61,7 +61,7 @@ function getCertificate(c: Pick<ClientCtx, 'db'>, clientId: number, id: number):
 
 const certificateShape = {
   id: zId.optional(), partyId: zId, number: text(40).min(1, 'Nummer fehlt'), validFrom: zDate, validTo: zDate, receivedOn: zDate, onlyFor: text(200).nullable(), rate: z.number().int().min(0).max(1_500), share: z.number().int().min(0).max(10_000).nullable(),
-  earlier: z.boolean(), checkedOn: zDate.nullable(), revokedOn: zDate.nullable(),
+  earlier: z.boolean(), checkedOn: zDate.nullable(), revokedOn: zDate.nullable(), orchestra: z.boolean().default(false),
 }
 export type CertificateInput = z.output<z.ZodObject<typeof certificateShape>>
 
@@ -69,11 +69,13 @@ export type CertificateInput = z.output<z.ZodObject<typeof certificateShape>>
 export function saveCertificate(c: Pick<ClientCtx, 'db' | 'clientId'> & { user: { id: number } | null }, i: CertificateInput): number {
   const party: PartyRow = getParty(c.db, c.clientId, i.partyId)
   if (i.validTo < i.validFrom) throw new AppError('Das Ende liegt vor dem Beginn.', 'validTo')
+  const orchestra = i.orchestra && party.kind === 'foreign'
+  if (orchestra && party.form === 'person') throw new AppError('Der Kulturorchestererlass gilt für Orchester und andere Kulturvereinigungen, nicht für einzelne Personen.', 'orchestra')
   const years = party.kind === 'foreign' ? 5 : 3
-  if (i.validTo > `${Number(i.validFrom.slice(0, 4)) + years}${i.validFrom.slice(4)}`) throw new AppError(`Eine Freistellungsbescheinigung gilt höchstens ${years} Jahre${party.kind === 'foreign' ? ' (§ 50c Abs. 2 Satz 4 EStG)' : ''}. Bitte das Ende prüfen.`, 'validTo')
+  if (!orchestra && i.validTo > `${Number(i.validFrom.slice(0, 4)) + years}${i.validFrom.slice(4)}`) throw new AppError(`Eine Freistellungsbescheinigung gilt höchstens ${years} Jahre${party.kind === 'foreign' ? ' (§ 50c Abs. 2 Satz 4 EStG)' : ''}. Bitte das Ende prüfen.`, 'validTo')
   if (i.receivedOn > today()) throw new AppError('Bitte erst eintragen, wenn die Bescheinigung vorliegt.', 'receivedOn')
   if (i.onlyFor !== null && !i.onlyFor) throw new AppError('Bitte die Bauleistung nennen.', 'onlyFor')
-  const values = { ...i, id: undefined, earlier: i.earlier && party.kind === 'foreign' ? 1 : 0, ...(party.kind === 'builder' ? { rate: 0, share: null } : { onlyFor: null }) }
+  const values = { ...i, id: undefined, earlier: i.earlier && party.kind === 'foreign' ? 1 : 0, orchestra: orchestra ? 1 : 0, ...(party.kind === 'builder' || orchestra ? { rate: 0, share: null } : {}), ...(party.kind === 'foreign' ? { onlyFor: null } : {}) }
   if (!i.id) return c.db.insert('withholdingCertificates', { ...values, clientId: c.clientId, createdAt: new Date().toISOString(), createdBy: c.user?.id ?? null })
   if (getCertificate(c, c.clientId, i.id).partyId !== i.partyId) throw new AppError('Diese Bescheinigung gehört zu einem anderen Empfänger.')
   c.db.update('withholdingCertificates', i.id, values)

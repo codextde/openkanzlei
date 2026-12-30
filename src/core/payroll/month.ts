@@ -40,7 +40,7 @@ export interface MonthDays {
   /** Five or more working days in a row without pay: letter U in the certificate. */
   gapU: number
   /** Calendar days, working days and planned hours by what the day was. */
-  states: Partial<Record<DayState, { calendar: number; workdays: number; hours: number }>>
+  states: Partial<Record<DayState, { calendar: number; workdays: number; hours: number; weekdays: number }>>
   /** Days without pay in words, for the reader. */
   notes: string[]
   /** Working days the pay of a day counts for. */
@@ -114,10 +114,11 @@ export function monthDays(e: Pick<EmployeeRecord, 'start' | 'end' | 'week'> & Pa
   const sick = span('sick')
   const states: MonthDays['states'] = {}
   for (const d of days) {
-    const s = (states[d.state] ??= { calendar: 0, workdays: 0, hours: 0 })
+    const s = (states[d.state] ??= { calendar: 0, workdays: 0, hours: 0, weekdays: 0 })
     s.calendar++
     s.workdays += d.hours > 0 ? 1 : 0
     s.hours += d.hours
+    s.weekdays += weekday(d.date) <= 5 ? 1 : 0
   }
   // Work days of the whole month, also those outside the employment: they divide the monthly pay.
   const workDates: IsoDate[] = []

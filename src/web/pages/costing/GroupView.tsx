@@ -102,7 +102,7 @@ function Statement({ data, group }: { data: SheetData; group: GroupData }) {
 }
 
 /** Names of companies break, so that the last columns stay in sight. */
-const Head = ({ title, children }: { title?: string; children: string }) => <span title={title} className="inline-block whitespace-normal leading-tight max-w-[100px] hyphens-auto">{children}</span>
+export const Head = ({ title, children }: { title?: string; children: string }) => <span title={title} className="inline-block whitespace-normal leading-tight max-w-[100px] hyphens-auto">{children}</span>
 
 function Members({ group, data, end }: { group: GroupData; data?: SheetData; end: string }) {
   const mayWrite = useCan('abschluss:write')
@@ -169,7 +169,7 @@ function Members({ group, data, end }: { group: GroupData; data?: SheetData; end
   )
 }
 
-function Checks({ group, data }: { group: GroupData; data: SheetData }) {
+export function Checks({ group, data }: { group: GroupData; data: Pick<SheetData, 'checks'> }) {
   const mayWrite = useCan('abschluss:write')
   const [adding, setAdding] = useState(false)
   const suggest = api.costing.suggestLinks.useMutation({ success: (r) => (r.links ? `${r.links} Konten verknüpft` : 'Keine weiteren Konten gefunden') })

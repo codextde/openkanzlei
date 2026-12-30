@@ -1,7 +1,8 @@
 import { Plus, Trash2 } from 'lucide-react'
 import { formatDate, formatMonth, today } from '~/core/dates.ts'
 import { formatEuro } from '~/core/money.ts'
-import { type ConstructionSettings, fundData, fundRates, funds, fundSources, minimumSource, newConstruction, type Part, parts, ratesRead, regions, staffKinds, trades } from '~/core/payroll/constructionRates.ts'
+import { type ConstructionSettings, fundData, fundRates, funds, fundSources, hasLevy, minimumSource, newConstruction, type Part, parts, ratesRead, regions, staffKinds, trades } from '~/core/payroll/constructionRates.ts'
+import { trainingScheme } from '~/core/payroll/constructionTraining.ts'
 import type { EmployeeRecord } from '~/core/payroll/record.ts'
 import { api } from '../../api.ts'
 import { useClient } from '../../context.tsx'
@@ -33,7 +34,7 @@ export function ConstructionCard({ value: c, onChange, disabled }: { value: Cons
           <Field label="Betriebskontonummer"><TextInput value={c.account} disabled={disabled} onChange={(account) => set({ account })} /></Field>
           <Field label="Beiträge ab Monat" hint="Leer: von Anfang an"><TextInput value={c.from} placeholder="2026-01" maxLength={7} disabled={disabled} onChange={(from) => set({ from })} /></Field>
           <Field label="IBAN der Kasse" hint={fund.iban ? `Sonst ${fund.iban}` : undefined}><TextInput value={c.iban} disabled={disabled || c.debit} onChange={(iban) => set({ iban })} /></Field>
-          {c.levy && c.fund !== 'maler' && <Field label="IBAN für die Winterumlage" hint={fund.umlageIban ? `Sonst ${fund.umlageIban}` : undefined}><TextInput value={c.levyIban} disabled={disabled || c.debit} onChange={(levyIban) => set({ levyIban })} /></Field>}
+          {c.levy && hasLevy(c.fund) && <Field label="IBAN für die Winterumlage" hint={fund.umlageIban ? `Sonst ${fund.umlageIban}` : undefined}><TextInput value={c.levyIban} disabled={disabled || c.debit} onChange={(levyIban) => set({ levyIban })} /></Field>}
         </>}
         <Field label="Mindestlohn der Branche" hint={trade?.bis ? `${trade.recht}, gilt bis ${formatDate(trade.bis)}` : trade?.recht}><Select value={c.trade} disabled={disabled} onChange={(v) => set({ trade: v })} options={{ '': 'Nur allgemeiner Mindestlohn', ...Object.fromEntries(Object.entries(trades).map(([k, t]) => [k, t.name])) }} /></Field>
       </Fields>
@@ -41,7 +42,7 @@ export function ConstructionCard({ value: c, onChange, disabled }: { value: Cons
         <>
           <div className="mt-3 max-w-[640px]">
             <Switch checked={c.debit} disabled={disabled} onChange={(debit) => set({ debit })} label="Die Kasse zieht per Lastschrift ein" />
-            {c.fund !== 'maler' && <Switch checked={c.levy} disabled={disabled} onChange={(levy) => set({ levy })} label="Winterbeschäftigungs-Umlage" hint="Der Anteil der Mitarbeiter wird vom Netto einbehalten" />}
+            {hasLevy(c.fund) && <Switch checked={c.levy} disabled={disabled} onChange={(levy) => set({ levy })} label="Winterbeschäftigungs-Umlage" hint="Der Anteil der Mitarbeiter wird vom Netto einbehalten" />}
             {c.levy && rates!.levy.employee > 0 && <Switch checked={c.levyByEmployer} disabled={disabled} onChange={(levyByEmployer) => set({ levyByEmployer })} label="Der Betrieb übernimmt den Anteil der Mitarbeiter" hint="Der übernommene Betrag ist steuer- und beitragspflichtiger Lohn" />}
           </div>
           <div className="mt-4 grid gap-4 md:grid-cols-2 items-start">
@@ -63,7 +64,7 @@ export function ConstructionCard({ value: c, onChange, disabled }: { value: Cons
               {!disabled && <div><Button size="sm" look="quiet" icon={Plus} onClick={() => set({ rates: [...c.rates, { from: month, part: '5200', percent: 0 }] })}>Eigener Satz</Button></div>}
             </div>
           </div>
-          {(c.fund === 'maler' || c.fund === 'geruest') && <p className="text-sm text-muted mt-3">Urlaub zahlt der Betrieb hier wie gewohnt weiter. Die eigenen Urlaubsregeln dieser Kasse und die Erstattung rechnet das Programm nicht.</p>}
+          {fund.brief && <p className="text-sm text-muted mt-3">Die Kasse veröffentlicht den Satz für {fund.brief} nicht. Bitte tragen Sie ihn aus ihrem Schreiben als eigenen Satz ein. Als Zahltag rechnet das Programm mit dem {fund.faellig}. des Folgemonats.</p>}
           <div className="mt-3"><Details label="Quellen"><p className="text-sm text-muted">Gelesen am {formatDate(ratesRead)}: {[...fundSources, minimumSource].flatMap((s, i) => [i ? ', ' : '', link(s)])}</p></Details></div>
         </>
       )}
@@ -83,9 +84,10 @@ export function ConstructionFields({ r, set, disabled }: FormProps) {
   return (
     <Fields columns={3}>
       {fund && r.kind !== 'trainee' && <Field label={fundData(fund).name} hint={c ? undefined : 'Ohne diese Angabe rechnet das Programm keine Beiträge'}><Select value={c?.staff ?? null} empty="Bitte wählen" disabled={disabled} onChange={(staff) => (staff ? change({ staff }) : set({ construction: null }))} options={staffKinds} /></Field>}
-      {fund === 'bau' && r.kind === 'trainee' && <><Field label="Art der Ausbildung" hint={c ? undefined : 'Danach richtet sich die Erstattung der Kasse'}><Select value={c?.staff ?? null} empty="Bitte wählen" disabled={disabled} onChange={(staff) => (staff ? change({ staff }) : set({ construction: null }))} options={{ worker: 'Gewerblich', clerk: 'Technisch oder kaufmännisch' }} /></Field><Field label="Ausbildung begonnen am" hint="Leer: mit dem Eintritt"><DateInput value={c?.trainingFrom ?? null} disabled={disabled} onChange={(trainingFrom) => change({ trainingFrom })} /></Field></>}
+      {fund && trainingScheme(fund, settings!.region) && r.kind === 'trainee' && <><Field label="Art der Ausbildung" hint={c ? undefined : 'Danach richtet sich die Erstattung der Kasse'}><Select value={c?.staff ?? null} empty="Bitte wählen" disabled={disabled} onChange={(staff) => (staff ? change({ staff }) : set({ construction: null }))} options={{ worker: 'Gewerblich', clerk: 'Technisch oder kaufmännisch' }} /></Field><Field label="Ausbildung begonnen am" hint="Leer: mit dem Eintritt"><DateInput value={c?.trainingFrom ?? null} disabled={disabled} onChange={(trainingFrom) => change({ trainingFrom })} /></Field></>}
       {fund && <Field label="Arbeitnehmernummer der Kasse"><TextInput value={c?.number ?? ''} disabled={disabled} onChange={(v) => change({ number: v || null })} /></Field>}
       {fund && r.kind !== 'trainee' && c?.staff === 'worker' && <Field label="Lohngruppe"><TextInput value={c.wageGroup} disabled={disabled} onChange={(v) => change({ wageGroup: v || null })} /></Field>}
+      {fund === 'maler' && r.kind !== 'trainee' && c?.staff === 'worker' && <Field label="Urlaubstage laut Malerkasse" hint="Steht im Schreiben der Kasse vom Jahresanfang"><Select value={c.holidayDays ? `${c.holidayDays}` : null} empty="Bitte wählen" disabled={disabled} onChange={(v) => change({ holidayDays: v ? (Number(v) as 25 | 28 | 30) : null })} options={{ 25: '25 Tage, 9,5 %', 28: '28 Tage, 10,6 %', 30: '30 Tage, 11,4 %' }} /></Field>}
       {groups.length > 0 && <Field label="Mindestlohn der Branche"><Select value={r.minWageGroup ?? ''} disabled={disabled} onChange={(v) => set({ minWageGroup: v || null })} options={{ '': 'Nur allgemeiner Mindestlohn', ...Object.fromEntries(groups.map(([k, g]) => [k, g.name])) }} /></Field>}
     </Fields>
   )

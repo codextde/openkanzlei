@@ -1,6 +1,6 @@
 # Roadmap
 
-As of 29 December 2026, version 0.1. This page says what comes next and what waits for others. It names no dates we cannot keep.
+As of 30 December 2026, version 0.2. This page says what comes next and what waits for others. It names no dates we cannot keep.
 
 ## Rules
 
@@ -12,9 +12,9 @@ As of 29 December 2026, version 0.1. This page says what comes next and what wai
 
 1. **A real firm beside its present software.** One quarter of bookkeeping, VAT and payroll for a few clients, every figure compared.
 2. **Sending through ERiC.** The data sets for VAT, wage tax and E-Bilanz are ready. They need a manufacturer ID and a test with the real library.
-3. **Payroll reports.** Preparing the ITSG system test, so that DEÜV reports and contribution statements go out directly.
+3. **Payroll reports.** The files pass the official check programs. The ITSG system test is what lets them go out directly.
 4. **EBICS with a real bank.** The client is written and tested against its own counterpart only.
-5. **Municipal books** for Schleswig-Holstein, Thuringia and Saarland, once their official charts can be had without a portal that refuses programs.
+5. **Municipal books** for Schleswig-Holstein, Thuringia and Saarland with their charts built in. Until then a town reads its own chart from a file.
 
 ## Waits for others
 

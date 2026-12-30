@@ -3,12 +3,14 @@ import { Plus, X } from 'lucide-react'
 import type { Reading } from '~/core/input.ts'
 import { parseDecimal } from '~/core/money.ts'
 import type { State } from '~/core/tax/est.ts'
-import { buildingType, sizeClass, T } from '~/core/tax/property/tables.ts'
+import { buildingType, KEY_YEAR, sizeClass, T } from '~/core/tax/property/tables.ts'
+import type { Parcel } from '~/core/tax/property/form.ts'
 import { type Building, emptyBuilding, type Facts, isHousing, isShared, modelOf, type Zone } from '~/core/tax/property/types.ts'
 import { api } from '../../api.ts'
 import { useClient } from '../../context.tsx'
 import { Button, Checkbox, Details, Field, Fields, MoneyInput, NumberInput, ParsedInput, Select, Switch, TextInput } from '../../kit/index.ts'
 import { FarmForm } from './FarmForm.tsx'
+import { LandPriceButton } from './LandPrices.tsx'
 
 const LEVELS = T.levels.map((change, i) => ({ value: i + 1, label: `Stufe ${i + 1} (${change > 0 ? '+' : ''}${change} %)` }))
 const TYPES = T.buildings.map((b) => ({ value: b.key, label: `${b.key} ${b.name}` }))
@@ -46,7 +48,7 @@ function LevelField({ state, place, value, fresh, onChange }: { state: State; pl
   return <Field label="Mietniveaustufe" hint={hint}><Select value={value} onChange={onChange} options={LEVELS} /></Field>
 }
 
-function Zones({ state, facts, set }: { state: State; facts: Facts; set: (change: Partial<Facts>) => void }) {
+function Zones({ state, facts, parcels, set }: { state: State; facts: Facts; parcels: Parcel[]; set: (change: Partial<Facts>) => void }) {
   const model = modelOf(state)
   const priced = model !== 'by' && model !== 'hh'
   const change = (i: number, c: Partial<Zone>) => set({ zones: facts.zones.map((z, n) => (n === i ? { ...z, ...c } : z)) })
@@ -54,7 +56,7 @@ function Zones({ state, facts, set }: { state: State; facts: Facts; set: (change
   const separable = model === 'bund' && isHousing(facts.kind)
   const total = facts.zones.reduce((n, z) => n + z.area, 0)
   return (
-    <Section title="Grund und Boden" action={priced && <Button size="sm" icon={Plus} onClick={() => set({ zones: [...facts.zones, { area: 0, price: facts.zones[0]?.price ?? 0, stage: 'ready', separate: false }] })}>Fläche</Button>}>
+    <Section title="Grund und Boden" action={priced && <div className="flex gap-2"><LandPriceButton state={state} parcel={parcels[0]} date={`${KEY_YEAR}-01-01`} fixedDate onTake={({ price, area }) => set({ zones: facts.zones.map((z, i) => (i ? z : { ...z, price, area: z.area || area })) })} /><Button size="sm" icon={Plus} onClick={() => set({ zones: [...facts.zones, { area: 0, price: facts.zones[0]?.price ?? 0, stage: 'ready', separate: false }] })}>Fläche</Button></div>}>
       {facts.zones.map((z, i) => (
         <div key={i} className="flex flex-wrap items-end gap-3">
           <Field label={isShared(facts.kind) ? 'Fläche des ganzen Grundstücks in m²' : 'Fläche in m²'} className="flex-1 min-w-32"><Count value={z.area} onChange={(area) => change(i, { area })} /></Field>
@@ -137,7 +139,7 @@ function BuildingFields({ state, facts, value: b, set }: { state: State; facts: 
 }
 
 /** What the value depends on. The questions follow the model of the state and the kind of property. */
-export function FactsForm({ state, place, facts, fresh, onChange }: { state: State; place: string; facts: Facts; fresh?: boolean; onChange: (facts: Facts) => void }) {
+export function FactsForm({ state, place, facts, parcels, fresh, onChange }: { state: State; place: string; facts: Facts; parcels: Parcel[]; fresh?: boolean; onChange: (facts: Facts) => void }) {
   const model = modelOf(state)
   const set = (change: Partial<Facts>) => onChange({ ...facts, ...change })
   if (facts.kind === 'farm') return <div className="grid gap-6"><FarmForm farm={facts.farm!} onChange={(farm) => set({ farm })} /><Split facts={facts} set={set} /></div>
@@ -146,7 +148,7 @@ export function FactsForm({ state, place, facts, fresh, onChange }: { state: Sta
   const building = (i: number, change: Partial<Building>) => set({ buildings: facts.buildings.map((b, n) => (n === i ? { ...b, ...change } : b)) })
   return (
     <div className="grid gap-6">
-      <Zones state={state} facts={facts} set={set} />
+      <Zones state={state} facts={facts} parcels={parcels} set={set} />
       {model === 'bw' && built && <Switch checked={facts.living} onChange={(living) => set({ living })} label="Dient überwiegend dem Wohnen" hint="Dann sinkt die Messzahl um 30 % (§ 40 Abs. 3 LGrStG). Die Gebäude selbst zählen in Baden-Württemberg nicht." />}
       {built && model !== 'bw' && (
         <Section title="Gebäude" action={<Button size="sm" icon={Plus} onClick={() => set({ buildings: [...facts.buildings, emptyBuilding(`Gebäude ${facts.buildings.length + 1}`)] })}>Gebäude</Button>}>

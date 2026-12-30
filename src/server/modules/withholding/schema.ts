@@ -44,4 +44,6 @@ export const withholdingSchema = [
    CREATE INDEX withholdingPaymentsByClient ON withholdingPayments(clientId, paidOn);
    CREATE INDEX withholdingPaymentsByParty ON withholdingPayments(partyId, paidOn);
    CREATE UNIQUE INDEX withholdingPaymentsByEntry ON withholdingPayments(entryId, partyId) WHERE entryId IS NOT NULL;`,
+  // Foreign orchestras paid from public funds (§ 50 Abs. 4 Nr. 2 EStG); this certificate comes from the tax office of the payer.
+  'ALTER TABLE withholdingCertificates ADD COLUMN orchestra INTEGER NOT NULL DEFAULT 0',
 ]

@@ -10,7 +10,7 @@ import { foreignTimes } from './abroad.ts'
 import { Case, shared } from './compute.ts'
 import { currentDays } from './effective.ts'
 import { absences, employees, recordAt } from './service.ts'
-import { payrollSettings, payTo } from './settings.ts'
+import { accidentCap, payrollSettings, payTo } from './settings.ts'
 
 export interface NoticeRow {
   id: number
@@ -45,7 +45,7 @@ export function refreshNotices(db: Db, client: Client): void {
       place,
       record: (day) => recordAt(person.history, day), changes: [...new Set(person.history.map((c) => c.validFrom))].sort(),
       absences: away, slips: new Map([...person.known].map(([m, k]) => [m, currentDays(e, k.slip, away)])),
-      since, until, today: today(), instant: all.settings.instantReport, insurer: payTo, foreign: foreignTimes(e), asked: asked.filter((r) => r.employeeId === e.id).map((r) => r.end),
+      accidentCap: (year) => accidentCap(all.settings, year), since, until, today: today(), instant: all.settings.instantReport, insurer: payTo, foreign: foreignTimes(e), asked: asked.filter((r) => r.employeeId === e.id).map((r) => r.end),
     })
     const rows = db.all<NoticeRow>("SELECT * FROM payNotices WHERE employeeId = ? AND state <> 'replaced' AND cancels IS NULL", [e.id])
     const left = new Map(rows.map((r) => [r.key, r]))
@@ -59,7 +59,7 @@ export function refreshNotices(db: Db, client: Client): void {
       const row = left.get(key)
       left.delete(key)
       if (!row) insert(d)
-      else if (d.moved && row.state === 'open' && row.due === d.moved) db.update('payNotices', row.id, { data: JSON.stringify(d), due: d.due })
+      else if (row.state === 'open' && ((d.moved && row.due === d.moved) || (d.leaveFrom && !row.data.includes('leaveFrom')))) db.update('payNotices', row.id, { data: JSON.stringify(d), due: d.due })
       else if (facts(JSON.parse(row.data)) !== facts(d)) {
         if (row.state === 'open') db.update('payNotices', row.id, { data: JSON.stringify(d), due: d.due })
         else {
@@ -74,7 +74,7 @@ export function refreshNotices(db: Db, client: Client): void {
     }
   }
 }
-const facts = ({ due: _due, moved: _moved, ...d }: NoticeDraft) => JSON.stringify(Object.entries(d).sort(([a], [b]) => a.localeCompare(b)))
+const facts = ({ due: _due, moved: _moved, leaveFrom: _leaveFrom, ...d }: NoticeDraft) => JSON.stringify(Object.entries(d).sort(([a], [b]) => a.localeCompare(b)))
 
 export interface Notice extends Omit<NoticeRow, 'data' | 'key'> {
   moved: string | null
@@ -137,18 +137,22 @@ function gapsOf(client: Client, e: EmployeeRecord, d: NoticeDraft): string[] {
   return gaps
 }
 
-export function listNotices(db: Db, client: Client): Notice[] {
+/** Notices with the data of the person on the day they speak of. */
+export function noticeRows(db: Db, client: Client, onlyOpen = false): { row: Omit<NoticeRow, 'data' | 'key'>; draft: NoticeDraft; record: EmployeeRecord; name: string; number: number; gaps: string[] }[] {
   const people = new Map(employees(db, client.id, { who: 'all' }).map((e) => [e.id, e]))
   const histories = new Map<number, Case>()
   const all = shared(db, client)
-  return db.all<NoticeRow>("SELECT id, employeeId, key, reason, start, due, data, state, cancels, submittedAt, ticket FROM payNotices WHERE clientId = ? ORDER BY state = 'open' DESC, CASE WHEN state = 'open' THEN due END, submittedAt DESC, id DESC", [client.id]).map(({ data, key: _key, ...row }) => {
+  return db.all<NoticeRow>("SELECT id, employeeId, key, reason, start, due, data, state, cancels, submittedAt, ticket FROM payNotices WHERE clientId = ? AND (? = 0 OR state = 'open') ORDER BY state = 'open' DESC, CASE WHEN state = 'open' THEN due END, submittedAt DESC, id DESC", [client.id, onlyOpen]).map(({ data, key: _key, ...row }) => {
     const d = JSON.parse(data) as NoticeDraft
     const now = people.get(row.employeeId)!
     if (!histories.has(now.id)) histories.set(now.id, new Case(all, now))
     const e = recordAt(histories.get(now.id)!.history, d.end ?? d.start)
-    return { ...row, moved: d.moved ?? null, name: fullName(e), number: now.number, title: `${row.cancels ? 'Stornierung, ' : ''}${noticeReasons[d.reason]}`, fields: fieldsOf(client, e, now.number, d, row.cancels !== null), gaps: gapsOf(client, e, d) }
+    return { row, draft: d, record: e, name: fullName(e), number: now.number, gaps: gapsOf(client, e, d) }
   })
 }
+export const noticeTitle = (row: Pick<NoticeRow, 'cancels' | 'reason'>) => `${row.cancels ? 'Stornierung, ' : ''}${noticeReasons[row.reason]}`
+export const listNotices = (db: Db, client: Client): Notice[] =>
+  noticeRows(db, client).map(({ row, draft: d, record: e, name, number, gaps }) => ({ ...row, moved: d.moved ?? null, name, number, title: noticeTitle(row), fields: fieldsOf(client, e, number, d, row.cancels !== null), gaps }))
 
 /** Ticked off by hand after it was entered in the SV-Meldeportal. */
 export function submitNotice(db: Db, client: Client, id: number, o: { ticket: string | null; date: string; userId: number | null }): void {

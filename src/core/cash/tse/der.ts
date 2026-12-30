@@ -11,15 +11,18 @@ export interface Node {
 }
 export class DerError extends Error {}
 
-export function node(b: Uint8Array, at: number, limit = b.length): Node {
+/** Log messages nest a handful of levels; endless ones would only exhaust the program. */
+const deepest = 20
+export function node(b: Uint8Array, at: number, limit = b.length, depth = 0): Node {
   const tag = b[at]
   let length = b[at + 1]
   if (tag === undefined || length === undefined || at + 2 > limit || (tag & 31) === 31) throw new DerError('Unerwartetes Ende.')
   let from = at + 2
   if (length === 128) {
     // BSI TR-03151-1 section 3.7.2.3: process data handed over in several steps.
+    if (depth === deepest) throw new DerError('Zu tief verschachtelt.')
     let next = from
-    while (!(b[next] === 0 && b[next + 1] === 0)) next = node(b, next, limit).end
+    while (!(b[next] === 0 && b[next + 1] === 0)) next = node(b, next, limit, depth + 1).end
     return { tag, start: at, from, to: next, end: next + 2 }
   }
   if (length > 128) {
@@ -56,6 +59,17 @@ export function oid(b: Uint8Array, n: Node): string {
     value = 0
   }
   return parts.join('.')
+}
+/** The blocks of a PEM file under one name (RFC 7468). It ends where a block has no end, so a text full of beginnings costs nothing. */
+export function* pemBlocks(bytes: Uint8Array, name: string): Generator<Uint8Array> {
+  const text = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.length).toString('latin1')
+  const [begin, end] = [`-----BEGIN ${name}-----`, `-----END ${name}-----`]
+  for (let at = text.indexOf(begin); at >= 0; ) {
+    const stop = text.indexOf(end, at)
+    if (stop < 0) return
+    yield new Uint8Array(Buffer.from(text.slice(at + begin.length, stop), 'base64'))
+    at = text.indexOf(begin, stop)
+  }
 }
 const utf8 = new TextDecoder()
 export const text = (b: Uint8Array, n: Node): string => utf8.decode(content(b, n))

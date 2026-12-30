@@ -147,4 +147,35 @@ export const publicSchema = [
    CREATE TABLE publicMortgages (
      id INTEGER PRIMARY KEY, clientId INTEGER NOT NULL REFERENCES clients(id), nr INTEGER NOT NULL, reference TEXT NOT NULL, partnerId INTEGER NOT NULL REFERENCES partners(id), date TEXT NOT NULL, office TEXT NOT NULL, plots TEXT NOT NULL, amount INTEGER NOT NULL, claims TEXT NOT NULL, burden INTEGER NOT NULL DEFAULT 0,
      fee INTEGER NOT NULL DEFAULT 0, enteredOn TEXT, entry TEXT, refusedOn TEXT, note TEXT, clearedOn TEXT, documentId INTEGER REFERENCES documents(id), copyId INTEGER REFERENCES documents(id), clearedId INTEGER REFERENCES documents(id), createdBy INTEGER NOT NULL, UNIQUE (clientId, nr));`,
+  `-- The chart, product frame and statement forms a town loads for a state the program does not carry.
+   CREATE TABLE publicFrames (
+     id INTEGER PRIMARY KEY, clientId INTEGER NOT NULL UNIQUE REFERENCES clients(id), base TEXT NOT NULL, data TEXT NOT NULL, parts TEXT NOT NULL, changedAt TEXT NOT NULL);`,
+  `-- Group accounts of a town. Shares, methods and links stand in the tables of the group accounts; here is what only a town has.
+   CREATE TABLE publicBodies (
+     id INTEGER PRIMARY KEY, clientId INTEGER NOT NULL REFERENCES clients(id), bodyId INTEGER REFERENCES clients(id), name TEXT NOT NULL, kind TEXT NOT NULL, via INTEGER REFERENCES publicBodies(id) ON DELETE SET NULL,
+     influence TEXT NOT NULL, share REAL NOT NULL, price INTEGER NOT NULL DEFAULT 0, nominal INTEGER, outside TEXT, rows TEXT NOT NULL DEFAULT '{}', texts TEXT NOT NULL DEFAULT '{}', UNIQUE (clientId, bodyId));
+   CREATE TABLE publicBodyYears (id INTEGER PRIMARY KEY, clientId INTEGER NOT NULL REFERENCES clients(id), rowId INTEGER NOT NULL REFERENCES publicBodies(id) ON DELETE CASCADE, year INTEGER NOT NULL, data TEXT NOT NULL, UNIQUE (rowId, year));
+   CREATE TABLE publicGroupYears (clientId INTEGER NOT NULL REFERENCES clients(id), year INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (clientId, year));
+   CREATE TABLE publicValuations (
+     id INTEGER PRIMARY KEY, clientId INTEGER NOT NULL REFERENCES clients(id), bodyId INTEGER NOT NULL REFERENCES clients(id), day TEXT NOT NULL, text TEXT NOT NULL, debit TEXT NOT NULL, credit TEXT NOT NULL, amount INTEGER NOT NULL,
+     lasting INTEGER NOT NULL DEFAULT 1, years REAL, wear TEXT);`,
+  `-- Arrest, sale and receivership of land, files for the central enforcement court and proof of service.
+   CREATE TABLE publicArrests (
+     id INTEGER PRIMARY KEY, clientId INTEGER NOT NULL REFERENCES clients(id), nr INTEGER NOT NULL, partnerId INTEGER NOT NULL REFERENCES partners(id), reference TEXT, date TEXT NOT NULL, court TEXT, claims TEXT NOT NULL, amount INTEGER NOT NULL, deposit INTEGER NOT NULL, reason TEXT NOT NULL,
+     signedOn TEXT, receivedOn TEXT, refusedOn TEXT, note TEXT, servedOn TEXT, liftedOn TEXT, liftReason TEXT, endedOn TEXT, documentId INTEGER REFERENCES documents(id), liftId INTEGER REFERENCES documents(id), createdBy INTEGER NOT NULL, UNIQUE (clientId, nr));
+   CREATE TABLE publicArrestActs (
+     id INTEGER PRIMARY KEY, clientId INTEGER NOT NULL REFERENCES clients(id), arrestId INTEGER NOT NULL REFERENCES publicArrests(id) ON DELETE CASCADE, kind TEXT NOT NULL CHECK (kind IN ('bank','wage','other','goods','land')), date TEXT NOT NULL, holder TEXT NOT NULL,
+     subject TEXT NOT NULL DEFAULT '', fee INTEGER NOT NULL DEFAULT 0, servedOn TEXT, endedOn TEXT, seizureId INTEGER REFERENCES publicSeizures(id), documentId INTEGER REFERENCES documents(id), copyId INTEGER REFERENCES documents(id), liftId INTEGER REFERENCES documents(id));
+   CREATE TABLE publicLandCases (
+     id INTEGER PRIMARY KEY, clientId INTEGER NOT NULL REFERENCES clients(id), nr INTEGER NOT NULL, reference TEXT NOT NULL, partnerId INTEGER NOT NULL REFERENCES partners(id), kind TEXT NOT NULL CHECK (kind IN ('sale','receivership','both','claim')), joined INTEGER NOT NULL DEFAULT 0, date TEXT NOT NULL,
+     court TEXT NOT NULL, plots TEXT NOT NULL, claims TEXT NOT NULL, amount INTEGER NOT NULL, tried TEXT NOT NULL DEFAULT '', fee INTEGER NOT NULL DEFAULT 0, feeItemId INTEGER, courtNr TEXT, seizedOn TEXT, hearingOn TEXT, endedOn TEXT, result TEXT, note TEXT,
+     documentId INTEGER REFERENCES documents(id), copyId INTEGER REFERENCES documents(id), claimId INTEGER REFERENCES documents(id), endId INTEGER REFERENCES documents(id), createdBy INTEGER NOT NULL, UNIQUE (clientId, nr));
+   CREATE TABLE publicServices (
+     id INTEGER PRIMARY KEY, clientId INTEGER NOT NULL REFERENCES clients(id), subjectId INTEGER NOT NULL REFERENCES documents(id), partnerId INTEGER REFERENCES partners(id), receiver TEXT NOT NULL, way TEXT NOT NULL, sentOn TEXT NOT NULL, reason TEXT, place TEXT NOT NULL DEFAULT '', note TEXT,
+     servedOn TEXT, failedOn TEXT, documentId INTEGER REFERENCES documents(id), proofId INTEGER REFERENCES documents(id), createdBy INTEGER NOT NULL);
+   CREATE INDEX publicServicesBySubject ON publicServices(clientId, subjectId);
+   ALTER TABLE publicDisclosures ADD COLUMN identity TEXT;
+   CREATE TABLE publicCourtFiles (
+     id INTEGER PRIMARY KEY, clientId INTEGER NOT NULL REFERENCES clients(id), disclosureId INTEGER NOT NULL REFERENCES publicDisclosures(id), kind TEXT NOT NULL CHECK (kind IN ('assets','entry')), change TEXT, key TEXT NOT NULL, at TEXT NOT NULL, xml TEXT NOT NULL,
+     state TEXT NOT NULL DEFAULT 'ready' CHECK (state IN ('ready','entered','held','refused','dropped')), number TEXT, answer TEXT, answeredOn TEXT, createdBy INTEGER NOT NULL);`,
 ]

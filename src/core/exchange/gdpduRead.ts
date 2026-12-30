@@ -1,7 +1,7 @@
 import { XMLParser } from 'fast-xml-parser'
 import { isDate, makeDate } from '../dates.ts'
 import type { CsvSheet } from './csvTable.ts'
-import { FormatError, fromBytes, readCsv } from './text.ts'
+import { FormatError, fromBytes, maxCells, readCsv, tooMany } from './text.ts'
 
 /** Reads any data set after the Beschreibungsstandard für die Datenträgerüberlassung: index.xml and the tables it describes. */
 
@@ -85,7 +85,7 @@ function readTableHead(t: Node): GdpduTable {
     url, name: word(t.Name) || url, about: word(t.Description), columns, charset: ['UTF8', 'UTF16', 'UTF7', 'OEM', 'Macintosh'].find((c) => t[c] !== undefined) ?? 'ANSI',
     decimal: decode(t.DecimalSymbol) || ',', grouping: t.DigitGroupingSymbol === undefined ? '.' : decode(t.DigitGroupingSymbol), skip: Number(word(t.SkipNumBytes)) || 0,
     firstRow, lastRow: length ? firstRow + length - 1 : Number(word(range.To)) || null, epoch: word(t.Epoch) && Number.isFinite(epoch) ? epoch : 30,
-    delimiter: decode(body.ColumnDelimiter) || ';', recordEnd: decode(body.RecordDelimiter) || (fixed && body.Length ? '' : '\r\n'), quote: body.TextEncapsulator === undefined ? '"' : decode(body.TextEncapsulator), recordLength: fixed ? Number(word(body.Length)) || null : null,
+    delimiter: decode(body.ColumnDelimiter) || ';', recordEnd: decode(body.RecordDelimiter) || (fixed && body.Length ? '' : '\r\n'), quote: body.TextEncapsulator === undefined ? '"' : decode(body.TextEncapsulator), recordLength: fixed ? Math.trunc(Number(word(body.Length))) || null : null,
     from: readDay(word(validity.Range?.From), dayFormat, 30) || null, to: readDay(word(validity.Range?.To), dayFormat, 30) || null,
   }
 }
@@ -143,6 +143,7 @@ export function readTable(t: GdpduTable, bytes: Uint8Array): CsvSheet {
     rows.forEach((cells, i) => all.push({ cells, line: lines[i]! }))
   }
   const used = all.filter(({ line }) => line >= t.firstRow && (t.lastRow === null || line <= t.lastRow))
+  if (used.length * t.columns.length > maxCells) throw tooMany()
   return { header: t.columns.map((c) => c.name), rows: used.map(({ cells }) => t.columns.map((c, i) => valueOf(t, c, cells[i] ?? ''))), lines: used.map((r) => r.line) }
 }
 

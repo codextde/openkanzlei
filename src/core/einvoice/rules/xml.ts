@@ -35,6 +35,8 @@ function decode(raw: string): string {
   })
 }
 
+/** Real documents have some twenty of each. Every level and every namespace costs time, and files come from strangers. */
+const [deepest, mostSpaces] = [500, 100]
 const xsi = 'http://www.w3.org/2001/XMLSchema-instance'
 
 export function parseXml(source: string): XmlElement {
@@ -91,6 +93,7 @@ export function parseXml(source: string): XmlElement {
       const match = openTag.exec(xml)
       if (!match) return fail(at, 'Ein Element ist nicht richtig geschrieben')
       if (!current && root) fail(at, 'Die Datei hat mehr als ein oberstes Element')
+      if (scopes.length > deepest) fail(at, 'Die Elemente sind zu tief ineinander verschachtelt')
       const element = open(match, current, scopes, (message) => fail(at, message))
       if (current) (current as XmlElement).children.push(element)
       else root = element
@@ -117,6 +120,7 @@ function open(match: RegExpExecArray, parent: XmlElement | null, scopes: Map<str
     if (name === 'xmlns' || name.startsWith('xmlns:')) {
       if (scope === scopes.at(-1)) scope = new Map(scope)
       scope.set(name.slice(6), value)
+      if (scope.size > mostSpaces) fail('Die Datei erklärt zu viele Namensräume')
     }
   }
   const spaceOf = (name: string) => {

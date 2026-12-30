@@ -40,7 +40,7 @@ Auf der Seite [Fragen](/m/:id/fragen) antwortet die KI aus der Buchführung und 
 
 1. Schreiben Sie die Frage in das Feld unten. **Enter** schickt sie ab.
 2. Soll es um ein bestimmtes Schreiben gehen, klicken Sie auf das Blatt neben dem Feld und wählen das Dokument.
-3. Prüfen Sie die Antwort. Die Verweise darin öffnen Konto, Buchung, Beleg, Vorschrift oder Entscheidung. Eine Vorschrift ohne Verweis hat die KI nicht nachgelesen. Fragen Sie nach einem früheren Jahr, liest sie die Fassung dieses Jahres. Fehlt sie der Kanzlei, steht das in der Antwort.
+3. Prüfen Sie die Antwort. Die Verweise darin öffnen Konto, Buchung, Beleg, Vorschrift oder Entscheidung. Eine Vorschrift ohne Verweis hat die KI nicht nachgelesen. Fragen Sie nach einem früheren Jahr, liest sie die Fassung dieses Jahres. Fehlt sie der Kanzlei, steht das in der Antwort. Eine Anmerkung aus dem [Kanzleikommentar](gesetze.md#kanzleikommentar-schreiben) nennt sie mit Namen und Datum als Meinung der Kanzlei. Verlagswerke liest sie nur, wenn die Kanzlei sie [freigegeben](gesetze.md#verlagswerke-hochladen) hat.
 4. „Als Notiz ablegen“ speichert die Antwort als PDF im Ordner „Notizen“ der [Dokumente](/m/:id/dokumente). Der Mandant sieht sie nicht.
 5. „Als Brief weiterschreiben“ legt einen Entwurf an und öffnet ihn unter [Briefe](/m/:id/briefe).
 

@@ -2,7 +2,7 @@ import { endOfMonth } from '../../../core/dates.ts'
 import { municipalAccount } from '../../../core/payroll/municipal.ts'
 import { collect, payrollAccounts, type PostingItem } from '../../../core/payroll/posting.ts'
 import { fullName } from '../../../core/payroll/record.ts'
-import { sumLines } from '../../../core/payroll/slip.ts'
+import { keptTax, sumLines } from '../../../core/payroll/slip.ts'
 import { standardWageTypes } from '../../../core/payroll/wagetypes.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
@@ -17,7 +17,7 @@ const known = { skr03: standard('skr03'), skr04: standard('skr04') }
 /** Account as the client keeps it. The numbers of our wage types mean SKR03 or SKR04, all others were typed for this chart. */
 export function payAccount(db: Db, client: Client, nr: string, official = false): string {
   const chart = getChart(db, client)
-  const municipal = profileOf(client)
+  const municipal = profileOf(db, client)
   if (municipal) return municipalAccount(municipal, client.chart, nr, official) ?? chart.pad(nr)
   return known[client.chart].has(nr) ? chart.std(nr) : chart.pad(nr)
 }
@@ -36,8 +36,8 @@ export const runPostings = (db: Db, client: Client, results: Result[]): PostingI
   collect(results, client.chart).map((i) => ({ ...i, debit: payAccount(db, client, i.debit, i.official), credit: payAccount(db, client, i.credit, i.official) })).filter((i) => i.debit !== i.credit)
 
 /** Income and expense of a municipality belong to a product, which is the cost centre of the person. */
-function requireProducts(client: Client, results: Result[]): void {
-  if (!profileOf(client)) return
+function requireProducts(db: Db, client: Client, results: Result[]): void {
+  if (!profileOf(db, client)) return
   const without = [...new Set(results.filter((r) => !r.slip.person.costs.length).map((r) => fullName(r.slip.person)))]
   if (without.length) throw new AppError(`Ohne Produkt lässt sich nicht buchen: ${without.slice(0, 5).join(', ')}${without.length > 5 ? ` und ${without.length - 5} weitere` : ''}. Bitte tragen Sie es beim Mitarbeiter als Kostenstelle ein.`)
 }
@@ -46,7 +46,7 @@ function requireProducts(client: Client, results: Result[]): void {
 export function bookRun(db: Db, client: Client, run: RunRow, userId: number | null): number[] {
   if (!payrollSettings(client).booking) return []
   const results = storedRun(db, run)
-  requireProducts(client, results)
+  requireProducts(db, client, results)
   const items = runPostings(db, client, results)
   const ids = post(
     db, client.id,
@@ -76,10 +76,10 @@ export function reconcile(db: Db, client: Client, run: RunRow): { entries: Entry
   const positive = (r: Result) => both(r, (s) => Math.max(0, s.payout))
   const rows: { label: string; nr: string; run: number }[] = [
     { label: 'Nettolöhne', nr: a.wages, run: sum(positive) },
-    { label: 'Lohn- und Kirchensteuer', nr: a.tax, run: sum((r) => change(r).tax + both(r, flat)) },
+    { label: 'Lohn- und Kirchensteuer', nr: a.tax, run: sum((r) => change(r).tax + both(r, flat) - both(r, (s) => keptTax(s).support + keptTax(s).ship)) },
     { label: 'Sozialversicherung', nr: a.social, run: sum((r) => both(r, (s) => s.sv.employee + s.sv.employer + s.sv.levies + s.sv.flatTax)) },
     ...(results.some((r) => r.slip.construction || r.before?.construction) ? [{ label: 'Sozialkasse und Winterumlage', nr: a.fund, run: sum((r) => both(r, (s) => sumLines(s.lines, (l) => l.nr.startsWith('52') && l.nr !== '5230'))) }] : []),
-    ...(profileOf(client) ? [{ label: 'Zusatzversorgung und Einbehalte', nr: a.claims, run: sum((r) => both(r, (s) => sumLines(s.lines, (l) => l.payee !== undefined))) }] : [{ label: 'Verrechnungskonto', nr: a.clearing, run: 0 }]),
+    ...(profileOf(db, client) ? [{ label: 'Zusatzversorgung und Einbehalte', nr: a.claims, run: sum((r) => both(r, (s) => sumLines(s.lines, (l) => l.payee !== undefined))) }] : [{ label: 'Verrechnungskonto', nr: a.clearing, run: 0 }]),
   ]
   const balance = (account: string) => entries.reduce((n, e) => n + entryPostings(db, e.id).filter((p) => p.account === account).reduce((m, p) => m + p.credit - p.debit, 0), 0)
   // A municipal chart keeps several debts on one account.

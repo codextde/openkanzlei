@@ -1,6 +1,7 @@
 import { addMonths, formatDate, today } from '../../../core/dates.ts'
 import { assessedField, mentions, type Notice, readNotice, taxReturnKinds } from '../../../core/elster/notice.ts'
-import { readable, type ReadableLine } from '../../../core/elster/readable.ts'
+import { readNoticeLines } from '../../../core/elster/noticeLines.ts'
+import { amountFields, readable, type ReadableLine } from '../../../core/elster/readable.ts'
 import { type Delivery, nextWorkday, objectionDeadline } from '../../../core/tax/deadlines.ts'
 import { formatEuro } from '../../../core/money.ts'
 import { isPeriod, periodLabel } from '../../../core/vat/periods.ts'
@@ -43,6 +44,18 @@ interface Row extends Omit<AssessmentInput, 'lines' | 'received'> {
 export const assessable = (type: string): 'here' | 'taxes' | null => (assessedField[type] ? 'here' : taxReturnKinds[type] ? 'taxes' : null)
 const ref = (a: Pick<Row, 'id' | 'clientId'>) => `filingAssessment:${a.clientId}:${a.id}`
 const linesOf = (f: Filing): ReadableLine[] => readable(f.type, f.version, f.xml)
+export interface ComparedLine {
+  key: string
+  code: string
+  label: string
+  ours: number
+  theirs: number
+}
+/** Every amount the form has room for beside the tax itself; what the filing leaves empty counts as zero, for the office may fill it. */
+const comparable = (f: Filing): Map<string, Omit<ComparedLine, 'theirs'>> => {
+  const filed = new Map(linesOf(f).flatMap((l) => (l.key && l.cents !== undefined ? [[l.key, l.cents]] : [])))
+  return new Map(amountFields(f.type, f.version).filter((x) => x.key !== assessedField[f.type]).map(({ key, code, label }) => [key, { key, code, label, ours: filed.get(key) ?? 0 }]))
+}
 /** The amount the office either follows or changes. */
 export const declaredAmount = (f: Filing): number | null => (assessedField[f.type] ? (linesOf(f).find((l) => l.key === assessedField[f.type])?.cents ?? f.amount ?? 0) : null)
 
@@ -56,14 +69,14 @@ function rowOf(db: Db, filing: Filing, id: number): Row {
 }
 
 export function assessmentsOf(db: Db, filing: Filing) {
-  const known = new Map(linesOf(filing).flatMap((l) => (l.key ? [[l.key, l]] : [])))
+  const known = comparable(filing)
   return db
     .all<Row & { postStatus: string | null; postSent: string | null }>('SELECT a.*, p.status AS postStatus, p.sentAt AS postSent FROM filingAssessments a LEFT JOIN postItems p ON p.id = a.postId WHERE a.filingId = ? AND a.clientId = ? ORDER BY a.date DESC, a.id DESC', [filing.id, filing.clientId])
     .map(({ lines, postStatus, postSent, clientId: _, filingId: __, ...a }) => {
       const difference = a.amount - a.declared
       return {
         ...a, difference,
-        lines: Object.entries(json<Record<string, number>>(lines, {})).map(([key, theirs]) => ({ key, code: known.get(key)?.code ?? '', label: known.get(key)?.label ?? key, ours: known.get(key)?.cents ?? 0, theirs })),
+        lines: Object.entries(json<Record<string, number>>(lines, {})).map(([key, theirs]): ComparedLine => ({ ...(known.get(key) ?? { key, code: '', label: key, ours: 0 }), theirs })),
         // § 18 Abs. 4 Satz 2 UStG: one month after delivery. Wage tax is due at once, the assessment names the day.
         payUntil: difference > 0 && filing.type !== 'LStA' ? nextWorkday(addMonths(a.delivered, 1), placeOf(db, filing.clientId)) : null,
         objection: a.postId ? { postId: a.postId, sentAt: postStatus === 'done' ? postSent : null } : null,
@@ -78,8 +91,8 @@ export function saveAssessment(db: Db, filing: Filing, input: AssessmentInput, i
   if (!isFiled(filing.status)) throw new AppError('Diese Meldung ist noch nicht abgegeben.')
   if (input.date > today()) throw new AppError('Das Datum des Bescheids liegt in der Zukunft.', 'date')
   if (input.documentId) getDocument(db, filing.clientId, input.documentId)
-  const known = new Map(linesOf(filing).flatMap((l) => (l.key && l.key !== assessedField[filing.type] ? [[l.key, l.cents]] : [])))
-  const lines = Object.fromEntries(Object.entries(input.lines).filter(([key, value]) => known.has(key) && known.get(key) !== value))
+  const known = comparable(filing)
+  const lines = Object.fromEntries(Object.entries(input.lines).filter(([key, value]) => known.has(key) && known.get(key)!.ours !== value))
   const { delivered, end } = objectionDeadline(input.date, placeOf(db, filing.clientId), { delivery: input.delivery, received: input.received ?? undefined })
   const values = { ...input, received: input.received ?? null, lines: JSON.stringify(lines), delivered, objectionEnd: end, declared }
   if (id) {
@@ -114,12 +127,26 @@ export function objectToAssessment(db: Db, filing: Filing, id: number, user: Pic
   })
 }
 
-/** Files the assessment, e.g. as downloaded from Mein ELSTER, and reads day and amount where it can. */
-export async function storeAssessmentFile(db: Db, filing: Filing, file: { name: string; mime: string; bytes: Uint8Array }, userId: number | null): Promise<{ documentId: number; read: Notice & { fits: boolean | null } }> {
+export interface ReadNotice extends Notice {
+  /** Whether the paper names the period of the filing. */
+  fits: boolean | null
+  /** Every amount found, also where the office follows the return. */
+  lines: ComparedLine[]
+  /** Rows with an amount that belong to no field. */
+  unclear: string[]
+}
+/** Files the assessment, e.g. as downloaded from Mein ELSTER, and reads day, tax and the single amounts where it can. */
+export async function storeAssessmentFile(db: Db, filing: Filing, file: { name: string; mime: string; bytes: Uint8Array }, userId: number | null): Promise<{ documentId: number; read: ReadNotice }> {
   if (file.mime !== 'application/pdf' && !file.mime.startsWith('image/')) throw new AppError('Bitte den Bescheid als PDF oder Bild hochladen.')
   const documentId = saveDocument(db, { clientId: filing.clientId, ...file, kind: 'assessment', status: 'filed', title: `Bescheid ${filing.title}`, date: today(), source: 'upload', data: { filing: filing.id }, userId })
   // The tax returns have a reader of their own.
-  if (assessable(filing.type) !== 'here') return { documentId, read: { date: null, amount: null, fits: null } }
+  if (assessable(filing.type) !== 'here') return { documentId, read: { date: null, amount: null, interest: null, fits: null, lines: [], unclear: [] } }
   const text = await extract(file.bytes, file.mime).then(({ pages }) => layout(pages).rows.map((r) => r.text).join('\n')).catch(() => '')
-  return { documentId, read: { ...readNotice(text), fits: mentions(text, filing.period) } }
+  return { documentId, read: { ...readNotice(text), fits: mentions(text, filing.period), ...comparison(filing, text) } }
+}
+
+export function comparison(filing: Filing, text: string): Pick<ReadNotice, 'lines' | 'unclear'> {
+  const known = comparable(filing)
+  const { lines, unclear } = readNoticeLines(text, filing.type, amountFields(filing.type, filing.version))
+  return { lines: Object.entries(lines).flatMap(([key, theirs]) => (known.has(key) ? [{ ...known.get(key)!, theirs }] : [])), unclear }
 }

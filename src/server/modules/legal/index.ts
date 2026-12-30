@@ -15,21 +15,26 @@ import { fileApi, fileRoutes } from './files.ts'
 import { refreshLibrary } from './library.ts'
 import { libraryApi, libraryRoutes } from './libraryApi.ts'
 import { matterApi } from './matters.ts'
+import { messageApi, messageRoutes } from './messages.ts'
 import { moneyApi, moneyRoutes } from './money.ts'
 import { refreshPapers } from './papers.ts'
 import { papersApi, papersRoutes } from './papersApi.ts'
 import { claimRoutes } from './printClaims.ts'
 import { readOwnLetters } from './quoting.ts'
-import { legalAccountSchema, legalAssessmentSchema, legalEnforcementSchema, legalInputTaxSchema, legalSchema, legalWritingSchema, librarySchema, libraryTriesSchema, libraryVersionSchema } from './schema.ts'
+import { receivedApi, receivedRoutes } from './received.ts'
+import { legalAccountSchema, legalAssessmentSchema, legalEnforcementSchema, legalInputTaxSchema, legalRecordSchema, legalSchema, legalWritingSchema, libraryOwnSchema, librarySchema, libraryTriesSchema, libraryVersionSchema } from './schema.ts'
 import { blockApi } from './textBlocks.ts'
+import { bookApi, bookRoutes, tidyBooks } from './books.ts'
+import { anchorComments, commentApi, commentRoutes } from './comments.ts'
+import { stateLawRoutes } from './stateLaws.ts'
 import { trustApi, trustRoutes } from './trustApi.ts'
 import { ownBooks } from './trust.ts'
 import { bankAccounts } from '../bank/accounts.ts'
 
 export default defineModule({
-  migrations: [legalSchema, legalAssessmentSchema, legalAccountSchema, legalEnforcementSchema, legalWritingSchema, legalInputTaxSchema, librarySchema, libraryVersionSchema, libraryTriesSchema],
+  migrations: [legalSchema, legalAssessmentSchema, legalAccountSchema, legalEnforcementSchema, legalWritingSchema, legalInputTaxSchema, librarySchema, libraryVersionSchema, libraryTriesSchema, legalRecordSchema, libraryOwnSchema],
   api: {
-    ...matterApi, ...dateApi, ...fileApi, ...feeApi, ...assessmentApi, ...accountApi, ...moneyApi, ...trustApi, ...claimApi, ...enforcementApi, ...blockApi, ...dictationApi, ...libraryApi, ...papersApi,
+    ...matterApi, ...dateApi, ...fileApi, ...messageApi, ...receivedApi, ...feeApi, ...assessmentApi, ...accountApi, ...moneyApi, ...trustApi, ...claimApi, ...enforcementApi, ...blockApi, ...dictationApi, ...libraryApi, ...papersApi, ...commentApi, ...bookApi,
     settings: firm('kanzlei:read', {}, (c) => {
       const own = ownBooks(c.db)
       return { ...legalSettings(c.db), books: own && { name: c.can('kanzlei:read', own.id) ? own.name : 'Bücher der Kanzlei', accounts: bankAccounts(c.db, own.id).map((a) => ({ id: a.id, name: a.name, account: a.account })) } }
@@ -46,7 +51,7 @@ export default defineModule({
       return true
     }),
   },
-  routes: { ...fileRoutes, ...feeRoutes, ...assessmentRoutes, ...accountRoutes, ...moneyRoutes, ...trustRoutes, ...claimRoutes, ...enforcementRoutes, ...dictationRoutes, ...libraryRoutes, ...papersRoutes },
-  jobs: [{ name: 'legal.library', every: 60, run: (db) => refreshLibrary(db) }, { name: 'legal.papers', every: 5, run: (db) => refreshPapers(db) }, { name: 'legal.quotations', every: 60, run: async (db) => void (await readOwnLetters(db)) }],
+  routes: { ...fileRoutes, ...messageRoutes, ...receivedRoutes, ...feeRoutes, ...assessmentRoutes, ...accountRoutes, ...moneyRoutes, ...trustRoutes, ...claimRoutes, ...enforcementRoutes, ...dictationRoutes, ...libraryRoutes, ...papersRoutes, ...stateLawRoutes, ...commentRoutes, ...bookRoutes },
+  jobs: [{ name: 'legal.library', every: 60, run: (db) => refreshLibrary(db) }, { name: 'legal.papers', every: 5, run: (db) => refreshPapers(db) }, { name: 'legal.quotations', every: 60, run: async (db) => void (await readOwnLetters(db)) }, { name: 'legal.own', every: 60, run: async (db) => (anchorComments(db), await tidyBooks(db)) }],
   demo,
 })

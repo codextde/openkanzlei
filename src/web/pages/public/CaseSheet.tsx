@@ -10,6 +10,7 @@ import { type Case, planBadge } from './Enforcement.tsx'
 import { Errands } from './Errands.tsx'
 import { Goods } from './Goods.tsx'
 import { ItemsTable } from './Items.tsx'
+import { LandCaseDialog, LandCases } from './LandCases.tsx'
 import { MortgageDialog, Mortgages } from './Mortgages.tsx'
 import { SendRequestDialog } from './Requests.tsx'
 import { SeizeDialog, Seizures } from './Seizures.tsx'
@@ -19,7 +20,7 @@ import { FormDialog, type TownScope } from './shared.tsx'
 export function CaseSheet({ scope, found, may, onClose }: { scope: TownScope; found: Case; may: boolean; onClose: () => void }) {
   const { clientId, day, info } = scope
   const { data } = api.public.account.use({ clientId, reference: found.reference })
-  const [asking, setAsking] = useState<'seize' | 'plan' | 'end' | 'request' | 'disclose' | 'land' | null>(null)
+  const [asking, setAsking] = useState<'seize' | 'plan' | 'end' | 'request' | 'disclose' | 'land' | 'court' | null>(null)
   const { plan, sums } = found
   const agreed = plan !== null && (plan.state === 'running' || plan.state === 'late')
   const act = may && !found.civil && sums.total > 0 && !agreed && info.enforcementLaw !== ''
@@ -29,7 +30,7 @@ export function CaseSheet({ scope, found, may, onClose }: { scope: TownScope; fo
       open size="lg" title={found.name} hint={`Kassenzeichen ${formatReference(found.reference)}${found.office ? `, für ${found.office}` : ''}`} onClose={onClose}
       footer={may && sums.total > 0 && <div className="flex flex-wrap justify-end gap-2">
         {act && <Menu trigger={(props) => <Button icon={ChevronDown} {...props}>Weitere Maßnahmen</Button>} items={[
-          info.further.disclose && { label: 'Vermögensauskunft verlangen', onSelect: () => setAsking('disclose') }, info.further.land && { label: 'Hypothek eintragen lassen', onSelect: () => setAsking('land') }, !found.office && { label: 'Andere Behörde ersuchen', onSelect: () => setAsking('request') },
+          info.further.disclose && { label: 'Vermögensauskunft verlangen', onSelect: () => setAsking('disclose') }, info.further.land && { label: 'Hypothek eintragen lassen', onSelect: () => setAsking('land') }, info.further.land && { label: 'Grundstück versteigern oder verwalten lassen', onSelect: () => setAsking('court') }, !found.office && { label: 'Andere Behörde ersuchen', onSelect: () => setAsking('request') },
         ]} />}
         {!plan && <Button icon={CalendarClock} onClick={() => setAsking('plan')}>Raten vereinbaren</Button>}
         {act && <Button look="primary" icon={Landmark} onClick={() => setAsking('seize')}>Forderung pfänden</Button>}
@@ -49,12 +50,14 @@ export function CaseSheet({ scope, found, may, onClose }: { scope: TownScope; fo
         <Goods scope={scope} may={may} reference={found.reference} />
         <Disclosures scope={scope} may={may} reference={found.reference} />
         <Mortgages scope={scope} may={may} reference={found.reference} />
+        <LandCases scope={scope} may={may} reference={found.reference} />
       </div>
       {asking === 'seize' && <SeizeDialog scope={scope} found={found} onClose={close} />}
       {asking === 'plan' && <PlanDialog scope={scope} found={found} onClose={close} />}
       {asking === 'end' && plan && <EndDialog clientId={clientId} day={day} id={plan.id} onClose={close} />}
       {asking === 'disclose' && <SummonDialog scope={scope} found={found} onClose={close} />}
       {asking === 'land' && <MortgageDialog scope={scope} found={found} onClose={close} />}
+      {asking === 'court' && <LandCaseDialog scope={scope} found={found} onClose={close} />}
       {asking === 'request' && <SendRequestDialog scope={scope} found={found} onClose={close} />}
     </Sheet>
   )

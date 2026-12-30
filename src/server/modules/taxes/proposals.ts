@@ -12,7 +12,7 @@ import { type BookingProposal, dayProblem, findBooked, type Move, payingAccount,
 import { dueTitle } from './states.ts'
 import { type LedgerTax, taxAccount, taxPlaces } from './taxAccounts.ts'
 
-type Amounts = Pick<DueRow, 'tax' | 'year' | 'kind' | 'quarter' | 'main' | 'soli' | 'church' | 'period' | 'vatReturnId'>
+type Amounts = Pick<DueRow, 'tax' | 'year' | 'kind' | 'quarter' | 'main' | 'soli' | 'church' | 'period' | 'vatReturnId' | 'town'>
 /** The surcharge inside a payment. Several payments of one due together reach exactly its amounts. */
 function soliIn(due: Amounts, before: Cents, amount: Cents): Cents {
   const parts = [due.main, due.soli, due.church]

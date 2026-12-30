@@ -1,4 +1,4 @@
-import { fullHours, placeProblem, type Tariff, withPay } from '../../../core/payroll/tariff.ts'
+import { fullHours, placeProblem, type StepBreak, stepBreaks, type Tariff, withPay } from '../../../core/payroll/tariff.ts'
 import { officialTariffs } from '../../../core/payroll/officialData.ts'
 import { shippedTariffs } from '../../../core/payroll/tariffData.ts'
 import type { EmployeeRecord } from '../../../core/payroll/record.ts'
@@ -23,8 +23,10 @@ const home = (db: Db, employeeId: number) => db.one<{ id: number; state: string 
 export function paidHistory<C extends { validFrom: string; patch: Partial<EmployeeRecord>; note: string | null }>(db: Db, employeeId: number, list: C[]): (C & { derived?: true })[] {
   if (!list.some((c) => c.patch.tariff)) return list
   const client = home(db, employeeId)
-  return withPay(list, tariffs(db, client.id), client.state)
+  return withPay(list, tariffs(db, client.id), client.state, (t) => breaksOf(db, employeeId, t))
 }
+export const breaksOf = (db: Db, employeeId: number, t: Tariff | undefined): StepBreak[] =>
+  t?.agreement ? stepBreaks(t.agreement, db.all<{ kind: string; start: string; end: string }>('SELECT kind, start, "end" FROM payAbsences WHERE employeeId = ?', [employeeId])) : []
 
 /** Refuses a place the pay cannot be read from. */
 export function checkPlace(db: Db, clientId: number, e: Pick<EmployeeRecord, 'tariff' | 'workState'>, date: string): void {

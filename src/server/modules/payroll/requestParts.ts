@@ -1,6 +1,8 @@
 import type { IsoDate } from '../../../core/dates.ts'
 import type { MonthAbsence } from '../../../core/payroll/month.ts'
+import type { FieldValues } from '../../../core/payroll/recordFormat.ts'
 import type { Answers, RequestKindName } from '../../../core/payroll/requestKinds.ts'
+import type { XmlFields } from '../../../core/payroll/xmlSchema.ts'
 import type { Client } from '../../module.ts'
 import type { Case } from './compute.ts'
 
@@ -28,7 +30,8 @@ export interface SheetInput {
   answers: Answers
   absences: MonthAbsence[]
 }
-export type Part = Partial<Omit<RequestSheet, 'fields'>> & { fields: Fields }
+/** `record`: the same figures as blocks of the data record (DSLW, DSAB, DSNE); `xml`: for the procedures with a schema. */
+export type Part = Partial<Omit<RequestSheet, 'fields'>> & { fields: Fields; record?: FieldValues; xml?: XmlFields }
 
 export const yes = (v: unknown) => (v ? 'Ja' : 'Nein')
 

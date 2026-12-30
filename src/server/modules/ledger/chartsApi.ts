@@ -1,11 +1,11 @@
 import { z } from 'zod'
 import { chartColumns, type LedgerKind } from '../../../core/ledger/chartTable.ts'
-import { fromBytes, guessSeparator, readCsv } from '../../../core/exchange/text.ts'
-import { readXlsx } from '../../../core/xlsxRead.ts'
 import type { VatCode } from '../../../core/vat/codes.ts'
 import { getClient } from '../../access.ts'
 import { AppError, client, type Ctx, fileResponse, firm, type RouteCtx, zId } from '../../module.ts'
 import { xlsx } from '../../xlsx.ts'
+import { readList } from '../documents/read/extract.ts'
+import { places } from './accounts.ts'
 import { getChart, standardChart } from './chart.ts'
 import { acceptGuesses, assignChart, chartAccounts, chartGaps, copyChart, exportRows, importChart, ownChart, ownCharts, removeChart, removeChartAccount, saveChartAccount } from './ownCharts.ts'
 import { placeLists } from './places.ts'
@@ -83,10 +83,8 @@ export const chartRoutes = {
     if (file.size > largest) throw new AppError('Die Datei ist größer als 10 MB. Das kann kein Kontenrahmen sein.')
     const input = z.object({ name, base }).safeParse({ name: form.get('name'), base: form.get('base') })
     if (!input.success) throw new AppError(input.error.issues[0]!.message, 'name')
-    const bytes = new Uint8Array(await file.arrayBuffer())
-    const text = () => fromBytes(bytes)
-    const rows = readXlsx(bytes) ?? readCsv(text(), guessSeparator(text()))
-    const result = importChart(c.db, input.data.name, input.data.base, rows, c.user.id)
+    const read = await readList(new Uint8Array(await file.arrayBuffer()), 'chart', { base: standardChart(input.data.base), places })
+    const result = importChart(c.db, input.data.name, input.data.base, read, c.user.id)
     c.audit('import', 'ownChart', result.id, { file: file.name, ...input.data })
     return Response.json(result)
   },

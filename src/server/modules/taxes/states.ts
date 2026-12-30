@@ -28,9 +28,10 @@ export type AssessmentStatus = keyof typeof assessmentStates
 export const dueKinds = { prepayment: 'Vorauszahlung', assessment: 'Abschlusszahlung', interest: 'Zinsen', fee: 'Zuschlag' } as const
 export const taxNames = { est: 'Einkommensteuer', kst: 'Körperschaftsteuer', gewst: 'Gewerbesteuer', kapest: 'Kapitalertragsteuer', ust: 'Umsatzsteuer', lsta: 'Lohnsteuer' } as const
 export type TaxName = keyof typeof taxNames
-/** `period`: "2026-03", "2026-Q1" or "2026-S" for the special prepayment of the VAT; empty for a whole year. */
-export function dueTitle(d: { tax: TaxName; kind: keyof typeof dueKinds; quarter: number | null; year: number; period?: string | null }): string {
-  if (d.kind === 'prepayment') return `${taxNames[d.tax]}, ${d.quarter}. Vorauszahlung ${d.year}`
-  const tax = d.period?.endsWith('-S') ? `${taxNames[d.tax]}-Sondervorauszahlung ${d.year}` : `${taxNames[d.tax]} ${d.period ? periodLabel(d.period) : d.year}`
+/** `period`: "2026-03", "2026-Q1" or "2026-S" for the special prepayment of the VAT; empty for a whole year. `town`: the one that asks for a trade tax. */
+export function dueTitle(d: { tax: TaxName; kind: keyof typeof dueKinds; quarter: number | null; year: number; period?: string | null; town?: string }): string {
+  const name = [taxNames[d.tax], d.town].filter(Boolean).join(' ')
+  if (d.kind === 'prepayment') return `${name}, ${d.quarter}. Vorauszahlung ${d.year}`
+  const tax = d.period?.endsWith('-S') ? `${name}-Sondervorauszahlung ${d.year}` : `${name} ${d.period ? periodLabel(d.period) : d.year}`
   return d.kind === 'assessment' ? tax : `${dueKinds[d.kind]} zur ${tax}`
 }

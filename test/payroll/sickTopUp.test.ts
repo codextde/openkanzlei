@@ -54,6 +54,22 @@ describe('in the payroll', () => {
     expect(clerk().ill().lock('2026-04', entry).line('6030')!.amount).toBe(Math.round((april.net * 18) / 30) - 18 * 70_00)
     expect(clerk().ill().lock('2026-06', entry).line('6030')).toBeUndefined()
   })
+  test('the Krankengeld changes within a month: each rate for its days, a whole month still has 30', () => {
+    const net = clerk().lock('2026-05').slip.net
+    const p = clerk().ill()
+    const rate = (amount: number, start: string, end: string | null) => w.db.insert('payRecurring', { employeeId: p.employeeId, clientId: p.client.id, nr: '6031', rate: amount, start, end })
+    rate(70_00, '2026-03-01', '2026-05-14')
+    rate(74_00, '2026-05-15', null)
+    const line = p.lock('2026-05').line('6030')!
+    expect(line.amount).toBe(net - 14 * 70_00 - 16 * 74_00)
+    // Entitled from 13 April: two days before the change of the 15th, sixteen after it.
+    const april = clerk().ill()
+    const own = (amount: number, start: string, end: string | null) => w.db.insert('payRecurring', { employeeId: april.employeeId, clientId: april.client.id, nr: '6031', rate: amount, start, end })
+    own(70_00, '2026-03-01', '2026-04-14')
+    own(74_00, '2026-04-15', null)
+    const normal = clerk().lock('2026-04').slip.net
+    expect(april.lock('2026-04').line('6030')!.amount).toBe(Math.round((normal * 18) / 30) - 2 * 70_00 - 16 * 74_00)
+  })
   test('the pension fund gets the levy on the pay of the days, even when the Krankengeld is higher (Anlage 3 Satz 3 ATV)', () => {
     const own = { fund: 'vbl-west' as const }
     const normal = clerk({}, own).lock('2026-05').line('5141')!.amount

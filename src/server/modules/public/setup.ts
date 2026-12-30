@@ -10,6 +10,7 @@ import { registerAccounts, unregisterAccounts } from '../ledger/accounts.ts'
 import { forgetChart, standardChart } from '../ledger/chart.ts'
 import { body, type Books, booksOf, configOf, isPublic, liquid, measures, type OfficerRole, officers, products, profileOf, requireProduct, saveConfig, yearNumber } from './base.ts'
 import { lawFor, ruleOf } from './enforcement.ts'
+import { ownState, requireReady } from './frames.ts'
 import { figuresOf } from './funds.ts'
 import { openTotals } from './items.ts'
 import { lastClosed } from './days.ts'
@@ -24,8 +25,8 @@ const usedBy = (db: Db, clientId: number): string[] => Object.entries(uses).filt
 /** Swaps the commercial chart for the municipal one of the state, or one state for another. Only before the first entry. */
 export function setUp(db: Db, c: Client, state: string): void {
   if (!isPublic(c)) throw new AppError('Bitte wählen Sie in den Stammdaten zuerst die Rechtsform „Kommune, öffentliche Körperschaft“.')
-  const profile = states[state]
-  if (!profile) throw new AppError(`Für dieses Land ist kein Kontenrahmen hinterlegt.${notShipped[state] ? ` ${notShipped[state]}` : ''} Hinterlegt sind ${shipped.map((s) => states[s]!.name).join(', ')}.`, 'state')
+  const profile = state === ownState ? requireReady(db, c.id) : states[state]
+  if (!profile) throw new AppError(`Für dieses Land ist kein Kontenrahmen hinterlegt.${notShipped[state] ? ` ${notShipped[state]}` : ''} Hinterlegt sind ${shipped.map((s) => states[s]!.name).join(', ')}. Für jedes andere Land laden Sie den amtlichen Rahmen selbst.`, 'state')
   const before = configOf(c).state
   if (before === state) throw new AppError('Der Kontenrahmen ist schon eingerichtet.')
   if (c.accountLength !== 4) throw new AppError('Der kommunale Kontenrahmen arbeitet mit vier Stellen. Bitte legen Sie den Mandanten mit vierstelligen Sachkonten an.')
@@ -84,14 +85,14 @@ export const setupApi = {
   /** Everything the pages need to know about the municipality. */
   info: client('rewe:read', {}, (c) => {
     if (!isPublic(c.client)) throw new AppError('Dieser Bereich gehört zu Mandanten mit der Rechtsform „Kommune, öffentliche Körperschaft“.')
-    const profile = profileOf(c.client)
+    const profile = profileOf(c.db, c.client)
     const available = shipped.map((s) => ({ state: s, name: states[s]!.name }))
     if (!profile) return { ready: false as const, state: c.client.state, available, reason: notShipped[c.client.state ?? ''] ?? null }
     const b = booksOf(c.db, c.client, c.user.id)
     const mine = officers(b).find((o) => o.userId === c.user.id)
     const rule = ruleOf(b)
     return {
-      ready: true as const, available, state: profile.state, stateName: profile.name, law: profile.law, system: profile.system, texts: profile.texts, sources: profile.sources, config: b.config, defaultRemedy: profile.remedy, dunning: profile.dunning, enforcementLaw: lawFor(b, 'seize'), further: { disclose: lawFor(b, 'disclose') !== '', sale: lawFor(b, 'sale') !== '', land: lawFor(b, 'land') !== '' }, enforcementSources: rule?.sources ?? [], ownEnforcement: { law: !rule, fee: !rule?.fee, travel: !rule?.travel, disclosure: (rule?.disclosure.fee ?? null) === null }, assist: rule?.assist ?? null,
+      ready: true as const, available, own: Boolean(profile.own), state: profile.state, stateName: profile.name, law: profile.law, system: profile.system, texts: profile.texts, sources: profile.sources, config: b.config, defaultRemedy: profile.remedy, dunning: profile.dunning, enforcementLaw: lawFor(b, 'seize'), further: { disclose: lawFor(b, 'disclose') !== '', sale: lawFor(b, 'sale') !== '', land: lawFor(b, 'land') !== '', arrest: lawFor(b, 'arrest') !== '' }, enforcementSources: rule?.sources ?? [], ownEnforcement: { law: !rule, arrest: !rule?.laws.arrest, fee: !rule?.fee, travel: !rule?.travel, disclosure: (rule?.disclosure.fee ?? null) === null }, assist: rule?.assist ?? null,
       asOf: profile.asOf, missing: profile.missing, deadlines: profile.deadlines, livesSource: profile.lives.length ? profile.livesSource : null, ownAccounts: profile.frame.filter((a) => profile.ownAccounts.includes(a.nr)).map(({ nr, name }) => ({ nr, name })), changeable: !usedBy(c.db, c.clientId).length,
       classes: profile.classes, invest: profile.invest, building: profile.building, grants: [...new Set(Object.keys(profile.grantIncome).map((nr) => nr.slice(0, 2)))], deferral: profile.deferral, feePeriod: profile.feePeriod, reserves: profile.reserves, materiality: profile.budget.materiality,
       role: mine?.role ?? null, limit: mine?.payLimit ?? null, products: products(b), measures: measures(b), liquid: liquid(b), cash: profile.accounts.cash, areas: profile.areas, years: fiscalYears(c.db, c.clientId).map((y) => ({ id: y.id, year: yearNumber(y), status: y.status })),
@@ -102,7 +103,7 @@ export const setupApi = {
     c.audit('setup', 'public', c.clientId, i)
     return true
   }),
-  saveSettings: body('rewe:commit', { fundsCheck: z.enum(['block', 'warn']), remedy: z.string().trim().max(4000), office: z.string().trim().max(200), enforcement: z.string().trim().max(200), mayor: z.string().trim().max(120), treasurer: z.string().trim().max(120), materiality: zCents.min(0).nullable().default(null), reminderFee: zCents.min(0).max(100_000).nullable().default(null), enforcementLaw: z.string().trim().max(400).default(''), disclosureLaw: z.string().trim().max(400).default(''), saleLaw: z.string().trim().max(400).default(''), landLaw: z.string().trim().max(400).default(''), disclosureFee: zCents.min(0).max(100_000).nullable().default(null), enforcementRemedy: z.string().trim().max(4000).default(''), seizureFee: zCents.min(0).max(100_000).nullable().default(null), travelFee: zCents.min(0).max(100_000).nullable().default(null) }, (c, { clientId: _, ...i }: any) => {
+  saveSettings: body('rewe:commit', { fundsCheck: z.enum(['block', 'warn']), remedy: z.string().trim().max(4000), office: z.string().trim().max(200), enforcement: z.string().trim().max(200), mayor: z.string().trim().max(120), treasurer: z.string().trim().max(120), materiality: zCents.min(0).nullable().default(null), reminderFee: zCents.min(0).max(100_000).nullable().default(null), enforcementLaw: z.string().trim().max(400).default(''), disclosureLaw: z.string().trim().max(400).default(''), saleLaw: z.string().trim().max(400).default(''), landLaw: z.string().trim().max(400).default(''), arrestLaw: z.string().trim().max(400).default(''), disclosureFee: zCents.min(0).max(100_000).nullable().default(null), enforcementRemedy: z.string().trim().max(4000).default(''), seizureFee: zCents.min(0).max(100_000).nullable().default(null), travelFee: zCents.min(0).max(100_000).nullable().default(null) }, (c, { clientId: _, ...i }: any) => {
     const { fee } = c.profile.dunning
     if (fee.kind === 'own' && i.reminderFee !== null && ((fee.min !== null && i.reminderFee < fee.min) || (fee.max !== null && i.reminderFee > fee.max))) throw new AppError(`Die Mahngebühr liegt zwischen ${formatEuro(fee.min ?? 0)} und ${formatEuro(fee.max ?? 0)} (${c.profile.dunning.law}).`, 'reminderFee')
     saveConfig(c.db, c.clientId, { ...c.config, ...i })

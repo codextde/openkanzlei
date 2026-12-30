@@ -4,7 +4,8 @@ import { AppError, client, type RouteCtx, zId } from '../../module.ts'
 import { positionOf } from '../../../core/audit/programme.ts'
 import { fiscalYear } from '../clients/index.ts'
 import { typeOf } from '../documents/mime.ts'
-import { getDocument, saveDocument } from '../files/service.ts'
+import { readDoc } from '../documents/access.ts'
+import { saveDocument } from '../files/service.ts'
 import { type AuditFile, getFile } from './file.ts'
 
 /** Files on work papers, and the signatures of who did an area and who looked it through. */
@@ -76,7 +77,7 @@ export const papersApi = {
     return gone > 0
   }),
   /** Hangs a document that is already filed on an area. */
-  addPaper: client('beratung:write', { fileId: zId, position: z.string().max(20), stepId: zId.nullable().default(null), documentId: zId }, (c, i) => attach(c.db, c.clientId, i.fileId, i.position, i.stepId, getDocument(c.db, c.clientId, i.documentId).id, c.user.id)),
+  addPaper: client('beratung:write', { fileId: zId, position: z.string().max(20), stepId: zId.nullable().default(null), documentId: zId }, (c, i) => attach(c.db, c.clientId, i.fileId, i.position, i.stepId, readDoc(c, i.documentId).id, c.user.id)),
   removePaper: client('beratung:write', { id: zId }, (c, i) => {
     const row = c.db.one<{ fileId: number; position: string; documentId: number }>('SELECT p.fileId, p.position, p.documentId FROM auditPapers p JOIN auditFiles f ON f.id = p.fileId WHERE p.id = ? AND f.clientId = ?', [i.id, c.clientId])
     if (!row) throw new AppError('Diese Datei gibt es nicht.', undefined, 404)

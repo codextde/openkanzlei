@@ -6,6 +6,7 @@ import type { Method } from './methods.ts'
 export interface Layer {
   kind: 'goodwill' | 'reserves'
   amount: Cents
+  /** 0: never written off, as Rhineland-Palatinate has it for its municipalities. */
   years: number
   from: string
   /** Reserves of the whole company are borne by all owners; other amounts belong to the group or, once sold, to the others. */
@@ -67,7 +68,7 @@ export const nothing = (): Measure => ({ goodwill: 0, negative: 0, reserves: 0, 
 
 /** Straight-line write-off up to a day; the month of the purchase counts. */
 export function worn(l: Layer, day: string): Cents {
-  if (l.amount <= 0 || day <= l.from) return 0
+  if (l.amount <= 0 || !l.years || day <= l.from) return 0
   const months = Math.max(1, Math.round(l.years * 12))
   return round((l.amount * Math.min(months, monthsBetween(l.from, day) + 1)) / months)
 }

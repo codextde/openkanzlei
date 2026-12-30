@@ -1,17 +1,13 @@
 import { randomUUID } from 'node:crypto'
 import { isDate } from '../../../core/dates.ts'
-import { fileColumn, fileFinder } from '../../../core/exchange/csvMaster.ts'
-import { type CsvSheet, readSheet } from '../../../core/exchange/csvTable.ts'
-import { type DatevFile, type Header, isDatev, readDatev } from '../../../core/exchange/datevFile.ts'
-import { isIndex, readIndex, readTable } from '../../../core/exchange/gdpduRead.ts'
-import { isTextTable } from '../../../core/exchange/postingTexts.ts'
-import { isTableKind, kindOfTable, type Mapping, signature, tableKinds } from '../../../core/exchange/tableWords.ts'
-import { FormatError, fromBytes } from '../../../core/exchange/text.ts'
-import { isZip, openZip, type ZipBudget, zipBudget, ZipError } from '../../../core/zip.ts'
+import type { CsvSheet } from '../../../core/exchange/csvTable.ts'
+import { type DatevFile, type Header, readDatev } from '../../../core/exchange/datevFile.ts'
+import { isTableKind, type Mapping, signature, tableKinds } from '../../../core/exchange/tableWords.ts'
 import { type Db, json } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
 import { readBytes, saveBytes } from '../files/service.ts'
-import { type Described, readSet } from './importSet.ts'
+import type { Described } from './importSet.ts'
+import { type Looked, sheetIn } from './look.ts'
 
 /** In the order they have to come in: master data first, then postings, then the balances they are compared with, files last. */
 export const importKinds = {
@@ -20,7 +16,6 @@ export const importKinds = {
 } as const
 export type ImportKind = keyof typeof importKinds
 const order = Object.keys(importKinds) as ImportKind[]
-const categories: Record<number, ImportKind> = { 16: 'partners', 20: 'accounts', 21: 'bookings', 44: 'texts', 46: 'terms', 65: 'recurring', 67: 'texts' }
 
 export interface ImportInfo {
   header?: Pick<Header, 'title' | 'from' | 'to' | 'yearStart' | 'accountLength' | 'chart' | 'consultant' | 'client' | 'locked' | 'sign' | 'version' | 'kind'>
@@ -91,97 +86,9 @@ export function getImport(db: Db, clientId: number, id: number): ImportRow {
 export const listImports = (db: Db, clientId: number, limit = 200): ImportRow[] => db.all<Raw>(`SELECT ${columns} FROM exchangeImports WHERE clientId = ? ORDER BY id DESC LIMIT ?`, [clientId, limit]).map(parse)
 export const importsOf = (db: Db, clientId: number, pack: string): ImportRow[] => db.all<Raw>(`SELECT ${columns} FROM exchangeImports WHERE clientId = ? AND package = ? ORDER BY position, id`, [clientId, pack]).map(parse)
 
-export interface Incoming {
-  name: string
-  bytes: Uint8Array
-}
-
-/** Looks at one file: what is it, and can it be read? */
-function recognise(file: Incoming): { kind: ImportKind; info: ImportInfo; sort: string } {
-  if (isDatev(file.bytes)) {
-    try {
-      const { header, rows } = readDatev(file.bytes)
-      let n = 0
-      rows(() => n++)
-      const { title, from, to, yearStart, accountLength, chart, consultant, client, locked, sign, version, kind } = header
-      const info: ImportInfo = { rows: n, header: { title, from, to, yearStart, accountLength, chart, consultant, client, locked, sign, version, kind } }
-      const known = categories[header.category]
-      if (!known) return { kind: 'unknown', info: { ...info, why: `Die Kategorie ${header.category} (${header.name}) wird hier nicht gebraucht.` }, sort: '' }
-      return { kind: known, info, sort: `${from ?? yearStart}` }
-    } catch (error) {
-      if (error instanceof FormatError) return { kind: 'unknown', info: { why: error.message }, sort: '' }
-      throw error
-    }
-  }
-  if (/\.(xlsx?|ods)$/i.test(file.name)) return { kind: 'unknown', info: { why: 'Excel-Dateien bitte als CSV speichern und dann hier einlesen.' }, sort: '' }
-  let sheet: CsvSheet | null
-  try {
-    sheet = /\.(csv|txt|asc)$/i.test(file.name) ? readSheet(fromBytes(file.bytes)) : null
-  } catch (error) {
-    if (error instanceof FormatError) return { kind: 'unknown', info: { why: error.message }, sort: '' }
-    throw error
-  }
-  if (!sheet) return { kind: 'unknown', info: { why: 'Diese Datei ist weder im DATEV-Format noch eine Tabelle (CSV) mit Überschriften.' }, sort: '' }
-  return { kind: isTextTable(sheet.header) ? 'texts' : (kindOfTable(sheet.header) ?? 'csvBookings'), info: tableInfo(sheet), sort: '' }
-}
-export const tableInfo = (sheet: CsvSheet): ImportInfo => ({ rows: sheet.rows.length, columns: sheet.header, examples: sheet.rows.slice(0, 4) })
-
-const isDocument = (name: string) => /\.(pdf|jpe?g|png|tiff?|xml)$/i.test(name)
-const isTable = (name: string) => /\.(csv|txt|asc)$/i.test(name) && !/lies.?mich|readme/i.test(name)
-const mb = 1024 * 1024
-/** Tables are read into memory, so one may not be larger than this. */
-const tableLimit = 80 * mb
-
-export type Found = { name: string; sha: string; kind: ImportKind; info: ImportInfo; sort: string; mapping?: Mapping<string> }
-
-/** Looks into an archive and the archives in it. Tables are stored one by one; of documents only the names are read here. */
-function lookInto(db: Db, file: Incoming, budget: ZipBudget, depth = 0): Found[] {
-  const content = openZip(file.bytes, { budget, perFile: tableLimit })
-  const find = fileFinder(content.map((f) => f.name))
-  const taken = new Set<string>()
-  let tables: Found[] = content.filter((f) => isIndex(f.name)).flatMap((f) => readSet(db, content, f, taken))
-  const nested: Found[] = []
-  for (const f of content) {
-    if (taken.has(f.name) || isIndex(f.name)) continue
-    if (isTable(f.name)) tables.push(store(db, { name: f.name, bytes: f.bytes() }))
-    else if (/\.zip$/i.test(f.name) && depth < 2) nested.push(...lookInto(db, { name: f.name.split('/').at(-1)!, bytes: f.bytes() }, budget, depth + 1))
-  }
-  // An archive medium: one of the tables says what the files are.
-  let list: { table: Found; file: number; names: Set<string> } | null = null
-  for (const table of tables) {
-    if (list || !table.info.columns || (table.info.gobd && table.kind !== 'unknown')) continue
-    const sheet = sheetOf(db, table)
-    const column = fileColumn(sheet, find)
-    if (column !== null) list = { table, file: column, names: new Set(sheet.rows.flatMap((r) => find(r[column] ?? '') ?? [])) }
-  }
-  const documents = content.filter((f) => list?.names.has(f.name) || (isDocument(f.name) && !isIndex(f.name) && !/(^|\/)document\.xml$|_Buchung\.xml$/.test(f.name)))
-  if (!documents.length) return [...tables, ...nested]
-  const found: Found = { name: file.name, sha: saveBytes(db, file.bytes), kind: 'documents', info: { files: documents.length }, sort: '' }
-  if (list) {
-    const { table, file, names } = list
-    tables = tables.filter((t) => t !== table && !names.has(t.name))
-    const mapping: Mapping<string> = tableKinds.documents.guess(table.info.columns!)
-    for (const key of Object.keys(mapping)) if (mapping[key] === file) delete mapping[key]
-    Object.assign(found, { info: { ...found.info, columns: table.info.columns, list: { sha: table.sha, name: table.name, gobd: table.info.gobd } }, mapping: { ...mapping, file } })
-  }
-  return [...tables, ...nested, found]
-}
-const store = (db: Db, file: Incoming): Found => ({ name: file.name.split('/').at(-1)!.slice(0, 200), sha: saveBytes(db, file.bytes), ...recognise(file) })
-
-/** Stores uploads and splits ZIP files; one package holds everything that came together. */
-export function receive(db: Db, client: Client, files: Incoming[], userId: number | null): { package: string; ids: number[] } {
-  const found: Found[] = []
-  const budget = zipBudget(250)
-  for (const file of files) {
-    if (isZip(file.bytes) && !/\.(xlsx|docx|ods)$/i.test(file.name)) {
-      try {
-        found.push(...lookInto(db, file, budget))
-      } catch (error) {
-        throw error instanceof ZipError ? new AppError(`${file.name}: ${error.message}`) : error
-      }
-    } else if (/\.(pdf|jpe?g|png|tiff?)$/i.test(file.name)) throw new AppError('Einzelne Belege gehören in die Belegablage. Hier geht ein ZIP mit allen Belegen.')
-    else found.push(store(db, file))
-  }
+/** Keeps what was found in an upload; one package holds everything that came together. */
+export function receive(db: Db, client: Client, { found, files }: Looked, userId: number | null): { package: string; ids: number[] } {
+  for (const bytes of files.values()) saveBytes(db, bytes)
   if (found.length === 0) throw new AppError('In dem Archiv ist nichts, was sich einlesen lässt.')
   found.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind) || a.sort.localeCompare(b.sort) || a.name.localeCompare(b.name))
   const pack = randomUUID()
@@ -221,9 +128,8 @@ function cached<T extends DatevFile | CsvSheet>(sha: string, load: () => T): T {
   return value
 }
 export const datevOf = (db: Db, i: ImportRow): DatevFile => cached(i.sha, () => readDatev(readBytes(db, i.sha)))
-/** The table of a file, of a data set with an index.xml, or the list that came with documents. */
+/** The table behind an import or its list of documents. */
 export function sheetOf(db: Db, i: { sha: string; info: ImportInfo }): CsvSheet {
   const { sha, gobd } = i.info.list ?? { sha: i.sha, gobd: i.info.gobd }
-  if (!gobd) return cached(sha, () => readSheet(fromBytes(readBytes(db, sha)))!)
-  return cached(`${gobd.index}:${gobd.url}:${sha}`, () => readTable(readIndex(readBytes(db, gobd.index)).tables.find((t) => t.url === gobd.url)!, readBytes(db, sha)))
+  return cached(gobd ? `${gobd.index}:${gobd.url}:${sha}` : sha, () => sheetIn((sha) => readBytes(db, sha), i))
 }

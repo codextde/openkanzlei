@@ -30,7 +30,7 @@ export function saleOrder(b: Books, s: Sale): Promise<Uint8Array> {
 }
 /** For everybody: what, when and where. The debtor is not named. */
 export const saleNotice = (b: Books, s: Sale): Promise<Uint8Array> =>
-  reportPdf(b.db, b.client, { title: 'Öffentliche Versteigerung', subtitle: `Bekanntmachung vom ${formatDate(s.date)}`, content: [
+  reportPdf(b.db, b.client, { title: 'Öffentliche Versteigerung', outside: true, subtitle: `Bekanntmachung vom ${formatDate(s.date)}`, content: [
     p(s.kind === 'online' ? `Wir versteigern gepfändete Sachen im Internet auf ${s.place}. Die Versteigerung beginnt am ${when(s)}.` : `Wir versteigern gepfändete Sachen am ${when(s)}. Ort: ${s.place}.`),
     listed(goodsOf(b, s.id).map((g) => g.name)),
     p(s.kind === 'online' ? 'Es gelten die Regeln der Plattform.' : 'Wer den Zuschlag bekommt, zahlt sofort und nimmt die Sache mit.'),

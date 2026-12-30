@@ -1,7 +1,9 @@
 import { createHash } from 'node:crypto'
 import type { TableCell } from 'pdfmake/interfaces'
-import { formatDate, today, type IsoDate } from '../../../core/dates.ts'
+import { formatDate, type IsoDate, localDay, today } from '../../../core/dates.ts'
+import { startsFormula } from '../../../core/csv.ts'
 import { type DriveKind, driveKinds, enteredLate, logbookGaps, logbookSum } from '../../../core/hr/logbook.ts'
+import { readPapers, type VehiclePapers } from '../../../core/hr/logbookDls.ts'
 import { round } from '../../../core/money.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Client, type User } from '../../module.ts'
@@ -17,6 +19,7 @@ export interface Vehicle {
   startKm: number
   startDate: string
   archived: number
+  papers: VehiclePapers | null
 }
 export interface DriveRow {
   id: number
@@ -41,20 +44,27 @@ export interface DriveRow {
 }
 
 export const vehicles = (db: Db, clientId: number, employeeId?: number): Vehicle[] =>
-  db.all<Vehicle>('SELECT id, employeeId, plate, name, startKm, startDate, archived FROM hrVehicles WHERE clientId = $clientId AND ($employeeId IS NULL OR employeeId = $employeeId) ORDER BY archived, plate', { clientId, employeeId })
+  db.all<Omit<Vehicle, 'papers'> & { papers: string | null }>('SELECT id, employeeId, plate, name, startKm, startDate, archived, papers FROM hrVehicles WHERE clientId = $clientId AND ($employeeId IS NULL OR employeeId = $employeeId) ORDER BY archived, plate', { clientId, employeeId })
+    .map((v) => ({ ...v, papers: readPapers(v.papers) }))
 export function vehicle(db: Db, clientId: number, id: number, employeeId?: number): Vehicle {
   const v = vehicles(db, clientId, employeeId).find((x) => x.id === id)
   if (!v) throw new AppError('Dieses Fahrzeug gibt es nicht.', undefined, 404)
   return v
 }
-export function saveVehicle(db: Db, clientId: number, v: Omit<Vehicle, 'id' | 'archived'> & { archived: boolean }, id?: number): number {
+/** The files for the tax audit are read with table programs, and their format allows no mark in front of a text. */
+function plainWords(fields: object): void {
+  for (const [key, v] of Object.entries(fields)) if (typeof v === 'string' && startsFormula(v.trim())) throw new AppError('Ein Text darf nicht mit =, +, - oder @ beginnen.', key)
+}
+export function saveVehicle(db: Db, clientId: number, { papers, ...v }: Omit<Vehicle, 'id' | 'archived' | 'papers'> & { archived: boolean; papers?: VehiclePapers | null }, id?: number): number {
   if (v.employeeId) employee(db, clientId, v.employeeId)
+  plainWords({ ...papers, plate: v.plate, name: v.name })
   const plate = v.plate.toUpperCase()
+  const data = papers === undefined ? {} : { papers: papers && JSON.stringify(papers) }
   if (db.value('SELECT id FROM hrVehicles WHERE clientId = ? AND plate = ? AND id IS NOT ?', [clientId, plate, id ?? null])) throw new AppError(`Für ${plate} gibt es schon ein Fahrtenbuch.`, 'plate')
-  if (!id) return db.insert('hrVehicles', { ...v, plate, clientId })
+  if (!id) return db.insert('hrVehicles', { ...v, ...data, plate, clientId })
   const before = vehicle(db, clientId, id)
   if ((before.startKm !== v.startKm || before.startDate !== v.startDate) && db.value('SELECT id FROM hrDrives WHERE vehicleId = ? LIMIT 1', [id])) throw new AppError('Der Anfangsstand lässt sich nicht mehr ändern, weil schon Fahrten eingetragen sind.', 'startKm')
-  db.update('hrVehicles', id, { ...v, plate })
+  db.update('hrVehicles', id, { ...v, ...data, plate })
   return id
 }
 
@@ -92,6 +102,7 @@ export interface DriveInput {
 export function addDrive(db: Db, clientId: number, vehicleId: number, d: DriveInput, o: { user: Pick<User, 'id' | 'name'> | null; corrects?: number | null; reason?: string | null; cancelled?: boolean; at?: string }): number {
   return db.tx(() => {
     const v = vehicle(db, clientId, vehicleId)
+    plainWords({ origin: d.origin, destination: d.destination, purpose: d.purpose, partner: d.partner, detour: d.detour, reason: o.reason })
     if (d.day > today()) throw new AppError('Dieser Tag liegt in der Zukunft.', 'day')
     if (d.day < v.startDate) throw new AppError(`Das Fahrtenbuch beginnt am ${formatDate(v.startDate)}.`, 'day')
     if (d.endKm <= d.startKm) throw new AppError('Der Kilometerstand am Ende muss höher sein als am Anfang.', 'endKm')
@@ -144,7 +155,7 @@ export function logbookPdf(db: Db, client: Client, vehicleId: number, from: IsoD
       text(formatDate(d.day)), text(String(d.startKm), { alignment: 'right' }), text(String(d.endKm), { alignment: 'right' }), text(String(d.endKm - d.startKm), { alignment: 'right' }), text(driveKinds[d.kind]),
       { stack: [text([d.origin, d.destination].filter(Boolean).join(' – ')), ...(d.detour ? [text(`Umweg: ${d.detour}`)] : [])] },
       { stack: [text([d.purpose, d.partner].filter(Boolean).join(', ')), ...(d.reason ? [{ text: `Berichtigt: ${d.reason}`, italics: true }] : [])] },
-      { text: `${formatDate(d.createdAt.slice(0, 10))} ${d.createdName}`, color: '#62646b' },
+      { text: `${formatDate(localDay(d.createdAt))} ${d.createdName}`, color: '#62646b' },
     ]
   }
   const head = ['Tag', 'km Beginn', 'km Ende', 'Strecke', 'Art', 'Von – Ziel', 'Zweck, Geschäftspartner', 'Eingetragen'].map((text, i): TableCell => ({ text, style: 'th', alignment: i > 0 && i < 4 ? 'right' : 'left' }))

@@ -3,7 +3,7 @@ import { today } from '../../../core/dates.ts'
 import { taxOffice } from '../../../core/elster/taxnumber.ts'
 import type { EntryInput } from '../../../core/ledger/types.ts'
 import { type Cents, sum } from '../../../core/money.ts'
-import { duties, financeNames, ownVatAccounts, vatAccounts } from '../../../core/public/vat.ts'
+import { duties, financeNames, ownVatAccounts } from '../../../core/public/vat.ts'
 import { periodLabel, periodRange } from '../../../core/vat/periods.ts'
 import { getClient } from '../../access.ts'
 import type { Db } from '../../db.ts'
@@ -19,7 +19,7 @@ import { activities, activityView, auditBooks, requireBooks } from './businesses
 import { bySelf } from './follow.ts'
 import { saveOrder } from './orders.ts'
 import { requireYear } from './statements.ts'
-import { takeVat, vatPlaces } from './vatAccounts.ts'
+import { requireVatAccounts, takeVat, vatAccountsOf, vatPlaces } from './vatAccounts.ts'
 import { keyView, longUse } from './vatKeys.ts'
 
 /** Entries that bring monthly sums of the municipality into the books of a business. */
@@ -52,7 +52,7 @@ interface Setup {
 export function setUpVat(b: Books, i: Setup): void {
   requireProduct(b, i.product)
   for (const [place, side] of [['received', 'receipt'], ['refunded', 'receipt'], ['paid', 'payment'], ['remitted', 'payment']] as const) requireAccount(b, i[place], [side], place)
-  const places = vatAccounts[b.profile.state]!
+  const places = requireVatAccounts(b.profile)
   const open = () => b.db.value("SELECT 1 FROM publicItems i WHERE i.clientId = ? AND i.direction = 'in' AND i.cancelled = 0 AND i.tax <> 0 AND i.amount <> (SELECT COALESCE(SUM(s.amount), 0) FROM publicSettlements s WHERE s.itemId = i.id AND s.reversed = 0) LIMIT 1", [b.clientId])
   if (b.config.vat && b.client.vatMethod !== i.method && (balanceOf(b, places.pending) || open())) throw new AppError('Es gibt noch offene Rechnungen mit Umsatzsteuer. Die Besteuerung lässt sich erst wechseln, wenn sie bezahlt sind, sonst zählt ihre Steuer doppelt oder gar nicht (§ 20 Satz 3 UStG).', 'method')
   const chart = getChart(b.db, b.client)
@@ -64,7 +64,7 @@ export function setUpVat(b: Books, i: Setup): void {
       ...[places.cost].map((nr) => ({ nr, name: chart.get(nr)!.name, kind: 'expense' as const, does: does.cost, auto: null })),
       // Claims nobody pays also show up in Kennzahl 50 of the return.
       { nr: b.profile.accounts.allowance, name: chart.get(b.profile.accounts.allowance)!.name, kind: 'expense' as const, ustvaInfo: '50', auto: null },
-    ], { source: `public:${b.profile.state.toLowerCase()}` })
+    ], { source: `public:${b.config.state!.toLowerCase()}` })
     const lost = kept.find((k) => [places.input, places.adjust, places.output, places.office, places.pending].includes(k.nr))
     if (lost) throw new AppError(`Konto ${lost.nr}: ${lost.reason} Die Umsatzsteuer braucht dieses Konto. Bitte buchen Sie den Bestand um oder beginnen Sie im neuen Jahr.`)
     b.db.update('clients', b.clientId, { vatMethod: i.method, vatPeriod: i.period, vatExtension: i.extension })
@@ -209,7 +209,8 @@ function doubts(b: Books, year: number) {
 
 export const townVatApi = {
   townVat: body('rewe:read', { year: z.number().int() }, (c, i) => {
-    const defaults = vatAccounts[c.profile.state]!
+    const defaults = vatAccountsOf(c.profile)
+    if (!defaults) return { ready: false as const, setup: null, financeNames }
     const chart = getChart(c.db, c.client)
     const label = (nr: string) => ({ nr, name: chart.get(nr)?.name ?? '' })
     const setup = { method: c.client.vatMethod === 'ist' ? 'ist' as const : 'soll' as const, period: c.client.vatPeriod, extension: Boolean(c.client.vatExtension), ...(c.config.vat ?? { product: '', received: defaults.received, refunded: defaults.refunded, paid: defaults.paid, remitted: defaults.remitted }) }

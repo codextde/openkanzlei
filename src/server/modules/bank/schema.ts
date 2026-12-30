@@ -72,4 +72,17 @@ export const bankSchema = [
    CREATE INDEX bankReturnsByClient ON bankReturns(clientId, date);
    INSERT INTO bankReturns (clientId, date, kind, name, iban, amount, fee, text, paymentId, transactionId, createdAt)
      SELECT t.clientId, t.date, 'return', t.name, t.iban, t.amount, t.fee, t.text, (SELECT p.id FROM bankPayments p WHERE p.clientId = t.clientId AND p.endToEndId = t.endToEndId AND p.status = 'exported' LIMIT 1), t.id, t.date FROM bankTransactions t WHERE t.returned = 1;`,
+  'CREATE INDEX bankTransactionsByRef ON bankTransactions(bankAccountId, bankRef) WHERE bankRef IS NOT NULL;',
+  // Lines a statement has in common with ones that came before it. For those from the time before this table: what the account has of the same days, unless the balances say it is of another statement.
+  `CREATE TABLE bankRepeats (
+     transactionId INTEGER NOT NULL REFERENCES bankTransactions(id) ON DELETE CASCADE, statementId INTEGER NOT NULL REFERENCES bankStatements(id) ON DELETE CASCADE,
+     PRIMARY KEY (transactionId, statementId)) WITHOUT ROWID;
+   CREATE INDEX bankRepeatsByStatement ON bankRepeats(statementId);
+   CREATE INDEX bankTransactionsByStatement ON bankTransactions(statementId, amount);
+   INSERT INTO bankRepeats (transactionId, statementId)
+     SELECT t.id, s.id FROM bankStatements s
+     JOIN bankTransactions t ON t.clientId = s.clientId AND t.bankAccountId = s.bankAccountId AND t.date BETWEEN s.fromDate AND s.toDate AND t.statementId <> s.id
+     JOIN bankStatements o ON o.id = t.statementId
+     WHERE s.lineCount > (SELECT COUNT(*) FROM bankTransactions WHERE statementId = s.id)
+       AND NOT COALESCE((o.closing = s.opening AND o.toDate <= s.fromDate) OR (o.opening = s.closing AND o.fromDate >= s.toDate), 0);`,
 ]

@@ -10,6 +10,7 @@ import type { Db } from '../../db.ts'
 import { client, firm, zDate, zId, zMonth } from '../../module.ts'
 import { saveClientSetting } from '../clients/index.ts'
 import { placeOf } from '../practice/place.ts'
+import { refundDecisions } from './answers.ts'
 import { fileWageTax, statementDates, statements, submitStatement, wageTaxReturnOf } from './authorities.ts'
 import { lastLocked, nameOf, nextMonth, runs } from './run.ts'
 import { levyClaims } from './levies.ts'
@@ -18,7 +19,9 @@ import { handOver, socialPayments } from './payments.ts'
 import { findingsOf } from './peopleApi.ts'
 import { changeEmployee, changes, type Employee, employee, employees, recordAt } from './service.ts'
 import { payrollSettings, payTo, zSettings } from './settings.ts'
-import { accidentProof, certificateFiling, certificates, fileCertificates } from './yearEnd.ts'
+import { claimKind } from './svFiles.ts'
+import { accidentProof } from './accidentProof.ts'
+import { certificateFiling, certificates, fileCertificates } from './yearEnd.ts'
 
 const zYear = z.number().int().min(2020).max(2100)
 const ticket = z.string().trim().max(60).nullable().default(null)
@@ -78,7 +81,11 @@ export const officeApi = {
   }),
   wageTax: client('lohn:read', { month: zMonth }, (c, i) => wageTaxReturnOf(c.db, c.client, i.month, true)),
   fileWageTax: client('lohn:commit', { month: zMonth }, (c, i) => ({ id: fileWageTax(c.db, c.client, i.month, c.user.id) })),
-  levyClaims: client('lohn:read', { year: zYear }, (c, i) => levyClaims(c.db, c.client, i.year)),
+  levyClaims: client('lohn:read', { year: zYear }, (c, i) => {
+    const decisions = refundDecisions(c.db, c.clientId)
+    const numbers = new Map(decisions.size ? c.db.all<{ id: number; number: number }>('SELECT id, number FROM employees WHERE clientId = ?', [c.clientId]).map((e) => [e.id, e.number]) : [])
+    return levyClaims(c.db, c.client, i.year).map((r) => ({ ...r, decision: decisions.get([numbers.get(r.employeeId), claimKind(r), r.month].join(':')) ?? null }))
+  }),
 
   /** Brings the list up to date first: a new employee or a changed insurer may need a notice right away. */
   notices: client('lohn:read', {}, (c) => {

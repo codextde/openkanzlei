@@ -67,7 +67,8 @@ describe('a yearly run', () => {
     await anna.call('documents.setHold', { clientId: a.id, ids: [held], reason: 'Klage gegen den Lieferanten' })
     doubt = add(a, 'einspruch.txt', { date: `${Y - 10}-05-05` })
     w.db.insert('taxAssessments', { clientId: a.id, kind: 'kst', year: Y - 10, date: '2020-01-01', delivered: '2020-01-04', objectionEnd: '2020-02-04', status: 'objection', createdAt: 'x' })
-    sealed = add(a, 'fest.txt', { status: 'filed' })
+    // Older than the others: the trigger of the database looks at the real clock, also when a run plays another day.
+    sealed = add(a, 'fest.txt', { status: 'filed', date: `${Y - 12}-03-03` })
     w.db.update('documents', sealed, { finalAt: '2020-01-01T00:00:00Z' })
     notice = add(a, 'nachweis.txt')
     w.db.insert('approvals', { clientId: a.id, ref: 'manual:1', area: 'belege', title: 'x', documentId: notice, requestedAt: 'x' })

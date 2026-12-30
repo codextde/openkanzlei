@@ -1,4 +1,7 @@
+import { readChart } from '../../../core/ledger/chartTable.ts'
 import type { Db } from '../../db.ts'
+import { places } from '../ledger/accounts.ts'
+import { standardChart } from '../ledger/chart.ts'
 import { importChart } from '../ledger/ownCharts.ts'
 
 /** Chart of an invented sports association with its own five-digit numbers; one account still waits for its function, one has a suggestion. */
@@ -35,4 +38,4 @@ const rows = `Konto;Bezeichnung;Wie Konto;Steuer;Art;BWA
 69100;Preise und Pokale;;;Aufwand;sonstige
 69200;Schiedsrichter;;;;`
 
-export const demoChart = (db: Db, userId: number | null): void => void importChart(db, 'Kontenplan Sportverband', 'skr04', rows.split('\n').map((r) => r.split(';')), userId)
+export const demoChart = (db: Db, userId: number | null): void => void importChart(db, 'Kontenplan Sportverband', 'skr04', readChart(rows.split('\n').map((r) => r.split(';')), standardChart('skr04'), places), userId)

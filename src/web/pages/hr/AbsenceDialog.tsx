@@ -94,7 +94,7 @@ export function AbsenceDialog({ entry, employeeId: given, start: givenStart, onC
         )}
         {kind === 'sick' && (
           <Fields>
-            <Field label="Krankschreibung (eAU)" hint="Der Abruf bei der Krankenkasse geht nur mit Zulassung der ITSG, die OpenKanzlei nicht hat. Bitte im SV-Meldeportal abrufen und das Ergebnis hier eintragen."><Select value={certificate} onChange={setCertificate} options={certificates} /></Field>
+            <Field label="Krankschreibung (eAU)" hint="Der Abruf bei der Krankenkasse steht unter Lohn, Meldungen, Dateien bereit, senden kann ihn OpenKanzlei ohne Zulassung der ITSG aber nicht. Bitte im SV-Meldeportal abrufen und das Ergebnis hier eintragen."><Select value={certificate} onChange={setCertificate} options={certificates} /></Field>
             <Field label="Krankheit (freiwillig)" hint="Gleiche Bezeichnung heißt gleiche Krankheit: Dann zählen die sechs Wochen zusammen."><TextInput value={illness} onChange={setIllness} placeholder="Rücken" /></Field>
           </Fields>
         )}

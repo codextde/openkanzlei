@@ -24,10 +24,10 @@ export function CertificatesDialog({ party, mayWrite, onClose }: { party: Party;
   const drop = async (c: Certificate) => (await confirm({ title: 'Bescheinigung löschen?', text: 'Zahlungen in ihrem Zeitraum werden neu gerechnet. Die abgelegte Datei bleibt in den Dokumenten.', action: 'Löschen', danger: true })) && remove.mutate({ clientId: client.id, id: c.id })
   return (
     <Dialog open size="lg" onClose={onClose} title={`Freistellungsbescheinigungen, ${party.name}`} footer={<>{mayWrite && <Button icon={Plus} onClick={() => setEdit('new')}>Bescheinigung</Button>}<Button look="primary" onClick={onClose}>Fertig</Button></>}>
-      <Table rows={party.certificates} rowKey={(c) => c.id} empty={<p className="text-muted py-4">Es liegt keine Bescheinigung vor. {foreign ? 'Der Empfänger beantragt sie beim BZSt.' : 'Das Unternehmen erhält sie von seinem Finanzamt.'}</p>} columns={[
+      <Table rows={party.certificates} rowKey={(c) => c.id} empty={<p className="text-muted py-4">Es liegt keine Bescheinigung vor. {foreign ? 'Der Empfänger beantragt sie beim BZSt, ein öffentlich gefördertes Orchester beim Finanzamt des Mandanten.' : 'Das Unternehmen erhält sie von seinem Finanzamt.'}</p>} columns={[
         { key: 'number', label: 'Nummer', render: (c) => <>{c.number}{(c.onlyFor || c.id < 0) && <span className="block text-sm text-muted">{c.id < 0 ? 'Aus der Branchenlösung Bau' : `Nur für: ${c.onlyFor}`}</span>}</> },
         { key: 'validFrom', label: 'Von', type: 'date' }, { key: 'validTo', label: 'Bis', type: 'date' },
-        ...(foreign ? [{ key: 'rate', label: 'Steuersatz', wide: true, render: (c: Certificate) => `${(c.rate / 100).toLocaleString('de-DE')} %` }] : [{ key: 'checkedOn', label: 'Beim BZSt geprüft', type: 'date' as const, wide: true }]),
+        ...(foreign ? [{ key: 'rate', label: 'Steuersatz', wide: true, render: (c: Certificate) => (c.orchestra ? 'Kulturorchester' : `${(c.rate / 100).toLocaleString('de-DE')} %`) }] : [{ key: 'checkedOn', label: 'Beim BZSt geprüft', type: 'date' as const, wide: true }]),
         { key: 'state', label: 'Stand', sortable: false, render: stateOf },
         { key: 'menu', label: '', width: 48, sortable: false, render: (c) => (c.id > 0 && (mayWrite || c.documentId) ? <Menu trigger={(t) => <Button size="sm" look="quiet" icon={MoreHorizontal} aria-label="Aktionen" {...t} />} items={[
           c.documentId !== null && { label: 'Datei ansehen', href: documentUrl(client.id, c.documentId) }, mayWrite && { label: 'Ändern', onSelect: () => setEdit(c) }, mayWrite && { label: 'Löschen', danger: true, onSelect: () => void drop(c) },
@@ -41,7 +41,7 @@ export function CertificatesDialog({ party, mayWrite, onClose }: { party: Party;
 function CertificateDialog({ party, certificate, onClose }: { party: Party; certificate: Certificate | null; onClose: () => void }) {
   const client = useClient()
   const foreign = party.kind === 'foreign'
-  const [form, setForm] = useState(() => ({ number: certificate?.number ?? '', validFrom: certificate?.validFrom ?? null as string | null, validTo: certificate?.validTo ?? null as string | null, receivedOn: certificate?.receivedOn ?? today() as string | null, onlyFor: certificate?.onlyFor ?? null as string | null, rate: certificate?.rate ?? 0, share: certificate?.share ?? null as number | null, earlier: Boolean(certificate?.earlier), checkedOn: certificate?.checkedOn ?? null as string | null, revokedOn: certificate?.revokedOn ?? null as string | null }))
+  const [form, setForm] = useState(() => ({ number: certificate?.number ?? '', validFrom: certificate?.validFrom ?? null as string | null, validTo: certificate?.validTo ?? null as string | null, receivedOn: certificate?.receivedOn ?? today() as string | null, onlyFor: certificate?.onlyFor ?? null as string | null, rate: certificate?.rate ?? 0, share: certificate?.share ?? null as number | null, earlier: Boolean(certificate?.earlier), checkedOn: certificate?.checkedOn ?? null as string | null, revokedOn: certificate?.revokedOn ?? null as string | null, orchestra: Boolean(certificate?.orchestra) }))
   const set = (change: Partial<typeof form>) => setForm((f) => ({ ...f, ...change }))
   const [file, setFile] = useState<File | null>(null)
   const save = api.withholding.saveCertificate.useMutation({
@@ -60,14 +60,15 @@ function CertificateDialog({ party, certificate, onClose }: { party: Party; cert
           <Field label="Liegt vor seit" hint="Sie muss am Tag der Zahlung vorliegen."><DateInput value={form.receivedOn} onChange={(receivedOn) => set({ receivedOn })} /></Field>
           <Field label="Gültig von"><DateInput value={form.validFrom} onChange={(validFrom) => set({ validFrom })} /></Field>
           <Field label="Gültig bis"><DateInput value={form.validTo} onChange={(validTo) => set({ validTo })} /></Field>
-          {foreign ? (
+          {foreign && !form.orchestra ? (
             <>
               <Field label="Verbleibender Steuersatz (%)" hint="0 bei voller Freistellung."><NumberInput digits={2} value={form.rate / 100} onChange={(n) => set({ rate: Math.round((n ?? 0) * 100) })} /></Field>
               <Field label="Freistellungssatz (%)" hint="Wie auf der Bescheinigung, für die Importdatei des BZSt."><NumberInput digits={2} value={form.share === null ? null : form.share / 100} onChange={(n) => set({ share: n === null ? null : Math.round(n * 100) })} /></Field>
             </>
-          ) : <Field label="Beim BZSt geprüft am"><DateInput value={form.checkedOn} onChange={(checkedOn) => set({ checkedOn })} /></Field>}
+          ) : !foreign && <Field label="Beim BZSt geprüft am"><DateInput value={form.checkedOn} onChange={(checkedOn) => set({ checkedOn })} /></Field>}
           <Field label="Widerrufen zum"><DateInput value={form.revokedOn} onChange={(revokedOn) => set({ revokedOn })} /></Field>
         </Fields>
+        {foreign && party.form !== 'person' && <Checkbox checked={form.orchestra} onChange={(orchestra) => set({ orchestra })} label="Kulturorchestererlass (§ 50 Abs. 4 EStG), vom Finanzamt des Mandanten" />}
         {foreign ? (
           <Checkbox checked={form.earlier} onChange={(earlier) => set({ earlier })} label="Auch für Zahlungen vor dem Eingang anwenden" />
         ) : (
@@ -76,7 +77,7 @@ function CertificateDialog({ party, certificate, onClose }: { party: Party; cert
             {form.onlyFor !== null && <Field label="Bauleistung" className="mt-2" hint="Bei der Zahlung wählen Sie diese Bescheinigung aus."><TextInput value={form.onlyFor} onChange={(onlyFor) => set({ onlyFor })} /></Field>}
           </div>
         )}
-        {foreign && form.earlier && <Callout tone="plain">Eine frühere Anmeldung lässt sich nur berichtigen, wenn die Bescheinigung damals noch nicht erteilt war (§ 50c Abs. 2 Satz 3 EStG).</Callout>}
+        {foreign && form.earlier && !form.orchestra && <Callout tone="plain">Eine frühere Anmeldung lässt sich nur berichtigen, wenn die Bescheinigung damals noch nicht erteilt war (§ 50c Abs. 2 Satz 3 EStG).</Callout>}
         <DropZone compact multiple={false} accept="application/pdf,image/*" onFiles={(files) => setFile(files[0] ?? null)}>{file ? file.name : certificate?.documentId ? 'Datei ersetzen' : 'Kopie der Bescheinigung ablegen'}</DropZone>
       </Form>
     </Dialog>

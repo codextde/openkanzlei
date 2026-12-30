@@ -8,7 +8,7 @@ import { typeOf } from '../documents/mime.ts'
 import { readFile } from '../documents/read/extract.ts'
 import { contextFor } from '../documents/reader.ts'
 import { type Doc, removeDoc } from '../documents/store.ts'
-import { getDocument, readDocument, saveDocument } from '../files/service.ts'
+import { getDocument, readDocument, requireOpen, saveDocument } from '../files/service.ts'
 import { finishRequest, notify, requireStaff } from '../portal/service.ts'
 import { comesLater, extraLines, lineKind, topicOrder } from './collectLines.ts'
 import { isEstYear } from './est.ts'
@@ -34,7 +34,7 @@ function collecting(c: Ctx, owner: Client, id: number): ReturnRow {
   return row
 }
 
-const linesFor = (db: Db, owner: Client, row: ReturnRow): Paper[] => papersOf(db, owner, row, figuresOf(db, owner, row).reader)
+const linesFor = (db: Db, owner: Client, row: ReturnRow, c?: Ctx): Paper[] => papersOf(db, owner, row, figuresOf(db, owner, row).reader, c)
 function requireLine(db: Db, owner: Client, row: ReturnRow, key: string): Paper {
   const found = linesFor(db, owner, row).find((l) => l.key === key)
   if (!found) throw new AppError('Diese Zeile gibt es nicht.', 'key')
@@ -208,7 +208,7 @@ function takeOver(c: ClientCtx, row: ReturnRow, line: Paper, receipts: Receipt[]
 
 function currentOf(c: ClientCtx, row: ReturnRow) {
   const over = yearOf(today()) > row.year
-  const lines = linesFor(c.db, c.client, row).map((p) => {
+  const lines = linesFor(c.db, c.client, row, c).map((p) => {
     const state = p.state === 'waived' ? 'waived' : p.receipts.length || p.documents.length || p.state === 'received' ? 'here' : p.state === 'asked' ? 'asked' : !over && comesLater(p.key) ? 'later' : 'missing'
     return { key: p.key, title: p.title, state, receipts: p.receipts, sum: sum(p.receipts.map((r) => r.amount ?? 0)) } as const
   })
@@ -264,5 +264,6 @@ export function receiptFile(c: RouteCtx): Response {
   const documentId = c.db.value<number>('SELECT x.documentId FROM taxReceipts x JOIN taxReturns r ON r.id = x.returnId WHERE x.id = ? AND x.returnId = ? AND r.clientId = ?', [Number(c.params.receiptId), Number(c.params.id), owner.id])
   if (!documentId) throw new AppError('Diesen Beleg gibt es nicht.', undefined, 404)
   const doc = getDocument(c.db, owner.id, documentId)
+  requireOpen(c, doc)
   return fileResponse(readDocument(c.db, doc), doc.name, doc.mime, doc.mime === 'application/pdf' || /^image\/(png|jpeg|webp)$/.test(doc.mime))
 }

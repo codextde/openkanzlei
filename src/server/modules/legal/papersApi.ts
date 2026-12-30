@@ -4,10 +4,13 @@ import { changesBetween, compareText } from '../../../core/legal/library/version
 import { AppError, type Ctx, firm, type RouteCtx, zDate, zId } from '../../module.ts'
 import { TooSoon } from '../system/outside.ts'
 import { setSetting } from '../system/settings.ts'
-import { lawOf, staff, zSlug } from './libraryApi.ts'
+import { staff } from './base.ts'
+import { anchorComments } from './comments.ts'
+import { lawOf, zSlug } from './libraryApi.ts'
 import { changedVersions, type LawRow, moveVersion, type NormRow, normsOf, spanOf, type VersionRow, versionsOf } from './libraryVersions.ts'
 import { addPaperFile, addPaperLink, addVersionFile, letterFeed, loadLetters, loadPaper, longest, mustBeFree } from './papers.ts'
-import { quotingClients } from './quoting.ts'
+import { clientsWithRuling, quotingClients } from './quoting.ts'
+import { rulingOf } from './rulingLinks.ts'
 import { tellReplaced, type WatchRow } from './watches.ts'
 
 const text = (most: number) => z.string().trim().max(most).default('')
@@ -109,9 +112,10 @@ export const papersApi = {
     else c.db.run('DELETE FROM lawWatches WHERE userId = ? AND lawId = ? AND path = ?', [c.user.id, law.id, i.path])
     return true
   }),
-  /** Whose notes, letters, objections and opinions quote this place. */
-  quotingClients: staff({ slug: zSlug, path: z.string().max(200).default('') }, (c, i) => {
-    const law = lawOf(c, i.slug)
+  /** Whose notes, letters, objections and opinions quote this place or this decision. */
+  quotingClients: staff({ slug: zSlug.optional(), path: z.string().max(200).default(''), ruling: zId.optional() }, (c, i) => {
+    if (i.ruling) return clientsWithRuling(c, rulingOf(c, i.ruling))
+    const law = lawOf(c, i.slug ?? '')
     const key = i.path ? c.db.value<string>('SELECT key FROM lawNorms WHERE lawId = ? AND path = ? ORDER BY versionId DESC', [law.id, i.path]) : null
     if (i.path && !key) throw new AppError('Diese Stelle gibt es nicht.', undefined, 404)
     return quotingClients(c, law, key)
@@ -137,6 +141,7 @@ export const papersRoutes = {
   'POST /legal/papers': async (c: RouteCtx) => {
     const { file, fields } = await formOf(c)
     const made = await addPaperFile(c.db, parsed(zPaper.extend(span), fields), file, c.user.id)
+    anchorComments(c.db)
     c.audit('add', 'law', made.id, { file: file.name })
     return Response.json(made)
   },

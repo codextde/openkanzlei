@@ -97,7 +97,7 @@ test('names for the conflict check', () => {
 test('file names for the courts, ERVB 2025', () => {
   expect(filingName(1, 'Klageschrift / 4 O 217/26', 'PDF')).toBe('01_Klageschrift_4_O_217_26.pdf')
   expect(filingName(2, 'Anlage K1: Rechnung „März“ & Maß', 'pdf')).toBe('02_Anlage_K1_Rechnung_März_Maß.pdf')
-  expect(filingName(3, 'x'.repeat(200), 'pdf').length).toBe(90)
+  expect(filingName(3, 'x'.repeat(200), 'pdf').length).toBe(84)
 })
 test('client money: oldest receipt first, taken back entries do not count', () => {
   const e = (n: number, date: string, direction: 'in' | 'out', amount: number, cancels: number | null = null) => ({ id: n, date, direction, amount, cancels })

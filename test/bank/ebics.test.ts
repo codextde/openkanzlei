@@ -171,6 +171,12 @@ describe('Bankzugang von der Einrichtung bis zum Auftrag', () => {
       const { id: accountId } = await call('saveAccount', { kind: 'giro', name: 'Konto', account: '1200', iban })
       expect(await call<string>('fetchEbics', { id })).toBe('1 Auszug mit 1 neuen Umsätzen.')
       expect(bank.receipts).toEqual(['1', '0'])
+      // The bank sends the file again, then the same statement written anew.
+      bank.waiting = zipSync({ 'C53.xml': new TextEncoder().encode(file) })
+      expect(await call<string>('fetchEbics', { id })).toBe('0 Auszüge mit 0 neuen Umsätzen.')
+      bank.waiting = zipSync({ 'neu.xml': new TextEncoder().encode(`${file}\n`) })
+      expect(await call<string>('fetchEbics', { id })).toBe('1 Auszug mit 0 neuen Umsätzen.')
+      expect(w.db.value('SELECT COUNT(*) FROM bankTransactions')).toBe(1)
 
       const { id: paymentId } = await call('savePayment', { kind: 'transfer', purpose: 'other', name: 'Lieferant', iban: 'DE02120300000000202051', amount: 100, text: 'Test', date: day })
       await call('approve', { ids: [paymentId] })

@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { today } from '../../../core/dates.ts'
 import { writeAudit } from '../../access.ts'
 import { AppError, client, type Ctx, fileResponse, type RouteCtx, self, zDate, zId } from '../../module.ts'
+import { requireLink } from '../documents/access.ts'
 import { readSoon } from '../documents/reader.ts'
 import { takeIn } from '../documents/store.ts'
 import { own, requireEmployed } from '../hr/people.ts'
@@ -70,6 +71,7 @@ export const projectsApi = {
 
   projectExpenses: client('auftrag:read', { ...span, projectId: zId.optional() }, (c, i) => projectExpenses(c.db, c.clientId, i)),
   saveProjectExpense: client('auftrag:write', { id: zId.optional(), ...zExpense.shape }, (c, { id, ...i }) => {
+    requireLink(c, c.clientId, i.documentId, id ? c.db.value<number>('SELECT documentId FROM salesExpenses WHERE id = ? AND clientId = ?', [id, c.clientId]) : null)
     const saved = saveExpense(c.db, c.clientId, i, c.user.id, id)
     c.audit(id ? 'update' : 'create', 'salesExpense', saved, i)
     return { id: saved }

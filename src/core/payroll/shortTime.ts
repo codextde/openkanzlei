@@ -89,3 +89,14 @@ export function shortTimeRow(slip: Slip, kind: ShortTimeKind): ShortTimeRow | nu
   return { hours: main.hours, benefit: main.amount, figures: main.figures, extra, bonus, refund: kind === 'seasonal' ? -get('5230').amount : 0 }
 }
 export const rowTotal = (r: ShortTimeRow): Cents => r.benefit + r.extra.amount + r.bonus.amount + r.refund
+
+/** What the employer declares with a claim. */
+export const declarations = (kind: ShortTimeKind): string[] => [
+  `${shortTimeKinds[kind]}${kind === 'seasonal' ? ' und ergänzende Leistungen sind' : ' ist'} an die Berechtigten ausgezahlt und die Beiträge sind an die Einzugsstelle abgeführt, oder beides ist veranlasst. Nachzahlungen gehen unverzüglich weiter.`,
+  'Erholungsurlaub und verwertbare Arbeitszeitguthaben sind vorrangig eingebracht, um die Kurzarbeit zu vermeiden.',
+  ...(kind === 'seasonal' ? ['Arbeitszeitguthaben sind in der Schlechtwetterzeit aufgelöst. Seit der letzten Schlechtwetterzeit wurden sie nur für verstetigten Monatslohn, Ausfall durch Witterung oder Qualifizierung verwendet.'] : []),
+  'Die Liste enthält nur Personen mit Anspruch. Der Entgeltausfall beruht allein auf den Gründen, die zum Bezug berechtigen.',
+  'Die Auszahlung ist bargeldlos oder gegen Einzelquittung erfolgt. Bestreitet jemand die Auszahlung und ist sie nicht nachweisbar, ersetzt der Arbeitgeber der Agentur für Arbeit den Betrag.',
+  'Zu Unrecht erhaltene Beträge sind zu erstatten, wenn die Prüfung der Arbeitszeit- und Lohnunterlagen das ergibt.',
+  'Die Angaben sind nach bestem Wissen und sorgfältiger Prüfung gemacht. Die Abrechnungsliste ist Teil des Antrags.',
+]

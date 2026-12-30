@@ -1,5 +1,5 @@
 {
-  "gelesen": "2026-12-29",
+  "gelesen": "2026-12-30",
   "verglichen": "2026-12-29: every rate against the pages and texts below; Winterbeschäftigungs-Verordnung in the version of 10.09.2026 (BGBl. 2026 I Nr. 263), monthly amounts for trainees from § 18 VTV. No difference.",
   "einheiten": "Rates in percent of the gross pay, monthly amounts in cents.",
   "quellen": [
@@ -12,7 +12,12 @@
     {"name": "SOKA-DACH, Beitrag", "url": "https://soka-dach.de/service-hilfe/soka-dach-beitrag/"},
     {"name": "SOKA-DACH, Bruttolohn (April 2025)", "url": "https://soka-dach.de/fileadmin/user_upload/downloads/Service/Merkblatt_Was_gehoert_zum_beitragspflichtigen_Bruttolohn_April2025.pdf"},
     {"name": "Malerkasse, Beitragshöhe", "url": "https://www.malerkasse.de/arbeitgeber/beitragsmeldung/beitragshoehe"},
-    {"name": "SOKA Gerüstbau, Beitrag", "url": "https://www.sokageruest.de/arbeitgeber/beitrag/"}
+    {"name": "SOKA Gerüstbau, Beitrag", "url": "https://www.sokageruest.de/arbeitgeber/beitrag/"},
+    {"name": "SOKA Gerüstbau, Leistungen", "url": "https://www.sokageruest.de/arbeitgeber/leistungen/"},
+    {"name": "SOKA Gerüstbau, Berufsausbildung", "url": "https://www.sokageruest.de/aus-und-weiterbildung/berufsausbildung/"},
+    {"name": "Sozialkasse des Berliner Baugewerbes, Berufsbildung", "url": "https://www.sozialkasse-berlin.de/arbeitgeber/berufsbildung/"},
+    {"name": "SOKA-DACH, Berufsbildung", "url": "https://soka-dach.de/leistungen/ausbildungberufsbildung/"},
+    {"name": "Malerkasse, Urlaub und Erstattung", "url": "https://www.malerkasse.de/arbeitgeber/urlaub-und-erstattung"}
   ],
   "kassen": {
     "bau": {
@@ -83,7 +88,8 @@
       "faellig": 15,
       "saetze": {"west": [{"ab": "2026-01", "arbeiter": {"5206": 24.1}, "angestellte": {"5206": 2000}, "azubi": {}}]}
     },
-    "galabau": {"name": "Garten- und Landschaftsbau, nur Winterumlage", "ohne": [], "umlageOhne": [], "umgewandelt": false, "faellig": 15, "saetze": {}}
+    "galabau": {"name": "Garten- und Landschaftsbau", "ohne": [], "umlageOhne": [], "umgewandelt": false, "faellig": 15, "saetze": {}, "brief": "die Ausbildungsumlage für das Ausbildungsförderwerk (AuGaLa)"},
+    "steinmetz": {"name": "ZVK Steinmetz", "ohne": [], "umlageOhne": [], "umgewandelt": false, "faellig": 15, "saetze": {}, "brief": "Zusatzversorgung und Berufsbildung"}
   },
   "umlage": {
     "bau": [{"ab": "2024-01", "arbeitgeber": 1.2, "arbeitnehmer": 0.8}, {"ab": "2026-01", "arbeitgeber": 0.6, "arbeitnehmer": 0.4}, {"ab": "2028-01", "arbeitgeber": 1.2, "arbeitnehmer": 0.8}],
@@ -92,7 +98,23 @@
     "galabau": [{"ab": "2024-01", "arbeitgeber": 1.05, "arbeitnehmer": 0.8}]
   },
   "wintergeld": {"mehraufwand": 100, "zuschuss": 250, "stunden": {"12": 90, "01": 180, "02": 180}},
-  "urlaub": {"tage": 30, "jeTag": 12, "satz": 14.25, "entgelt": 11.4, "mindest": 12.5, "abgeltung": 12.5, "schwer": {"jeTag": 10.3, "satz": 16.63, "entgelt": 13.3, "mindest": 14.6, "abgeltung": 14.6}},
+  "urlaub": {
+    "bau": {"recht": "§ 8 BRTV", "jeTag": 12, "satz": 14.25, "mindest": 12.5, "abgeltung": 12.5, "zusatz": 25, "schwer": {"jeTag": 10.3, "satz": 16.63, "mindest": 14.6, "abgeltung": 14.6}, "erstattung": [{"ab": "2000-01", "zuschlag": 0}]},
+    "geruest": {"recht": "§ 8 RTV Gerüstbauer-Handwerk", "jeTag": 12, "satz": 14.82, "mindest": 14.82, "abgeltung": 14.82, "zusatz": 30, "schwer": {"jeTag": 10, "satz": 17.81, "mindest": 14.82, "abgeltung": 17.81}, "erstattung": [{"ab": "2000-01", "zuschlag": 35}, {"ab": "2026-05", "zuschlag": 32}]}
+  },
+  "urlaubMaler": {"recht": "RTV Maler- und Lackiererhandwerk", "satz": {"25": 9.5, "28": 10.6, "30": 11.4}, "schwer": 1.9, "tageSchwer": 5, "zusatz": 15, "woche": 3835, "krank": 26, "mutterschutz": 14, "zusammen": 36},
   "bayern": {"name": "Urlaubskasse des Bayerischen Baugewerbes (UKB)", "quelle": "https://www.urlaubskasse-bayern.de"},
-  "ausbildung": {"gewerblich": [10, 6, 1], "angestellt": [10, 4], "zuschlag": 20}
+  "ausbildung": {
+    "bau": {"art": "monate", "recht": "§ 19 BBTV", "gewerblich": [10, 6, 1], "angestellt": [10, 4], "zuschlag": 20, "mindestens": 0, "tarif": [],
+      "text": "Gewerblich zahlt die Kasse im ersten Jahr 10 Monate zurück, im zweiten 6, im dritten einen. Technisch und kaufmännisch sind es 10 und 4. Dazu kommen 20 % für Sozialaufwand, höchstens zählt die tarifliche Vergütung (§ 19 BBTV). Die Kosten der überbetrieblichen Ausbildung rechnet sie mit der Ausbildungsstätte ab."},
+    "berlin": {"art": "monate", "recht": "Sozialkasse des Berliner Baugewerbes", "gewerblich": [10, 6, 1], "angestellt": [10, 4], "zuschlag": 20, "mindestens": 80,
+      "tarif": [{"ab": "2026-04", "gewerblich": [112200, 135100, 161000, 171400], "angestellt": [112200, 124700, 150700]}],
+      "text": "In Berlin erstattet die Sozialkasse des Berliner Baugewerbes: gewerblich 10, 6 und einen Monat, kaufmännisch und technisch 10 und 4, jeweils bis zur tariflichen Vergütung und mit 20 % für Sozialaufwand. Der Betrieb zahlt mindestens 80 % der tariflichen Vergütung, der Vertrag ist eingetragen und die Beiträge an SOKA-BAU sind bezahlt. Fahrtkosten bis 7,00 € am Tag beantragen Sie dort gesondert."},
+    "geruest": {"art": "anteil", "recht": "§ 12 TV Berufsbildung Gerüstbauer-Handwerk", "anteil": 50, "vonMonat": 4, "bisMonat": 24, "mindestens": 0,
+      "tarif": [{"ab": "2023-10", "gewerblich": [105000, 124500, 151500]}, {"ab": "2025-11", "gewerblich": [112500, 130000, 155000]}],
+      "text": "SOKA Gerüstbau erstattet vom vierten Monat der Ausbildung an 21 Monate lang die Hälfte der gezahlten Vergütung, höchstens die Hälfte der tariflichen. Der Anspruch verfällt mit dem Ende des zweiten Kalenderjahres danach."},
+    "dach": {"art": "jahr", "recht": "SOKA-DACH, Ausbildung", "monate": [7, 5, 2], "mindestens": 80,
+      "tarif": [{"ab": "2022-10", "gewerblich": [82000, 99000, 126000]}, {"ab": "2023-10", "gewerblich": [86000, 104000, 132000]}, {"ab": "2024-12", "gewerblich": [95000, 110000, 137000]}, {"ab": "2025-10", "gewerblich": [100000, 115000, 140000]}, {"ab": "2026-10", "gewerblich": [105000, 120000, 146000]}],
+      "text": "SOKA-DACH erstattet nach jedem vollen Ausbildungsjahr höchstens 7, 5 und 2 tarifliche Monatsvergütungen. Gerechnet ist mit dem Tarif zu Beginn des Ausbildungsjahres. Der Betrieb zahlt mindestens 80 % der tariflichen Vergütung (§ 17 BBiG)."}
+  }
 }

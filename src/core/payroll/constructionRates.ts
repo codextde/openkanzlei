@@ -3,7 +3,7 @@ import minimum from '../../data/lohn/bauMindestlohn.json' with { type: 'json' }
 import type { Cents } from '../money.ts'
 
 /** Funds of the building trades with their published rates; safe for the browser. */
-export const funds = { none: 'Keine', bau: 'SOKA-BAU (Bauhauptgewerbe)', dach: 'SOKA-DACH (Dachdecker)', maler: 'Malerkasse (Maler und Lackierer)', geruest: 'SOKA Gerüstbau', galabau: 'Garten- und Landschaftsbau (nur Winterumlage)' } as const
+export const funds = { none: 'Keine', bau: 'SOKA-BAU (Bauhauptgewerbe)', dach: 'SOKA-DACH (Dachdecker)', maler: 'Malerkasse (Maler und Lackierer)', geruest: 'SOKA Gerüstbau', galabau: 'Garten- und Landschaftsbau (EWGaLa)', steinmetz: 'ZVK Steinmetz' } as const
 export type Fund = Exclude<keyof typeof funds, 'none'>
 export const regions = { west: 'West', ost: 'Ost', berlinWest: 'Berlin (West)', berlinOst: 'Berlin (Ost)' } as const
 export type Region = keyof typeof regions
@@ -41,8 +41,10 @@ export interface Construction {
   number: string | null
   /** Trainees: first day of the training, when it is not that of the job. */
   trainingFrom: string | null
+  /** Painters: days of leave in a year, as the fund tells the firm every January. */
+  holidayDays: 25 | 28 | 30 | null
 }
-export const newConstruction = (): Construction => ({ staff: 'worker', wageGroup: null, number: null, trainingFrom: null })
+export const newConstruction = (): Construction => ({ staff: 'worker', wageGroup: null, number: null, trainingFrom: null, holidayDays: null })
 export const noConstruction: ConstructionSettings = { fund: 'none', region: 'west', account: '', from: '', levy: true, levyByEmployer: false, rates: [], iban: '', levyIban: '', debit: false, trade: '' }
 
 interface FundData {
@@ -53,10 +55,15 @@ interface FundData {
   faellig: number
   iban?: string
   umlageIban?: string
+  /** What the fund only names in its letter: the rate has to be typed. */
+  brief?: string
   saetze: Partial<Record<Region, { ab: string; arbeiter: Record<string, number>; angestellte: Record<string, Cents>; angestellteProzent?: Record<string, number>; azubi: Record<string, Cents> }[]>>
 }
 export const fundData = (fund: Fund): FundData => (data.kassen as unknown as Record<Fund, FundData>)[fund]
-export const holidayRules = data.urlaub
+/** Funds that keep holiday accounts. */
+export const holidayFunds: readonly string[] = ['bau', 'geruest', 'maler']
+/** The levy for winter work covers these funds. */
+export const hasLevy = (fund: ConstructionSettings['fund']) => fund in data.umlage
 export const winterMoney = data.wintergeld as { mehraufwand: Cents; zuschuss: Cents; stunden: Record<string, number> }
 export const bavaria = data.bayern
 export const fundSources = data.quellen

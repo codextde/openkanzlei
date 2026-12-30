@@ -6,7 +6,7 @@ import { type Db, json } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
 import { effective } from './effective.ts'
 import { nameOf } from './run.ts'
-import { addMovement, type Change, changes, type Employee, employees, recordAt, removeMovement } from './service.ts'
+import { addMovement, type Change, changes, type Employee, employees, isLocked, recordAt, removeMovement, requireOpen } from './service.ts'
 import { tariffs } from './tariffTables.ts'
 
 /** Leistungsentgelt (§ 18 TVöD): the pool of a year and how it is paid out. */
@@ -48,6 +48,8 @@ export interface BonusView {
   planned: Cents
   rest: Cents
   paidTotal: Cents
+  /** The month it was paid with is locked. */
+  settled: boolean
 }
 const stored = (db: Db, clientId: number, year: number) => json<Partial<BonusPool> | null>(db.value<string>('SELECT data FROM payBonusPools WHERE clientId = ? AND year = ?', [clientId, year]), null)
 const leftOver = (db: Db, client: Client, year: number): Cents => {
@@ -84,14 +86,14 @@ export function bonusPool(db: Db, client: Client, year: number): BonusView {
   const paid = new Map(db.all<{ employeeId: number; amount: number }>("SELECT employeeId, SUM(amount) AS amount FROM payMovements WHERE clientId = ? AND ref LIKE ? GROUP BY employeeId", [client.id, `lob:${year}:%`]).map((r) => [r.employeeId, r.amount]))
   const rows = members.map((m, i) => ({ ...m, rating: pool.ratings[m.id] ?? 100, amount: amounts[i]!, paid: paid.get(m.id) ?? null }))
   const planned = sum(amounts)
-  return { pool, earned, months, before, total, rows, planned, rest: total - planned, paidTotal: sum(paid.values()) }
+  return { pool, earned, months, before, total, rows, planned, rest: total - planned, paidTotal: sum(paid.values()), settled: pool.month !== null && isLocked(db, client.id, pool.month) }
 }
 
 export function saveBonusPool(db: Db, clientId: number, year: number, pool: Omit<BonusPool, 'month'> & { month?: string | null }): void {
   db.run('INSERT INTO payBonusPools (clientId, year, data) VALUES (?, ?, ?) ON CONFLICT (clientId, year) DO UPDATE SET data = excluded.data', [clientId, year, JSON.stringify({ ...stored(db, clientId, year), ...pool })])
 }
 
-/** Puts the amounts into the month as movements; the same year again replaces them. */
+/** Puts the amounts into the month as movements; the same year again replaces them, until they are paid. */
 export function payBonus(db: Db, client: Client, year: number, month: string, userId: number | null): number {
   return db.tx(() => {
     const { pool, rows, rest } = bonusPool(db, client, year)
@@ -105,6 +107,8 @@ export function payBonus(db: Db, client: Client, year: number, month: string, us
   })
 }
 export function dropBonus(db: Db, clientId: number, year: number): void {
-  for (const m of db.all<{ ref: string }>('SELECT ref FROM payMovements WHERE clientId = ? AND ref LIKE ?', [clientId, `lob:${year}:%`])) removeMovement(db, clientId, { ref: m.ref })
+  const paid = db.all<{ ref: string; month: string }>('SELECT ref, month FROM payMovements WHERE clientId = ? AND ref LIKE ?', [clientId, `lob:${year}:%`])
+  for (const m of paid) requireOpen(db, clientId, m.month)
+  for (const m of paid) removeMovement(db, clientId, { ref: m.ref })
   db.run("UPDATE payBonusPools SET data = json_set(data, '$.month', NULL) WHERE clientId = ? AND year = ?", [clientId, year])
 }

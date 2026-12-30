@@ -50,6 +50,8 @@ export interface CertificateRow {
   checkedOn: string | null
   revokedOn: string | null
   documentId: number | null
+  /** Kulturorchestererlass: only for performances, of the tax office and not of the BZSt. */
+  orchestra: number
 }
 export interface PaymentRow {
   id: number
@@ -119,7 +121,7 @@ export function getOrder(db: Db, clientId: number, id: number): OrderRow {
 }
 /** Exemptions of suppliers kept in the construction pack; they count here as well and are changed there. Their ids are negative. */
 export const packExemptions = (db: Db, clientId: number): (CertificateRow & { partnerId: number })[] =>
-  packCertificates(db, clientId).flatMap((c) => (c.kind === 'exemption' && c.partnerId !== null && c.onlyFor === null ? [{ id: -c.id, partyId: 0, partnerId: c.partnerId, number: c.number ?? 'ohne Nummer', validFrom: c.validFrom, validTo: c.validTo, receivedOn: c.validFrom, onlyFor: null, rate: 0, share: null, earlier: 0, checkedOn: c.checkedOn, revokedOn: null, documentId: null }] : []))
+  packCertificates(db, clientId).flatMap((c) => (c.kind === 'exemption' && c.partnerId !== null && c.onlyFor === null ? [{ id: -c.id, partyId: 0, partnerId: c.partnerId, number: c.number ?? 'ohne Nummer', validFrom: c.validFrom, validTo: c.validTo, receivedOn: c.validFrom, onlyFor: null, rate: 0, share: null, earlier: 0, checkedOn: c.checkedOn, revokedOn: null, documentId: null, orchestra: 0 }] : []))
 export function certificatesOf(db: Db, clientId: number): Map<number, CertificateRow[]> {
   const parties = db.all<{ id: number; partnerId: number }>("SELECT id, partnerId FROM withholdingParties WHERE clientId = ? AND kind = 'builder' AND partnerId IS NOT NULL", [clientId])
   const pack = parties.length ? packExemptions(db, clientId).flatMap(({ partnerId, ...c }) => parties.filter((p) => p.partnerId === partnerId).map((p) => ({ ...c, partyId: p.id }))) : []
@@ -137,8 +139,8 @@ export function optionsOf(db: Db, clientId: number): Options {
 }
 
 /** Runs, in hand and not withdrawn on the day of payment; one for a single job only when the payment names it. */
-export const covers = (c: CertificateRow, p: Pick<PaymentRow, 'paidOn' | 'certificateId'>): boolean =>
-  c.validFrom <= p.paidOn && p.paidOn <= c.validTo && (Boolean(c.earlier) || c.receivedOn <= p.paidOn) && (!c.revokedOn || c.revokedOn > p.paidOn) && (c.onlyFor === null || c.id === p.certificateId)
+export const covers = (c: CertificateRow, p: Pick<PaymentRow, 'paidOn' | 'certificateId' | 'kind'>): boolean =>
+  (!c.orchestra || p.kind === 'performance') && c.validFrom <= p.paidOn && p.paidOn <= c.validTo && (Boolean(c.earlier) || c.receivedOn <= p.paidOn) && (!c.revokedOn || c.revokedOn > p.paidOn) && (c.onlyFor === null || c.id === p.certificateId)
 
 export interface Line extends Omit<PaymentRow, 'shows'> {
   shows: Show[]
@@ -172,7 +174,7 @@ function foreignFigures(p: PaymentRow, party: PartyRow, certificate: Certificate
   const left = relief?.rate ? `, ${percent(relief.rate)} bleiben` : ''
   const reason =
     t.free === 'show' ? `Höchstens ${formatEuro(showLimit(p.paidOn))} je Auftritt und Person (§ 50a Abs. 2 Satz 3 EStG)`
-    : t.free === 'certificate' ? `Freistellungsbescheinigung ${certificate!.number}${left}`
+    : t.free === 'certificate' ? (certificate!.orchestra ? `Kulturorchestererlass, Bescheinigung ${certificate!.number} (§ 50 Abs. 4 Nr. 2 EStG)` : `Freistellungsbescheinigung ${certificate!.number}${left}`)
     : t.free === 'limit' ? `Freigrenze ${formatEuro(licenceLimit(p.paidOn))} im Jahr (§ 50c Abs. 2 Satz 1 Nr. 2 EStG)${left}`
     : `${p.kind === 'rights' && party.treatyRate !== null ? `Freigrenze ${formatEuro(licenceLimit(p.paidOn))} überschritten: ` : ''}${percent(t.legalRate)} ${p.expenses ? 'nach Betriebsausgaben' : 'der Einnahmen'} und SolZ${p.net ? `, vom Zahler getragen: ${formatCents(t.rate)} % und ${formatCents(t.soliRate)} %` : ''}`
   return { base: t.base, tax: t.tax, soli: t.soli, payout: t.payout, rate: t.rate, legalRate: t.legalRate, free: t.free, madeUp: 0, reason }

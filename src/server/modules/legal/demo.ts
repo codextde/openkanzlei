@@ -13,7 +13,8 @@ import type { MatterRow } from './base.ts'
 import { addClaim } from './claims.ts'
 import { bookPeriod, periodsFor } from './dates.ts'
 import { demoAccount } from './demoAccount.ts'
-import { demoLibrary } from './demoLibrary.ts'
+import { demoLibrary, demoOwnLibrary } from './demoLibrary.ts'
+import { demoMessages, summons } from './demoMessages.ts'
 import { addDictation } from './dictation.ts'
 import { fileInto } from './files.ts'
 import { addMatter, addNote } from './matters.ts'
@@ -49,10 +50,13 @@ export async function demo(db: Db): Promise<void> {
   const hearing = (matterId: number, at: string, kind: string, place: string, note: string | null = null) => db.insert('legalHearings', { matterId, at, kind, place, note, userId })
   const letter = await renderLetter(db, { to: { name: 'Möbelhaus Winkler e.K.', street: 'Marktstraße 14', zip: '74613', city: 'Öhringen' }, subject: 'Zahlungsaufforderung', facts: [['Unser Zeichen', `0001/${String(y).slice(2)}`]], body: 'Sehr geehrte Damen und Herren,\n\nwir vertreten die Tischlerei Brandt GmbH. Bitte zahlen Sie den offenen Betrag aus der Rechnung über den Ladenausbau binnen zwei Wochen.' })
 
+  const paper = await summons()
+
   db.tx(() => {
     ensureActivities(db)
     for (const [docNo, fileNumber, title] of notices) db.insert('rulings', { docNo, fileNumber, title, court: 'BFH', panel: '', published: '2026-05-07', kind: '', ecli: '', norms: '', headnote: '', text: '', url: `https://www.bundesfinanzhof.de/de/entscheidung/entscheidungen-online/detail/${docNo}/`, loadedAt: new Date().toISOString() })
     demoLibrary(db, userId)
+    demoOwnLibrary(db, userId)
     const brandt = demoClient(db, 'brandt')
     const linde = demoClient(db, 'linde')
     const kern = demoClient(db, 'kern')
@@ -83,6 +87,7 @@ export async function demo(db: Db): Promise<void> {
     for (const [title, area, text] of textBlocks) db.insert('legalTextBlocks', { title, area, text, changedAt: new Date().toISOString(), changedBy: userId })
     const dictation = addDictation(db, matterRow(first), { title: 'Nachlass anbieten (Beispiel mit Signalton)', bytes: tones(), userId: db.value<number>("SELECT id FROM users WHERE name = 'Clara Neumann'"), due: workday(addDays(now, 1)), by: userId })
     db.update('legalDictations', dictation, { text: 'Sehr geehrte Frau Kollegin,\n\nunsere Mandantschaft bietet ohne Anerkennung einer Rechtspflicht einen Nachlass von 500 € auf die Schlussrechnung an, wenn der Rest bis [Datum] auf unserem Anderkonto eingeht.' })
+    if (userId) demoMessages(db, matterRow(first), paper, userId)
     addNote(db, first, 'call', 'Herr Brandt will keine Klage gegen die Regale ausfechten und würde einem Nachlass von 500 € zustimmen.', userId, `${addDays(now, -9)}T09:20:00.000Z`)
     time(first, brandt.id, addDays(now, -9), 25, 'Telefonat mit dem Mandanten')
     time(first, brandt.id, addDays(now, -6), 90, 'Klageerwiderung geprüft')

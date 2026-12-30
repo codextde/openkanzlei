@@ -38,7 +38,7 @@ Unter „Erinnerungen“ stehen Ende der Probezeit, Befristungen, ablaufende Dok
 
 Gestrichelte Tage im Kalender sind noch offen. Ein Klick auf einen Eintrag öffnet ihn zum Ändern oder „Streichen“. Unter „Liste“ filtern Sie alle Einträge und laden sie als CSV.
 
-Bei Krankheit halten Sie fest, ob die Krankschreibung vorliegt. Die elektronische Bescheinigung (eAU) ruft das Programm nicht ab. Fragen Sie sie im SV-Meldeportal ab und stellen Sie den Eintrag auf „liegt vor“.
+Bei Krankheit halten Sie fest, ob die Krankschreibung vorliegt. Die elektronische Bescheinigung (eAU) ruft das Programm nicht ab. Welche noch fehlt, steht unter [Meldungen](/m/:id/lohn-meldungen) im Reiter „Dateien“. Fragen Sie sie im SV-Meldeportal ab und stellen Sie den Eintrag auf „liegt vor“.
 
 ### Was das Programm dabei tut
 
@@ -51,7 +51,7 @@ Bei Krankheit halten Sie fest, ob die Krankschreibung vorliegt. Die elektronisch
 
 - **Der Mitarbeiter war mehrmals wegen derselben Krankheit weg.** Die Lohnabrechnung zählt die sechs Wochen Lohnfortzahlung nur je zusammenhängender Krankheit. Geben Sie den Einträgen dieselbe Bezeichnung und prüfen Sie das Ende der Fortzahlung selbst.
 - **Es steht: „In dieser Zeit wird ohnehin nicht gearbeitet.“** Der Zeitraum enthält nur freie Tage. Prüfen Sie Wochenplan und Feiertage.
-- **Der Stundenzettel ist schon abgeschlossen.** Öffnen Sie ihn zuerst unter [Arbeitszeiten](/m/:id/zeiten) wieder.
+- **Der Stundenzettel ist schon abgeschlossen.** Öffnen Sie ihn zuerst unter [Arbeitszeiten](/m/:id/zeiten) wieder. Ist der Monat schon abgerechnet, bleiben die alten Stunden im Lohn, bis Sie den Stundenzettel neu abschließen. Die nächste Abrechnung gleicht dann den Unterschied aus.
 
 ## Urlaubskonten prüfen und an Resturlaub erinnern
 
@@ -126,6 +126,8 @@ Stimmt etwas nicht, wählen Sie „Zurückgeben“ und schreiben den Grund. Der 
 Überschreiben geht nicht. „Berichtigen“ und „Streichen“ lassen die alte Zeile sichtbar. Als verspätet gilt ein Eintrag nach mehr als sieben Tagen.
 
 Der private Anteil geht nicht von selbst in den Lohn. Tragen Sie ihn beim [Mitarbeiter](/m/:id/mitarbeiter) unter „Firmenwagen“ ein.
+
+Ab 2027 gibt es für die Lohnsteuer-Außenprüfung ein amtliches Format. Wählen Sie oben das Jahr und klicken Sie auf „Für die Prüfung“. Die Angaben zum Auto stehen beim Fahrzeug unter „Fahrzeugschein und Kauf“. Kosten und Tankbelege führt das Programm nicht je Fahrzeug, diese Tabellen bleiben leer.
 
 ## Personalakte führen
 
@@ -220,7 +222,7 @@ Läuft ein Rechtsstreit, wählen Sie „Länger aufheben“ und nennen den Grund
 - **„Organigramm“** zeigt, wer an wen berichtet. Klicken Sie auf eine Person, um das zu ändern.
 - **„Gespräche und Ziele“** zeigt fällige Jahresgespräche und Zielvereinbarungen. Ein Klick auf die Person öffnet beides.
 
-Hängt an den Zielen ein Bonus, tragen Sie am Jahresende das Ergebnis ein. Alle Gewichte müssen zusammen 100 % ergeben. Mit „Mit dem Lohn zahlen“ steht der Bonus als Lohnart 2030 in den Bewegungsdaten des gewählten Monats.
+Hängt an den Zielen ein Bonus, tragen Sie am Jahresende das Ergebnis ein. Alle Gewichte müssen zusammen 100 % ergeben. Mit „Mit dem Lohn zahlen“ steht der Bonus als Lohnart 2030 in den Bewegungsdaten des gewählten Monats. Zurückholen geht nur, solange der Monat nicht festgeschrieben ist.
 
 ## Regeln im Betrieb festlegen
 

@@ -1,7 +1,7 @@
 import type { Content, TableCell } from 'pdfmake/interfaces'
 import { formatDate, formatMonth } from '../../../core/dates.ts'
 import { formatEuro } from '../../../core/money.ts'
-import { forms, shortTimeKinds } from '../../../core/payroll/shortTime.ts'
+import { declarations, forms, shortTimeKinds } from '../../../core/payroll/shortTime.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Client, type Module, type RouteCtx } from '../../module.ts'
 import { ink, moneyCell, plainTable, reportPdf } from '../../pdf.ts'
@@ -59,16 +59,6 @@ function listTable(c: Claim): Content {
   return { fontSize: c.kind === 'normal' ? 8 : 6.8, table: { headerRows: 1, widths: c.kind === 'normal' ? all.map((col) => col.width) : seasonalWidths, body: [all.map((col) => th(col.label, col.type !== 'text', c.kind === 'normal' ? undefined : 6.5)), ...c.people.map((p, i) => all.map((col) => cell(col, col.value(p, i)))), sums] }, layout: plainTable }
 }
 
-const declarations = (c: Claim) => [
-  `${shortTimeKinds[c.kind]}${c.kind === 'seasonal' ? ' und ergänzende Leistungen sind' : ' ist'} an die Berechtigten ausgezahlt und die Beiträge sind an die Einzugsstelle abgeführt, oder beides ist veranlasst. Nachzahlungen gehen unverzüglich weiter.`,
-  'Erholungsurlaub und verwertbare Arbeitszeitguthaben sind vorrangig eingebracht, um die Kurzarbeit zu vermeiden.',
-  ...(c.kind === 'seasonal' ? ['Arbeitszeitguthaben sind in der Schlechtwetterzeit aufgelöst. Seit der letzten Schlechtwetterzeit wurden sie nur für verstetigten Monatslohn, Ausfall durch Witterung oder Qualifizierung verwendet.'] : []),
-  'Die Liste enthält nur Personen mit Anspruch. Der Entgeltausfall beruht allein auf den Gründen, die zum Bezug berechtigen.',
-  'Die Auszahlung ist bargeldlos oder gegen Einzelquittung erfolgt. Bestreitet jemand die Auszahlung und ist sie nicht nachweisbar, ersetzt der Arbeitgeber der Agentur für Arbeit den Betrag.',
-  'Zu Unrecht erhaltene Beträge sind zu erstatten, wenn die Prüfung der Arbeitszeit- und Lohnunterlagen das ergibt.',
-  'Die Angaben sind nach bestem Wissen und sorgfältiger Prüfung gemacht. Die Abrechnungsliste ist Teil des Antrags.',
-]
-
 function claimPdf(db: Db, client: Client, c: Claim): Promise<Uint8Array> {
   const s = payrollSettings(client)
   const seasonal = c.kind === 'seasonal'
@@ -88,7 +78,7 @@ function claimPdf(db: Db, client: Client, c: Claim): Promise<Uint8Array> {
       ['Eingang bei der Agentur spätestens', formatDate(c.deadline)],
     ]),
     head('Erklärung des Arbeitgebers'),
-    { ul: declarations(c), fontSize: 8, margin: [0, 0, 0, 4] },
+    { ul: declarations(c.kind), fontSize: 8, margin: [0, 0, 0, 4] },
     { columns: [line('Ort, Datum'), line('Unterschrift des Arbeitgebers')], columnGap: 24, unbreakable: true },
     ...(c.case?.council ? [{ columns: [{ text: '\n\nDer Antrag wird befürwortet.', fontSize: 8 }, line('Unterschrift der Betriebsvertretung')], columnGap: 24, unbreakable: true } as Content] : []),
     { text: 'Abrechnungsliste', style: 'title', fontSize: 12, bold: true, pageBreak: 'before', pageOrientation: 'landscape', margin: [0, 0, 0, 2] },

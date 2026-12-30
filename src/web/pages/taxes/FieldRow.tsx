@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { History, Paperclip, Undo2 } from 'lucide-react'
 import { formatDate } from '~/core/dates.ts'
-import { formatCents } from '~/core/money.ts'
+import { formatCents, sum } from '~/core/money.ts'
 import { formOf } from '~/server/modules/taxes/forms/index.ts'
 import { type Field, linkedName, type Value } from '~/server/modules/taxes/forms/types.ts'
 import { api } from '../../api.ts'
@@ -32,6 +32,8 @@ export function FieldRow({ editor, field, path, official }: { editor: Editor; fi
   const text = (v: Value | undefined) => (field.type === 'entry' ? linkedName(form, field, v, editor.value) : show(field, v))
   const lastText = text(last)
   const documents = data.documents.filter((d) => d.path === path)
+  const origins = documents.filter((d) => d.origin)
+  const kept = field.type === 'money' ? sum(origins.map((d) => Number(d.taken))) === value : String(origins[0]?.taken) === String(value)
   const place = line && (official ? line.form && `Anlage ${line.form}` : `${line.form ? `Anlage ${line.form}, ` : ''}Zeile ${line.line}${line.kz ? `, Kz ${line.kz}` : ''}`)
   const differs = own && suggestion && suggestion.value !== value
   const compared = data.previous !== null
@@ -50,6 +52,7 @@ export function FieldRow({ editor, field, path, official }: { editor: Editor; fi
           </span>
         )}
         {suggestion && !own && <span className={cx('block text-sm', suggestion.provisional ? 'text-warn' : 'text-muted')}>{suggestion.source}</span>}
+        {own && origins.map((d) => <span key={d.id} className={cx('block text-sm', kept ? 'text-muted' : 'text-warn')}>Laut {d.origin}{(!kept || origins.length > 1) && `: ${show(field, d.taken)}`}</span>)}
         {differs && (
           <button type="button" disabled={locked} className="flex items-center gap-1 text-sm text-warn" onClick={() => editor.set(path, null)}>
             {!locked && <Undo2 size={12} />}{suggestion.source}: {text(suggestion.value)}

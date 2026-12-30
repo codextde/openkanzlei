@@ -43,7 +43,7 @@ export const plainTable = { hLineWidth: (i: number, node: { table: { headerRows?
 export const moneyCell = (cents: number | null | undefined, extra: Record<string, unknown> = {}): TableCell => ({ text: cents === null || cents === undefined ? '' : formatCents(cents), alignment: 'right', noWrap: true, ...extra })
 
 /** A report about a client: header with name, number and period on every page, page numbers below. */
-export function reportPdf(db: Db, client: Pick<Client, 'name' | 'number'>, options: { title: string; subtitle?: string; content: Content; landscape?: boolean; draft?: boolean }): Promise<Uint8Array> {
+export function reportPdf(db: Db, client: Pick<Client, 'name' | 'number'>, options: { title: string; subtitle?: string; content: Content; landscape?: boolean; draft?: boolean; /** Goes out in the client's own name: without the firm and its number. */ outside?: boolean }): Promise<Uint8Array> {
   const firm = getSetting<FirmProfile>(db, 'firm', { name: '' })
   return renderPdf({
     ...(options.draft ? { watermark: { text: 'Entwurf', color: '#8a8a8a', opacity: 0.12, bold: true, angle: -52 } } : {}),
@@ -54,10 +54,10 @@ export function reportPdf(db: Db, client: Pick<Client, 'name' | 'number'>, optio
       margin: [48, 30, 40, 0],
       columns: [
         { stack: [{ text: options.title, fontSize: 14, bold: true }, { text: options.subtitle ?? '', style: 'muted' }] },
-        { stack: [{ text: client.name, bold: true }, { text: `Mandant ${client.number}`, style: 'muted' }], alignment: 'right' },
+        { stack: [{ text: client.name, bold: true }, ...(options.outside ? [] : [{ text: `Mandant ${client.number}`, style: 'muted' }])], alignment: 'right' },
       ],
     }),
-    footer: (page: number, pages: number) => ({ margin: [48, 14, 40, 0], columns: [{ text: `${firm.name}  ·  Stand ${formatDate(today())}`, style: 'muted', fontSize: 7.5 }, { text: `Seite ${page} von ${pages}`, alignment: 'right', style: 'muted', fontSize: 7.5 }] }),
+    footer: (page: number, pages: number) => ({ margin: [48, 14, 40, 0], columns: [{ text: `${options.outside ? client.name : firm.name}  ·  Stand ${formatDate(today())}`, style: 'muted', fontSize: 7.5 }, { text: `Seite ${page} von ${pages}`, alignment: 'right', style: 'muted', fontSize: 7.5 }] }),
     content: options.content,
   })
 }

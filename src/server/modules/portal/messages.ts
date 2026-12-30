@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { visibleClients } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Area, areas, client, type ClientCtx, self, type User, zId } from '../../module.ts'
+import { openNames } from '../files/service.ts'
 import { emit } from '../system/webhooks.ts'
 import { ownUploads } from './files.ts'
 import { areaNames, mustReadArea, readableAreas, sideOf } from './rights.ts'
@@ -81,8 +82,9 @@ export const messageApi = {
   thread: client('stammdaten:read', { id: zId }, (c, i) => {
     const thread = loadThread(c, i.id)
     const staff = c.user.kind === 'staff'
+    const named = openNames(c)
     const files = Map.groupBy(
-      c.db.all<{ messageId: number; documentId: number; name: string; mime: string; size: number }>('SELECT a.messageId, a.documentId, d.name, d.mime, d.size FROM portalAttachments a JOIN portalMessages m ON m.id = a.messageId JOIN documents d ON d.id = a.documentId WHERE m.threadId = ?', [i.id]),
+      c.db.all<{ messageId: number; documentId: number; name: string; mime: string; size: number }>('SELECT a.messageId, a.documentId, d.name, d.mime, d.size FROM portalAttachments a JOIN portalMessages m ON m.id = a.messageId JOIN documents d ON d.id = a.documentId WHERE m.threadId = ?', [i.id]).map((f) => ({ ...f, name: named(f.documentId, f.name) })),
       (f) => f.messageId,
     )
     const messages = c.db

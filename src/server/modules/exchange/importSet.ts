@@ -3,9 +3,7 @@ import type { CsvSheet } from '../../../core/exchange/csvTable.ts'
 import { findFile, type GdpduTable, readIndex, readTable } from '../../../core/exchange/gdpduRead.ts'
 import { FormatError } from '../../../core/exchange/text.ts'
 import type { ZipFile } from '../../../core/zip.ts'
-import type { Db } from '../../db.ts'
-import { saveBytes } from '../files/service.ts'
-import { type Found, tableInfo } from './importFile.ts'
+import { type Found, type Shelf, tableInfo } from './look.ts'
 
 /** Where the description of a table is, and what it says about the whole set. */
 export interface Described {
@@ -21,9 +19,9 @@ export interface Described {
 }
 
 /** One data set after the Beschreibungsstandard: every table it describes, and what of it is taken over. */
-export function readSet(db: Db, content: ZipFile[], file: ZipFile, taken: Set<string>): Found[] {
+export function readSet(shelf: Shelf, content: ZipFile[], file: ZipFile, taken: Set<string>): Found[] {
   const bytes = file.bytes()
-  const index = saveBytes(db, bytes)
+  const index = shelf.save(bytes)
   const nothing = (name: string, why: string, gobd?: Described): Found => ({ name, sha: index, kind: 'unknown', info: { why, gobd }, sort: '' })
   let set: ReturnType<typeof readIndex>
   try {
@@ -44,7 +42,7 @@ export function readSet(db: Db, content: ZipFile[], file: ZipFile, taken: Set<st
     }
     taken.add(path)
     const data = content.find((f) => f.name === path)!.bytes()
-    tables.push({ t, gobd, name: path.split('/').at(-1)!.slice(0, 200), sha: saveBytes(db, data), sheet: readTable(t, data) })
+    tables.push({ t, gobd, name: path.split('/').at(-1)!.slice(0, 200), sha: shelf.save(data), sheet: readTable(t, data) })
   }
   const sorted = sortTables(tables.map(({ t, sheet }) => ({ name: t.name, sheet })))
   // Payroll tables and the like come with an index of their own; one line for all of them is enough.

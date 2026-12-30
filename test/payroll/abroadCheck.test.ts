@@ -29,7 +29,9 @@ describe('183-Tage-Regel, BMF 12.12.2023, BStBl I S. 2179', () => {
     expect(check([stay('ES', '2026-03-02', '2026-03-27', { bears: 'unknown' })]).result).toBe('open')
   })
   test('nicht geprüfter Zeitraum, Anrechnung statt Freistellung, eigene Grenze', () => {
-    expect(check([stay('JE', '2026-01-01', '2026-03-27')]).reasons.join()).toContain('nicht geprüft')
+    expect(check([stay('BY', '2026-01-01', '2026-03-27')]).reasons.join()).toContain('nicht geprüft')
+    // The agreement with Jersey leaves wages out (Art. 3, 6 to 8).
+    expect(treatyCheck([stay('JE', '2026-01-01', '2026-03-27')], stay('JE', '2026-01-01', '2026-03-27'))).toBeNull()
     expect(check([stay('NO', '2026-01-01', '2026-11-30')])).toMatchObject({ result: 'abroad', credit: true })
     expect(check([stay('EC', '2026-01-01', '2026-06-30')])).toMatchObject({ result: 'abroad', days: 181 })
     expect(treatyCheck([stay('BR', '2026-01-01', '2026-06-30')], stay('BR', '2026-01-01', '2026-06-30'))).toBeNull()

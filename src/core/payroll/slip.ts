@@ -115,6 +115,33 @@ export interface RetirementPay {
   room: { health: Cents; unemployment: Cents; pension: Cents }
 }
 
+/** A month with a Wertguthaben (§ 7b SGB IV): what goes into it and comes out of it. */
+export interface TimeCreditPay {
+  saved: Cents
+  /** Pay for a leave, and what is paid out for other reasons. */
+  used: Cents
+  paidOut: Cents
+  room: RetirementPay['room']
+  /** Employer's share of the contributions on the credit, in percent. */
+  share: number
+  /** Pay due in the month, for the comparison with the pay of a leave. */
+  pay?: Cents
+}
+
+/** A month at sea: the average pay the contributions follow, the real pay with board, and the Seemannskasse. */
+export interface SeaPay {
+  key: string
+  average: Cents
+  base: Cents
+  pay: Cents
+  days: number
+  fund: Cents
+  own: Cents
+  firm: Cents
+  /** Wage tax that stays with the company (§ 41a Abs. 4 EStG). */
+  taxKept?: Cents
+}
+
 /** Pay of a month from one company pension, with the facts for the Versorgungsfreibetrag. */
 export interface PensionPay {
   ref: string
@@ -187,6 +214,8 @@ export interface Slip {
   attachable: Cents | null
   warnings: string[]
   partialRetirement?: RetirementPay
+  timeCredit?: TimeCreditPay
+  sea?: SeaPay
   /** Recipients of a company pension; `reported`: the insurer gets a statement, also for a month without contributions. */
   pension?: { parts: PensionPay[]; reported: boolean }
   /** How the calculated amounts came about: "wage", "church", "kv", … */
@@ -198,10 +227,14 @@ export interface Slip {
 
 /** Tax kept back, by kind: regular and one-time pay, less what the yearly settlement gives back. */
 export const taxOf = ({ tax: t }: Pick<Slip, 'tax'>) => ({ wage: t.regular.wage + t.once.wage - t.settled.wage, soli: t.regular.soli + t.once.soli - t.settled.soli, church: t.regular.church + t.once.church - t.settled.church })
+/** Pay for the accident insurance: when it is earned, not when a credit pays it out (§§ 22, 23 SGB IV, § 153 SGB VII). */
+export const accidentPay = (s: Slip): Cents => Math.max(0, s.sv.regular + s.sv.once.total + (s.partialRetirement?.credit ?? 0) + (s.timeCredit ? s.timeCredit.saved - s.timeCredit.used : 0))
 export const slipTax = (s: Pick<Slip, 'tax'>): Cents => {
   const t = taxOf(s)
   return t.wage + t.soli + t.church
 }
+/** Tax the employer declares but does not hand over: 30 percent of a contribution for low pay (§ 100 EStG), and the tax of a ship's crew (§ 41a Abs. 4 EStG). */
+export const keptTax = (s: Pick<Slip, 'lines' | 'sea'>) => ({ support: Math.round(sumLines(s.lines, (l) => l.nr === '5131') * 0.3), ship: s.sea?.taxKept ?? 0 })
 export const sumLines = (lines: PayLine[], test: (l: PayLine) => boolean): Cents => lines.reduce((n, l) => (test(l) ? n + l.amount : n), 0)
 /** Kept back from the gross pay before tax: Entgeltumwandlung. */
 export const isConversion = (l: Pick<PayLine, 'nr'>) => /^510[0-3]$/.test(l.nr)
@@ -245,7 +278,7 @@ function pensionSum(y: { amount: Cents; months: number }, s: Slip) {
 }
 function levySum(y: { months: number; free: Cents; funded: Cents }, s: Slip) {
   if (!s.lines.some((l) => l.nr === '5140')) return y
-  return { months: y.months + 1, free: y.free + sumLines(s.lines, (l) => l.nr === '5140' && l.tax === 'frei'), funded: y.funded + sumLines(s.lines, pensionLine) }
+  return { months: y.months + 1, free: y.free + sumLines(s.lines, (l) => (l.nr === '5140' || l.nr === '5142') && l.tax === 'frei'), funded: y.funded + sumLines(s.lines, pensionLine) }
 }
 /** Branches with compulsory or voluntary insurance; the flat contributions of a Minijob (groups 6 and 5) are none. */
 export function insuredIn(group: string): Record<Branch, boolean> {

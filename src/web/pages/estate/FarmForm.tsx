@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 import { formatEuro } from '~/core/money.ts'
-import { classify, type Farm, farmCodes, farmForms, farmGroups, type FarmHome, farmSizes, type FarmUse, forestAges, livestockUnits, margins, regions } from '~/core/tax/estate/farm.ts'
+import { classify, type Farm, farmCodes, farmForms, farmGroups, type FarmHome, type FarmResult, farmSizes, type FarmUse, forestAges, livestockUnits, margins, ownProfit, regions } from '~/core/tax/estate/farm.ts'
 import { german } from '~/core/tax/estate/params.ts'
 import type { Property } from '~/core/tax/estate/property.ts'
-import { Button, Card, Checkbox, Combobox, Field, Fields, Select } from '../../kit/index.ts'
+import { Button, Card, Checkbox, Combobox, Field, Fields, MoneyInput, Select } from '../../kit/index.ts'
 import { Cash, EditRows, Num } from '../advisory/shared.tsx'
+import { JointFarm, partnerOptions } from './JointFarm.tsx'
 import { newId, replaced, Text } from './shared.tsx'
 
 const marginOptions = margins.map((m) => ({ value: m[0], label: m[1], note: m[3] }))
@@ -13,13 +14,30 @@ const animalOptions = livestockUnits.map(([name]) => ({ value: name, label: name
 const Box = ({ children }: { children: ReactNode }) => <div className="border border-line rounded-lg p-4 grid gap-3.5">{children}</div>
 const Area = ({ label, value, onChange }: { label: string; value: number; onChange: (m2: number) => void }) => <Num label={label} digits={4} value={value / 10_000} onChange={(n) => onChange(Math.round(n * 10_000))} />
 
+const wholeYears = ['Letztes Jahr', 'Zweitletztes Jahr', 'Drittletztes Jahr', 'Viertletztes Jahr', 'Fünftletztes Jahr']
+/** Einzelertragswertverfahren: H B 163 (8) ErbStH. */
+function Results({ u, onChange }: { u: FarmUse; onChange: (change: Partial<FarmUse>) => void }) {
+  const list = wholeYears.map((_, n) => u.results?.[n] ?? null)
+  const profit = ownProfit(u)
+  return (
+    <div className="grid gap-2">
+      <p className="text-sm text-muted">Ordentliches Ergebnis der fünf Wirtschaftsjahre vor dem Stichtag, ohne Zulagen und Außerordentliches.{u.group === 'side' && ' Nur der Mehrertrag, der nicht schon im Hauptbetrieb steckt.'}{u.group === 'quarry' && ' Leer: pauschal 270 € je ha.'}</p>
+      <Fields columns={3}>
+        {wholeYears.map((label, n) => <Field key={label} label={label}><MoneyInput value={list[n]} onChange={(v) => onChange({ results: list.map((x, i) => (i === n ? v : x)) })} /></Field>)}
+        <Cash label="Lohnansatz im Jahr" hint="Inhaber und Familie ohne Lohn" value={u.wage ?? 0} onChange={(wage) => onChange({ wage })} />
+      </Fields>
+      {profit !== null && <p>Reingewinn im Durchschnitt: {formatEuro(profit)}</p>}
+    </div>
+  )
+}
 interface Props {
   f: Farm
+  r: FarmResult
   properties: Property[]
   locked: boolean
   onChange: (change: Partial<Farm>) => void
 }
-export function FarmForm({ f, properties, locked, onChange }: Props) {
+export function FarmForm({ f, r, properties, locked, onChange }: Props) {
   const c = classify(f)
   const agrarian = f.uses.some((u) => u.group === 'agriculture')
   const use = (id: string, change: Partial<FarmUse>) => onChange({ uses: replaced(f.uses, id, change) })
@@ -33,7 +51,7 @@ export function FarmForm({ f, properties, locked, onChange }: Props) {
           <Text label="Gemarkung, Aktenzeichen" value={f.register} onChange={(register) => onChange({ register })} />
           <Text label="Lagefinanzamt" value={f.taxOffice} onChange={(taxOffice) => onChange({ taxOffice })} />
           <Field label="Region, Anlage 14 BewG"><Select value={f.region} onChange={(region) => onChange({ region })} options={regions.map((r) => ({ value: r, label: r }))} /></Field>
-          <Cash label="Verbindlichkeiten des Wirtschaftsteils" value={f.debts} onChange={(debts) => onChange({ debts })} />
+          <Cash label="Verbindlichkeiten des Wirtschaftsteils" hint={f.joint ? 'nur die der Gesellschaft' : undefined} value={f.debts} onChange={(debts) => onChange({ debts })} />
         </Fields>
         <div className="mt-2"><Checkbox checked={f.leasedOut} onChange={(leasedOut) => onChange({ leasedOut })} label="Stückländerei: noch mindestens 15 Jahre verpachtet (§ 160 Abs. 7 BewG)" /></div>
       </Card>
@@ -41,18 +59,21 @@ export function FarmForm({ f, properties, locked, onChange }: Props) {
         <div className="grid gap-3.5">
           {f.uses.map((u) => {
             const codes = farmCodes[u.group]
+            const single = u.group === 'other' || u.group === 'side'
             return (
               <Box key={u.id}>
                 <Fields>
                   <Field label="Nutzung"><Select value={u.group} onChange={(group) => use(u.id, { group, code: Object.keys(farmCodes[group] ?? {})[0] ?? '', age: group === 'forest' ? 1 : 0 })} options={farmGroups} /></Field>
                   {codes && <Field label="Art"><Select value={u.code} onChange={(code) => use(u.id, { code })} options={codes} /></Field>}
-                  {u.group === 'other' && <Text label="Art" value={u.code} onChange={(code) => use(u.id, { code })} placeholder="z. B. Fischzucht, Imkerei" />}
+                  {single && <Text label="Art" value={u.code} onChange={(code) => use(u.id, { code })} placeholder={u.group === 'side' ? 'z. B. Räucherei, Brennerei' : 'z. B. Fischzucht, Imkerei'} />}
                   {u.group === 'forest' && u.code !== 'other' && <Field label="Altersklasse"><Select value={u.age} onChange={(age) => use(u.id, { age })} options={forestAges.map((label, n) => ({ value: n + 1, label }))} /></Field>}
-                  <Area label="Eigene Fläche, ha" value={u.owned} onChange={(owned) => use(u.id, { owned })} />
-                  {u.group !== 'other' && !['quarry', 'poor', 'waste'].includes(u.group) && <Area label="Bewirtschaftete Fläche, ha" value={u.worked} onChange={(worked) => use(u.id, { worked })} />}
-                  {u.group === 'other' && <Cash label="Reingewinn je ha" hint="Durchschnitt von fünf Jahren nach Lohnansatz (§ 163 Abs. 8 BewG)" value={u.profit} onChange={(profit) => use(u.id, { profit })} />}
-                  {u.group === 'other' && <Cash label="Besatzkapital, gemeiner Wert" value={u.stock} onChange={(stock) => use(u.id, { stock })} />}
+                  {u.group !== 'side' && <Area label="Eigene Fläche, ha" value={u.owned} onChange={(owned) => use(u.id, { owned })} />}
+                  {!single && !['quarry', 'poor', 'waste'].includes(u.group) && <Area label="Bewirtschaftete Fläche, ha" value={u.worked} onChange={(worked) => use(u.id, { worked })} />}
+                  {u.group === 'other' && u.profit > 0 && ownProfit(u) === null && <Cash label="Reingewinn je ha" hint="Durchschnitt von fünf Jahren nach Lohnansatz (§ 163 Abs. 8 BewG)" value={u.profit} onChange={(profit) => use(u.id, { profit })} />}
+                  {(single || u.group === 'quarry') && <Cash label="Maschinen und Vorräte, gemeiner Wert" value={u.stock} onChange={(stock) => use(u.id, { stock })} />}
+                  {f.joint && u.group !== 'side' && <Field label="Boden gehört"><Select value={u.owner ?? ''} onChange={(owner) => use(u.id, { owner })} options={partnerOptions(f.joint)} /></Field>}
                 </Fields>
+                {(single || u.group === 'quarry') && <Results u={u} onChange={(change) => use(u.id, change)} />}
                 {!locked && <div><Button size="sm" look="quiet" icon={Trash2} onClick={() => onChange({ uses: f.uses.filter((x) => x.id !== u.id) })}>Entfernen</Button></div>}
               </Box>
             )
@@ -93,6 +114,7 @@ export function FarmForm({ f, properties, locked, onChange }: Props) {
                   <Field label="Bewohnt von"><Select value={h.use} onChange={(u) => home(h.id, { use: u })} options={{ owner: 'Betriebsinhaber, Familie, Altenteiler', staff: 'Arbeitnehmern' }} /></Field>
                   <Num label="Bebaute Fläche, m²" hint="Boden zählt höchstens mit dem Fünffachen" value={h.built} onChange={(built) => home(h.id, { built })} />
                   <Cash label="Verbindlichkeiten" value={h.debts} onChange={(debts) => home(h.id, { debts })} />
+                  {f.joint && <Field label="Gehört"><Select value={h.owner ?? ''} onChange={(owner) => home(h.id, { owner })} options={partnerOptions(f.joint)} /></Field>}
                 </Fields>
                 <Checkbox checked={h.near} onChange={(near) => home(h.id, { near })} label="Enge Verbindung zur Hofstelle, 15 % Ermäßigung" />
                 {!locked && <div><Button size="sm" look="quiet" icon={Trash2} onClick={() => onChange({ homes: f.homes.filter((x) => x.id !== h.id) })}>Entfernen</Button></div>}
@@ -102,6 +124,7 @@ export function FarmForm({ f, properties, locked, onChange }: Props) {
           </div>
         </Card>
       )}
+      {!f.leasedOut && <JointFarm f={f} r={r} locked={locked} onChange={onChange} />}
       <Card title="Andere Werte">
         <Fields>
           <Cash label="Nachgewiesener niedrigerer Wert" hint="Wirtschaftsteil, § 165 Abs. 3 BewG" value={f.lower} onChange={(lower) => onChange({ lower })} />

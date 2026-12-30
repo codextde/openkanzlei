@@ -5,6 +5,7 @@ import { isTableKind, signature, tableKinds } from '../../../core/exchange/table
 import { AppError, client, type ClientCtx, defineModule, fileResponse, type RouteCtx, zDate, zId } from '../../module.ts'
 import { createSource } from '../audit/sources.ts'
 import { fiscalYear, saveClientSetting } from '../clients/index.ts'
+import { readUpload } from '../documents/read/extract.ts'
 import { getChart } from '../ledger/chart.ts'
 import { auditorApi, auditorDocument, expireAuditors } from './auditors.ts'
 import { type AuditArea, auditAreas } from './auditTables.ts'
@@ -205,7 +206,8 @@ export default defineModule({
       const files = (await c.req.formData()).getAll('file').filter((f): f is File => f instanceof File)
       if (files.length === 0) throw new AppError('Es ist keine Datei angekommen.')
       const list = await Promise.all(files.map(async (f) => ({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) })))
-      return Response.json(c.db.tx(() => receive(c.db, mandant, list, c.user.id)))
+      const looked = await readUpload(list)
+      return Response.json(c.db.tx(() => receive(c.db, mandant, looked, c.user.id)))
     },
     'GET /exchange/:clientId/export/:id': downloadExport,
     'GET /exchange/:clientId/letter.pdf': async (c) => {

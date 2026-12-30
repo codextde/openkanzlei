@@ -4,6 +4,8 @@ import type { ClaimEntry } from '../../src/core/legal/claim.ts'
 import { costRisk } from '../../src/core/legal/costs.ts'
 import { type CourtOrder, courtOrderFile } from '../../src/core/legal/eda.ts'
 import { enforcementOrderCosts, orderBasis, orderCosts } from '../../src/core/legal/order.ts'
+import { rewriteText } from '../../src/server/modules/system/importRows.ts'
+import { texts } from '../../src/server/modules/system/importRules.ts'
 
 const euro = (n: number) => Math.round(n * 100)
 let id = 0
@@ -73,4 +75,10 @@ test('labour courts have their own court fees: Nr. 8210, 8220, 8230 KV GKG, none
   // 283 × 2.0, 3.2 and 4.0
   expect(costRisk(risk).map((i) => i.court)).toEqual([euro(566), euro(905.6), euro(1_132)])
   expect(costRisk({ ...risk, settlement: true })[0]!.court).toBe(0)
+})
+
+test('after a move the deadline still belongs to its claim, and the task to its message', () => {
+  const find = (table: string, id: number) => id + ({ legalMatters: 100, legalClaims: 200, legalReceived: 300 }[table] ?? 0)
+  expect(rewriteText(texts['deadlines.ref']!, 'legal:1:order:2', find)).toBe('legal:101:order:202')
+  expect(rewriteText(texts['firmTasks.ref']!, 'legal:1:receipt:3', find)).toBe('legal:101:receipt:303')
 })

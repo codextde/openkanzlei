@@ -83,7 +83,7 @@ const lists: Partial<Record<Area, string>> = {
     cashTills: id kind serial maker software tseKind tseSerial tseCertificate place acquired retired reportedAt retiredReportedAt createdAt model version started tseStarted reason
     tillRegisters: id name serial brand model software
     tillUnits: id serial algorithm compared
-    tillFiles: id documentId format name start end closings receipts problems unitId fingerprint device signatures pending createdAt
+    tillFiles: id documentId format name start end closings receipts problems unitId fingerprint device signatures pending revocation createdAt
     tillClosings: id registerId fileId number createdAt date total cash cases payments problems receipts
     tillReceipts: id closingId uid number type name void voids start end operator gross cash discount taxes payments place note unitId tseNumber tseCounter tseError
     tillLines: receiptId position text type quantity price rate gross discount void
@@ -151,6 +151,7 @@ const lists: Partial<Record<Area, string>> = {
     npHelpers: id name kind activity
     npHelperYears: helperId year declaredOn elsewhere
     npAllowances: id helperId date amount entryId
+    publicFrames: id base data parts changedAt
     publicProducts: id nr name area group responsible goal active
     publicMeasures: id nr name product start end total
     publicBudgets: id fiscalYearId nr status adoptedOn notifiedOn publishedOn cut liquidityLimit rates concept report
@@ -179,10 +180,15 @@ const lists: Partial<Record<Area, string>> = {
     publicSeizures: id nr reference partnerId kind date holder subject amount fee expense servedOn declaration liftedOn liftReason documentId copyId liftId createdBy
     publicErrands: id nr reference partnerId officer date amount result doneOn report paid fee travel documentId reportId createdBy
     publicRequests: id nr direction date officeId theirNr reference partnerId claims amount forwarded closedOn result documentId createdBy
-    publicDisclosures: id nr reference partnerId date office checkedOn again day time place amount fee feeItemId servedOn result heldOn assets depositedOn entryReason entryOn entryServedOn entrySentOn entryEndedOn documentId recordId entryId createdBy
+    publicDisclosures: id nr reference partnerId date office checkedOn again day time place amount fee feeItemId servedOn result heldOn assets depositedOn entryReason entryOn entryServedOn entrySentOn entryEndedOn documentId recordId entryId identity createdBy
     publicSales: id nr reference partnerId date kind day time place reason officer status doneOn proceeds fee expense surplus paymentId documentId noticeId statementId createdBy
     publicGoods: id errandId reference partnerId name value metal taken seizedOn saleId price buyer status endedOn endReason
     publicMortgages: id nr reference partnerId date office plots amount claims burden fee enteredOn entry refusedOn clearedOn documentId copyId clearedId createdBy
+    publicArrests: id nr partnerId reference date court claims amount deposit reason signedOn receivedOn refusedOn servedOn liftedOn liftReason endedOn documentId liftId createdBy
+    publicArrestActs: id arrestId kind date holder subject fee servedOn endedOn seizureId documentId copyId liftId
+    publicLandCases: id nr reference partnerId kind joined date court plots claims amount tried fee feeItemId courtNr seizedOn hearingOn endedOn result documentId copyId claimId endId createdBy
+    publicServices: id subjectId partnerId receiver way sentOn reason place servedOn failedOn documentId proofId createdBy
+    publicCourtFiles: id disclosureId kind change key at xml state number answer answeredOn createdBy
     publicVatKeys: id product year basis share used total final
     publicYields: id activityId year profit turnover kept keptOn invested paidOut paidOutOn adoptedOn released releasedOn hidden paidIn equity nominal opening certified
     publicYieldReturns: id activityId year month filedOn taxed tax
@@ -197,6 +203,7 @@ const lists: Partial<Record<Area, string>> = {
     bankStatements: id bankAccountId format number fromDate toDate opening closing lineSum lineCount documentId sha source createdAt archived
     bankTransactions: id bankAccountId statementId date valueDate amount name iban bic text type code endToEndId mandateRef creditorId bankRef batchId fee returned parts hash ignored documentId fxCurrency fxAmount reason archived
     bankLinks: transactionId entryId
+    bankRepeats: transactionId statementId
     bankRuns: id bankAccountId kind scheme messageId date amount count collective transit documentId sentAt orderId cancelledAt createdAt
     bankPayments: id kind purpose status name iban bic amount text date partnerId ref account items approvedAt runId groupId endToEndId transactionId createdAt
     bankReturns: id date kind reason name iban amount fee text paymentId transactionId againId doneAt createdAt
@@ -241,8 +248,11 @@ const lists: Partial<Record<Area, string>> = {
     payRequests: id employeeId kind start end data sheet state submittedAt ticket createdAt
     payPaid: ref date
     payCashLines: ref reference name iban amount text
+    payFiles: id sender procedure receiver number content text createdAt
+    payClaimNotes: employeeId month kind data
+    payAnswers: id key kind employeeId reference data state createdAt doneAt
     payShortTime: id kind department companyNumber kugNumber caseNumber agency council start end createdAt
-    payShortTimeClaims: id caseId month state amount corrected submittedAt paidAt paidAmount
+    payShortTimeClaims: id caseId month state amount corrected list submittedAt paidAt paidAmount
     payDisabilityProofs: employeeId data
     payDisabilityYears: year data submittedAt ticket
     payFundReports: month submittedAt ticket
@@ -260,7 +270,7 @@ const lists: Partial<Record<Area, string>> = {
     hrChanges: id employeeId patch validFrom status createdAt decidedAt reason
     hrTrips: id employeeId purpose site start end overnight days km vehicle route cost status result total payout payMonth documentId createdAt submittedAt decidedAt reason
     hrExpenses: id tripId kind day text amount rates currency fxAmount fxRate abroad paidBy documentId guests occasion place tip
-    hrVehicles: id employeeId plate name startKm startDate archived
+    hrVehicles: id employeeId plate name startKm startDate archived papers
     hrDrives: id vehicleId day startKm endKm kind origin destination purpose partner detour corrects reason cancelled createdAt createdBy createdName hash
     hrCourses: id name months everyone basis
     hrTrainings: id employeeId courseId day status provider cost validUntil documentId createdAt
@@ -282,10 +292,10 @@ const lists: Partial<Record<Area, string>> = {
     filings: id type period version title xml summary amount corrected status ticket answer createdAt sentAt documentId
     filingAssessments: id filingId date delivery received delivered objectionEnd declared amount lines documentId status createdAt
     taxReturns: id year kind title status data corrected payable total filedData filedResult filedAt filingId createdAt updatedAt collectedAt form
-    taxFieldDocuments: returnId path documentId
+    taxFieldDocuments: returnId path documentId origin taken
     taxReceipts: id returnId key documentId purpose date amount part note createdAt takenAt
-    taxAssessments: id returnId kind year date delivery received missingInstruction delivered objectionEnd status lines main soli church credited interest provisional reserved basis amends documentId objectionAt suspended decidedAt outcome createdAt
-    taxDues: id year kind quarter due main soli church assessmentId suspended orderedAt createdAt tax period vatReturnId filingId
+    taxAssessments: id returnId kind year date delivery received missingInstruction delivered objectionEnd status lines main soli church credited interest provisional reserved basis amends documentId objectionAt suspended decidedAt outcome createdAt town
+    taxDues: id year kind quarter due main soli church assessmentId suspended orderedAt createdAt tax period vatReturnId filingId town
     taxPayments: id dueId date amount createdAt
     taxDistributions: id profitYear resolvedOn paidOn amount fromContribution holders dueId filedAt createdAt
     taxEntries: entryId paymentId distributionId own
@@ -312,7 +322,7 @@ const lists: Partial<Record<Area, string>> = {
     researchYears: fiscalEnd data filedOn ticket filedAmount
     withholdingParties: id kind partnerId form salutation first last organisation birthDate street zip city country eea foreignTin bzstNumber treatyRate taxNumber taxOffice state createdAt
     withholdingOptions: rentOnly bzstNumber
-    withholdingCertificates: id partyId number validFrom validTo receivedOn onlyFor rate share earlier checkedOn revokedOn documentId createdAt
+    withholdingCertificates: id partyId number validFrom validTo receivedOn onlyFor rate share earlier checkedOn revokedOn documentId orchestra createdAt
     withholdingOrders: id partyId number orderedOn validTo income rate rhythm state taxNumber taxOffice createdAt
     withholdingPayments: id partyId kind paidOn amount costs expenses net shows members rightKind rightText invoiceNo invoiceDate description reverseVat flats expected certificateId kept entryId createdAt orderId secondStage claimedOn
     withholdingReturns: id key version filedAt ticket paidOn reopened tax soli lines createdAt

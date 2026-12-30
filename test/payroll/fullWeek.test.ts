@@ -1,5 +1,7 @@
 import { expect, test } from 'bun:test'
 import type { RecordInput } from '../../src/core/payroll/record.ts'
+import { readPeople } from '../../src/core/payroll/imports.ts'
+import { insurerList } from '../../src/core/payroll/params.ts'
 import { newPlace } from '../../src/core/payroll/tariff.ts'
 import { getClient } from '../../src/server/access.ts'
 import type { Db } from '../../src/server/db.ts'
@@ -51,7 +53,7 @@ test('a list without weekly hours: the usual week, and a hint', async () => {
   const { db } = await world()
   const { id } = testClient(db)
   const text = ['Nachname;Vorname;Eintritt;Wochenstunden', 'Muster;Kim;01.01.2024;38', 'Probe;Uli;01.01.2024;', 'Test;Alex;01.01.2024;20'].join('\n')
-  const { rows } = importPeople(db, getClient(db, id), text, true, 1)
+  const { rows } = importPeople(db, getClient(db, id), readPeople(text, insurerList), true, 1)
   expect(rows.map((r) => r.hints)).toEqual([[], ['Wochenstunden fehlen, eingetragen werden 38.'], []])
   expect(db.all<{ week: string }>("SELECT json_extract(patch, '$.week') AS week FROM employeeChanges ORDER BY id").map((r) => JSON.parse(r.week))).toEqual([days(7.6), days(7.6), days(4)])
 })

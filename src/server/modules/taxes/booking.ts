@@ -57,7 +57,7 @@ export const bookingApi = {
     const years = fiscalYears(c.db, c.clientId).filter((y) => y.start <= today()).slice(0, 3)
     const earliest = years.filter((y) => y.status !== 'closed').at(-1)?.start
     const done = { payment: bookedSources(c.db, c.clientId, 'paymentId'), distribution: bookedSources(c.db, c.clientId, 'distributionId') }
-    const payments = earliest ? c.db.all<PaymentRow & Omit<DueRow, 'id'>>("SELECT p.id, p.dueId, p.date, p.amount, d.tax, d.kind, d.quarter, d.year, d.period FROM taxPayments p JOIN taxDues d ON d.id = p.dueId WHERE p.clientId = ? AND d.tax <> 'est' AND p.date >= ? ORDER BY p.date, p.id", [c.clientId, earliest]) : []
+    const payments = earliest ? c.db.all<PaymentRow & Omit<DueRow, 'id'>>("SELECT p.id, p.dueId, p.date, p.amount, d.tax, d.kind, d.quarter, d.year, d.period, d.town FROM taxPayments p JOIN taxDues d ON d.id = p.dueId WHERE p.clientId = ? AND d.tax <> 'est' AND p.date >= ? ORDER BY p.date, p.id", [c.clientId, earliest]) : []
     const distributions = earliest ? c.db.all<DistributionRow>(`${distributionSql} AND resolvedOn >= ? ORDER BY resolvedOn, id`, [c.clientId, earliest]) : []
     return {
       rows: years.flatMap((fy) => ledgerComparison(c.db, c.clientId, fy).map((r) => ({ ...r, fiscalYear: fy.name, closed: fy.status === 'closed' }))),

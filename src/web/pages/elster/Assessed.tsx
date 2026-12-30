@@ -1,9 +1,10 @@
 import { FileText } from 'lucide-react'
 import { useState } from 'react'
-import { useLocation } from 'wouter'
+import { Link, useLocation } from 'wouter'
 import { formatDate, today } from '~/core/dates.ts'
 import { taxReturnKinds } from '~/core/elster/notice.ts'
 import { formatEuro } from '~/core/money.ts'
+import type { ComparedLine, ReadNotice } from '~/server/modules/elster/assessed.ts'
 import { api, documentUrl, type Out, upload } from '../../api.ts'
 import { Button, Callout, cx, DateInput, Details, Dialog, DropZone, Facts, Field, Fields, Form, Money, MoneyInput, Select, TextArea, toast } from '../../kit/index.ts'
 import type { Filing } from './dialogs.tsx'
@@ -11,7 +12,7 @@ import type { Filing } from './dialogs.tsx'
 type Assessment = Filing['assessments'][number]
 type Delivery = Assessment['delivery']
 const target = (f: Filing) => ({ clientId: f.clientId, id: f.id })
-const uploadTo = (f: Filing, files: File[]) => upload<{ documentId: number; read: { date: string | null; amount: number | null; fits: boolean | null } }>(`elster/${f.clientId}/${f.id}/assessment`, files.slice(0, 1))
+const uploadTo = (f: Filing, files: File[]) => upload<{ documentId: number; read: ReadNotice }>(`elster/${f.clientId}/${f.id}/assessment`, files.slice(0, 1))
 const accepts = 'application/pdf,image/*'
 
 /** What the tax office made of a filing. */
@@ -31,7 +32,7 @@ function Own({ f, mayWrite }: { f: Filing; mayWrite: boolean }) {
     setBusy(true)
     try {
       const { documentId, read } = await uploadTo(f, files)
-      setForm({ documentId, fileName: files[0]!.name, date: read.date, amount: read.amount, fits: read.fits })
+      setForm({ documentId, fileName: files[0]!.name, read })
     } catch (e) {
       toast((e as Error).message, 'bad')
     }
@@ -90,48 +91,58 @@ interface Start {
   assessment?: Assessment
   documentId?: number
   fileName?: string
-  date?: string | null
-  amount?: number | null
-  fits?: boolean | null
+  read?: ReadNotice
 }
 const deliveries: Record<Delivery, string> = { electronic: 'Zum Abruf in Mein ELSTER', post: 'Mit der Post', served: 'Förmlich zugestellt', abroad: 'Ins Ausland' }
 
 function AssessmentDialog({ f, start, onClose }: { f: Filing; start: Start; onClose: () => void }) {
-  const before = start.assessment
-  const [date, setDate] = useState<string | null>(before?.date ?? start.date ?? null)
+  const { assessment: before, read } = start
+  const [date, setDate] = useState<string | null>(before?.date ?? read?.date ?? null)
   const [delivery, setDelivery] = useState<Delivery>(before?.delivery ?? 'electronic')
   const [received, setReceived] = useState<string | null>(before?.received ?? null)
-  const [amount, setAmount] = useState<number | null>(before?.amount ?? start.amount ?? f.declared)
-  const [lines, setLines] = useState<Record<string, number>>(Object.fromEntries(before?.lines.map((l) => [l.key, l.theirs]) ?? []))
+  const [amount, setAmount] = useState<number | null>(before?.amount ?? (read ? read.amount : f.declared))
+  const [lines, setLines] = useState<Record<string, number>>(Object.fromEntries((before?.lines ?? read?.lines.filter((l) => l.theirs !== l.ours) ?? []).map((l) => [l.key, l.theirs])))
   const [note, setNote] = useState(before?.note ?? '')
   const save = api.elster.saveAssessment.useMutation({ success: 'Gespeichert. Die Einspruchsfrist steht im Fristenbuch.', onSuccess: onClose })
-  const read = start.date || (start.amount !== null && start.amount !== undefined)
-  const comparable = f.lines.filter((l) => l.key && l.cents !== undefined && l.cents !== f.declared)
+  const found = read && (read.date || read.amount !== null || read.lines.length > 0)
+  const declared = f.lines.flatMap((l) => (l.key && l.cents !== undefined && l.cents !== f.declared ? [{ key: l.key, code: l.code, label: l.label, ours: l.cents }] : []))
+  // The office may fill a field the filing left empty.
+  const added = (before?.lines ?? read?.lines ?? []).filter((l) => l.theirs !== 0 && !declared.some((d) => d.key === l.key))
+  const comparable: Omit<ComparedLine, 'theirs'>[] = [...declared, ...added]
+  const other = read?.lines.filter((l) => l.theirs !== l.ours).length ?? 0
   const difference = (amount ?? 0) - (f.declared ?? 0)
   return (
     <Dialog open onClose={onClose} title={before ? 'Bescheid ändern' : 'Bescheid eintragen'} hint={f.title}
       footer={<><Button onClick={onClose}>Abbrechen</Button><Button look="primary" type="submit" form="assessment" busy={save.isPending}>Speichern</Button></>}>
-      <Form id="assessment" className="grid gap-4" onSubmit={() => (date ? save.mutate({ ...target(f), assessmentId: before?.id, date, delivery, received, amount: amount ?? 0, lines, documentId: before ? before.documentId : (start.documentId ?? null), note: note || null }) : toast('Bitte das Datum des Bescheids eintragen.', 'bad'))}>
-        {start.fileName && <Callout>{read ? `${start.fileName} ist gespeichert und gelesen. Bitte Datum und Betrag vergleichen.` : `${start.fileName} ist gespeichert. Datum und Betrag waren nicht sicher zu erkennen, bitte eintragen.`}</Callout>}
-        {start.fits === false && <Callout tone="warn" title="Passt der Zeitraum?">In der Datei steht der Zeitraum dieser Meldung nicht. Bitte prüfen, ob es der richtige Bescheid ist.</Callout>}
+      <Form id="assessment" className="grid gap-4" onSubmit={() => (date && amount !== null ? save.mutate({ ...target(f), assessmentId: before?.id, date, delivery, received, amount, lines, documentId: before ? before.documentId : (start.documentId ?? null), note: note || null }) : toast(date ? 'Bitte den festgesetzten Betrag eintragen.' : 'Bitte das Datum des Bescheids eintragen.', 'bad'))}>
+        {read && <Callout>{found ? `${start.fileName} ist gespeichert und gelesen. ${read.lines.length ? `${read.lines.length} einzelne Beträge gefunden, ${other === 0 ? 'keiner weicht' : other === 1 ? 'einer weicht' : `${other} weichen`} von der Meldung ab. ` : ''}Bitte mit dem Bescheid vergleichen.` : `${start.fileName} ist gespeichert. Datum und Betrag waren nicht sicher zu erkennen, bitte eintragen.`}</Callout>}
+        {read && read.amount === null && <Callout tone="warn" title="Der festgesetzte Betrag fehlt">Er ließ sich nicht sicher lesen. Bitte tragen Sie ihn vom Bescheid ein.</Callout>}
+        {read?.interest ? <Callout>Der Bescheid setzt auch Zinsen von {formatEuro(read.interest)} fest. Bitte im <Link className="text-accent hover:underline" href={`~/m/${f.clientId}/steuerkonto`}>Steuerkonto</Link> als einzelnen Betrag erfassen.</Callout> : null}
+        {read?.fits === false && <Callout tone="warn" title="Passt der Zeitraum?">In der Datei steht der Zeitraum dieser Meldung nicht. Bitte prüfen, ob es der richtige Bescheid ist.</Callout>}
         <Fields>
           <Field label="Datum des Bescheids" hint={delivery === 'electronic' ? 'Tag, an dem er in Mein ELSTER bereitstand' : undefined}><DateInput value={date} onChange={setDate} /></Field>
           <Field label="Bekanntgabe"><Select value={delivery} onChange={setDelivery} options={deliveries} /></Field>
           <Field label={f.type === 'USt' ? 'Festgesetzte Umsatzsteuer' : 'Festgesetzter Betrag'} hint={`Angemeldet: ${formatEuro(f.declared ?? 0)}`}><MoneyInput value={amount} onChange={setAmount} /></Field>
-          <Field label="Unterschied"><p className={cx('h-9 flex items-center font-medium tabular-nums', difference > 0 && 'text-bad', difference < 0 && 'text-good')}>{difference === 0 ? 'keiner' : `${difference > 0 ? '+' : '−'}${formatEuro(Math.abs(difference))}`}</p></Field>
+          <Field label="Unterschied"><p className={cx('h-9 flex items-center font-medium tabular-nums', difference > 0 && 'text-bad', difference < 0 && 'text-good')}>{amount === null ? 'offen' : difference === 0 ? 'keiner' : `${difference > 0 ? '+' : '−'}${formatEuro(Math.abs(difference))}`}</p></Field>
         </Fields>
         {comparable.length > 0 && (
           <Details label="Einzelne Beträge vergleichen" open={Object.keys(lines).length > 0}>
-            <p className="text-muted mb-2">Es steht überall der angemeldete Betrag. Ändern Sie nur, was im Bescheid anders ist.</p>
+            <p className="text-muted mb-2">Wo nichts gelesen wurde, steht der angemeldete Betrag. Ändern Sie nur, was im Bescheid anders ist.</p>
             {comparable.map((l) => {
-              const theirs = lines[l.key!] ?? l.cents!
+              const theirs = lines[l.key] ?? l.ours
               return (
                 <label key={l.key} className="grid grid-cols-[minmax(0,1fr)_130px] items-center gap-3 py-1">
-                  <span className="min-w-0 leading-snug">{l.code && <span className="text-muted mr-2">{l.code}</span>}{l.label}{theirs !== l.cents && <span className="block text-sm text-muted">angemeldet {formatEuro(l.cents!)}</span>}</span>
-                  <MoneyInput value={theirs} onChange={(v) => setLines((old) => ({ ...old, [l.key!]: v ?? 0 }))} className={cx(theirs !== l.cents && 'text-bad')} />
+                  <span className="min-w-0 leading-snug">{l.code && <span className="text-muted mr-2">{l.code}</span>}{l.label}{theirs !== l.ours && <span className="block text-sm text-muted">angemeldet {formatEuro(l.ours)}</span>}</span>
+                  <MoneyInput value={theirs} onChange={(v) => setLines((old) => ({ ...old, [l.key]: v ?? 0 }))} className={cx(theirs !== l.ours && 'text-bad')} />
                 </label>
               )
             })}
+          </Details>
+        )}
+        {read && read.unclear.length > 0 && (
+          <Details label={`Nicht zugeordnet (${read.unclear.length})`}>
+            <p className="text-muted mb-2">Diese Zeilen des Bescheids passen zu keinem Feld, oder ihre Beträge passen nicht zusammen.</p>
+            <ul className="grid gap-1">{read.unclear.map((text, i) => <li key={i} className="break-words">{text}</li>)}</ul>
           </Details>
         )}
         <Details label="Weitere Angaben" open={Boolean(received || note)}>

@@ -1,7 +1,7 @@
 /** Altersteilzeit on the pages: credit account, provision, early end, and nobody else's data. */
 import { beforeAll, describe, expect, test } from 'bun:test'
 import { newPartialRetirement } from '../../src/core/payroll/partialRetirementKinds.ts'
-import { employee } from '../../src/server/modules/payroll/service.ts'
+import { addMovement, employee } from '../../src/server/modules/payroll/service.ts'
 import { type World, world } from '../helpers.ts'
 import { person } from './locked.ts'
 
@@ -47,6 +47,20 @@ describe('partial retirement from the agreement to the early end', () => {
     const base = (branch: string) => slip.sv.lines.find((l) => l.credit && l.branch === branch)!.basis
     expect([base('kv'), base('rv')]).toEqual([32_928_57, 7_000_00 + 400_00 + 214_29])
     expect(slip.sv.lines.filter((l) => l.credit && l.branch === 'kv').map((l) => l.gruppe)).toEqual(['3000'])
+  })
+  test('the end moves to another month as long as it is not paid', async () => {
+    const p = person(w.db, { record: { birthDate: '1964-03-10', parent: true, partialRetirement: newPartialRetirement('2026-02-01', '2027-08-01', '2029-01-31', 40) } })
+    const of = { clientId: p.client.id, employeeId: p.employeeId }
+    for (const m of ['2026-01', '2026-02']) p.lock(m)
+    const paid = () => w.db.all<{ month: string }>("SELECT month FROM payMovements WHERE employeeId = ? AND nr = '6052' ORDER BY month", [p.employeeId]).map((m) => m.month)
+    for (const end of ['2026-03-31', '2026-04-30']) await w.call('payroll.endRetirement', { ...of, end, reason: 'agreement' })
+    expect(paid()).toEqual(['2026-04'])
+    // Written before the month was part of the key, and paid since.
+    w.db.run("UPDATE payMovements SET ref = 'retirement:' || employeeId WHERE employeeId = ?", [p.employeeId])
+    p.lock('2026-03')
+    p.lock('2026-04')
+    expect(() => addMovement(w.db, p.client.id, { employeeId: p.employeeId, month: '2026-05', nr: '6052', amount: 1_00, ref: `retirement:${p.employeeId}` })).toThrow('April 2026 schon abgerechnet')
+    expect(paid()).toEqual(['2026-04'])
   })
   test('nobody else sees or ends it', async () => {
     const p = person(w.db, { record: { birthDate: '1964-03-10', partialRetirement: newPartialRetirement('2026-02-01', '2027-08-01', '2029-01-31', 40) } })

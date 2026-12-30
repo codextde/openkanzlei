@@ -1,7 +1,7 @@
 import { formatDate, today } from '~/core/dates.ts'
 import { formatEuro } from '~/core/money.ts'
 import { monthHours } from '~/core/payroll/kinds.ts'
-import { allowancesOn, amountAt, fullHours, newPlace, nextStep, payOn, type Place, regroup, stepName, type Tariff, versionAt } from '~/core/payroll/tariff.ts'
+import { allowancesOn, amountAt, fullHours, newPlace, nextStep, payOn, type Place, regroup, stepBreaks, stepName, type Tariff, versionAt } from '~/core/payroll/tariff.ts'
 import { api } from '../../api.ts'
 import { useClient } from '../../context.tsx'
 import { Callout, Card, DateInput, Facts, Field, Fields, MoneyInput, NumberInput, Select, Spinner, Switch } from '../../kit/index.ts'
@@ -41,10 +41,10 @@ const row = (t: Tariff, group: string) => t.versions.at(-1)!.amounts[group] ?? [
 export const lowest = (t: Tariff, group: string) => row(t, group).findIndex((a) => a !== null) + 1
 
 /** Group, step, its time and the full weekly hours. */
-export function PlaceFields({ t, r, set, disabled, from, state }: FormProps & { t: Tariff; state: string }) {
+export function PlaceFields({ t, r, set, disabled, from, state, away = [] }: FormProps & { t: Tariff; state: string }) {
   const place = r.tariff!
   const day = from ?? today()
-  const next = nextStep(t, place)
+  const next = nextStep(t, place, stepBreaks(t.agreement, away))
   const full = fullHours(t, place, day, state)
   const change = (patch: Partial<Place>) => set({ tariff: { ...place, ...patch } })
   // Groups B and candidates have a single amount.
@@ -54,7 +54,7 @@ export function PlaceFields({ t, r, set, disabled, from, state }: FormProps & { 
       <Field label={t.official ? 'Besoldungsgruppe' : 'Gruppe'}><Select value={place.group} disabled={disabled} options={t.groups.map((g) => ({ value: g, label: g }))} onChange={(group) => set({ tariff: regroup(t, place, group, day) })} /></Field>
       {steps && <>
         <Field label={t.training ? 'Ausbildungsjahr' : 'Stufe'}><Select value={place.step} disabled={disabled} options={row(t, place.group).flatMap((a, i) => (a === null ? [] : [{ value: i + 1, label: stepName(t, i + 1) }]))} onChange={(step) => change({ step, since: day, next: null, guarantee: 0 })} /></Field>
-        <Field label={t.training ? 'In diesem Jahr seit' : 'In dieser Stufe seit'} hint={t.training ? undefined : 'Elternzeit und unbezahlter Urlaub zählen nicht mit'}><DateInput value={place.since} disabled={disabled} onChange={(since) => since && change({ since })} /></Field>
+        <Field label={t.training ? 'In diesem Jahr seit' : 'In dieser Stufe seit'} hint={t.training ? undefined : ['vka', 'bund', 'tvl'].includes(t.agreement ?? '') ? 'Elternzeit und unbezahlter Urlaub danach schieben die nächste Stufe hinaus' : 'Elternzeit und unbezahlter Urlaub zählen nicht mit'}><DateInput value={place.since} disabled={disabled} onChange={(since) => since && change({ since })} /></Field>
         <Field label={t.training ? 'Nächstes Jahr' : 'Nächste Stufe'}><Select value={place.stopped ? 'stopped' : place.next ? 'date' : 'auto'} disabled={disabled} options={{ auto: t.official ? 'Nach der Erfahrungszeit' : 'Nach der Zeit im Tarif', date: 'Früher oder später', stopped: 'Angehalten' }} onChange={(v) => change({ stopped: v === 'stopped', next: v === 'date' ? (next?.place.since ?? day) : null })} /></Field>
         {place.next && <Field label={t.training ? 'Nächstes Jahr ab' : 'Nächste Stufe erreicht am'}><DateInput value={place.next} disabled={disabled} onChange={(d) => d && change({ next: d })} /></Field>}
       </>}
@@ -63,7 +63,7 @@ export function PlaceFields({ t, r, set, disabled, from, state }: FormProps & { 
   )
 }
 
-export function TariffFields({ r, set, disabled, from }: FormProps) {
+export function TariffFields({ r, set, disabled, from, away = [] }: FormProps) {
   const client = useClient()
   const data = useTables()
   const fund = api.payroll.publicPay.use({ clientId: client.id }).data?.fund
@@ -76,7 +76,7 @@ export function TariffFields({ r, set, disabled, from }: FormProps) {
   const day = from ?? today()
   const change = (patch: Partial<Place>) => set({ tariff: { ...place, ...patch } })
   const state = r.workState ?? data.state
-  const next = nextStep(t, place)
+  const next = nextStep(t, place, stepBreaks(t.agreement, away))
   const full = fullHours(t, place, day, state)
   const amount = amountAt(t, place, day)
   const pay = payOn(t, r, day, data.state)
@@ -90,12 +90,12 @@ export function TariffFields({ r, set, disabled, from }: FormProps) {
         <Field label="Tabelle"><Select value={place.table} disabled={disabled} options={tables.map((x) => ({ value: x.id, label: x.name }))} onChange={(id) => {
           const to = tables.find((x) => x.id === id)!
           const group = to.groups.includes(place.group) ? place.group : to.groups[0]!
-          change({ ...newPlace(id, group, row(to, group)[place.step - 1] == null ? lowest(to, group) : place.step, day), fund: place.fund })
+          change({ ...newPlace(id, group, row(to, group)[place.step - 1] == null ? lowest(to, group) : place.step, day), fund: place.fund, extraLevy: place.extraLevy })
         }} /></Field>
-        <PlaceFields t={t} r={r} set={set} disabled={disabled} from={from} state={state} />
+        <PlaceFields t={t} r={r} set={set} disabled={disabled} from={from} state={state} away={away} />
         {(place.guarantee > 0 || last.guarantee) && <Field label="Garantiebetrag" hint="Bei voller Arbeitszeit, bis zur nächsten Stufe"><MoneyInput value={place.guarantee || null} disabled={disabled} onChange={(v) => change({ guarantee: v ?? 0 })} /></Field>}
       </Fields>
-      {fund && <div className="mt-2 max-w-[640px]"><Switch checked={place.fund} disabled={disabled} onChange={(v) => change({ fund: v })} label="Zusatzversorgung" hint="Pflichtversichert bei der Kasse aus den Lohn-Einstellungen" /></div>}
+      {fund && <div className="mt-2 max-w-[640px]"><Switch checked={place.fund} disabled={disabled} onChange={(v) => change({ fund: v })} label="Zusatzversorgung" hint="Pflichtversichert bei der Kasse aus den Lohn-Einstellungen" />{place.fund && !t.training && <Switch checked={place.extraLevy} disabled={disabled} onChange={(v) => change({ extraLevy: v })} label="Zusätzliche Umlage seit 2001" hint="9 % über dem Grenzbetrag, wenn sie schon im Dezember 2001 gezahlt wurde (§ 82 Abs. 2 VBLS)" />}</div>}
       <div className="mt-4 pt-3 border-t border-line">
         <Facts columns={2} items={[
           [`Tabellenentgelt je ${unit}`, amount === null ? 'In dieser Zeit noch keine Tabelle' : formatEuro(amount)],

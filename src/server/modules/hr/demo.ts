@@ -1,6 +1,7 @@
 import { crc32, deflateSync } from 'node:zlib'
 import { addDays, addMonths, endOfMonth, startOfMonth, today, weekday, type IsoDate } from '../../../core/dates.ts'
 import { eachDay, plannedHours } from '../../../core/hr/days.ts'
+import { noPapers } from '../../../core/hr/logbookDls.ts'
 import type { Db } from '../../db.ts'
 import { demoClient, demoEnd, demoIban, demoYear, random } from '../../demo.ts'
 import type { Client } from '../../module.ts'
@@ -186,7 +187,7 @@ function journeys(db: Db, client: Client, driver: Employee, user: { id: number; 
   const r = random(73)
   const goals = [['Crailsheim', 'Aufmaß', 'Dietrich Möbelhaus GmbH', 37], ['Rosengarten', 'Montage Innentüren', 'Gemeinde Rosengarten', 9], ['Schwäbisch Hall', 'Auslieferung', 'Hotel Goldener Adler KG', 6], ['Gaildorf', 'Holz abholen', 'Holzgroßhandel Kocher GmbH', 21], ['Heilbronn', 'Besprechung Umbau', 'Architekturbüro Lenz + Krämer', 54]] as const
   const from = addDays(end, -45)
-  const vehicle = saveVehicle(db, client.id, { plate: 'SHA-TB 210', name: 'VW Caddy', employeeId: driver.id, startKm: 48_210, startDate: from, archived: false })
+  const vehicle = saveVehicle(db, client.id, { plate: 'SHA-TB 210', name: 'VW Caddy', employeeId: driver.id, startKm: 48_210, startDate: from, archived: false, papers: { ...noPapers, vin: 'WV2ZZZSKZRX000210', body: 'BB Van', fuel: '0002', firstDate: addMonths(startOfMonth(from), -20), handedDate: addMonths(startOfMonth(from), -20), bought: '1', listPrice: 31_400_00, price: 27_900_00, co2: 129 } })
   let km = 48_210
   const add = (day: IsoDate, length: number, d: { kind: 'business' | 'commute' | 'private'; origin?: string; destination?: string; purpose?: string; partner?: string }) => {
     const id = addDrive(db, client.id, vehicle, { day, startKm: km, endKm: km + length, ...d }, { user, at: `${day}T16:30:00.000Z` })

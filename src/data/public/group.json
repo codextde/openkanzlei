@@ -1,0 +1,103 @@
+{
+  "asOf": "2026-12-30",
+  "states": {
+    "NW": {
+      "kind": "duty", "name": "Gesamtabschluss", "law": "§ 116 GO NRW, §§ 50 bis 53 KomHVO NRW", "report": "Gesamtlagebericht", "months": 9,
+      "duty": "Die Gemeinde stellt zum 31. Dezember einen Gesamtabschluss mit Gesamtlagebericht auf, wenn sie nicht nach ihrer Größe befreit ist (§§ 116, 116a GO NRW).",
+      "exempt": { "law": "§ 116a Abs. 1 GO NRW", "need": 2, "ways": [
+        [{ "what": "all", "max": 150000000000 }],
+        [{ "what": "income", "percent": 50, "strict": true, "who": "full", "byShare": true }],
+        [{ "what": "assets", "percent": 50, "strict": true, "who": "full", "byShare": true }]
+      ] },
+      "decision": { "who": "Rat", "by": "09-30", "law": "§ 116a Abs. 2 GO NRW", "note": "Die Entscheidung geht jährlich mit dem festgestellten Jahresabschluss an die Aufsichtsbehörde." },
+      "minor": null, "minorText": "Aufgabenbereiche von untergeordneter Bedeutung dürfen fehlen, der Gesamtanhang nennt den Grund. Träger von Sparkassen werden nicht konsolidiert (§ 116b GO NRW).",
+      "holdings": { "law": "§ 117 GO NRW, § 53 KomHVO NRW", "from": 0, "when": "Der Beteiligungsbericht ist Pflicht, wenn die Gemeinde vom Gesamtabschluss befreit ist. Über ihn beschließt der Rat gesondert in öffentlicher Sitzung." },
+      "goodwill": true, "official": true,
+      "source": "https://recht.nrw.de/lrgv/gesetz/01012026-gemeindeordnung-fuer-das-land-nordrhein-westfalen-bekanntmachung-der/"
+    },
+    "BY": {
+      "kind": "duty", "name": "Konsolidierter Jahresabschluss", "law": "Art. 102a GO", "report": "Konsolidierungsbericht", "months": null,
+      "duty": "Mit dem Jahresabschluss der Gemeinde werden die Abschlüsse der ausgegliederten Aufgabenträger konsolidiert (Art. 102a GO). Eine Befreiung nach der Größe kennt das Gesetz nicht.",
+      "exempt": null, "decision": null,
+      "minor": null, "minorText": "Aufgabenträger ohne beherrschenden Einfluss dürfen fehlen, wenn sie von untergeordneter Bedeutung sind. Sparkassen werden nicht konsolidiert (Art. 102a Abs. 1 und 2 GO).",
+      "holdings": { "law": "Art. 94 Abs. 3 GO", "from": 5, "when": "Der Beteiligungsbericht ist jedes Jahr zu erstellen." },
+      "goodwill": true, "official": true,
+      "source": "https://www.gesetze-bayern.de/Content/Document/BayGO-102a"
+    },
+    "BW": {
+      "kind": "duty", "name": "Erweiterter Beteiligungsbericht", "law": "§§ 95a, 95b GemO", "report": "Erläuterungen", "months": null,
+      "duty": "Die Gemeinde führt ihren Jahresabschluss mit denen ihrer Aufgabenträger zusammen, wenn sie nicht befreit ist (§ 95a GemO). Eine Schuldenübersicht ohne interne Schulden gehört dazu.",
+      "exempt": { "law": "§ 95a Abs. 2 GemO", "need": 1, "ways": [
+        [{ "what": "assets", "percent": 35, "who": "majority" }],
+        [{ "what": "assets", "percent": 50, "who": "majority" }, { "what": "loans", "percent": 25, "strict": true, "who": "majority" }]
+      ] },
+      "decision": null,
+      "minor": { "percent": 5 }, "minorText": "Einzelne Aufgabenträger dürfen fehlen, wenn Bilanzsumme, Erträge und Aufwendungen jeweils unter 5 % der Werte der Gemeinde und aller Aufgabenträger liegen (§ 95a Abs. 1 Satz 4 GemO).",
+      "holdings": { "law": "§ 105 Abs. 2 GemO", "from": 0, "indirect": 50, "when": "Der Beteiligungsbericht ist jedes Jahr zu erstellen: für unmittelbare Beteiligungen und für mittelbare über 50 %. Unter 25 % reichen Gegenstand, Beteiligungsverhältnisse und Stand des öffentlichen Zwecks." },
+      "goodwill": true, "official": false,
+      "source": "https://lxgesetze.de/gemo/95a"
+    },
+    "HE": {
+      "kind": "none", "name": "Gesamtabschluss", "law": "§§ 112a, 112b HGO (aufgehoben)", "report": "Bericht zum Gesamtabschluss", "months": null,
+      "duty": "Seit dem 6. April 2025 verlangt Hessen keinen Gesamtabschluss mehr (GVBl. 2025 Nr. 24). Der Beteiligungsbericht nennt dafür auch Eigenbetriebe, Zweckverbände und ähnliche Aufgabenträger.",
+      "exempt": null, "decision": null, "minor": null, "minorText": null,
+      "holdings": { "law": "§ 123a HGO", "from": 20, "when": "Der Beteiligungsbericht ist innerhalb von zwölf Monaten nach dem Haushaltsjahr aufzustellen und in öffentlicher Sitzung zu erörtern." },
+      "goodwill": true, "official": false,
+      "source": "https://www.komlex.de/norm/hgo-123a"
+    },
+    "NI": {
+      "kind": "duty", "name": "Konsolidierter Gesamtabschluss", "law": "§ 128 Abs. 4 bis 6 NKomVG", "report": "Konsolidierungsbericht", "months": null,
+      "duty": "Der Jahresabschluss der Kommune wird mit denen ihrer Aufgabenträger zusammengefasst. Das entfällt, wenn diese zusammen von untergeordneter Bedeutung sind (§ 128 Abs. 4 Satz 4 NKomVG). Feste Grenzen nennt das Gesetz nicht; die Anteile unten helfen bei der Entscheidung.",
+      "exempt": { "law": "§ 128 Abs. 4 Satz 4 NKomVG", "need": 0, "ways": [[{ "what": "assets", "percent": null, "who": "all" }], [{ "what": "owed", "percent": null, "who": "all" }], [{ "what": "income", "percent": null, "who": "all" }]] },
+      "decision": null, "minor": null, "minorText": "Einzelne Aufgabenträger dürfen fehlen, wenn ihr Abschluss für die Lage der Kommune von untergeordneter Bedeutung ist (§ 128 Abs. 4 Satz 3 NKomVG).",
+      "holdings": { "law": "§ 151 NKomVG", "from": 0, "when": "Der Beteiligungsbericht ist jährlich fortzuschreiben. Der konsolidierte Gesamtabschluss ersetzt ihn, wenn er dieselben Angaben enthält." },
+      "goodwill": true, "official": false,
+      "source": "https://gesetze.co/NI/NKomVG/128"
+    },
+    "RP": {
+      "kind": "duty", "name": "Gesamtabschluss", "law": "§ 109 GemO", "report": "Gesamtrechenschaftsbericht", "months": 11,
+      "duty": "Die Gemeinde stellt einen Gesamtabschluss auf, sobald sie zwei Jahre hintereinander mindestens eine Tochterorganisation beherrscht oder maßgeblich beeinflusst und nicht befreit ist (§ 109 GemO).",
+      "exempt": { "law": "§ 109 Abs. 9 GemO", "need": 1, "ways": [[{ "what": "assets", "percent": 20, "who": "all" }], [{ "what": "owed", "percent": 20, "who": "all", "base": "debts" }]] },
+      "decision": null,
+      "minor": { "percent": 3, "never": 100000000 }, "minorText": "Eine untergeordnete Bedeutung wird vermutet, wenn die Bilanzsumme unter 3 % der Bilanzsumme der Gemeinde liegt. Tochterorganisationen mit mehr als 1.000.000 € Bilanzsumme gehören immer dazu (§ 109 Abs. 6 GemO).",
+      "holdings": { "law": "§ 90 Abs. 2 GemO", "from": 5, "when": "Der Beteiligungsbericht ist dem Gemeinderat mit dem geprüften Jahresabschluss vorzulegen." },
+      "goodwill": false, "official": false,
+      "source": "https://gesetze.co/RP/GemO/109"
+    },
+    "SN": {
+      "kind": "may", "name": "Gesamtabschluss", "law": "§§ 88b, 88c SächsGemO", "report": "Konsolidierungsbericht", "months": 6,
+      "duty": "Die Gemeinde kann einen Gesamtabschluss aufstellen. Verzichtet sie darauf, zeigt sie das der Rechtsaufsichtsbehörde an (§ 88b Abs. 1 SächsGemO).",
+      "exempt": null, "decision": { "who": "Gemeinderat", "by": "12-31", "law": "§ 88b Abs. 1 Satz 2 SächsGemO", "note": "Der Verzicht ist der Rechtsaufsichtsbehörde anzuzeigen. Ein aufgestellter Gesamtabschluss ist bis zum 31. Dezember des Folgejahres festzustellen." },
+      "minor": null, "minorText": "Aufgabenträger von untergeordneter Bedeutung dürfen fehlen, der Konsolidierungsbericht nennt den Grund. Träger von Sparkassen werden nicht konsolidiert (§ 88b Abs. 1 SächsGemO).",
+      "holdings": { "law": "§ 99 Abs. 2 und 3 SächsGemO", "from": 0, "when": "Der Beteiligungsbericht ist dem Gemeinderat bis zum 31. Dezember des Folgejahres vorzulegen. Er kann entfallen, wenn ein vollständiger Gesamtabschluss mit Kapitalflussrechnung und Konsolidierungsbericht vorliegt." },
+      "goodwill": true, "official": true,
+      "source": "https://www.revosax.sachsen.de/vorschrift/2754"
+    },
+    "ST": {
+      "kind": "duty", "name": "Gesamtabschluss", "law": "§ 119 KVG LSA", "report": "Zusammenfassender Bericht", "months": null, "firstYear": 2028,
+      "duty": "Die Kommune fasst ihren Jahresabschluss mit denen ihrer Aufgabenträger zusammen, wenn sie nicht befreit ist. Der erste Gesamtabschluss ist für das Haushaltsjahr 2028 zu erstellen (§ 119 KVG LSA).",
+      "exempt": { "law": "§ 119 Abs. 2 KVG LSA", "need": 1, "ways": [[{ "what": "assets", "percent": 20, "who": "all" }], [{ "what": "owed", "percent": 20, "who": "all" }]] },
+      "decision": null, "minor": null, "minorText": "Aufgabenträger dürfen fehlen, wenn sie für die kommunale Haushaltswirtschaft von untergeordneter Bedeutung sind (§ 119 Abs. 1 Satz 2 KVG LSA).",
+      "holdings": { "law": "§ 130 Abs. 2 KVG LSA", "from": 5, "when": "Der Beteiligungsbericht ist der Vertretung mit dem Entwurf der Haushaltssatzung vorzulegen und in öffentlicher Sitzung zu erörtern." },
+      "goodwill": true, "official": false,
+      "source": "https://gesetze.co/ST/KVG_LSA/119"
+    },
+    "MV": {
+      "kind": "duty", "name": "Gesamtabschluss", "law": "§ 61 KV M-V", "report": "Gesamtanhang", "months": 9, "firstYear": 2024,
+      "duty": "Große kreisangehörige und kreisfreie Städte stellen einen Gesamtabschluss auf. Andere Gemeinden können es tun (§ 61 Abs. 1 KV M-V).",
+      "exempt": null, "onlyFor": "großen kreisangehörigen oder kreisfreien Städte", "decision": null, "minor": null,
+      "minorText": "Aufgabenträger von untergeordneter Bedeutung dürfen fehlen. Träger von Sparkassen werden nicht einbezogen (§ 61 Abs. 2 KV M-V).",
+      "holdings": { "law": "§ 73 Abs. 3 KV M-V", "from": 0, "when": "Gemeinden ohne Gesamtabschluss legen den Bericht bis zum 30. September des Folgejahres der Gemeindevertretung und der Rechtsaufsichtsbehörde vor (§ 73 Abs. 3 und 4 KV M-V)." },
+      "goodwill": true, "official": false,
+      "source": "https://gesetze.co/MV/KV_M-V/61"
+    },
+    "BB": {
+      "kind": "none", "name": "Gesamtabschluss", "law": "BbgKVerf", "report": "Bericht zum Gesamtabschluss", "months": null,
+      "duty": "Die Brandenburger Kommunalverfassung verlangt keinen Gesamtabschluss. Der Beteiligungsbericht ist Anlage des Jahresabschlusses (§ 80 Abs. 2 Satz 2 Nr. 6 BbgKVerf).",
+      "exempt": null, "decision": null, "minor": null, "minorText": null,
+      "holdings": { "law": "§ 80 Abs. 2 Satz 2 Nr. 6 BbgKVerf", "from": 0, "when": "Der Beteiligungsbericht ist Anlage des Jahresabschlusses." },
+      "goodwill": true, "official": true,
+      "source": "https://bravors.brandenburg.de/gesetze/bbgkverf"
+    }
+  }
+}

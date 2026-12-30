@@ -17,7 +17,13 @@
       "titel": "Abkommenstexte (Artikel 14 oder 15 Abs. 2) auf den Länderseiten des BMF: Ägypten, Argentinien, Bolivien, Bosnien und Herzegowina, Côte d'Ivoire, Ecuador (180 Tage), Estland, Indonesien, Jamaika, Kenia, Kosovo, Kuwait, Lettland, Litauen, Luxemburg, Marokko, Mongolei, Montenegro, Österreich, Sambia, Serbien, Simbabwe, Slowakei, Thailand, Trinidad und Tobago, Tschechien, Ukraine, Venezuela, Vietnam",
       "url": "https://www.bundesfinanzministerium.de/Web/DE/Themen/Steuern/Internationales_Steuerrecht/Staatenbezogene_Informationen/staatenbezogene_info.html",
       "gelesen": "2026-12-29",
-      "fuer": "frist dieser Staaten. frist steuerjahr ohne steuerjahrAb: Beginn des Steuerjahrs dort nicht geprüft. Moldau: Es gilt das Abkommen mit der Sowjetunion fort (BGBl. 1996 II S. 768), sein Text ist nicht gelesen"
+      "fuer": "frist dieser Staaten. frist steuerjahr ohne steuerjahrAb: Beginn des Steuerjahrs dort nicht geprüft. Moldau: Es gilt das Abkommen mit der Sowjetunion fort (BGBl. 1996 II S. 768), Artikel 12 (BGBl. 1983 II S. 5). Jersey: Das Abkommen regelt keinen Arbeitslohn (Artikel 3 und 6 bis 8, BGBl. 2009 II), der Staat steht deshalb nicht in der Liste"
+    },
+    {
+      "titel": "Beginn des Steuerjahrs: Income Tax Act § 3 Abs. 1 (Estland), Law on Personal Income Tax Section 3 (Lettland), VMI (Litauen), CGI Art. 71 (Marokko), Revenue Department (Thailand), Income Tax Act, year of assessment (Simbabwe), SRI (Ecuador), UU KUP Art. 1 (Indonesien)",
+      "url": "https://www.riigiteataja.ee/en/eli/530012014003/",
+      "gelesen": "2026-12-30",
+      "fuer": "steuerjahrAb dieser Staaten: das Kalenderjahr. Offen bleiben Jamaika, Kuwait und Moldau"
     },
     {
       "titel": "DVKA und AOK, Entsendung in Staaten mit Sozialversicherungsabkommen",
@@ -69,8 +75,8 @@
     "CZ": {"frist": "kalenderjahr", "sv": "a1"},
     "DK": {"frist": "kalenderjahr", "leiharbeitAnrechnung": true, "zaehlung": "arbeitstage", "sv": "a1"},
     "DZ": {"frist": "12m", "leiharbeitAnrechnung": true},
-    "EC": {"frist": "steuerjahr", "tage": 180},
-    "EE": {"frist": "steuerjahr", "sv": "a1"},
+    "EC": {"frist": "steuerjahr", "steuerjahrAb": "01-01", "tage": 180},
+    "EE": {"frist": "steuerjahr", "steuerjahrAb": "01-01", "sv": "a1"},
     "EG": {"frist": "kalenderjahr"},
     "ES": {"frist": "12m", "sv": "a1"},
     "FI": {"frist": "12m", "leiharbeitAnrechnung": true, "sv": "a1"},
@@ -81,14 +87,13 @@
     "GR": {"frist": "kalenderjahr", "sv": "a1"},
     "HR": {"frist": "12m", "leiharbeitAnrechnung": true, "sv": "a1"},
     "HU": {"frist": "12m", "leiharbeitAnrechnung": true, "sv": "a1"},
-    "ID": {"frist": "steuerjahr"},
+    "ID": {"frist": "steuerjahr", "steuerjahrAb": "01-01"},
     "IE": {"frist": "12m", "sv": "a1"},
     "IL": {"frist": "12m", "sv": "abkommen", "svMonate": null},
     "IN": {"frist": "steuerjahr", "steuerjahrAb": "04-01", "sv": "abkommen", "svMonate": 48},
     "IR": {"frist": "steuerjahr", "steuerjahrAb": "03-21"},
     "IS": {"frist": "kalenderjahr", "sv": "a1"},
     "IT": {"frist": "kalenderjahr", "leiharbeitAnrechnung": true, "sv": "a1"},
-    "JE": {"frist": null},
     "JM": {"frist": "steuerjahr"},
     "JP": {"frist": "12m", "sv": "abkommen", "svMonate": 60},
     "KE": {"frist": "kalenderjahr"},
@@ -99,11 +104,11 @@
     "LI": {"frist": "12m", "anrechnung": true, "sv": "a1"},
     "LK": {"frist": "steuerjahr", "steuerjahrAb": "04-01"},
     "LR": {"frist": "12m"},
-    "LT": {"frist": "steuerjahr", "sv": "a1"},
+    "LT": {"frist": "steuerjahr", "steuerjahrAb": "01-01", "sv": "a1"},
     "LU": {"frist": "12m", "sv": "a1"},
-    "LV": {"frist": "steuerjahr", "sv": "a1"},
-    "MA": {"frist": "steuerjahr", "zaehlung": "pausen", "sv": "abkommen", "svMonate": 36},
-    "MD": {"frist": null, "sv": "abkommen", "svMonate": 24},
+    "LV": {"frist": "steuerjahr", "steuerjahrAb": "01-01", "sv": "a1"},
+    "MA": {"frist": "steuerjahr", "steuerjahrAb": "01-01", "zaehlung": "pausen", "sv": "abkommen", "svMonate": 36},
+    "MD": {"frist": "steuerjahr", "sv": "abkommen", "svMonate": 24},
     "ME": {"frist": "kalenderjahr", "sv": "abkommen", "svMonate": null},
     "MK": {"frist": "12m", "sv": "abkommen", "svMonate": 24},
     "MN": {"frist": "kalenderjahr"},
@@ -127,7 +132,7 @@
     "SI": {"frist": "12m", "leiharbeitAnrechnung": true, "sv": "a1"},
     "SK": {"frist": "kalenderjahr", "sv": "a1"},
     "SY": {"frist": "12m"},
-    "TH": {"frist": "steuerjahr"},
+    "TH": {"frist": "steuerjahr", "steuerjahrAb": "01-01"},
     "TJ": {"frist": "12m", "leiharbeitAnrechnung": true},
     "TM": {"frist": "12m", "leiharbeitAnrechnung": true},
     "TN": {"frist": "12m", "leiharbeitAnrechnung": true, "sv": "abkommen", "svMonate": 12},
@@ -143,6 +148,6 @@
     "XK": {"frist": "kalenderjahr", "sv": "abkommen", "svMonate": null},
     "ZA": {"frist": "steuerjahr", "steuerjahrAb": "03-01"},
     "ZM": {"frist": "kalenderjahr"},
-    "ZW": {"frist": "steuerjahr"}
+    "ZW": {"frist": "steuerjahr", "steuerjahrAb": "01-01"}
   }
 }

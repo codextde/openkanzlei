@@ -2,6 +2,7 @@ import { addDays } from '../../../core/dates.ts'
 import { bankDay } from '../../../core/bank/target.ts'
 import { mortgageFee, saleFee } from '../../../core/public/measures.ts'
 import { demoIban } from '../../demo.ts'
+import { disclose, secure, serve } from './demoCourt.ts'
 import { address, bank, type Town } from './demoYear.ts'
 import { summon } from './disclosures.ts'
 import { caseCost, enforcement, feeBase, handOver, requireCase, ruleOf } from './enforcement.ts'
@@ -21,8 +22,9 @@ export async function enforce(t: Town): Promise<void> {
   const debtor = enforcement(cashA, handed)[0]
   if (debtor && seized <= t.end) {
     handOver(cashA, [debtor.reference], handed)
-    const { id } = await seize(cashA, { reference: debtor.reference, kind: 'bank', date: seized, holder: { name: 'Volksbank Auental eG', ...address('Kirchplatz 2') }, subject: '', fee: caseCost(cashA, debtor.reference, seized).seizure, expense: 411 })
-    t.db.update('publicSeizures', id, { servedOn: addDays(seized, 3) })
+    const holder = { name: 'Volksbank Auental eG', ...address('Kirchplatz 2') }
+    const { id } = await seize(cashA, { reference: debtor.reference, kind: 'bank', date: seized, holder, subject: '', fee: caseCost(cashA, debtor.reference, seized).seizure, expense: 411 })
+    if (addDays(seized, 3) <= t.end) await serve(t, { id, date: seized, holder })
     // The bank has little: an appointment in the new year.
     if (day('12-02') <= t.end) await summon(cashA, { reference: debtor.reference, date: day('12-02'), office: null, checkedOn: day('12-01'), again: null, day: `${t.y + 1}-01-19`, time: '10:00', place: 'Rathaus Auenrode, Marktplatz 1, Zimmer 4', fee: ruleOf(cashA)!.disclosure.fee! })
   }
@@ -36,8 +38,10 @@ export async function enforce(t: Town): Promise<void> {
   const [visit, paid, land, goods] = ids.map((id) => requireRequest(cashA, id).reference) as [string, string, string, string]
   const [, second] = await sendErrands(cashA, { references: [visit, goods], officer: 'Olaf Demo', date: sent })
   receive(cashA, { date: bankDay(sent), account: bank, amount: 23_350, name: 'Ines Vorlage', text: `Kassenzeichen ${paid}` })
+  await disclose(t, land)
   if (day('11-18') <= t.end) await mortgage(t, land, day('11-18'))
   if (day('11-19') <= t.end) await auction(t, second!, goods)
+  await secure(t)
 }
 
 async function mortgage(t: Town, reference: string, date: string): Promise<void> {

@@ -3,7 +3,7 @@ import { type Db, json } from '../../db.ts'
 import { AppError, type ClientCtx } from '../../module.ts'
 import { about, converse, fingerprint, ground, now } from './converse.ts'
 import { tidyLinks } from './handbook.ts'
-import { loadedLaws } from './law.ts'
+import { loadedBooks, loadedLaws } from './law.ts'
 import { maskerFor } from './mask.ts'
 import type { Turn } from './provider.ts'
 import { accessFor } from './settings.ts'
@@ -50,7 +50,12 @@ export const messagesOf = (db: Db, chatId: number): MessageView[] =>
   db.all<MessageRow>('SELECT * FROM assistantMessages WHERE chatId = ? ORDER BY id', [chatId]).map(({ id, question, documentId, answer, steps, error, at }) => ({ id, question, documentId, answer, error, at, steps: json<string[]>(steps, []) }))
 
 const lawRule = (c: ClientCtx) => `
-- Gesetze, Erlasse und Urteile: Geladen sind ${loadedLaws(c.db).join(', ') || 'keine Gesetze, nur Entscheidungen'}. Lies jede Vorschrift nach, bevor du sie nennst, und verlinke sie wie im Ergebnis, zum Beispiel [§ 17 Abs. 2 UStG](gesetz:ustg_1980/17) oder [BFH, V R 7/24](urteil:12). Geht es um ein früheres Jahr, lies die Fassung dieses Jahres (Stichtag 31.12. des Jahres) und nenne sie; sagt das Ergebnis, dass es keine gibt, sage auch das. Erlasse und BMF-Schreiben binden die Finanzverwaltung, nicht die Gerichte. Was du nicht nachlesen konntest, nennst du ohne Link und sagst dazu, dass es aus dem Gedächtnis kommt.`
+- Gesetze, Erlasse und Urteile: Geladen sind ${loadedLaws(c.db).join(', ') || 'keine Gesetze, nur Entscheidungen'}. Lies jede Vorschrift nach, bevor du sie nennst, und verlinke sie wie im Ergebnis, zum Beispiel [§ 17 Abs. 2 UStG](gesetz:ustg_1980/17) oder [BFH, V R 7/24](urteil:12). Geht es um ein früheres Jahr, lies die Fassung dieses Jahres (Stichtag 31.12. des Jahres) und nenne sie; sagt das Ergebnis, dass es keine gibt, sage auch das. Erlasse und BMF-Schreiben binden die Finanzverwaltung, nicht die Gerichte. Was du nicht nachlesen konntest, nennst du ohne Link und sagst dazu, dass es aus dem Gedächtnis kommt.
+- Kanzleikommentar: Anmerkungen von Kollegen sind die eigene Meinung dieser Kanzlei. Nenne sie auch so, mit Namen und Datum, zum Beispiel „Nach dem [Kanzleikommentar zu § 15 UStG](kommentar:3) (Lena Vogt, 02.03.2026) …“, und stelle sie nie als Gesetz oder Rechtsprechung dar. Widerspricht sie dem Gesetz oder einem neueren Urteil, sage das.${books(c)}`
+const books = (c: ClientCtx) => {
+  const list = loadedBooks(c)
+  return list.length ? `\n- Verlagswerke, die du lesen darfst: ${list.join('; ')}. Lies nur die Stellen, die du für die Antwort brauchst, gib sie in eigenen Worten wieder und nenne die Fundstelle als Link, zum Beispiel [Muster, UStG, 3. Aufl., § 15, Rz. 12](werk:812).` : ''
+}
 const system = (c: ClientCtx, sources?: readonly Source[]) => `Du beantwortest Fragen zur Buchführung eines Mandanten, in einem Programm für Steuerkanzleien. ${c.user.kind === 'staff' ? 'Es fragt jemand aus der Kanzlei, fachlich sicher.' : 'Es fragt der Mandant selbst, kein Buchhalter: einfache Worte, Fachbegriffe kurz erklären. Steuerliche Entscheidungen bespricht er mit seiner Kanzlei.'}
 
 ${about(c)}

@@ -1,4 +1,5 @@
 import { formatDate, type IsoDate, today } from '../../../core/dates.ts'
+import { lawName, portals } from '../../../core/legal/library/state.ts'
 import { bmfList, readBmfList } from '../../../core/legal/library/bmf.ts'
 import { normPath } from '../../../core/legal/library/law.ts'
 import type { PaperFacts, WorkKind } from '../../../core/legal/library/paper.ts'
@@ -40,6 +41,7 @@ export interface PaperInput {
 }
 const usualNames: [name: string, abbr: string][] = [['Umsatzsteuer-Anwendungserlass', 'UStAE'], ['Anwendungserlass zur Abgabenordnung', 'AEAO'], ['Einkommensteuer-Richtlinien', 'EStR'], ['Lohnsteuer-Richtlinien', 'LStR'], ['Körperschaftsteuer-Richtlinien', 'KStR'], ['Gewerbesteuer-Richtlinien', 'GewStR'], ['Erbschaftsteuer-Richtlinien', 'ErbStR']]
 const letterName = (issuer: string, issued: IsoDate | null) => (issuer && issued ? `${issuer.replace('Oberfinanzdirektion', 'OFD').replace('Landesamt für Steuern', 'LfSt').slice(0, longest.abbr - 14).trim()} v. ${formatDate(issued)}` : '')
+const portalNamed = (name: string) => portals.find((p) => p.name === name)
 /** What nobody typed comes from the head of the text. */
 function complete(i: PaperInput, content: Paper, name: string): Omit<PaperInput, 'kind'> {
   const { facts, norms } = content
@@ -48,8 +50,9 @@ function complete(i: PaperInput, content: Paper, name: string): Omit<PaperInput,
   const issued = i.issued ?? facts.date
   const head = norms.slice(0, 2).map((n) => n.text.slice(0, 3000)).join('\n')
   const usual = i.kind === 'decree' ? usualNames.find(([name]) => head.toLowerCase().includes(name.toLowerCase())) : undefined
-  const abbr = i.abbr || content.law?.abbr || (i.kind === 'letter' ? letterName(issuer, issued) : (usual?.[1] ?? ''))
-  return { abbr: cut('abbr', abbr), title: cut('title', i.title || facts.title || usual?.[0] || abbr || name), issuer, fileNumber: cut('fileNumber', i.fileNumber || facts.fileNumber), issued }
+  const law = i.kind === 'state' ? lawName(content.head, portalNamed(i.issuer)?.short ?? '') : null
+  const abbr = i.abbr || content.law?.abbr || law?.abbr || (i.kind === 'letter' ? letterName(issuer, issued) : (usual?.[1] ?? ''))
+  return { abbr: cut('abbr', abbr), title: cut('title', i.title || facts.title || law?.title || usual?.[0] || abbr || name), issuer, fileNumber: cut('fileNumber', i.fileNumber || facts.fileNumber), issued }
 }
 function freeSlug(db: Db, name: string): string {
   const base = normPath(name).slice(0, 70) || 'text'
@@ -64,9 +67,10 @@ export function mustBeFree(db: Db, abbr: string, kind: WorkKind, except = 0): vo
 }
 export const standText = (facts: PaperFacts): string => (facts.stand ? `Stand ${formatDate(facts.stand)}` : '')
 
-export async function addPaperFile(db: Db, i: PaperInput & { validFrom: IsoDate | null; validTo: IsoDate | null }, file: { name: string; bytes: Uint8Array }, userId: number | null): Promise<{ id: number; slug: string }> {
-  const content = await readable(file.name, readPaper(file.bytes, i.kind))
-  const facts = complete(i, content, file.name.replace(/\.\w+$/, ''))
+type Span = { validFrom: IsoDate | null; validTo: IsoDate | null }
+export const addPaperFile = async (db: Db, i: PaperInput & Span, file: { name: string; bytes: Uint8Array }, userId: number | null): Promise<{ id: number; slug: string }> => keepPaper(db, i, await readable(file.name, readPaper(file.bytes, i.kind)), file.name, userId)
+export function keepPaper(db: Db, i: PaperInput & Span, content: Paper, name: string, userId: number | null): { id: number; slug: string } {
+  const facts = complete(i, content, name.replace(/\.\w+$/, ''))
   if (i.kind === 'letter' && !facts.issued) throw new AppError('Im Text steht kein Datum. Bitte das Datum des Schreibens eintragen.', 'issued')
   if (i.kind === 'letter' && !facts.issuer && !facts.abbr) throw new AppError('Bitte eintragen, wer das Schreiben herausgegeben hat.', 'issuer')
   if (!facts.abbr) throw new AppError('Bitte einen Kurznamen eintragen, mit dem man zitiert, zum Beispiel UStAE oder KAG NRW.', 'abbr')
@@ -79,18 +83,18 @@ export async function addPaperFile(db: Db, i: PaperInput & { validFrom: IsoDate 
     const values = { ...facts, state: standText(content.facts), loadedAt: now(), checkedAt: now(), wanted: 0, error: null }
     if (notice) db.update('laws', notice.id, values)
     const id = notice?.id ?? db.insert('laws', { slug, kind: i.kind, ...values, addedAt: now(), addedBy: userId })
-    saveVersion(db, id, { norms: content.norms, validFrom: from ?? today(), validTo: i.validTo, known: from !== null, state: standText(content.facts), source: 'file', fileName: file.name, userId })
+    saveVersion(db, id, { norms: content.norms, validFrom: from ?? today(), validTo: i.validTo, known: from !== null, state: standText(content.facts), source: 'file', fileName: name, userId })
     return { id, slug }
   })
 }
 /** An older or newer text of something the firm has already. */
-export async function addVersionFile(db: Db, law: LawRow, i: { validFrom: IsoDate | null; validTo: IsoDate | null; state: string }, file: { name: string; bytes: Uint8Array }, userId: number | null): Promise<number> {
-  const content = await readable(file.name, readPaper(file.bytes, law.kind))
+export const addVersionFile = async (db: Db, law: LawRow, i: Span & { state: string }, file: { name: string; bytes: Uint8Array }, userId: number | null): Promise<number> => keepVersion(db, law, i, await readable(file.name, readPaper(file.bytes, law.kind)), file.name, userId)
+export function keepVersion(db: Db, law: LawRow, i: Span & { state: string }, content: Paper, name: string, userId: number | null): number {
   if (content.law && law.issued && content.law.issued && content.law.issued !== law.issued) throw new AppError(`In der Datei steht ${content.law.abbr}: ${content.law.title}, nicht ${law.abbr}.`, 'file')
   const state = i.state || content.law?.state || standText(content.facts)
   const validFrom = i.validFrom ?? content.facts.stand
   return db.tx(() => {
-    const { id, changes } = saveVersion(db, law.id, { norms: content.norms, validFrom, validTo: i.validTo, known: validFrom !== null, state, source: 'file', fileName: file.name, userId })
+    const { id, changes } = saveVersion(db, law.id, { norms: content.norms, validFrom, validTo: i.validTo, known: validFrom !== null, state, source: 'file', fileName: name, userId })
     if (changes) db.update('laws', law.id, { state })
     if (!law.loadedAt) db.update('laws', law.id, { loadedAt: now() })
     if (changes?.length) tellWatchers(db, law.id, changes)
@@ -111,7 +115,8 @@ function fileOf(url: string): string {
 /** Keeps an address for the server to fetch. Until then the row carries the host instead of a name. */
 export function addPaperLink(db: Db, i: PaperInput & { url: string }, userId: number | null): { id: number; slug: string } {
   if (!URL.canParse(i.url) || new URL(i.url).protocol !== 'https:') throw new AppError('Bitte eine Adresse mit https:// eingeben.', 'url')
-  if (i.kind !== 'letter' && !i.abbr) throw new AppError('Bitte einen Kurznamen eintragen, mit dem man zitiert, zum Beispiel UStAE oder KAG NRW.', 'abbr')
+  // The name of a state's law stands in its head.
+  if (i.kind !== 'letter' && !i.abbr && !(i.kind === 'state' && portalNamed(i.issuer))) throw new AppError('Bitte einen Kurznamen eintragen, mit dem man zitiert, zum Beispiel UStAE oder KAG NRW.', 'abbr')
   const have = db.one<LawRow>('SELECT * FROM laws WHERE url = ?', [i.url])
   if (have) return { id: have.id, slug: have.slug }
   const { url, ...rest } = i
@@ -142,6 +147,7 @@ export async function loadPaper(db: Db, id: number, get: Get = getDocument): Pro
       const first = !row.loadedAt
       const plain = row.abbr === hostOf(row.url)
       const facts = first ? complete({ ...row, kind: row.kind as PaperKind, abbr: plain ? '' : row.abbr, title: plain ? '' : row.title }, content, row.title) : null
+      if (plain && facts?.abbr) mustBeFree(db, facts.abbr, row.kind, id)
       const changes = followSource(db, row, { norms: content.norms, state, pending: [], stand: content.facts.stand ?? (first && row.kind === 'letter' ? facts!.issued : null) }, 'link')
       db.update('laws', id, { ...(facts && { ...facts, abbr: facts.abbr || row.abbr }), state, modified: answer.modified, loadedAt: now(), checkedAt: now(), wanted: 0, tries: 0, error: null })
       if (changes?.length) tellWatchers(db, id, changes)

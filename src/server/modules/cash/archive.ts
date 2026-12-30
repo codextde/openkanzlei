@@ -104,6 +104,8 @@ export interface TillFile {
   unitId: number | null
   device: string | null
   signatures: string | null
+  /** What the revocation lists said, as JSON. */
+  revocation: string | null
   pending: number
   createdAt: string
 }

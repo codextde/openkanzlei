@@ -1,5 +1,6 @@
 import { files } from '../../data/public/index.ts'
 import type { AccountKind } from '../ledger/types.ts'
+import type { VatAccounts } from './vat.ts'
 
 export interface Row {
   nr: string
@@ -155,6 +156,11 @@ export interface StateProfile {
   lives: Life[]
   livesSource: string
   areas: ProductArea[]
+  /** Loaded by the town from its own documents. */
+  own?: true
+  /** Accounts for VAT and wages of such a chart; the program knows those of the shipped ones. */
+  vat?: VatAccounts
+  payroll?: Record<string, string>
 }
 
 export const states = Object.fromEntries(files.map(([rules, accounts, products, lives]) => [rules.state, { ...rules, frame: accounts, areas: products.areas, lives: lives.items, livesSource: lives.source }])) as unknown as Record<string, StateProfile>

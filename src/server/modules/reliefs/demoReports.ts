@@ -1,9 +1,13 @@
 import { addMonths, makeDate, today } from '../../../core/dates.ts'
+import { elsterTaxNumber } from '../../../core/elster/taxnumber.ts'
 import { type Cbcr, type CbcrCountry, emptyCountry, emptyEntity } from '../../../core/tax/reliefs/cbcr.ts'
 import { type Dac6, emptyParty } from '../../../core/tax/reliefs/dac6.ts'
 import type { IntrastatLine } from '../../../core/tax/reliefs/intrastat.ts'
 import { takeOver } from '../../../core/tax/reliefs/matrix.ts'
+import { emptyForeignItem } from '../../../core/tax/reliefs/foreignHoldings.ts'
+import { emptyGlobeState, emptyUnit, type GlobeUnit } from '../../../core/tax/reliefs/globe.ts'
 import { emptyState } from '../../../core/tax/reliefs/minimumTax.ts'
+import { emptyDeal, emptySeller, type PlatformSeller } from '../../../core/tax/reliefs/platform.ts'
 import { getClient } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import { demoClient, demoYear } from '../../demo.ts'
@@ -35,7 +39,7 @@ function goods(db: Db): void {
 function group(db: Db, owner: Client, y: number): void {
   const country = (id: string, code: string, change: Partial<CbcrCountry>): CbcrCountry => ({ ...emptyCountry(id, code), ...change })
   const countries = [
-    country('de', 'DE', { unrelated: mio(212), related: mio(38), profit: mio(16.4), taxPaid: mio(4.6), taxAccrued: mio(4.9), capital: mio(24), earnings: mio(61), employees: 940, assets: mio(88), entities: [
+    country('de', 'DE', { unrelated: mio(212), related: mio(38), profit: mio(16.4), taxPaid: mio(2.1), taxAccrued: mio(2.2), capital: mio(24), earnings: mio(61), employees: 940, assets: mio(88), entities: [
       { ...emptyEntity('de1'), name: owner.name, street: owner.street ?? '', zip: owner.zip ?? '', city: owner.city ?? '', role: 'reporting', activities: ['CBC504'] }] }),
     country('at', 'AT', { unrelated: mio(541), related: mio(68.4), profit: mio(44.8), taxPaid: mio(9.7), taxAccrued: mio(10.3), capital: mio(120), earnings: mio(204), employees: 2_310, assets: mio(196), entities: [
       { ...emptyEntity('at1'), name: 'Falkenberg Holding AG', tin: '12 345/6789', city: 'Linz', role: 'parent', activities: ['CBC511', 'CBC506'] }] }),
@@ -43,9 +47,22 @@ function group(db: Db, owner: Client, y: number): void {
       { ...emptyEntity('cz1'), name: 'Falkenberg Nástroje s.r.o.', tin: 'CZ12345678', city: 'Brno', activities: ['CBC504'] }] }),
   ]
   write(db, owner, 'cbcr', y - 1, (d): Cbcr => ({ ...d, group: 'Falkenberg-Gruppe', bzNumber: 'BZ123456789', role: 'CBC703', entity: { ...d.entity, taxNumber: d.entity.taxNumber || '284712345678' }, countries, info: 'Beträge aus den Konzernberichtspaketen, umgerechnet mit dem Durchschnittskurs.' }))
-  const tax: Record<string, [tax: number, payroll: number]> = { DE: [4.9, 52], AT: [10.3, 148], CZ: [0.2, 7.4] }
+  const tax: Record<string, [tax: number, payroll: number]> = { DE: [2.2, 52], AT: [10.3, 148], CZ: [0.2, 7.4] }
+  // The allowance does not reach the profit in Germany, so the country is calculated in full; Austria and Czechia pass the simplified tests.
+  const unit = (id: string, code: string, name: string, tin: string, change: Partial<GlobeUnit>): GlobeUnit => {
+    const c = countries.find((x) => x.country === code)!
+    return { ...emptyUnit(id, code), name, tin, holders: [{ unit: 'at1', share: 100 }], revenue: c.unrelated + c.related, income: c.profit - mio(tax[code]![0]), taxExpense: mio(tax[code]![0]), current: mio(tax[code]![0]), payroll: mio(tax[code]![1]), assets: c.assets, employees: c.employees, ...change }
+  }
+  const home = elsterTaxNumber(owner.taxNumber, owner.state) ?? '2847012345678'
+  const units = [
+    unit('at1', 'AT', 'Falkenberg Holding AG', '12 345/6789', { holders: [] }), unit('de1', 'DE', owner.name, home, { deferred: mio(-0.2), corrections: [{ item: 'dividends', amount: mio(-0.3), other: '', note: 'Ausschüttung der Vertriebsgesellschaft' }] }),
+    unit('cz1', 'CZ', 'Falkenberg Nástroje s.r.o.', 'CZ12345678', {}),
+  ]
   write(db, owner, 'mintax', y, (d) => ({
-    ...d, reason: 'common', parent: { ...d.parent, name: 'Falkenberg Holding AG', city: 'Linz', country: 'AT', otherNumber: '12 345/6789' }, since: makeDate(2024, 1, 1),
+    ...d, globe: {
+      ...d.globe, units, filing: { ...d.globe.filing, unit: 'de1', role: 'GIR403', group: 'Falkenberg-Gruppe', standard: 'IFRS' },
+      states: [emptyGlobeState('DE'), { ...emptyGlobeState('AT'), iir: true, utpr: true, nationalRule: 'harbour', report: true }, { ...emptyGlobeState('CZ'), iir: true, utpr: true, nationalRule: 'harbour', report: true }],
+    }, reason: 'common', parent: { ...d.parent, name: 'Falkenberg Holding AG', city: 'Linz', country: 'AT', otherNumber: '12 345/6789' }, since: makeDate(2024, 1, 1),
     states: countries.map((c) => ({ ...emptyState(c.id, c.country), revenue: c.unrelated + c.related, profit: c.profit, assets: c.assets, tax: mio(tax[c.country]![0]), payroll: mio(tax[c.country]![1]) })),
   }))
   write(db, owner, 'dac6', y, (d): Dac6 => ({
@@ -55,10 +72,27 @@ function group(db: Db, owner: Client, y: number): void {
   }))
 }
 
+/** A software house with a small marketplace for repairs, a stake in Denmark and two owners. */
+function registers(db: Db, owner: Client, y: number): void {
+  const quarters = (...pay: number[]) => pay.map((n) => ({ pay: euro(n), deals: Math.round(n / 95), fees: euro(n * 0.08), taxes: 0 }))
+  const seller = (id: string, change: Partial<PlatformSeller>): PlatformSeller => ({ ...emptySeller(id), zip: '20357', city: 'Hamburg', ...change })
+  write(db, owner, 'platform', y - 1, (d) => ({
+    operator: { ...d.operator, names: ['werkbank-nord.example'] },
+    sellers: [
+      seller('1004', { first: 'Pia', name: 'Lorenz', birthDate: '1988-07-19', tin: '65929970489', street: 'Schanzenstraße 40', deals: [{ ...emptyDeal('services'), quarters: quarters(2_140, 1_890, 2_460, 3_120) }] }),
+      seller('1011', { kind: 'entity', name: 'Radwerk Altona GmbH', tin: '2246081508154', register: 'HRB 91827', street: 'Große Bergstraße 9', zip: '22767', deals: [{ ...emptyDeal('goods'), quarters: quarters(4_300, 6_150, 5_720, 7_980) }, { ...emptyDeal('transport'), quarters: quarters(0, 1_240, 1_610, 0) }] }),
+      seller('1017', { first: 'Emil', name: 'Sander', birthDate: '1995-02-03', tin: '47036892816', deals: [{ ...emptyDeal('goods'), quarters: quarters(0, 380, 190, 0) }] }),
+    ],
+  }))
+  write(db, owner, 'foreign', y, (d) => ({ ...d, items: [{ ...emptyForeignItem('dk'), name: 'Fjordkode ApS', legalForm: 'ApS', date: makeDate(y, 3, 12), street: 'Havnegade 4', zip: '8000', city: 'Aarhus', country: 'DK', activity: 'Entwicklung von Software', share: 12.5, cost: euro(24_000) }] }))
+  write(db, owner, 'owners', 0, (d) => ({ ...d, persons: d.persons.map((p) => (p.manager ? { ...p, birthDate: '1984-05-21', nationalities: ['DE'] } : p)) }))
+}
+
 export function reportDemo(db: Db): void {
   const y = demoYear()
   goods(db)
   const software = demoClient(db, 'nordlicht')
+  registers(db, software, y)
   const partner = matrixPartners(db, software, y).find((p) => p.name.startsWith('Alpen'))
   if (partner) write(db, software, 'matrix', y, (d) => ({ ...d, rows: takeOver([], partner.rows, () => 'alpen').map((r, n) => ({ ...r, id: `alpen${n}`, subject: 'service', contract: 'Rahmenvertrag Softwarewartung vom 01.10.2024', method: 'cup' as const })) }))
   const mould = db.value<number>("SELECT id FROM clients WHERE name = 'Weiler Formenbau GmbH'")

@@ -91,14 +91,15 @@ Ein KI-Modell schreibt das Diktat nur ab, wenn die Kanzlei eines eingerichtet ha
 
 ## Nachricht für das beA vorbereiten
 
-Das Programm hat keine Verbindung zum besonderen elektronischen Anwaltspostfach. Es stellt die Dateien zusammen. Senden, Empfangsbekenntnisse und eingehende Post bleiben im beA.
+Das Programm hat keine Verbindung zum besonderen elektronischen Anwaltspostfach. Es stellt die Dateien zusammen und schreibt den Strukturdatensatz, den die Gerichte verlangen (§ 2 Abs. 3 ERVV). Senden und Empfangsbekenntnisse bleiben im beA.
 
 1. Klicken Sie im Reiter „Dokumente und Schreiben“ auf „Nachricht vorbereiten“.
-2. Prüfen Sie Empfänger und Aktenzeichen. Der Betreff wird der Name der Datei.
-3. Schreiben Sie den Schriftsatz und haken Sie die Anlagen an. Erlaubt sind PDF und TIFF.
-4. Klicken Sie auf „Erstellen“ und dann auf „Dateien“. Sie laden ein ZIP mit nummerierten Dateien.
-5. Entpacken Sie es, laden Sie die Dateien im beA hoch und senden Sie dort.
-6. Prüfen Sie die Eingangsbestätigung des Gerichts. Klicken Sie danach auf „Gesendet“. Das kommt in den Verlauf und lässt sich nicht zurücknehmen.
+2. Wählen Sie das Gericht aus dem Verzeichnis und prüfen Sie das Aktenzeichen. Der Betreff wird der Name der Datei.
+3. Schreiben Sie den Schriftsatz und haken Sie die Anlagen an. Erlaubt sind PDF und TIFF. Das Programm prüft jede PDF-Datei auf Kennwort, Programmcode, eingebettete Dateien und Seiten ohne Text.
+4. Prüfen Sie die „Angaben für das Gericht“. Sachgebiet, Bezeichnung der Parteien und Art der Dokumente kommen aus der Akte. „Eilt“ setzen Sie nur, wenn das Gericht die Nachricht noch heute sehen muss.
+5. Klicken Sie auf „Erstellen“ und dann auf „Dateien“. Entpacken Sie das ZIP, denn Gerichte nehmen kein ZIP an.
+6. Klicken Sie im beA beim Empfänger auf die Schaltfläche für einen externen Strukturdatensatz und wählen Sie xjustiz_nachricht.xml. Laden Sie die anderen Dateien als Anhänge dazu, signieren und senden Sie.
+7. Prüfen Sie die Eingangsbestätigung des Gerichts. Klicken Sie danach auf „Gesendet“. Das kommt in den Verlauf und lässt sich nicht zurücknehmen.
 
 „Gesendet“ erledigt keine Frist. Das machen Sie im Reiter „Fristen und Termine“.
 
@@ -106,6 +107,19 @@ Das Programm hat keine Verbindung zum besonderen elektronischen Anwaltspostfach.
 
 - **Eine Anlage wird abgelehnt.** Sie ist ein Word-Dokument oder ein Foto. Wandeln Sie sie in PDF um und legen Sie sie neu ab.
 - **Die Nachricht ist zu groß.** Mehr als 200 MB nimmt das Gericht nicht an. Verteilen Sie die Anlagen auf mehrere Nachrichten.
+- **Das Gericht steht nicht im Verzeichnis.** Tippen Sie den Ort und wählen Sie den Eintrag aus der Liste. Ohne Eintrag schreibt das Programm keinen Strukturdatensatz, und das beA legt selbst einen kleinen an.
+
+## Eingang aus dem beA ablegen
+
+1. Öffnen Sie im beA die Nachricht oder markieren Sie mehrere und exportieren Sie sie. Sie bekommen eine ZIP-Datei.
+2. Klicken Sie bei den [Akten](/akten) auf „beA-Eingang“ oder in der Akte auf „Eingang ablegen“. Wählen Sie die ZIP-Datei, höchstens 60 MB auf einmal.
+3. Das Programm liest Absender, Aktenzeichen, Dokumente und Termine und schlägt die Akte vor. Prüfen Sie den Vorschlag und legen Sie die Nachricht ab.
+4. Geben Sie das Empfangsbekenntnis im beA ab. Klicken Sie danach in der Akte auf „Zustellung eintragen“ und tragen Sie denselben Tag ein.
+5. Wählen Sie die Fristen und Termine, die in das Fristenbuch sollen. Der Vorschlag richtet sich nach der Art der Dokumente.
+
+Die Dokumente liegen einzeln in der Akte. Die ZIP-Datei bleibt daneben als Nachricht im Original, denn nur sie enthält die Nachweise über Herkunft und Signatur. Liegt eine Nachricht schon in der Akte, legt das Programm sie nicht noch einmal ab. Tragen zwei Nachrichten dieselbe Kennung und verschiedenen Inhalt, steht ein Hinweis dabei. Denn die Kennung wählt der Absender.
+
+Verlassen Sie sich nicht allein auf den Vorschlag. Rechtsmittelbelehrung und Fristen, die das Gericht im Text setzt, liest das Programm nicht.
 
 ## Gebühren und Kostenrisiko berechnen
 
@@ -175,7 +189,7 @@ Geht der Antrag gegen die Gegenseite, entsteht aus dem Beschluss eine Forderung 
 4. Tragen Sie laufend „Kosten“ und „Zahlung“ ein. Zinsen und Anrechnung rechnet das Programm bis heute. Eine Zahlung geht zuerst auf Kosten, dann auf Zinsen, zuletzt auf die Hauptforderung (§ 367 BGB).
 5. Drucken Sie mit „PDF“ das Konto als Anlage für Schuldner oder Gericht.
 
-**Mahnbescheid:** Tragen Sie mit dem Stift bei „Grundlage“ die Katalognummer ein. Klicken Sie auf „Mahnbescheid beantragen“ und öffnen Sie das „Datenblatt“. Oben steht, was noch fehlt. Haben Sie schon Zahlungen eingetragen, gelten Hauptforderung, Zinsen und Kosten nur noch für den Rest. Übertragen Sie die Angaben in den Online-Mahnantrag der Gerichte. Mit einer Kennziffer der Mahngerichte entsteht auch eine „EDA-Datei“. Sie ist noch mit keinem Mahngericht getestet, stimmen Sie vorher eine Testdatei ab. Das Programm sendet nichts. Tragen Sie danach die Hemmung der Verjährung mit Beginn ein. Ist der Bescheid zugestellt, tragen Sie bei „Grundlage“ Geschäftsnummer und Tag ein. Dann steht das Ende der sechs Monate für den Vollstreckungsbescheid im Fristenbuch (§ 701 ZPO), und es gibt ein Datenblatt für den Antrag.
+**Mahnbescheid:** Tragen Sie mit dem Stift bei „Grundlage“ die Katalognummer ein. Klicken Sie auf „Mahnbescheid beantragen“ und öffnen Sie das „Datenblatt“. Oben steht, was noch fehlt. Haben Sie schon Zahlungen eingetragen, gelten Hauptforderung, Zinsen und Kosten nur noch für den Rest. Übertragen Sie die Angaben in den Online-Mahnantrag der Gerichte. Mit einer Kennziffer der Mahngerichte entsteht auch eine „EDA-Datei“. Sie ist an den gedruckten Beispielen der Gerichte geprüft, aber noch mit keinem Mahngericht getestet. Stimmen Sie vorher eine Testdatei ab. Schicken Sie die Datei allein und ungepackt über das beA. Eine GmbH & Co. KG geht nur über den Online-Mahnantrag. Das Programm sendet nichts. Tragen Sie danach die Hemmung der Verjährung mit Beginn ein. Ist der Bescheid zugestellt, tragen Sie bei „Grundlage“ Geschäftsnummer und Tag ein. Dann steht das Ende der sechs Monate für den Vollstreckungsbescheid im Fristenbuch (§ 701 ZPO), und es gibt ein Datenblatt für den Antrag.
 
 **Vollstreckung:** Tragen Sie bei „Grundlage“ den Titel ein. Klicken Sie dort auf „Verjährung auf 30 Jahre ab Titel stellen“. Danach wählen Sie „Gerichtsvollzieher beauftragen“ oder „Konto, Lohn oder Forderung pfänden“. Das Programm füllt die amtlichen Formulare und die Forderungsaufstellung aus. Sie bleiben ausfüllbar: Was hier nicht abgefragt wird, ergänzen Sie im PDF. Senden Sie sie über Ihr beA und klicken Sie auf „Verschickt“. Dann liegen die Formulare in der Akte und die Kosten auf dem Forderungskonto. Soll die Vermögensauskunft erst nach erfolgloser Pfändung kommen, ist ihre Gebühr nicht dabei. Sie entsteht erst, wenn die Pfändung scheitert. Tragen Sie sie dann mit „Kosten“ nach.
 

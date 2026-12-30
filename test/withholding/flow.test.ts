@@ -133,6 +133,21 @@ describe('§§ 48 to 48d EStG', () => {
     expect(await mine('previewPayment', { ...work, partyId: theirs })).toMatchObject({ tax: 0, free: 'limit' })
   })
 
+  test('suppliers abroad who were paid for rights are pointed out until they are a recipient (§ 50a Abs. 1 Nr. 3 EStG)', async () => {
+    const shop = testClient(w.db, { name: 'Grafik GmbH', fiscalYearStart: '2026-01-01' })
+    const mine = (name: string, input: object) => w.call(`withholding.${name}`, { clientId: shop.id, ...input })
+    const swede = savePartner(w.db, shop, { kind: 'supplier', name: 'Pixel AB', account: '70001', country: 'SE', city: 'Lund' })
+    savePartner(w.db, shop, { kind: 'supplier', name: 'Papier AG', account: '70002', country: 'CH' })
+    savePartner(w.db, shop, { kind: 'supplier', name: 'Bilder GmbH', account: '70003' })
+    const book = (account: string, contra: string, amount: number) => ({ date: '2026-02-10', amount: euro(amount), side: 'S' as const, account, contra })
+    // 4964 Lizenzen und Konzessionen, 3200 Wareneingang
+    post(w.db, shop.id, [book('4964', '70001', 900), book('70001', '1200', 900), book('3200', '70002', 500), book('70002', '1200', 500), book('4964', '70003', 300), book('70003', '1200', 300)])
+    const { abroad } = await mine('overview', { year: 2026 })
+    expect(abroad).toMatchObject([{ id: swede, name: 'Pixel AB', country: 'SE', city: 'Lund', total: euro(900) }])
+    await mine('saveParty', { ...blank, kind: 'foreign', partnerId: swede, organisation: 'Pixel AB', country: 'SE' })
+    expect((await mine('overview', { year: 2026 })).abroad).toEqual([])
+  })
+
   test('payments from the books above the limit without a certificate are pointed out and can be taken over', async () => {
     const supplier = savePartner(w.db, owner, { kind: 'supplier', name: 'Zimmerei Holz', account: '70001' })
     const wood = savePartner(w.db, owner, { kind: 'supplier', name: 'Holzhandel', account: '70002' })
@@ -223,6 +238,25 @@ describe('§ 50a Abs. 4 EStG, zweite Stufe', () => {
     await call('claimStage', { id: payment, date: null })
     await expect(call('period', { key: 'ausland-2024-Q4' })).rejects.toThrow('nichts anzumelden')
   })
+})
+
+test('§ 50 Abs. 4 Nr. 2 EStG, Kulturorchestererlass: ohne Abzug, in der Importdatei in eigener Spalte', async () => {
+  const id = await party({ kind: 'foreign', form: 'transparent', organisation: 'Orkiestra Miejska', country: 'PL', street: 'Rynek 1', city: 'Kraków', eea: true })
+  const single = await party({ kind: 'foreign', form: 'person', last: 'Nowak', first: 'Jan', country: 'PL', street: 'Rynek 2', city: 'Kraków', eea: true })
+  const certificate = { number: 'S 2411-7', validFrom: '2025-05-01', validTo: '2025-07-31', receivedOn: '2025-05-02', onlyFor: null, rate: 0, share: null, earlier: false, checkedOn: null, revokedOn: null, orchestra: true }
+  await expect(call('saveCertificate', { ...certificate, partyId: single })).rejects.toThrow('nicht für einzelne Personen')
+  await call('saveCertificate', { ...certificate, partyId: id })
+  const concert = { partyId: id, kind: 'performance', paidOn: '2025-06-10', amount: euro(30_000), shows: [{ date: '2025-06-07', count: 1 }], members: 40 }
+  await pay(concert)
+  // The decree covers the concert, not a licence of the same orchestra.
+  await pay({ partyId: id, kind: 'rights', right: 'copyright', paidOn: '2025-06-10', amount: euro(12_000) })
+  const { lines, gaps } = await call('period', { key: 'ausland-2025-Q2' })
+  expect(lines).toMatchObject([{ kind: 'performance', tax: 0, soli: 0, payout: euro(30_000), free: 'certificate', reason: expect.stringContaining('Kulturorchestererlass') }, { kind: 'rights', tax: euro(1_800) }])
+  expect(gaps.join()).not.toContain('Freistellungssatz')
+  const text = await (await w.fetch(`withholding/${owner.id}/returns/ausland-2025-Q2/bzst.csv`)).text()
+  const [heads, first, second] = text.split('\r\n').slice(9).map((l) => l.split(';'))
+  const at = heads!.findIndex((h) => h.includes('Kulturorchestererlass'))
+  expect([first![at], first![at + 1], second![at]]).toEqual(['x', '', ''])
 })
 
 describe('§ 50a Abs. 7 EStG, Anordnung', () => {

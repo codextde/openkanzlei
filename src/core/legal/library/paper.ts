@@ -55,6 +55,14 @@ const numbered = (lines: string[]): Heading[] =>
     return no ? [{ key: `Tz. ${no}`, title: title!, line }] : []
   })
 
+/** What portals put between the paragraphs: buttons for printing and copying. */
+const button = /^(?:Paragraph ausdrucken|Paragraph Link kopieren|Link kopiert|Der Link zum Pragraph wurde kopiert|Zum Textanfang|Nichtamtliches Inhaltsverzeichnis)$/
+/** Some print the heading of a paragraph in a line of its own below the number. */
+function titleBelow(lines: string[], h: Heading): Heading {
+  const next = plainLine(lines[h.line + 1] ?? '')
+  return !h.title && /^\p{Lu}.{2,140}$/u.test(next) && !/[.;:,!?]$/.test(next) && !goesOn.test(next) ? { ...h, title: next, line: h.line + 1 } : h
+}
+
 const leads = (line: string) => /\.{5,}\s*\d*$/.test(line.slice(-40))
 /** The table of contents names every place once before; its lines lead to a page number by a row of dots, now and then after a line without. */
 function withoutContents(lines: string[]): string[] {
@@ -82,19 +90,21 @@ function moveHeadings(parts: LawNorm[]): LawNorm[] {
 /** Takes a text apart at the places people quote: paragraphs, sections of a decree, margin numbers of a letter. A text without such places stays whole. */
 export function splitPaper(text: string, kind: WorkKind): LawNorm[] {
   const whole = linesIn(text)
-  const lines = withoutContents(whole)
+  const lines = withoutContents(kind === 'state' ? whole.filter((l) => !button.test(plainLine(l))) : whole)
   let headings = kind === 'letter' ? marginsOf(lines) : headingsOf(lines, kind)
   const byMargin = kind === 'letter' && headings.length > 0
   if (kind === 'letter' && !byMargin) headings = numbered(lines)
+  const starts = headings.map((h) => h.line)
+  if (kind === 'state') headings = headings.map((h) => titleBelow(lines, h))
   const parts = headings.map((h, n) => {
     const own = byMargin ? plainLine(lines[h.line]!).replace(/^(?:(?:Rz|Rn|Tz)\.?\s*)?\[?\d+\]?\s*/, '') : ''
-    return { key: h.key, title: h.title, section: '', text: [own, ...lines.slice(h.line + 1, headings[n + 1]?.line)].filter((l) => l.trim()).join('\n') }
+    return { key: h.key, title: h.title, section: '', text: [own, ...lines.slice(h.line + 1, starts[n + 1])].filter((l) => l.trim()).join('\n') }
   })
   // A line that begins like a heading in the middle of another section, or contents without dots: the longest text is the place itself.
   const best = new Map<string, LawNorm>()
   for (const p of parts) if (!best.has(p.key) || p.text.length > best.get(p.key)!.text.length) best.set(p.key, p)
   const kept = parts.filter((p) => best.get(p.key) === p)
-  const before = lines.slice(0, headings[0]?.line).filter((l) => l.trim()).join('\n')
+  const before = lines.slice(0, starts[0]).filter((l) => l.trim()).join('\n')
   if (!kept.length) return [{ key: 'Text', title: '', section: '', text: whole.join('\n').trim() }]
   const all = before.length > 40 ? [{ key: 'Einleitung', title: '', section: '', text: before }, ...kept] : kept
   return byMargin ? moveHeadings(all) : kind === 'decree' ? all.map((p) => ({ ...p, text: markHeadings(p.text) })) : all
@@ -122,5 +132,5 @@ export function readFacts(text: string): PaperFacts {
   // A letter has its date in the head; what stands behind "Betreff" is about other days.
   const date = dayAfter(joined, '(?:^|\\n)(?:DATUM|Datum:?|.{0,40},\\s*(?:den\\s)?)?\\s*') ?? dayAfter(joined, '(?:vom|v\\.)\\s*') ?? dayAfter(joined, '')
   const issuer = /Bundesministerium der Finanzen|bundesfinanzministerium/i.test(joined) ? 'BMF' : (/(Oberfinanzdirektion\s+[\p{Lu}][\p{L}-]+|OFD\s+[\p{Lu}][\p{L}-]+|(?:Bayerisches\s+)?Landesamt für Steuern(?:\s+[\p{Lu}][\p{L}-]+)?|Finanzministerium[\p{L} -]{0,40}|Ministerium der Finanzen[\p{L} -]{0,40})/u.exec(joined)?.[1]?.trim() ?? '')
-  return { issuer, title: after(/^BETREFF\s+(.+)/i) || after(/^(?:Betreff|Betr\.):?\s+(.+)/i), fileNumber: after(/^(?:Geschäftszeichen|Aktenzeichen|Az\.?|GZ):?\s+(.+)/i), date, stand: dayAfter(joined, 'Stand:?\\s*(?:vom\\s*)?') }
+  return { issuer, title: after(/^BETREFF\s+(.+)/i) || after(/^(?:Betreff|Betr\.):?\s+(.+)/i), fileNumber: after(/^(?:Geschäftszeichen|Aktenzeichen|Az\.?|GZ):?\s+(.+)/i), date, stand: dayAfter(joined, '(?:Stand:?|gültig ab:?|Gültigkeit vom|Text gilt ab:?|Fassung gilt ab:?)\\s*(?:vom\\s*)?') }
 }

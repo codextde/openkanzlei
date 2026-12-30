@@ -29,7 +29,7 @@ export function townStaff(db: Db, client: Client, y: number, userId: number): st
   })
   staff.forEach(([firstName, lastName, birthDate, jobTitle, group, step, hours, taxClass], i) =>
     createEmployee(db, client.id, {
-      firstName, lastName, birthDate, sex: 'w', nationality: 'DE', street: `Lindenweg ${i + 3}`, zip: '59999', city: 'Auenrode', start: `${y - 2 - step * 2}-08-01`, jobTitle, department: 'Kindergarten', week: [hours, hours, hours, hours, hours, 0, 0], costs: [{ nr: '365', percent: 100 }], activityKey: group === 'S3' ? '831121221' : '831123321',
+      firstName, lastName, birthDate, sex: 'w', nationality: 'DE', street: `Lindenweg ${i + 3}`, zip: '59999', city: 'Auenrode', start: `${y - 2 - step * 2}-08-01`, jobTitle, department: 'Kindergarten', week: [hours, hours, hours, hours, hours, 0, 0], costs: [{ nr: '365', percent: 100 }], activityKey: `${group === 'S3' ? '8311222' : '8311233'}1${hours * 5 < 39 ? 2 : 1}`,
       taxClass, insurer: '15027365', taxIdNumber: taxId(60 + i), svNumber: makeSvNumber('15', birthDate, lastName[0]!, String(70 + i)), iban: demoIban('41650001', 960_000 + i * 113), parent: i !== 1, elstamDate: `${from}-03`, tariff: newPlace('tvoed-vka-sue', group, step, `${y - 1}-0${2 + i}-01`),
     }, { number: i + 1, userId }))
   createEmployee(db, client.id, {

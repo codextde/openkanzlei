@@ -8,7 +8,7 @@ export type Firm = keyof typeof data.firms
 export type Energy = keyof typeof data.energies
 export type ReliefId = keyof typeof data.reliefs
 /** The form lists electricity first, then the fuels. */
-export const reliefIds = ['9b', '9a', '9c', '53', '53a', '54', '57'] as const satisfies ReliefId[]
+export const reliefIds = ['9b', '9a', '9c', '46', '47', '47lager', '47netz', '47a', '48', '49', '51', '51abluft', '52', '53', '53a', '54', '56', '57'] as const satisfies ReliefId[]
 
 /** The stretch of time one application covers, with its number of months. */
 export const periodMonths = { year: 12, half: 6, quarter: 3, month: 1 } as const
@@ -139,7 +139,7 @@ export function energyRelief(i: { year: number; firm: Firm; quantities: Quantity
       before += p.gross
       const amount = enough && early ? p.gross - deducted : 0
       const reason =
-        !entitled ? `Nur für ${id === '9a' ? 'Produzierendes Gewerbe' : id === '57' ? 'Land- und Forstwirtschaft' : 'Produzierendes Gewerbe, Land- und Forstwirtschaft'}.`
+        !entitled ? `Nur für ${(relief.firms as Firm[]).map((f) => data.firms[f].split(' (')[0]).join(', ')}.`
         : !enough ? `Unter ${relief.minimum} € im Jahr wird nichts erstattet.`
         : !early ? `Der erste Zeitraum muss ${rule.first !== null ? `mindestens ${rule.first.toLocaleString('de-DE')} €` : `mehr als ${rule.over} €`} erreichen (${rule.law}). Bitte einen längeren Zeitraum wählen.`
         : p.gross > 0 && amount === 0 ? `Die ersten ${relief.deduct} € im Jahr trägt der Betrieb selbst.`
@@ -157,15 +157,18 @@ export interface BusTrip {
   /** Kilometres of the vehicle in the period, and those on favoured trips. */
   km: number
   lineKm: number
-  /** Kilowatt hours charged in the period. */
+  /** Charged or filled up in the period, in the unit of the energy. */
   total: number
 }
-/** Electricity of the favoured trips out of the average of the vehicle (§ 17e StromStV, § 102b Abs. 3 Nr. 1 EnergieStV). */
-export function electricBus(i: BusTrip): { total: number; average: number; quantity: number } {
+/** Electricity or fuel of the favoured trips out of the average of the vehicle (§ 17e StromStV, § 102b Abs. 3 Nr. 1 EnergieStV). */
+export function busUse(i: BusTrip): { total: number; average: number; quantity: number } {
   const total = Math.ceil(i.total)
   const average = Math.round((total * 100_000) / i.km) / 1000
   return { total, average, quantity: Math.round(Math.round(average * 1000) * i.lineKm / 100_000) }
 }
+
+/** Uses whose quantity may come from the kilometres of a vehicle. */
+export const isTransit = (use: string): boolean => use === 'oepnv' || use === 'nahverkehr'
 
 /** The application has to arrive before the assessment period of one year ends (§ 169 Abs. 2 Satz 1 Nr. 1 AO). */
 export const reliefDeadline = (year: number): IsoDate => makeDate(year + 1, 12, 31)

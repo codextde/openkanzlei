@@ -1,9 +1,11 @@
 import { Plus, Trash2 } from 'lucide-react'
 import data from '~/data/steuer/erbschaft-bewertung.json'
+import type { IsoDate } from '~/core/dates.ts'
 import type { PropertyResult } from '~/core/tax/estate/rights.ts'
 import { type Building, buildingTypes, landKinds, landMethods, landRights, type Property, type Rent, sampleBuilding } from '~/core/tax/estate/property.ts'
 import { Button, Card, Checkbox, Details, Field, Fields, NumberInput, Select } from '../../kit/index.ts'
 import { Cash, Num } from '../advisory/shared.tsx'
+import { LandPriceButton } from '../propertyTax/LandPrices.tsx'
 import { Day, Maybe, newId, replaced, Text } from './shared.tsx'
 
 const types = [...buildingTypes.values()].map((t) => ({ value: t.code, label: `${t.code} ${t.name}` }))
@@ -11,13 +13,19 @@ const upkeep = types.filter((t) => Number(t.value) > 5)
 const Remove = ({ onClick }: { onClick: () => void }) => <div><Button size="sm" look="quiet" icon={Trash2} onClick={onClick}>Entfernen</Button></div>
 const Box = ({ children }: { children: React.ReactNode }) => <div className="border border-line rounded-lg p-4 grid gap-3.5">{children}</div>
 
+/** "Musterstadt, Flur 2, Flurstück 311/7" as people write it into one field. */
+const parcelIn = (register: string) => {
+  const found = /^([^,]+),\s*(?:Flur\s*(\d+),?\s*)?Flurst(?:ück|\.)\s*(\d+(?:\/\d+)?)/i.exec(register.trim())
+  return { district: found?.[1]?.trim() ?? '', field: found?.[2] ?? '', parcel: found?.[3] ?? '' }
+}
 interface Props {
   p: Property
+  date: IsoDate | null
   r: PropertyResult
   locked: boolean
   onChange: (change: Partial<Property>) => void
 }
-export function PropertyForm({ p, r, locked, onChange }: Props) {
+export function PropertyForm({ p, date, r, locked, onChange }: Props) {
   const built = p.kind !== 'undeveloped'
   const flat = p.kind === 'condo' || p.kind === 'partOwnership'
   const { method } = r
@@ -35,7 +43,7 @@ export function PropertyForm({ p, r, locked, onChange }: Props) {
           {built && <Field label="Verfahren" hint="§ 182 BewG"><Select value={p.method} onChange={(m) => onChange({ method: m })} options={landMethods} /></Field>}
         </Fields>
       </Card>
-      <Card title="Boden">
+      <Card title="Boden" actions={!locked && <LandPriceButton parcel={parcelIn(p.register)} date={date} onTake={(found) => onChange({ landValue: found.price, landValueDate: found.date, area: p.area || found.area })} />}>
         <Fields>
           <Num label="Fläche, m²" value={p.area} onChange={(area) => onChange({ area })} />
           <Cash label="Bodenrichtwert je m²" hint="zuletzt vor dem Stichtag ermittelt (§ 179 BewG)" value={p.landValue} onChange={(landValue) => onChange({ landValue })} />

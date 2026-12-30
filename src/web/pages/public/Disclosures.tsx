@@ -4,6 +4,7 @@ import { formatEuro } from '~/core/money.ts'
 import { type DisclosureResult, disclosureResults, type EntryReason, entryReasons } from '~/core/public/measures.ts'
 import { api, documentUrl, type Out } from '../../api.ts'
 import { Badge, Button, Callout, Card, DateInput, Field, Fields, Menu, MoneyInput, Select, Switch, Table, TextArea, TextInput } from '../../kit/index.ts'
+import { CourtFileSheet } from './CourtFile.tsx'
 import type { Case } from './Enforcement.tsx'
 import { FormDialog, type TownScope } from './shared.tsx'
 
@@ -21,6 +22,7 @@ export function Disclosures({ scope, may, reference }: { scope: TownScope; may: 
   const { clientId, day } = scope
   const { data } = api.public.disclosures.use({ clientId, reference, day })
   const [asked, setAsked] = useState<{ step: Step; d: Disclosure } | null>(null)
+  const [filed, setFiled] = useState<Disclosure | null>(null)
   if (!data?.length) return null
   const open = (id: number | null) => id && window.open(documentUrl(clientId, id), '_blank')
   const act = (label: string, step: Step, d: Disclosure, when: boolean) => may && when && { label, onSelect: () => setAsked({ step, d }) }
@@ -33,21 +35,23 @@ export function Disclosures({ scope, may, reference }: { scope: TownScope; may: 
           { key: 'date', label: 'Vom', type: 'date', wide: true }, { key: 'open', label: 'Offen', type: 'money', wide: true }, { key: 'state', label: 'Stand', sortable: false, render: state },
           { key: 'x', label: '', sortable: false, width: 60, render: (d) => <Menu trigger={(props) => <Button size="sm" look="quiet" aria-label={`Vermögensauskunft ${d.nr} bearbeiten`} {...props}>…</Button>} items={[
             { label: d.office ? 'Auftrag ansehen' : 'Ladung ansehen', onSelect: () => open(d.documentId) }, d.recordId !== null && { label: 'Niederschrift ansehen', onSelect: () => open(d.recordId) }, d.entryId !== null && { label: 'Anordnung ansehen', onSelect: () => open(d.entryId) },
+            !d.office && (d.result === 'given' || d.entryOn !== null) && { label: 'Datei für das Gericht', onSelect: () => setFiled(d) },
             act('Zustellung eintragen', 'served', d, !d.office && !d.servedOn && !d.result), act('Ergebnis eintragen', 'finish', d, !d.result), act('Hinterlegung eintragen', 'deposit', d, d.result === 'given' && !d.office && !d.depositedOn),
             act('Eintragung anordnen', 'enter', d, d.reasons.length > 0), act('Zustellung der Anordnung eintragen', 'entryServed', d, d.entryOn !== null && !d.entryServedOn && !d.entryEndedOn), act('Übermittlung an das Gericht eintragen', 'entrySent', d, d.entryServedOn !== null && !d.entrySentOn && !d.entryEndedOn), act('Anordnung aufheben', 'entryEnded', d, d.entryOn !== null && !d.entryEndedOn),
           ]} /> },
         ]}
       />
       {asked && <StepDialog scope={scope} {...asked} onClose={() => setAsked(null)} />}
+      {filed && <CourtFileSheet scope={scope} may={may} d={filed} onClose={() => setFiled(null)} />}
     </Card>
   )
 }
 
 const steps: Record<Exclude<Step, 'finish' | 'enter'>, { title: string; label: string; hint: string }> = {
   served: { title: 'Zustellung der Ladung', label: 'Zugestellt am', hint: 'Tag auf der Zustellungsurkunde. Zugestellt wird der Person selbst. Damit entsteht die Gebühr, und es laufen zwei Wochen zum Zahlen.' },
-  deposit: { title: 'Hinterlegung', label: 'Hinterlegt am', hint: 'Das Verzeichnis schicken Sie elektronisch an das zentrale Vollstreckungsgericht Ihres Landes.' },
+  deposit: { title: 'Hinterlegung', label: 'Hinterlegt am', hint: 'Die Datei für das zentrale Vollstreckungsgericht schreibt das Programm im selben Menü. Lesen Sie seine Antwort ein, trägt sich dieser Tag selbst ein.' },
   entryServed: { title: 'Zustellung der Anordnung', label: 'Zugestellt am', hint: 'Tag auf der Zustellungsurkunde.' },
-  entrySent: { title: 'Übermittlung', label: 'Übermittelt am', hint: 'Die Anordnung geht elektronisch an das zentrale Vollstreckungsgericht. Prüfen Sie vorher, ob inzwischen alles gezahlt ist.' },
+  entrySent: { title: 'Übermittlung', label: 'Übermittelt am', hint: 'Die Datei für das zentrale Vollstreckungsgericht schreibt das Programm im selben Menü. Prüfen Sie vorher, ob inzwischen alles gezahlt ist.' },
   entryEnded: { title: 'Anordnung aufheben', label: 'Aufgehoben am', hint: 'Zum Beispiel, weil alles gezahlt ist. Steht die Person schon im Verzeichnis, teilen Sie dem Gericht die Zahlung mit.' },
 }
 function StepDialog({ scope: { clientId, day }, step, d, onClose }: { scope: TownScope; step: Step; d: Disclosure; onClose: () => void }) {

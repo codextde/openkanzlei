@@ -10,7 +10,7 @@ import { AppError, type Client } from '../../module.ts'
 import { Case, shared } from './compute.ts'
 import { effective } from './effective.ts'
 import { lastLocked, nameOf } from './run.ts'
-import { addMovement, changeEmployee, employee, employees } from './service.ts'
+import { addMovement, changeEmployee, employee, employees, removeMovement } from './service.ts'
 
 export interface RetirementCase {
   id: number
@@ -93,7 +93,10 @@ export function endEarly(db: Db, client: Client, i: EarlyEnd, userId: number | n
   if (amount <= 0) throw new AppError('Es ist kein Wertguthaben da.', 'amount')
   db.tx(() => {
     changeEmployee(db, client.id, i.employeeId, { end: i.end, endReason: i.reason }, { validFrom: `${month}-01`, note: 'Altersteilzeit vorzeitig beendet', userId })
-    addMovement(db, client.id, { employeeId: i.employeeId, month, nr: '6052', amount, ref: `retirement:${i.employeeId}`, userId })
+    // Another day of the end takes the payout along, as long as it is not paid.
+    const waiting = db.all<{ id: number }>("SELECT id FROM payMovements WHERE clientId = ? AND employeeId = ? AND ref LIKE 'retirement:%' AND month > ?", [client.id, i.employeeId, lastLocked(db, client.id) ?? ''])
+    for (const { id } of waiting) removeMovement(db, client.id, { id })
+    addMovement(db, client.id, { employeeId: i.employeeId, month, nr: '6052', amount, ref: `retirement:${i.employeeId}:${month}`, userId })
   })
   return { month, amount }
 }

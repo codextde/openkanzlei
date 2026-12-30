@@ -61,6 +61,11 @@ export async function seize(b: Books, i: z.output<z.ZodObject<typeof zSeizure>>)
   })
   return s
 }
+export function seizureServed(b: Books, id: number, servedOn: string): void {
+  const s = requireSeizure(b, id)
+  if (servedOn < s.date || servedOn > today()) throw new AppError(`Die Zustellung liegt zwischen dem ${formatDate(s.date)} und heute.`, 'servedOn')
+  b.db.update('publicSeizures', id, { servedOn })
+}
 
 export const seizuresApi = {
   seizures: body('bank:read', { reference: z.string().optional() }, (c, i) => {
@@ -76,9 +81,7 @@ export const seizuresApi = {
   /** The seizure works from the day the holder has it. */
   serveSeizure: body('bank:write', { id: zId, servedOn: zDate }, (c, i) => {
     requireOfficer(c, 'cash')
-    const s = requireSeizure(c, i.id)
-    if (i.servedOn < s.date || i.servedOn > today()) throw new AppError(`Die Zustellung liegt zwischen dem ${formatDate(s.date)} und heute.`, 'servedOn')
-    c.db.update('publicSeizures', i.id, { servedOn: i.servedOn })
+    seizureServed(c, i.id, i.servedOn)
     c.audit('serve', 'publicSeizure', i.id, i)
     return { answerBy: answerBy(c, i.servedOn) }
   }),

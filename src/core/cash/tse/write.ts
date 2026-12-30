@@ -60,12 +60,23 @@ export function writeLog(e: LogEvent, signer: Signer, serial = serialOf(signer))
   return tlv(0x30, body, tlv(4, signer.sign(body)))
 }
 
-function writeCertificate(c: { subject: string; issuer: string; from: string; to: string; authority: boolean; serial: number }, owner: Signer, issuer: Signer): Uint8Array {
-  const name = (text: string) => tlv(0x30, tlv(0x31, tlv(0x30, oid('2.5.4.3'), tlv(0x0c, bytes(text)))))
-  const day = (iso: string) => tlv(0x18, bytes(`${iso.replace(/[-:T]/g, '')}Z`))
+const name = (text: string) => tlv(0x30, tlv(0x31, tlv(0x30, oid('2.5.4.3'), tlv(0x0c, bytes(text)))))
+const day = (iso: string) => tlv(0x18, bytes(`${iso.replace(/[-:T]/g, '')}Z`))
+export function writeCertificate(c: { subject: string; issuer: string; from: string; to: string; authority: boolean; serial: number; /** Address of the revocation list. */ list?: string }, owner: Signer, issuer: Signer): Uint8Array {
   const tbs = tlv(0x30, tlv(0xa0, int(2)), int(c.serial), plainOid(issuer), name(c.issuer), tlv(0x30, day(c.from), day(c.to)), name(c.subject),
     tlv(0x30, tlv(0x30, oid('1.2.840.10045.2.1'), oid(owner.curve.oid)), tlv(3, Uint8Array.of(0), owner.publicKey)),
-    tlv(0xa3, tlv(0x30, tlv(0x30, oid('2.5.29.19'), tlv(1, Uint8Array.of(255)), tlv(4, tlv(0x30, ...(c.authority ? [tlv(1, Uint8Array.of(255))] : [])))))))
+    tlv(0xa3, tlv(0x30, tlv(0x30, oid('2.5.29.19'), tlv(1, Uint8Array.of(255)), tlv(4, tlv(0x30, ...(c.authority ? [tlv(1, Uint8Array.of(255))] : [])))),
+      ...(c.list ? [tlv(0x30, oid('2.5.29.31'), tlv(4, tlv(0x30, tlv(0x30, tlv(0xa0, tlv(0xa0, tlv(0x86, bytes(c.list))))))))] : []))))
+  return tlv(0x30, tbs, plainOid(issuer), tlv(3, Uint8Array.of(0), issuer.sign(tbs)))
+}
+
+/** Revocation list of an invented authority. `issuer` is its name as in the certificate. */
+export function writeRevocations(list: { issuer: string; from: string; until: string; entries: { serial: number; date: string; invalid?: string; /** RevocationReason of BSI TR-03145-5 appendix B. */ reason?: number }[] }, issuer: Signer): Uint8Array {
+  const extension = (id: string, value: Uint8Array) => tlv(0x30, oid(id), tlv(4, value))
+  const tbs = tlv(0x30, int(1), plainOid(issuer), name(list.issuer), day(list.from), day(list.until), ...(list.entries.length ? [tlv(0x30, ...list.entries.map((e) => {
+    const more = [...(e.invalid ? [extension('2.5.29.24', day(e.invalid))] : []), ...(e.reason === undefined ? [] : [extension('0.4.0.127.0.7.3.10.1.1.1', tlv(0x30, int(1), int(0, 10), int(e.reason, 10)))])]
+    return tlv(0x30, int(e.serial), day(e.date), ...(more.length ? [tlv(0x30, ...more)] : []))
+  }))] : []))
   return tlv(0x30, tbs, plainOid(issuer), tlv(3, Uint8Array.of(0), issuer.sign(tbs)))
 }
 
@@ -94,13 +105,14 @@ function logName(e: LogEvent): string {
   if (e.transaction === undefined) return `${base}_Log-Sys_${e.operation}.log`
   return `${base}_Log-Tra_No-${e.transaction}_${e.operation === 'startTransaction' ? 'Start' : 'Finish'}_Client-${e.clientId}.log`
 }
-export function writeTse(events: LogEvent[], tse: { signer: Signer; root: Signer; from: string; to: string; maker: string; model: string; description: string }): Uint8Array {
+export const demoAuthority = 'Demo-Wurzelzertifikat, keine echte TSE'
+export function writeTse(events: LogEvent[], tse: { signer: Signer; root: Signer; from: string; to: string; maker: string; model: string; description: string; /** Address of the revocation list. */ list?: string }): Uint8Array {
   const { signer, root, from, to } = tse
-  const authority = 'Demo-Wurzelzertifikat, keine echte TSE'
+  const authority = demoAuthority
   return writeTar([
     { name: 'info.csv', bytes: bytes(`"component:","device","manufacturer:","${tse.maker}","model:","${tse.model}","version:","1.0","certification-id:",""\n"description:","${tse.description}",,,,,,,,\n`) },
     { name: `${hex(serialOf(root))}_X509.cer`, bytes: writeCertificate({ subject: authority, issuer: authority, from, to, authority: true, serial: 1 }, root, root) },
-    { name: `${hex(serialOf(signer))}_X509.cer`, bytes: writeCertificate({ subject: hex(serialOf(signer)), issuer: authority, from, to, authority: false, serial: 2 }, signer, root) },
+    { name: `${hex(serialOf(signer))}_X509.cer`, bytes: writeCertificate({ subject: hex(serialOf(signer)), issuer: authority, from, to, authority: false, serial: 2, list: tse.list }, signer, root) },
     ...events.map((e) => ({ name: logName(e), bytes: writeLog(e, signer) })),
   ])
 }

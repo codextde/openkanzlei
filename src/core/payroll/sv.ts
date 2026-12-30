@@ -310,15 +310,18 @@ export interface SvResult {
   zuschuss: { kv: Cents; pv: Cents; versorgungswerk: Cents }
 }
 
-/** Groups with the general rules. All others (e.g. 107, 108, 111, 122, 140 ff.) have rules of their own and are refused. */
+/** Groups with the general rules. All others (e.g. 107, 108, 111, 122, 143) have rules of their own and are refused. */
 const SUPPORTED = new Set(['101', '102', '103', '105', '106', '109', '110', '119', '120', '121', '123', '190', '209', '210'])
+/** Groups at sea follow the rules of those on land; only the pay that counts differs. */
+const LAND: Record<string, string> = { 140: '101', 141: '102', 142: '103', 144: '121', 149: '119', 150: '120' }
 /** Trainees never use the Übergangsbereich (§ 20 Abs. 2a last sentence SGB IV), volunteers have § 20 Abs. 3 Nr. 2. */
 const NO_MIDIJOB = new Set(['102', '105', '110', '121', '123', '190', '210'])
 const MINIJOB = new Set(['109', '209'])
 const SHORT_TERM = new Set(['110', '210'])
 
 export function svBeitraege(input: SvInput): SvResult {
-  const { params: p, personengruppe: pg, laufend, svTage: days } = input
+  const { params: p, laufend, svTage: days } = input
+  const pg = LAND[input.personengruppe] ?? input.personengruppe
   const [kv, rv, alv, pv] = groups(input.beitragsgruppe)
   if (!SUPPORTED.has(pg)) throw new RangeError(`Personengruppe ${pg} is not supported`)
   if (!Number.isInteger(laufend) || laufend < 0) throw new RangeError('laufend must be a non-negative amount in cents')

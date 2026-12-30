@@ -1,5 +1,6 @@
-import { addMonths } from '../dates.ts'
 import { type Cents, formatEuro, percentOf, round } from '../money.ts'
+import { hypoTax, keepsHypoTax } from './hypoTax.ts'
+import { checkMinimumWage } from './minimumWage.ts'
 import { abroadHow, allExempt, type ForeignCover, insuredPay, noExempt, splitPay, taxableRest } from './abroad.ts'
 import type { AbroadMonth } from './abroadDays.ts'
 import { type Claim, exemptBonus, shareClaims } from './attach.ts'
@@ -11,8 +12,10 @@ import { pensionContributions, pensionDuty, pensionForTax, pensionPay, pensionSu
 import { type Deductions, netMonth } from './netPay.ts'
 import { insurerRates, type InsurerRates, yearParams } from './params.ts'
 import { type RetirementMonth, retirementMonth, retirementSecurity } from './partialRetirement.ts'
-import { type ClaimKind, monthHours } from './kinds.ts'
+import { type ClaimKind } from './kinds.ts'
 import type { EmployeeRecord } from './record.ts'
+import { KEPT_UNTIL, seaGroup, seaPay, type SeaMonth } from './sea.ts'
+import { creditOf, creditSecurity, creditWarnings, hasCredit, type CreditMonth } from './timeCredit.ts'
 import { ceilingTimes, insuredIn, isConversion, inGross, type PayLine, type PensionPay, type RetirementPay, type Slip, slipTax, sumLines, type SvLineYear, wasInsured, type YearState } from './slip.ts'
 import { type Branch, type ByBranch, byBranch, einmalzahlung, inBranch, pvMerkmale, svBeitraege, type SvInput, svParams, type SvYear } from './sv.ts'
 import { cut, flatTax, type InsuranceForTax, wageTax, yearlyTax } from './tax.ts'
@@ -69,6 +72,10 @@ export interface CalcInput {
   tradeMinimum?: { cents: Cents; text: string } | null
   /** Earlier months of partial retirement, for a credit that is paid out. */
   retirementBefore?: { month: string; pay: RetirementPay }[]
+  /** Earlier months of a Wertguthaben. */
+  creditBefore?: CreditMonth[]
+  /** Earlier months at sea with the same employer. */
+  seaBefore?: SeaMonth[]
   /** Work abroad: what splits the pay for the wage tax, and days insured abroad. */
   abroad?: AbroadMonth | null
   foreign?: ForeignCover | null
@@ -90,6 +97,7 @@ interface Statutory {
   subsidy: Slip['subsidy']
   net: Cents
   how: Slip['how']
+  sea: ReturnType<typeof seaPay>
   /** Partial retirement: room below the ceilings. */
   room?: RetirementPay['room'] | undefined
   /** One-time pay by the end of March beyond the ceiling of this year. */
@@ -209,7 +217,8 @@ function socialSecurity(i: CalcInput, regular: Cents, once: Cents): Pick<Statuto
     lines.push(...before.zeilen.map((z) => ({ ...z, year: year - 1, ...(moved ? { insurer: moved.id } : {}) })))
   }
   if (i.fictive > 0) lines.push(...fictiveLines(i, limits, counted, year))
-  const retirement = i.retirement && retirementSecurity(i, lines, { params, common: { ...common, zusatzbeitrag: i.insurer?.supplement ?? params.kvZusatzDurchschnitt }, regular, once: marchRule ? 0 : once, counted: { kv: counted.kv + (marchRule ? 0 : oncePart.kv), pv: counted.pv, rvAlv: counted.rvAlv + (marchRule ? 0 : oncePart.rvAlv) } })
+  const secure = i.retirement ? retirementSecurity : hasCredit(i) ? creditSecurity : null
+  const retirement = secure?.(i, lines, { params, common: { ...common, zusatzbeitrag: i.insurer?.supplement ?? params.kvZusatzDurchschnitt }, regular, once: marchRule ? 0 : once, counted: { kv: counted.kv + (marchRule ? 0 : oncePart.kv), pv: counted.pv, rvAlv: counted.rvAlv + (marchRule ? 0 : oncePart.rvAlv) } })
   if (retirement) lines = retirement.lines
 
   for (const z of lines) {
@@ -303,7 +312,7 @@ function statutory(i: CalcInput, lines: PayLine[]): Statutory {
   const counts = (l: PayLine) => l.kind === 'earning' || l.kind === 'benefit'
   const gross = sumLines(lines, inGross)
   const converted = (test: (l: PayLine) => boolean) => sumLines(lines, (l) => isConversion(l) && test(l))
-  const employerPart = (test: (l: PayLine) => boolean) => sumLines(lines, (l) => l.kind === 'employer' && (l.nr === '5130' || l.nr === '5140') && test(l))
+  const employerPart = (test: (l: PayLine) => boolean) => sumLines(lines, (l) => l.kind === 'employer' && ['5130', '5140', '5142'].includes(l.nr) && test(l))
 
   let regular = sumLines(lines, (l) => counts(l) && l.tax === 'laufend') - converted((l) => l.tax !== 'laufend') + employerPart((l) => l.tax === 'laufend')
   let once = sumLines(lines, (l) => counts(l) && l.tax === 'sonstig') + Math.max(0, i.lateTaxable)
@@ -313,9 +322,12 @@ function statutory(i: CalcInput, lines: PayLine[]): Statutory {
   let svOnce = sumLines(lines, (l) => counts(l) && l.sv === 'einmal')
   if (svRegular < 0) [svRegular, svOnce] = [0, Math.max(0, svOnce + svRegular)]
   if (i.foreign) svRegular = insuredPay(i.foreign, lines, svRegular)
+  const sea = seaPay(e, { month: i.month, days: i.days, lines, before: i.seaBefore ?? [] })
+  if (sea) [svRegular, svOnce] = [sea.sea.base, 0]
 
   const pensions = e.kind === 'companyPension' ? pensionPay(e, i.month, lines) : null
-  const { sv, subsidy, how, room, march }: Pick<Statutory, 'sv' | 'subsidy' | 'how' | 'room' | 'march'> = pensions ? pensionSecurity(i, pensions) : socialSecurity(i, svRegular, svOnce)
+  const { sv, subsidy, how, room, march }: Pick<Statutory, 'sv' | 'subsidy' | 'how' | 'room' | 'march'> = pensions ? pensionSecurity(i, pensions) : socialSecurity(sea ? { ...i, usualPay: sea.sea.average } : i, svRegular, svOnce)
+  if (sea) how.sv = [...sea.how, ...(how.sv ?? [])]
   const flat: Slip['tax']['flat'] = []
   const addFlat = (nr: string, rate: number, base: Cents) => {
     if (base > 0) flat.push({ nr, rate, base, ...flatTax(base, rate, i.state), passedOn: false })
@@ -343,11 +355,12 @@ function statutory(i: CalcInput, lines: PayLine[]): Statutory {
   const zero = () => ({ wage: 0, soli: 0, church: 0 })
   const pension = pensions ? pensionForTax(pensions, { regular, once, before: i.year.pension ?? { amount: 0, months: 0 }, monthsLeft: i.monthsLeft, usual: i.usualTaxable }) : undefined
   const insurance = insuranceForTax(i, sv.childless, sv.children, subsidy.kv + subsidy.pv)
+  const asked = { year, days: split?.days ?? i.days.taxDays, regular, once, employee: e, state: i.state, yearly: i.year.taxRegular + i.year.taxOnce + regular + taxableRest(i.abroad, i.usualTaxable * i.monthsLeft), insurance, pension }
   const tax = flatMode
     ? { regular: zero(), once: zero(), churches: [], how: how.wage!, howChurch: [] }
     : split?.days === 0
       ? { regular: zero(), once: zero(), churches: [], how: ['Kein steuerpflichtiger Lohn in diesem Monat'], howChurch: [] }
-      : limited(cap, regular + once, wageTax({ year, days: split?.days ?? i.days.taxDays, regular, once, employee: e, state: i.state, yearly: i.year.taxRegular + i.year.taxOnce + regular + taxableRest(i.abroad, i.usualTaxable * i.monthsLeft), insurance, pension }))
+      : limited(cap, regular + once, wageTax(asked))
   if (cap) flat.splice(0, flat.length, ...flat.map((f) => (f.rate > CAP ? { ...f, rate: CAP, wage: cut(f.base, CAP), soli: 0, church: 0 } : f)))
   const settled = zero()
   if (i.settle && !flatMode) {
@@ -356,11 +369,20 @@ function statutory(i: CalcInput, lines: PayLine[]): Statutory {
     for (const k of ['wage', 'soli', 'church'] as const) settled[k] = Math.max(0, i.settle[k] + tax.regular[k] + tax.once[k] - due[k])
     how.settled = [`Jahresarbeitslohn ${formatEuro(wages)}: Jahreslohnsteuer ${formatEuro(due.wage)}`, `Einbehalten ${formatEuro(i.settle.wage + tax.regular.wage + tax.once.wage)}, zurück gehen ${formatEuro(settled.wage)} Lohnsteuer, ${formatEuro(settled.soli)} Solidaritätszuschlag und ${formatEuro(settled.church)} Kirchensteuer (§ 42b EStG)`]
   }
+  if (sea && e.sea?.taxKept && !flatMode) {
+    if (i.month > KEPT_UNTIL) sea.warnings.push('Den Einbehalt der Lohnsteuer durch den Reeder regelt das Gesetz nur für Löhne bis Mai 2027 (§ 52 Abs. 40a EStG). Das Programm führt die Lohnsteuer seitdem ganz ab.')
+    else {
+      // Classes V and VI count as class I (§ 41a Abs. 4 Satz 6 EStG).
+      const base = (e.taxClass ?? 6) < 5 || split?.days === 0 ? tax : wageTax({ ...asked, employee: { ...e, taxClass: 1, factor: null } })
+      sea.sea.taxKept = base.regular.wage + base.once.wage - settled.wage
+    }
+  }
   how.wage = split?.pay ? [...abroadHow(split.pay), ...tax.how] : tax.how
+  if (sea?.sea.taxKept) how.wage = [...how.wage, `Davon behält der Reeder ${formatEuro(sea.sea.taxKept)} ein (§ 41a Abs. 4 EStG)`]
   if (tax.howChurch.length) how.church = tax.howChurch
   if (i.lateTaxable) how.wage.push(`Darin ${formatEuro(i.lateTaxable)} Nachzahlung für das Vorjahr, versteuert im Monat der Zahlung (R 39b.2 LStR)`)
   const taxes = { regular: tax.regular, once: tax.once, churches: tax.churches, flat, settled }
-  return { gross, taxable: { regular, once, free }, tax: taxes, sv, subsidy, how, room, march, split, net: gross - slipTax({ tax: taxes }) - ownContributions(sv) }
+  return { sea, gross, taxable: { regular, once, free }, tax: taxes, sv, subsidy, how, room, march, split, net: gross - slipTax({ tax: taxes }) - ownContributions(sv) }
 }
 
 /** Contributions of voluntary members are paid for them after the net pay (§ 1 Abs. 2 Nr. 5 EBV). */
@@ -402,12 +424,24 @@ function attachableNet(i: CalcInput): Cents {
 /** One employee, one month: from the pay lines to the payout, with everything the employer owes. */
 export function calculate(input: CalcInput): Slip {
   const retirement = retirementMonth(input, (x) => statutory(x, x.lines).net)
-  const i = retirement?.input ?? netMonth(input, (x) => deductions(statutory(x, x.lines))) ?? input
+  const saves = !retirement && hasCredit(input)
+  const i = retirement?.input ?? (saves && input.lines.some((l) => l.nr === '6062') ? { ...input, u1: null } : null) ?? netMonth(input, (x) => deductions(statutory(x, x.lines))) ?? input
   const e = i.employee
   const s = statutory(i, i.lines)
-  const warnings = [...i.warnings]
+  const warnings = [...i.warnings, ...(saves ? creditWarnings(i) : [])]
   if (s.march && i.lastYear) warnings.push(...marchHints(i.lastYear, s.sv.marchRule, s.march, Number(i.month.slice(0, 4))))
   const extra: PayLine[] = []
+  if (s.split?.pay && keepsHypoTax(e, i.month)) {
+    const hypo = hypoTax(statutory({ ...i, abroad: null }, i.lines).tax, s.tax, s.split.pay)
+    s.split.pay = hypo.exempt
+    if (hypo.amount) extra.push(calc('8017', hypo.amount, ['Steuer auf den ganzen Lohn wie in Deutschland, weniger die hier einbehaltene Steuer', 'Kein Arbeitslohn: mindert den steuerfreien Teil (BMF 12.12.2023, Rn. 321)']))
+  }
+  if (s.sea) {
+    warnings.push(...s.sea.warnings)
+    const { fund, own, firm } = s.sea.sea
+    const payee = { name: 'Seemannskasse, Knappschaft-Bahn-See', iban: null, bic: null, reference: null, pooled: true as const }
+    for (const [nr, amount] of [['8016', own], ['5170', firm]] as const) if (amount) extra.push(calc(nr, amount, [`Aus ${formatEuro(fund)} (§ 137b SGB VI)`], { payee }))
+  }
   if (s.sv.lines.some(voluntary)) {
     const part = (pick: (z: SvLineYear) => Cents) => s.sv.lines.filter((z) => voluntary(z) || z.branch === 'pv').reduce((n, z) => n + pick(z), 0)
     extra.push(calc('9020', part((z) => z.arbeitgeber), ['Hälfte des Beitrags, steuerfrei (§ 257 Abs. 1 SGB V)']), calc('8020', part((z) => z.gesamt), ['Ganzer Beitrag, der Arbeitgeber zahlt ihn an die Krankenkasse']))
@@ -445,38 +479,21 @@ export function calculate(input: CalcInput): Slip {
 
   const flatTotal = s.tax.flat.reduce((n, f) => n + f.wage + f.soli + f.church, 0)
   const cash = sumLines(lines, (l) => l.kind === 'earning' || (l.kind === 'net' && !/^(153[01]|600[012]|81\d\d|90[123]\d)$/.test(l.nr)) || l.kind === 'employer')
-  const cost = cash + s.subsidy.kv + s.subsidy.pv + s.subsidy.fund + s.sv.employer + s.sv.levies + s.sv.flatTax + flatTotal
+  const cost = cash + s.subsidy.kv + s.subsidy.pv + s.subsidy.fund + s.sv.employer + s.sv.levies + s.sv.flatTax + flatTotal - sumLines(lines, (l) => l.nr === '8017')
   if (payout < 0) warnings.push(`Der Auszahlungsbetrag ist negativ (${formatEuro(payout)}). Der Rest bleibt als Forderung an den Mitarbeiter stehen.`)
   checkMinimumWage(i, warnings)
 
-  const { firstName, lastName, title, street, zip, city, country, birthDate, start, end, kind, svNumber, taxIdNumber, taxMode, taxClass, factor, childAllowance, church, spouseChurch, allowance, addition, insurer, personGroup, contributionGroup, parent, otherJobs, iban, bic, accountHolder, payBy, costs, mainJob } = e
+  const { firstName, lastName, title, street, zip, city, country, birthDate, start, end, kind, svNumber, taxIdNumber, taxMode, taxClass, factor, childAllowance, church, spouseChurch, allowance, addition, insurer, contributionGroup, parent, otherJobs, iban, bic, accountHolder, payBy, costs, mainJob } = e
   const d = i.days
   return {
     month: i.month,
-    person: { firstName, lastName, title, street, zip, city, country, birthDate, start, end, kind, svNumber, taxIdNumber, taxMode, taxClass, factor, childAllowance, church, spouseChurch, allowance, addition, insurer, personGroup, contributionGroup, parent, otherJobs, iban, bic, accountHolder, payBy, costs, mainJob },
+    person: { firstName, lastName, title, street, zip, city, country, birthDate, start, end, kind, svNumber, taxIdNumber, taxMode, taxClass, factor, childAllowance, church, spouseChurch, allowance, addition, insurer, personGroup: seaGroup(e), contributionGroup, parent, otherJobs, iban, bic, accountHolder, payBy, costs, mainJob },
     days: { from: d.from, to: d.to, tax: s.split?.days ?? d.taxDays ?? 30, sv: d.svDays, workdays: d.workdays, paidWorkdays: d.paidWorkdays, hours: d.hours, paidHours: d.paidHours, vacation: d.vacation, sick: d.sick.workdays, sickCalendar: d.sick.calendar, gapU: d.gapU, notes: d.notes },
     lines: lines.sort((a, b) => a.nr.localeCompare(b.nr)), gross: s.gross, taxable: s.taxable, tax: s.tax, sv: s.sv, net: s.net, subsidy: s.subsidy, payout, cost, attachable: attach, warnings, how: s.how,
     ...(s.split?.pay || i.foreign ? { abroad: { ...(s.split?.pay ?? noExempt), ...(e.inbound && i.foreign ? { reason: 'inbound' as const, countries: [e.inbound.country] } : {}), foreign: i.foreign ? 1 - i.foreign.insured / Math.max(1, i.foreign.total) : 0 } } : {}),
     ...(retirement && s.room ? { partialRetirement: { ...retirement.pay, room: s.room } } : {}),
+    ...(s.sea ? { sea: s.sea.sea } : {}),
+    ...(saves && s.room ? { timeCredit: { ...creditOf(i, s.room, svParams(Number(i.month.slice(0, 4)) as SvYear)), pay: s.sv.regular + s.sv.once.total } } : {}),
     ...(parts ? { pension: { parts, reported: Boolean(e.insurer) && parts.some((p) => pensionDuty(cover, e.pension?.list.find((x) => x.ref === p.ref)?.answer ?? null) !== 'none') } } : {}),
   }
-}
-
-/** § 1 MiLoG: pay that counts, divided by the hours of the month. */
-function checkMinimumWage(i: CalcInput, warnings: string[]) {
-  const e = i.employee
-  // Only for employees (§ 22 MiLoG): not for organs of a company, trainees and internships that belong to a course of study.
-  // Partial retirement pays half for more or fewer hours than are worked.
-  if (['trainee', 'intern', 'director', 'owner', 'official', 'companyPension'].includes(e.kind) || i.retirement || i.lines.some((l) => PAID_ABROAD.includes(l.nr))) return
-  const entered = i.lines.filter((l) => l.unit === 'hour' && l.minWage && l.quantity && l.percent === 100).reduce((n, l) => n + l.quantity!, 0)
-  const hours = e.payKind === 'hourly' ? entered : i.days.whole && i.days.unpaidDays === 0 ? monthHours(e) * (1 - Math.min(1, (i.offHours ?? 0) / (i.days.hours || 1))) + entered : 0
-  if (!hours) return
-  const pay = sumLines(i.lines, (l) => l.minWage && l.kind === 'earning')
-  const general = yearParams(Number(i.month.slice(0, 4))).mindestlohn.stunde
-  const trade = i.tradeMinimum && i.tradeMinimum.cents > general ? i.tradeMinimum : null
-  const least = trade?.cents ?? general
-  // Up to a cent of rounding from a monthly pay is no breach.
-  if (pay / hours >= least - 1) return
-  const minor = !trade && e.birthDate !== null && addMonths(e.birthDate, 18 * 12) > `${i.month}-01`
-  warnings.push(`Mindestlohn: ${formatEuro(Math.floor(pay / hours))} je Stunde liegen unter ${formatEuro(least)}${trade ? `, ${trade.text}` : ''}.${minor ? ' Unter 18 Jahren gilt er nur mit abgeschlossener Berufsausbildung (§ 22 Abs. 2 MiLoG).' : trade ? '' : ' Er gilt auch für Minijobs, Werkstudenten und freiwillige Praktika von mehr als drei Monaten (§ 22 MiLoG).'}`)
 }

@@ -13,7 +13,7 @@ export function demoTaxesPaid(db: Db, userId: number, y: number, end: string): v
   const [brandt, nordlicht] = [demoClient(db, 'brandt'), demoClient(db, 'nordlicht')]
   for (const [owner, year, kst, soli, gewst] of [[brandt, y - 1, 1_900_00, 104_50, 1_700_00], [brandt, y, 2_300_00, 126_50, 2_100_00], [brandt, y + 1, 2_300_00, 126_50, 2_100_00], [nordlicht, y, 1_500_00, 82_50, 1_650_00]] as const)
     for (const [tax, main, surcharge] of [['kst', kst, soli], ['gewst', gewst, 0]] as const)
-      setPrepayments(db, owner, tax, year, prepayments(tax, year, placeOf(db, owner.id)).map((d, i) => ({ quarter: i + 1, due: d.due, main, soli: surcharge, church: 0 })))
+      setPrepayments(db, owner, tax, year, prepayments(tax, year, placeOf(db, owner.id)).map((d, i) => ({ quarter: i + 1, due: d.due, main, soli: surcharge, church: 0 })), tax === 'gewst' ? (owner.city ?? '') : '')
 
   const paidOn = makeDate(y, 6, 18)
   const distribution = saveDistribution(db, brandt, {
@@ -39,7 +39,7 @@ export function demoGroupPaid(db: Db, userId: number | null): void {
     const { clientId, tax, year } = list[0]!
     const owner = getClient(db, clientId)
     const soli = (amount: number) => (tax === 'kst' ? amount - Math.round(amount / 1.055) : 0)
-    setPrepayments(db, owner, tax, year, prepayments(tax, year, placeOf(db, clientId)).slice(0, list.length).map((d, i) => ({ quarter: i + 1, due: d.due, main: list[i]!.amount - soli(list[i]!.amount), soli: soli(list[i]!.amount), church: 0 })))
+    setPrepayments(db, owner, tax, year, prepayments(tax, year, placeOf(db, clientId)).slice(0, list.length).map((d, i) => ({ quarter: i + 1, due: d.due, main: list[i]!.amount - soli(list[i]!.amount), soli: soli(list[i]!.amount), church: 0 })), tax === 'gewst' ? (owner.city ?? '') : '')
     for (const d of dues(db, clientId).filter((x) => x.tax === tax && x.year === year)) addPayment(db, owner, d.id, { date: list[d.quarter! - 1]!.date, amount: d.amount, note: 'Überweisung' }, userId)
   }
 }

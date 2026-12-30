@@ -8,7 +8,7 @@ import { useClient } from '../../context.tsx'
 import { Badge, Button, Card, Combobox, confirm, DateInput, Dialog, Field, Fields, Form, Menu, NumberInput, Select, Switch, Table, TextInput } from '../../kit/index.ts'
 import { TaxFields } from '../admin/TaxFields.tsx'
 import { CertificatesDialog } from './Certificates.tsx'
-import type { Area, Party } from './List.tsx'
+import type { Area, Overview, Party } from './List.tsx'
 import { OrdersDialog } from './Orders.tsx'
 
 const stateText = { valid: 'Gültig bis', ending: 'Läuft ab am', ended: 'Abgelaufen am', job: 'Nur für eine Bauleistung', none: '' } as const
@@ -46,10 +46,11 @@ const countries = Object.entries(stateNames).map(([value, label]) => ({ value, l
 type Values = Omit<Parameters<typeof api.withholding.saveParty.call>[0], 'clientId' | 'id' | 'kind'>
 const blank: Values = { partnerId: null, form: 'company', salutation: null, first: '', last: '', organisation: '', birthDate: null, street: '', zip: '', city: '', country: '', eea: false, foreignTin: '', bzstNumber: '', treatyRate: null, taxNumber: null, taxOffice: null, state: null, note: null }
 
-export function PartyDialog({ kind, party, onClose }: { kind: Area; party: Party | null; onClose: () => void }) {
+export function PartyDialog({ kind, party, supplier, onClose }: { kind: Area; party: Party | null; /** Supplier the new recipient is made from. */ supplier?: Overview['abroad'][number]; onClose: () => void }) {
   const client = useClient()
   const foreign = kind === 'foreign'
   const [form, setForm] = useState<Values>(() => {
+    if (supplier) return { ...blank, partnerId: supplier.id, organisation: supplier.name, street: supplier.street ?? '', zip: supplier.zip ?? '', city: supplier.city ?? '', country: supplier.country }
     if (!party) return { ...blank, country: foreign ? '' : 'DE', state: foreign ? null : client.state }
     const { partnerId, form, salutation, first, last, organisation, birthDate, street, zip, city, country, eea, foreignTin, bzstNumber, treatyRate, taxNumber, taxOffice, state, note } = party
     return { partnerId, form, salutation, first, last, organisation, birthDate, street, zip, city, country, eea: Boolean(eea), foreignTin, bzstNumber, treatyRate, taxNumber, taxOffice, state, note }

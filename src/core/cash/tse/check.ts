@@ -102,9 +102,21 @@ export interface Receipt {
   other: number
 }
 const cents = (text: string) => Math.round(Number(text) * 100)
-/** "Beleg^75.33_7.99_0.00_0.00_0.00^10.00:Bar_5.00:Bar:CHF" (DSFinV-K 2.4 annex I); null for orders and free texts. Payments only count in euros. */
-export function readProcessData(data: string): Receipt | null {
-  const [type, rates, paid] = data.split('^')
+/** Since version 3.0 the type of the process says which kind of receipt it closes. */
+const closing: Record<string, string> = { Kassenbeleg: 'Beleg', Rechnung: 'AVRechnung', Transfer: 'AVTransfer', Vorbestellung: 'AVVorbestellung', Training: 'AVTraining', Sachbezug: 'AVSachbezug', Sonstige: 'AVSonstige' }
+/** BON_ID, table and what they were before a transfer: `"9.1"_"Tisch 12"_""_""`, quotes inside doubled. */
+const criteria = /^"((?:[^"]|"")*)"(?:_"(?:[^"]|"")*"){3}/
+/** The receipt a transaction for single items belongs to (DSFinV-K 3.0 annex I); null: it stands for a receipt itself. */
+export const itemsOf = (processType: string, data: string): string | null => (/^(Training)?Positionen-V\d+$/.test(processType) ? (criteria.exec(data)?.[1]?.replaceAll('""', '"') ?? '') : null)
+
+/**
+ * "Beleg^75.33_7.99_0.00_0.00_0.00^10.00:Bar_5.00:Bar:CHF" (DSFinV-K 2.4 annex I), from 3.0 on with the criteria in front instead of the type.
+ * Null for orders, single items and free texts. Payments only count in euros.
+ */
+export function readProcessData(data: string, processType = ''): Receipt | null {
+  const [kind = '', version] = processType.split('-V')
+  const second = Number(version) > 1
+  const [type, rates, paid] = second ? [closing[kind], ...data.replace(criteria, '').split('^').slice(1)] : data.split('^')
   const gross = rates?.split('_').map(cents)
   if (paid === undefined || !type || gross?.length !== 5 || gross.some(Number.isNaN)) return null
   const payments = paid.split('_').filter(Boolean).map((p) => p.split(':')).filter((p) => !p[2] || p[2] === 'EUR')

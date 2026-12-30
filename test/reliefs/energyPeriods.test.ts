@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { advantages, declarationDue, electricBus, energyRelief, type Firm, type Period, type Quantity, type ReliefId } from '../../src/core/tax/reliefs/energy.ts'
+import { advantages, declarationDue, busUse, energyRelief, type Firm, type Period, type Quantity, type ReliefId } from '../../src/core/tax/reliefs/energy.ts'
 
 const euro = (n: number) => Math.round(n * 100)
 const q = (energy: Quantity['energy'], use: string, quantity: number, month: number | null = null): Quantity => ({ energy, use, quantity, month })
@@ -53,9 +53,9 @@ describe('§ 9c StromStG, Elektrobusse im Nahverkehr', () => {
   })
   test('§ 102b Abs. 3 Nr. 1 EnergieStV: Verbrauch der begünstigten Fahrten aus dem Durchschnitt des Fahrzeugs', () => {
     // 57.843,2 kWh aufgerundet 57.844; × 100 ÷ 48.200 km = 120,0083 → 120,008; × 41.350 km ÷ 100 = 49.623,3 → 49.623
-    expect(electricBus({ km: 48_200, lineKm: 41_350, total: 57_843.2 })).toEqual({ total: 57_844, average: 120.008, quantity: 49_623 })
+    expect(busUse({ km: 48_200, lineKm: 41_350, total: 57_843.2 })).toEqual({ total: 57_844, average: 120.008, quantity: 49_623 })
     // 100 kWh auf 32.000 km = 0,3125 → 0,313 (Teile ab 0,0005 zählen als Tausendstel); × 32.000 ÷ 100 = 100,16 → 100
-    expect(electricBus({ km: 32_000, lineKm: 32_000, total: 100 })).toEqual({ total: 100, average: 0.313, quantity: 100 })
+    expect(busUse({ km: 32_000, lineKm: 32_000, total: 100 })).toEqual({ total: 100, average: 0.313, quantity: 100 })
   })
 })
 

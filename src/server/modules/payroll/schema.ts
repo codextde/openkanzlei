@@ -140,4 +140,21 @@ export const payrollSchema = [
   // Payments of a municipality wait at its cash office; `reference` is the Kassenzeichen of their items there.
   `CREATE TABLE payCashLines (
      clientId INTEGER NOT NULL REFERENCES clients(id), ref TEXT NOT NULL, reference TEXT NOT NULL, name TEXT NOT NULL, iban TEXT NOT NULL, amount INTEGER NOT NULL, text TEXT NOT NULL, PRIMARY KEY (clientId, ref)) WITHOUT ROWID;`,
+  // Files with records for the social security bodies; the number counts up for each sender, procedure and receiver.
+  `CREATE TABLE payFiles (
+     id INTEGER PRIMARY KEY, clientId INTEGER NOT NULL REFERENCES clients(id), sender TEXT NOT NULL, procedure TEXT NOT NULL, receiver TEXT NOT NULL, number INTEGER NOT NULL,
+     content TEXT NOT NULL, text TEXT NOT NULL, createdAt TEXT NOT NULL, createdBy INTEGER);
+   CREATE INDEX payFilesByClient ON payFiles(clientId, id);
+   CREATE INDEX payFilesByNumber ON payFiles(sender, procedure, receiver, number);
+   CREATE TABLE payClaimNotes (
+     employeeId INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE, clientId INTEGER NOT NULL, month TEXT NOT NULL, kind TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY (employeeId, month, kind)) WITHOUT ROWID;`,
+  // A credit can be paid out in several months: the month belongs to the key.
+  `UPDATE payMovements SET ref = ref || ':' || month WHERE (ref LIKE 'credit:%' OR ref LIKE 'retirement:%') AND ref NOT LIKE '%:%:%';`,
+  // What a claim for Kurzarbeitergeld said about each person: a corrected claim marks who has changed.
+  'ALTER TABLE payShortTimeClaims ADD COLUMN list TEXT;',
+  // Answers of the insurers and offices, read from their files; `key` keeps a file from coming in twice, `reference` is the id of our record.
+  `CREATE TABLE payAnswers (
+     id INTEGER PRIMARY KEY, clientId INTEGER NOT NULL REFERENCES clients(id), key TEXT NOT NULL, kind TEXT NOT NULL, employeeId INTEGER REFERENCES employees(id) ON DELETE CASCADE,
+     reference TEXT, data TEXT NOT NULL, state TEXT NOT NULL DEFAULT 'open' CHECK (state IN ('open','taken','noted')), createdAt TEXT NOT NULL, createdBy INTEGER, doneAt TEXT, doneBy INTEGER, UNIQUE (clientId, key));
+   CREATE INDEX payAnswersByReference ON payAnswers(clientId, reference);`,
 ]

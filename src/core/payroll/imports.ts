@@ -107,7 +107,7 @@ const movementNames = {
   amount: ['Betrag', 'Betrag (€)', 'Summe'], value: ['Wert'], cost: ['Kostenstelle', 'KST', 'KOST1'], text: ['Text', 'Bemerkung', 'Notiz'],
 }
 function movementCsv(text: string): MovementFile {
-  const all = splitCsv(text, text.split('\n', 1)[0]!.includes('\t') ? '\t' : ';')
+  const all = tableOf(text)
   const at = columnsOf(all[0] ?? [], movementNames)
   if (at.person === undefined || at.nr === undefined) throw new ImportError('In der ersten Zeile fehlen die Spalten „Personalnummer“ und „Lohnart“.')
   if (at.quantity === undefined && at.amount === undefined && at.value === undefined) throw new ImportError('Es fehlt eine Spalte „Menge“, „Betrag“ oder „Wert“.')
@@ -118,9 +118,17 @@ function movementCsv(text: string): MovementFile {
   }
 }
 
+/** A list of people has some hundred columns at most; every one of them is compared with all names. */
+const mostColumns = 2000
+function tableOf(text: string): string[][] {
+  const all = splitCsv(text, text.split('\n', 1)[0]!.includes('\t') ? '\t' : ';')
+  if ((all[0]?.length ?? 0) > mostColumns) throw new ImportError(`Die erste Zeile hat mehr als ${mostColumns.toLocaleString('de-DE')} Spalten. Bitte prüfen Sie, ob das die richtige Datei ist.`)
+  return all
+}
+
 /** Movement data as LODAS ASCII, as the time file of Lohn und Gehalt, or as CSV with a header row. */
 export function readMovements(text: string, month: string): MovementFile {
-  if (/^\s*\[Allgemein\]/im.test(text) || /\[Satzbeschreibung\]/i.test(text)) return lodas(text, month)
+  if (/^[ \t]*\[Allgemein\]/im.test(text) || /\[Satzbeschreibung\]/i.test(text)) return lodas(text, month)
   if (/^\uFEFF?\d+;\d+;\d\d\/\d{4}/.test(text)) return lohnUndGehalt(text, month)
   return movementCsv(text)
 }
@@ -218,7 +226,7 @@ export interface ImportedPerson {
 }
 /** Employee list with a header row. */
 export function readPeople(text: string, insurers: { id: string; name: string }[]): { rows: ImportedPerson[]; unknown: string[] } {
-  const all = splitCsv(text, text.split('\n', 1)[0]!.includes('\t') ? '\t' : ';')
+  const all = tableOf(text)
   const header = all[0] ?? []
   const names = Object.fromEntries([['Personalnummer', movementNames.person], ...peopleColumns.map((c) => [c.label, [c.label, ...(c.other ?? [])]])]) as Record<string, string[]>
   const at = columnsOf(header, names)

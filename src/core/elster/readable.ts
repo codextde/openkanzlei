@@ -55,3 +55,16 @@ export function readable(type: string, version: string, xml: string): ReadableLi
   // Our own names for values that are typed into the portal: words, no codes.
   return all.map(({ tag, text }) => (tag.includes(':') ? { code: tag, label: '', value: text } : { code: '', label: general[tag] ?? tag.replaceAll('_', ' '), value: text }))
 }
+
+export interface AmountField {
+  key: string
+  code: string
+  label: string
+  type: 'base' | 'tax'
+}
+/** Every amount a VAT or wage tax return can hold, also those this one leaves empty. */
+export function amountFields(type: string, version: string): AmountField[] {
+  const year = Number(version)
+  const fields = type === 'USt' ? annualForm(year).map((f) => ({ key: f.id, code: f.kz ?? '', label: f.label, type: f.type })) : (type === 'LStA' ? wageTaxForm(year) : type === 'UStVA' ? vatForm(year).fields : type === 'UStSVA' ? vatForm(year).extension : []).map((f) => ({ key: `Kz${f.kz}`, code: f.kz, label: f.label, type: f.type }))
+  return fields.filter((f): f is AmountField => f.type === 'base' || f.type === 'tax')
+}

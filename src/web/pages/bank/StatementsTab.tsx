@@ -19,11 +19,13 @@ export function StatementsTab() {
   const archive = api.bank.archiveStatement.useMutation({ success: (_, i) => (i.archived ? 'Im Archiv. Die Umsätze werden nicht mehr zum Buchen angeboten.' : 'Die Umsätze stehen jetzt unter Bank zum Buchen.') })
   const [dialog, setDialog] = useState<'import' | 'archive' | null>(null)
   if (!accounts) return <Spinner />
-  const gaps = data?.filter((s) => s.gap) ?? []
+  const gaps = data?.filter((s) => s.gap && !s.short) ?? []
+  const short = data?.filter((s) => s.short) ?? []
   return (
     <>
       {account && <Toolbar><AccountSelect accounts={accounts} account={account} choose={choose} /><Spacer />{mayWrite && <><Button icon={FolderArchive} onClick={() => setDialog('archive')}>Archiv einlesen</Button><Button icon={Upload} onClick={() => setDialog('import')}>Auszüge einlesen</Button></>}</Toolbar>}
       {gaps.length > 0 && <Callout tone="warn" title={gaps.length === 1 ? 'Eine Lücke in den Auszügen' : `${gaps.length} Lücken in den Auszügen`}>Lesen Sie die fehlenden Auszüge ein, dann schließen sie sich.</Callout>}
+      {short.length > 0 && <Callout tone="warn" title={short.length === 1 ? 'Einem Auszug fehlen Umsätze' : `${short.length} Auszügen fehlen Umsätze`}>Löschen Sie den markierten Auszug und lesen Sie seine Datei noch einmal ein.</Callout>}
       <Card flush className="overflow-hidden">
         <Table rows={account ? data : []} rowKey={(s) => s.id} height="calc(100dvh - 250px)" empty={<Empty title="Noch kein Kontoauszug" action={mayWrite && <><Button look="primary" onClick={() => setDialog('import')}>Auszüge einlesen</Button>{!account && <Button onClick={() => setDialog('archive')}>Archiv einlesen</Button>}</>}>{!account && 'Ein Archiv bringt die Auszüge mehrerer Konten auf einmal mit, als ZIP.'}</Empty>} columns={[
           { key: 'number', label: 'Nr.', width: 64, wide: true },

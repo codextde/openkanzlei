@@ -23,6 +23,8 @@ export interface Extract {
   pages: PageText[]
   count: number
   attachments: { name: string; bytes: Uint8Array }[]
+  /** Names the file gives its pages, when somebody read all of it. */
+  labels?: string[]
   /** At least one page was read from its picture. */
   ocr: boolean
 }

@@ -1,5 +1,5 @@
 import type { Content, TableCell } from 'pdfmake/interfaces'
-import { formatDate, formatMonth } from '../../../core/dates.ts'
+import { formatDate, formatMonth, localDay } from '../../../core/dates.ts'
 import { formatCents, formatEuro } from '../../../core/money.ts'
 import type { Db } from '../../db.ts'
 import { ink, moneyCell, plainTable, reportPdf } from '../../pdf.ts'
@@ -36,7 +36,7 @@ export function tripPdf(db: Db, p: Person, trip: Trip, expenses: Expense[], r: T
     ...(receipts.length ? [{ text: 'Belege', style: 'h2' } as Content, { table: { headerRows: 1, widths: [16, 54, '*', 74, 44, 56], body: [head(['Nr.', 'Tag', 'Ausgabe', 'Umsatzsteuer', 'Bezahlt', 'Betrag'], [5]), ...receipts, sumRow('Vom Mitarbeiter bezahlt', r.receipts, 6)] }, layout: plainTable, fontSize: 8 } as Content] : []),
     { table: { widths: ['*', 90], body: [[{ text: 'Erstattung', bold: true, fontSize: 11 }, moneyCell(r.total, { bold: true, fontSize: 11 })]] }, layout: 'noBorders', fillColor: ink.soft, margin: [0, 14, 0, 10] },
     ...r.notes.map((text): Content => ({ text: `Hinweis: ${text}`, style: 'muted', fontSize: 8 })),
-    { text: [trip.submittedAt ? `Eingereicht am ${formatDate(trip.submittedAt.slice(0, 10))}. ` : 'Entwurf. ', trip.status === 'approved' && trip.decidedAt ? `Genehmigt am ${formatDate(trip.decidedAt.slice(0, 10))}, Auszahlung ${trip.payout === 'bank' ? 'per Überweisung' : `mit der Lohnabrechnung ${formatMonth(trip.payMonth!)}`}.` : ''], style: 'muted', fontSize: 8, margin: [0, 6, 0, 0] },
+    { text: [trip.submittedAt ? `Eingereicht am ${formatDate(localDay(trip.submittedAt))}. ` : 'Entwurf. ', trip.status === 'approved' && trip.decidedAt ? `Genehmigt am ${formatDate(localDay(trip.decidedAt))}, Auszahlung ${trip.payout === 'bank' ? 'per Überweisung' : `mit der Lohnabrechnung ${formatMonth(trip.payMonth!)}`}.` : ''], style: 'muted', fontSize: 8, margin: [0, 6, 0, 0] },
     { text: `Sätze: ${[...new Set(r.days.filter((d) => d.country !== 'Deutschland').map((d) => d.date.slice(0, 4)))].length ? 'BMF-Schreiben zu den Pauschbeträgen für Auslandsreisen, ' : ''}§ 9 Abs. 4a EStG`, style: 'muted', fontSize: 7.5 },
   ]
   return reportPdf(db, p.client, { title: 'Reisekostenabrechnung', subtitle: `${p.name}, ${formatDate(trip.start.slice(0, 10))} bis ${formatDate(trip.end.slice(0, 10))}`, content })

@@ -1,17 +1,15 @@
 import { el } from '../../../core/xml.ts'
 import { formatEuro } from '../../../core/money.ts'
 import { type Certificate, certificate, certificateLines } from '../../../core/payroll/reports.ts'
-import { workedHours } from '../../../core/payroll/deuev.ts'
 import { certificatePensionRows } from '../../../core/payroll/pension.ts'
 import { fullName } from '../../../core/payroll/record.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
 import { type Filing, filings, prepareFiling } from '../elster/service.ts'
 import type { Carry } from './compute.ts'
-import { currentDays, effective } from './effective.ts'
+import { effective } from './effective.ts'
 import { lastLocked } from './run.ts'
-import { absences, employee, employees } from './service.ts'
-import { payrollSettings } from './settings.ts'
+import { employee, employees } from './service.ts'
 
 export interface CertificateView extends Certificate {
   employeeId: number
@@ -67,34 +65,4 @@ export function fileCertificates(db: Db, client: Client, year: number, userId: n
 export const certificateFiling = (db: Db, client: Client, year: number): Pick<Filing, 'id' | 'status' | 'ticket'> | null => {
   const f = filings(db, client.id, { type: 'LStB', period: String(year) })[0]
   return f ? { id: f.id, status: f.status, ticket: f.ticket } : null
-}
-
-export interface AccidentRow {
-  nr: string
-  name: string
-  people: number
-  hours: number
-  pay: number
-  /** Contribution at the rate of the class, when it is known: pay × class ÷ 1000. */
-  rate: number | null
-}
-/** Digital pay proof for the Berufsgenossenschaft: pay, hours and people by Gefahrtarifstelle (§ 165 SGB VII). */
-export function accidentProof(db: Db, client: Client, year: number): AccidentRow[] {
-  const settings = payrollSettings(client)
-  const slips = effective(db, client.id, `${year}-01`, `${year}-12`)
-  const rows = new Map<string, AccidentRow>()
-  for (const e of employees(db, client.id, { who: 'active', date: `${year}-12-31` })) {
-    if (!e.personGroup || !slips.has(e.id)) continue
-    const nr = e.hazardClass ?? ''
-    const known = settings.bg.classes.find((c) => c.nr === nr)
-    const row = rows.get(nr) ?? { nr, name: known?.name ?? (nr ? 'Nicht in den Einstellungen' : 'Ohne Gefahrtarifstelle'), people: 0, hours: 0, pay: 0, rate: known?.rate ?? null }
-    row.people++
-    const away = absences(db, client.id, { employeeId: e.id })
-    for (const s of slips.get(e.id)!.values()) {
-      row.hours += workedHours(currentDays(e, s, away))
-      row.pay += s.sv.regular + s.sv.once.total
-    }
-    rows.set(nr, row)
-  }
-  return [...rows.values()].map((r) => ({ ...r, hours: Math.round(r.hours) })).sort((a, b) => a.nr.localeCompare(b.nr))
 }

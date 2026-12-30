@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { today } from '../../../core/dates.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Area, areas, client, type ClientCtx, type Ctx, fileResponse, type RouteCtx, zId } from '../../module.ts'
+import { readDoc, sightSql } from '../documents/access.ts'
 import { autoRun } from '../documents/flows.ts'
 import { typeOf } from '../documents/mime.ts'
 import { readSoon } from '../documents/reader.ts'
@@ -134,18 +135,15 @@ export const fileApi = {
     requireStaff(c.user)
     return c.db
       .all<Pick<DocumentRow, 'id' | 'name' | 'title' | 'kind' | 'date' | 'mime'>>(
-        `SELECT id, name, title, kind, date, mime FROM documents d WHERE clientId = $clientId AND deletedAt IS NULL AND ${openTo(c.user.id)} AND NOT EXISTS (SELECT 1 FROM portalShares s WHERE s.documentId = d.id)
+        `SELECT id, name, title, kind, date, mime FROM documents d WHERE ${sightSql(c)} AND d.deletedAt IS NULL AND NOT EXISTS (SELECT 1 FROM portalShares s WHERE s.documentId = d.id)
          AND (name LIKE $text ESCAPE '\\' OR title LIKE $text ESCAPE '\\' OR partnerName LIKE $text ESCAPE '\\') ORDER BY id DESC LIMIT 60`,
         { clientId: c.clientId, text: `%${i.text.replace(/[\\%_]/g, '\\$&')}%` },
       )
-      .filter((d) => c.can(`${areaOfKind(d.kind)}:read`))
       .map((d) => ({ ...d, kindName: documentKinds[d.kind] }))
   }),
   shareDocument: client('belege:read', { documentId: zId, folder: z.string().trim().min(1).max(60).optional(), note: z.string().trim().max(500).optional() }, (c, i) => {
     requireStaff(c.user)
-    const doc = getDocument(c.db, c.clientId, i.documentId)
-    requireOpen(c, doc)
-    if (!c.can(`${areaOfKind(doc.kind)}:read`)) throw new AppError('Dafür fehlt das Recht.', undefined, 403)
+    const doc = readDoc(c, i.documentId)
     const id = shareWithClient(c.db, { ...i, clientId: c.clientId, userId: c.user.id })
     c.audit('share', 'document', doc.id, { folder: i.folder })
     return { id }

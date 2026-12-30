@@ -9,6 +9,7 @@ import { allPages, Badge, Button, Card, confirm, cx, Empty, Facts, SearchInput, 
 import { ImportDialog } from './Import.tsx'
 import { ReceiptSheet } from './ReceiptSheet.tsx'
 import { type Book, type Finding, formats, type TillFile } from './shared.ts'
+import { TseTrust } from './TseTrust.tsx'
 
 const n = (value: number) => value.toLocaleString('de-DE')
 const span = (f: { start: string | null; end: string | null }) => (!f.start ? '' : f.start === f.end ? formatDate(f.start) : `${formatDate(f.start)} bis ${formatDate(f.end)}`)
@@ -49,13 +50,13 @@ function Watch() {
 }
 
 const marks = { good: [CheckCircle2, 'text-good'], plain: [Info, 'text-faint'], warn: [AlertTriangle, 'text-warn'], bad: [AlertTriangle, 'text-bad'] } as const
-const Remarks = ({ items }: { items: Remark[] }) => (
+export const Remarks = ({ items }: { items: Remark[] }) => (
   <ul className="grid gap-2">{items.map((r) => { const [Icon, tone] = marks[r.tone]; return <li key={r.text} className="flex gap-2 min-w-0"><Icon size={16} className={cx('shrink-0 mt-0.5', tone)} /><span className="min-w-0 break-words">{r.text}</span></li> })}</ul>
 )
 
 /** What is wrong, or that nothing is, right in the list. */
 function Verdict({ file }: { file: TillFile }) {
-  const all: Remark[] = file.device ? [...file.device.log, ...file.device.comparison] : file.problems.map((text) => ({ tone: 'warn', text }))
+  const all: Remark[] = file.device ? [...file.device.log, ...file.device.trust, ...file.device.comparison] : file.problems.map((text) => ({ tone: 'warn', text }))
   const wrong = all.filter((r) => r.tone === 'bad' || r.tone === 'warn')
   const shown = [...(file.device?.log.slice(0, 1) ?? []), ...wrong.filter((r) => r !== all[0])].slice(0, 3)
   return <>
@@ -76,6 +77,7 @@ function FileSheet({ file, onClose }: { file: TillFile; onClose: () => void }) {
         <Facts items={[['Kasse', file.registers.join(', ')], ['Zeitraum', span(file)], ...(device ? [['Log-Nachrichten', n(file.receipts)] as [string, string]] : [['Abschlüsse', n(file.closings)], ['Belege', n(file.receipts)]] as [string, string][])]} />
         {device && <>
           <div><h3 className="font-semibold mb-2">Prüfung der TSE</h3><Remarks items={device.log} /></div>
+          <TseTrust file={{ ...file, device }} />
           {device.comparison.length > 0 && <div><h3 className="font-semibold mb-2">Vergleich mit den Belegen</h3><Remarks items={device.comparison} /></div>}
           <div><h3 className="font-semibold mb-2">Angaben im Export</h3><Facts items={[
             ['Seriennummer', device.serial], ['Verfahren', [device.algorithm, device.curve].filter(Boolean).join(', ')], ['Zertifikat gültig', device.certificate && `${formatDate(device.certificate.from.slice(0, 10))} bis ${formatDate(device.certificate.to.slice(0, 10))}`],

@@ -71,7 +71,8 @@ export function fileFinder(names: string[]): (value: string) => string | null {
   const tails = new Map<string, string | null>()
   for (const [key, name] of full) {
     const parts = key.split('/')
-    for (let i = 1; i < parts.length - 1; i++) tails.set(parts.slice(i).join('/'), tails.has(parts.slice(i).join('/')) ? null : name)
+    // Nobody sorts deeper than this; a name made of nothing else would take minutes.
+    for (let i = Math.max(1, parts.length - 20); i < parts.length - 1; i++) tails.set(parts.slice(i).join('/'), tails.has(parts.slice(i).join('/')) ? null : name)
   }
   return (value) => {
     const key = clean(value.trim())

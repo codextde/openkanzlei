@@ -41,10 +41,12 @@ export interface Disclosure {
   documentId: number | null
   recordId: number | null
   entryId: number | null
+  /** Who the debtor is, as the central court wants to know it. */
+  identity: string | null
 }
 const read = (r: Disclosure): Disclosure => ({ ...r, office: stored(zOffice.nullable(), r.office, null) })
 export const disclosureRule = (b: Books) => ruleOf(b)?.disclosure ?? usual.disclosure
-function requireDisclosure(b: Books, id: number): Disclosure {
+export function requireDisclosure(b: Books, id: number): Disclosure {
   const row = b.db.one<Disclosure>('SELECT * FROM publicDisclosures WHERE id = ? AND clientId = ?', [id, b.clientId])
   if (!row) throw new AppError('Diese Vermögensauskunft gibt es nicht.')
   return read(row)
@@ -84,6 +86,43 @@ function setFee(b: Books, d: Disclosure, fee: number, date: string): { fee: numb
   if (d.feeItemId) cancelItem(b, d.feeItemId, date)
   return { fee, feeItemId: charge(b, d.reference, `${d.office ? 'Kosten' : 'Gebühr'} Vermögensauskunft ${d.nr}`, fee, date) }
 }
+export function summonsServed(b: Books, id: number, servedOn: string): void {
+  const d = requireDisclosure(b, id)
+  if (d.office) throw new AppError('Diese Auskunft nimmt der Gerichtsvollzieher ab. Er lädt auch.')
+  if (d.servedOn) throw new AppError('Die Zustellung ist schon eingetragen.')
+  if (servedOn < d.date || servedOn > today()) throw new AppError(`Die Zustellung liegt zwischen dem ${formatDate(d.date)} und heute.`, 'servedOn')
+  b.db.update('publicDisclosures', id, { servedOn, ...setFee(b, d, d.fee, servedOn) })
+}
+/** The central court takes the order once the time after its service is over. */
+export function requireEntryDue(b: Books, d: Disclosure, day: string): void {
+  if (!d.entryServedOn) throw new AppError('Bitte tragen Sie zuerst ein, wann die Anordnung zugestellt wurde.')
+  const from = entryDue(disclosureRule(b), d.entryServedOn)
+  if (day < from) throw new AppError(`Übermitteln dürfen Sie die Anordnung ab dem ${formatDate(from)}${lawFor(b, 'enter') ? ` (${lawFor(b, 'enter')})` : ''}.`, 'date')
+}
+export function stepEntry(b: Books, id: number, step: 'served' | 'sent' | 'ended', date: string): void {
+  const d = requireDisclosure(b, id)
+  if (!d.entryOn || d.entryEndedOn) throw new AppError('Hier ist keine Eintragung angeordnet.')
+  if (date < d.entryOn || date > today()) throw new AppError(`Der Tag liegt zwischen dem ${formatDate(d.entryOn)} und heute.`, 'date')
+  if (step === 'sent') requireEntryDue(b, d, date)
+  b.db.update('publicDisclosures', id, step === 'served' ? { entryServedOn: date } : step === 'sent' ? { entrySentOn: date } : { entryEndedOn: date })
+}
+const zFinish = { id: zId, result: z.enum(Object.keys(disclosureResults) as [DisclosureResult]), date: zDate, assets: z.string().trim().max(8000).default(''), fee: zCents.min(0) }
+/** What the appointment brought. */
+export async function finishDisclosure(b: Books, i: z.output<z.ZodObject<typeof zFinish>>): Promise<void> {
+  const d = requireDisclosure(b, i.id)
+  if (d.result) throw new AppError('Das Ergebnis steht schon fest.')
+  const held = i.result === 'given' || i.result === 'absent' || i.result === 'refused'
+  if (!d.office && held && !d.servedOn) throw new AppError('Bitte tragen Sie zuerst ein, wann die Ladung zugestellt wurde.')
+  if (i.date < (d.servedOn ?? d.date) || i.date > today()) throw new AppError(`Der Tag liegt zwischen dem ${formatDate(d.servedOn ?? d.date)} und heute.`, 'date')
+  if (i.result === 'absent' && d.day && i.date < d.day) throw new AppError(`Der Termin ist erst am ${formatDate(d.day)}.`, 'date')
+  if (i.result === 'given' && i.assets.length < 5) throw new AppError('Bitte tragen Sie ein, was die Person angegeben hat.', 'assets')
+  b.db.tx(() => b.db.update('publicDisclosures', i.id, { result: i.result, heldOn: i.date, assets: i.assets || null, ...(d.servedOn || d.office ? setFee(b, d, i.fee, i.date) : { fee: 0 }) }))
+  if (!d.office && held) {
+    const done = requireDisclosure(b, i.id)
+    const title = `Niederschrift zur Vermögensauskunft ${d.nr}`
+    b.db.update('publicDisclosures', i.id, { recordId: fileLetter(b, await recordPdf(b, done), { name: title, title, reference: d.reference, date: i.date, partnerId: d.partnerId }) })
+  }
+}
 
 export const disclosuresApi = {
   disclosures: body('bank:read', { reference: z.string().optional(), day: zDate }, (c, i) => {
@@ -115,30 +154,13 @@ export const disclosuresApi = {
   }),
   serveSummons: body('bank:write', { id: zId, servedOn: zDate }, (c, i) => {
     requireOfficer(c, 'cash')
-    const d = requireDisclosure(c, i.id)
-    if (d.office) throw new AppError('Diese Auskunft nimmt der Gerichtsvollzieher ab. Er lädt auch.')
-    if (d.servedOn) throw new AppError('Die Zustellung ist schon eingetragen.')
-    if (i.servedOn < d.date || i.servedOn > today()) throw new AppError(`Die Zustellung liegt zwischen dem ${formatDate(d.date)} und heute.`, 'servedOn')
-    c.db.tx(() => c.db.update('publicDisclosures', i.id, { servedOn: i.servedOn, ...setFee(c, d, d.fee, i.servedOn) }))
+    c.db.tx(() => summonsServed(c, i.id, i.servedOn))
     c.audit('serve', 'publicDisclosure', i.id, i)
     return { payBy: addDays(i.servedOn, payDays), first: earliestAppointment(disclosureRule(c), i.servedOn) }
   }),
-  /** What the appointment brought. */
-  finishDisclosure: body('bank:write', { id: zId, result: z.enum(Object.keys(disclosureResults) as [DisclosureResult]), date: zDate, assets: z.string().trim().max(8000).default(''), fee: zCents.min(0) }, async (c, i) => {
+  finishDisclosure: body('bank:write', zFinish, async (c, i) => {
     requireOfficer(c, 'cash')
-    const d = requireDisclosure(c, i.id)
-    if (d.result) throw new AppError('Das Ergebnis steht schon fest.')
-    const held = i.result === 'given' || i.result === 'absent' || i.result === 'refused'
-    if (!d.office && held && !d.servedOn) throw new AppError('Bitte tragen Sie zuerst ein, wann die Ladung zugestellt wurde.')
-    if (i.date < (d.servedOn ?? d.date) || i.date > today()) throw new AppError(`Der Tag liegt zwischen dem ${formatDate(d.servedOn ?? d.date)} und heute.`, 'date')
-    if (i.result === 'absent' && d.day && i.date < d.day) throw new AppError(`Der Termin ist erst am ${formatDate(d.day)}.`, 'date')
-    if (i.result === 'given' && i.assets.length < 5) throw new AppError('Bitte tragen Sie ein, was die Person angegeben hat.', 'assets')
-    c.db.tx(() => c.db.update('publicDisclosures', i.id, { result: i.result, heldOn: i.date, assets: i.assets || null, ...(d.servedOn || d.office ? setFee(c, d, i.fee, i.date) : { fee: 0 }) }))
-    if (!d.office && held) {
-      const done = requireDisclosure(c, i.id)
-      const title = `Niederschrift zur Vermögensauskunft ${d.nr}`
-      c.db.update('publicDisclosures', i.id, { recordId: fileLetter(c, await recordPdf(c, done), { name: title, title, reference: d.reference, date: i.date, partnerId: d.partnerId }) })
-    }
+    await finishDisclosure(c, i)
     c.audit('finish', 'publicDisclosure', i.id, { ...i, assets: undefined })
     return true
   }),
@@ -169,15 +191,7 @@ export const disclosuresApi = {
   /** Served, sent to the central court, or taken back. */
   followEntry: body('bank:write', { id: zId, step: z.enum(['served', 'sent', 'ended']), date: zDate }, (c, i) => {
     requireOfficer(c, 'cash')
-    const d = requireDisclosure(c, i.id)
-    if (!d.entryOn || d.entryEndedOn) throw new AppError('Hier ist keine Eintragung angeordnet.')
-    if (i.date < d.entryOn || i.date > today()) throw new AppError(`Der Tag liegt zwischen dem ${formatDate(d.entryOn)} und heute.`, 'date')
-    if (i.step === 'sent') {
-      if (!d.entryServedOn) throw new AppError('Bitte tragen Sie zuerst ein, wann die Anordnung zugestellt wurde.')
-      const from = entryDue(disclosureRule(c), d.entryServedOn)
-      if (i.date < from) throw new AppError(`Übermitteln dürfen Sie die Anordnung ab dem ${formatDate(from)}${lawFor(c, 'enter') ? ` (${lawFor(c, 'enter')})` : ''}.`, 'date')
-    }
-    c.db.update('publicDisclosures', i.id, i.step === 'served' ? { entryServedOn: i.date } : i.step === 'sent' ? { entrySentOn: i.date } : { entryEndedOn: i.date })
+    stepEntry(c, i.id, i.step, i.date)
     c.audit(i.step, 'publicDisclosure', i.id, i)
     return true
   }),

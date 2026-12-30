@@ -5,6 +5,7 @@ import { under } from '../../../core/public/accounts.ts'
 import { formatReference, makeReference } from '../../../core/public/reference.ts'
 import { AppError, zCents, zDate, zId } from '../../module.ts'
 import { isSales, purchaseVat, salesVat, type TownVat } from '../../../core/public/vat.ts'
+import { requireLink } from '../documents/access.ts'
 import { savePartner } from '../ledger/service.ts'
 import { accountName, body, type Books, nameOf, nextNumber, requireAccount, requireMeasure, requireOfficer, requirePartner, requireProduct, yearOf } from './base.ts'
 import { figuresOf, fundsAccount, fundsFor } from './funds.ts'
@@ -44,7 +45,7 @@ export interface Order {
   approvedAt: string | null
   note: string | null
 }
-const zPerson = z.object({ name: z.string().trim().min(2).max(120), street: z.string().trim().max(100).nullable().default(null), zip: z.string().trim().max(10).nullable().default(null), city: z.string().trim().max(80).nullable().default(null), iban: z.string().trim().max(40).nullable().default(null), email: z.string().trim().max(120).nullable().default(null) })
+export const zPerson = z.object({ name: z.string().trim().min(2).max(120), street: z.string().trim().max(100).nullable().default(null), zip: z.string().trim().max(10).nullable().default(null), city: z.string().trim().max(80).nullable().default(null), iban: z.string().trim().max(40).nullable().default(null), email: z.string().trim().max(120).nullable().default(null) })
 export type Person = z.output<typeof zPerson>
 export const zOrder = {
   direction: z.enum(['in', 'out']), date: zDate, due: zDate, partnerId: zId.nullable().default(null), person: zPerson.nullable().default(null), amount: zCents.positive('Der Betrag fehlt'), text: z.string().trim().min(2, 'Der Grund fehlt').max(200),
@@ -126,6 +127,7 @@ export const ordersApi = {
     return rows.filter((o) => i.direction === 'both' || o.direction === i.direction).map((o) => ({ ...view(c, o), open: open.get(o.id) ?? 0 }))
   }),
   saveOrder: body('rewe:write', { id: zId.optional(), ...zOrder }, (c, i) => {
+    requireLink(c, c.clientId, i.documentId, i.id ? requireOrder(c, i.id).documentId : null)
     const id = saveOrder(c, i, i.id)
     c.audit(i.id ? 'update' : 'create', 'publicOrder', id, i)
     return { id }

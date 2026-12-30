@@ -8,7 +8,7 @@ import { retirementFindings } from '../../src/core/payroll/partialRetirementChec
 import { withRetirement } from '../../src/core/payroll/partialRetirementHistory.ts'
 import { type RecordInput, zRecord } from '../../src/core/payroll/record.ts'
 import { certificate } from '../../src/core/payroll/reports.ts'
-import type { RetirementPay } from '../../src/core/payroll/slip.ts'
+import { accidentPay, type RetirementPay } from '../../src/core/payroll/slip.ts'
 import { type World, world } from '../helpers.ts'
 import { person } from './locked.ts'
 
@@ -71,6 +71,8 @@ describe('months', () => {
     // 9.3 % each from 2,000; twice 9.3 % from 1,600.
     expect(rv(slip).map((l) => [l.basis, l.arbeitnehmer, l.arbeitgeber])).toEqual([[2_000_00, 186_00, 186_00], [1_600_00, 0, 297_60]])
     expect(slip.partialRetirement).toMatchObject({ phase: 'work', full: 4_000_00, credit: 2_000_00 })
+    // The accident insurance counts the whole pay when it is earned (Entstehungsprinzip, §§ 22, 23 SGB IV).
+    expect(accidentPay(slip)).toBe(4_000_00)
     const c = certificate([slip])
     expect(c.lines).toMatchObject({ '3': 2_000_00, '15': 400_00, '22a': 186_00, '23a': 186_00 })
   })

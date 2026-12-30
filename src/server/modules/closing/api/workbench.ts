@@ -6,6 +6,7 @@ import { sum } from '../../../../core/money.ts'
 import { colleague, getClient, visibleClients } from '../../../access.ts'
 import { AppError, client, type Client, firm, zCents, zDate, zId } from '../../../module.ts'
 import { type FiscalYear, saveClientSetting } from '../../clients/index.ts'
+import { namesFor, requireLink } from '../../documents/access.ts'
 import { requireStaff } from '../../portal/service.ts'
 import { previousYear } from '../../reports/data.ts'
 import { ebilanzFiling } from '../ebilanz.ts'
@@ -53,15 +54,20 @@ export const workbenchApi = {
   }),
   removeStep: inYear('abschluss:write', { id: zId }, (c, i) => (removeStep(c.db, c.fy, i.id), true)),
 
-  lead: inYear('abschluss:read', {}, ({ db, fy }) => {
+  lead: inYear('abschluss:read', {}, (c) => {
+    const { db, fy } = c
     const s = statementOf(db, fy)
-    return { rows: leadSheet(db, fy, s), papers: papers(db, fy), points: points(db, fy), total: s.total, years: yearNames(db, fy) }
+    const named = namesFor(c, c.clientId)
+    return { rows: leadSheet(db, fy, s), papers: papers(db, fy).map((p) => ({ ...p, documentName: named(p.documentId, p.documentName) })), points: points(db, fy), total: s.total, years: yearNames(db, fy) }
   }),
   changes: inYear('abschluss:read', {}, ({ db, fy }) => {
     const last = versions(db, fy).find((v) => v.kind !== 'declaration')
     return { rows: changesSinceVersion(db, fy, statementOf(db, fy)) ?? [], since: last ? { at: last.createdAt, kind: last.kind, version: last.version } : null }
   }),
-  savePaper: inYear('abschluss:write', { id: zId.optional(), position: z.string().max(60), title: z.string().trim().min(2, 'Titel fehlt').max(200), text: zText(20_000), documentId: zId.nullable() }, (c, { id, position, title, text, documentId }) => savePaper(c.db, c.fy, { position, title, text, documentId }, c.user.id, id)),
+  savePaper: inYear('abschluss:write', { id: zId.optional(), position: z.string().max(60), title: z.string().trim().min(2, 'Titel fehlt').max(200), text: zText(20_000), documentId: zId.nullable() }, (c, { id, position, title, text, documentId }) => {
+    requireLink(c, c.clientId, documentId, id ? c.db.value<number>('SELECT documentId FROM closingPapers WHERE id = ? AND clientId = ?', [id, c.clientId]) : null)
+    return savePaper(c.db, c.fy, { position, title, text, documentId }, c.user.id, id)
+  }),
   reviewPaper: inYear('abschluss:write', { id: zId, reviewed: z.boolean() }, (c, i) => (reviewPaper(c.db, c.fy, i.id, i.reviewed, c.user.id), true)),
   removePaper: inYear('abschluss:write', { id: zId }, (c, i) => (removePaper(c.db, c.fy, i.id), true)),
 

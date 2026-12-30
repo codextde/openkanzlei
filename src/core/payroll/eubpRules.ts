@@ -1,5 +1,6 @@
 import { isDate } from '../dates.ts'
-import type { EubpFinding, EubpValues, Parsed } from './eubpFormat.ts'
+import type { EubpFinding, EubpValues } from './eubpFormat.ts'
+import type { Parsed } from './recordFormat.ts'
 
 /** Rules between the fields of one record, from the column "Fehlerprüfung" of Anlage 1 and 2 (3.5.0). */
 

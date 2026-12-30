@@ -4,8 +4,10 @@ import type { EubpValues } from './eubpFormat.ts'
 import { type AbsenceKind, absenceKinds, type EmploymentKind } from './kinds.ts'
 import type { MonthAbsence } from './month.ts'
 import type { EmployeeRecord } from './record.ts'
-import { inGross, isConversion, type PayLine, type Slip, type SvLineYear, taxOf } from './slip.ts'
+import { accidentPay, inGross, isConversion, type PayLine, type Slip, type SvLineYear, taxOf } from './slip.ts'
 import { nationality } from './survey.ts'
+import { countryMark } from './svBuild.ts'
+import { isCredit } from './timeCredit.ts'
 import { inBranch, type SvBranch } from './sv.ts'
 import { standardWageType } from './wagetypes.ts'
 
@@ -48,12 +50,12 @@ function lineValues(line: PayLine, insured: boolean, elstam: boolean): EubpValue
   const info = l.kind === 'employer'
   const amount = l.kind === 'deduction' ? -l.amount : l.amount
   const free = isConversion(l) ? { tax: l.tax !== 'laufend' ? amount : 0, sv: l.sv === 'frei' ? amount : 0 } : null
-  const added = info && (l.nr === '5130' || l.nr === '5140') ? { tax: l.tax === 'laufend' ? amount : 0, sv: l.sv === 'laufend' ? amount : 0 } : null
+  const added = info && ['5130', '5140', '5142'].includes(l.nr) ? { tax: l.tax === 'laufend' ? amount : 0, sv: l.sv === 'laufend' ? amount : 0 } : null
   const counts = gross && l.kind !== 'net'
   return {
     la: l.nr, name: l.text && !l.claimId && !l.loanId ? `${l.name}, ${l.text}` : l.name, kennzherkunft: standardWageType(l.nr) ? '1' : '2', kennzverw: info ? '3' : '1', kennzbruttonetto: gross || info ? '0' : '1',
     ...(gross ? {
-      kennzsv: { laufend: '1', pauschal: '1', einmal: '2', frei: '0' }[l.sv], kennzuv: l.sv === 'frei' ? '0' : '1', kennzsteuer: l.tax === 'frei' ? '0' : l.tax === 'sonstig' ? '2' : '1',
+      kennzsv: { laufend: '1', pauschal: '1', einmal: '2', frei: '0' }[l.sv], kennzuv: l.sv === 'frei' || isCredit(l.nr) ? '0' : '1', kennzsteuer: l.tax === 'frei' ? '0' : l.tax === 'sonstig' ? '2' : '1',
       kennzstpfl: l.tax === 'frei' ? '' : elstam && (l.tax === 'laufend' || l.tax === 'sonstig') ? '1' : '2', kennzpauschsteuer: flatTax(l) || (!elstam && l.tax !== 'frei' ? '4' : ''),
     } : {}),
     bezmenge: l.quantity ? Math.round(l.quantity * 100) : null, faktor: l.rate ? l.rate * 100 : null, zuschlag: l.percent !== 100 && l.percent > 0 ? Math.round(l.percent * 100) : null,
@@ -91,6 +93,8 @@ export interface SlipContext {
   leaveTaken: number
   /** Credit of partial retirement after this month. */
   credit: Cents
+  /** The same for a Wertguthaben, with the room and the employer's share so far. */
+  saved?: { credit: Cents; health: Cents; unemployment: Cents; pension: Cents; employer: Cents } | null
   insurer: string | null
 }
 
@@ -117,7 +121,7 @@ export function slipValues(s: Slip, x: SlipContext): EubpValues {
     persgr: s.person.personGroup, bygrkv: group[0], bygrrv: group[1], bygrav: group[2], bygrpv: group[3], zbpsatz: group[0]! >= 1 && group[0]! <= 5 && x.extraRate !== null ? Math.round(x.extraRate * 100) : null, bbnrezu: x.insurer,
     bbnrkkum: levy ? x.insurer : null, umlsatz: u1 && x.u1Rate ? Math.round(x.u1Rate * 100) : null, wg: 'EUR', pauschsteuergb: some(s.sv.flatTax),
     stkl: elstam ? s.person.taxClass : null, kistpf: yes(s.person.church !== null), kifrbtrg: elstam && s.person.childAllowance ? Math.round(s.person.childAllowance * 10) : null, egstfrbtrg: some(s.person.allowance * 12), stfrbtrgmtl: some(s.person.allowance), hinzubtrg: some(s.person.addition),
-    gesbrutto: s.gross, svbrutto: some(s.sv.regular), steuerbrutto: some(s.taxable.regular), kvbrutto: some(kv.base.regular), rvbrutto: some(rv.base.regular), avbrutto: some(av.base.regular), pvbrutto: some(pv.base.regular), umbrutto: some(levy), insobrutto: some(inso.base.regular), uvbrutto: s.sv.regular + s.sv.once.total,
+    gesbrutto: s.gross, svbrutto: some(s.sv.regular), steuerbrutto: some(s.taxable.regular), kvbrutto: some(kv.base.regular), rvbrutto: some(rv.base.regular), avbrutto: some(av.base.regular), pvbrutto: some(pv.base.regular), umbrutto: some(levy), insobrutto: some(inso.base.regular), uvbrutto: accidentPay(s),
     lohnsteuer: some(tax.wage - s.tax.once.wage), soli: some(tax.soli - s.tax.once.soli), kirchenst: some(tax.church - s.tax.once.church),
     kvbyag: some(kv.firm.regular), kvbyagzusatz: some(extra.firm.regular), kvbyan: some(kv.own.regular), kvbyanzusatz: some(extra.own.regular), rvbyag: some(rv.firm.regular), rvbyan: some(rv.own.regular), avbyag: some(av.firm.regular), avbyan: some(av.own.regular), pvbyag: some(pv.firm.regular), pvbyan: some(pv.own.regular),
     u1byag: some(part(branches.u1, firm).regular), u2byag: some(part(branches.u2, firm).regular), insobyag: some(inso.firm.regular),
@@ -126,7 +130,7 @@ export function slipValues(s: Slip, x: SlipContext): EubpValues {
     kvbyagega: some(kv.firm.once), kvbyagegazusatz: some(extra.firm.once), kvbyanega: some(kv.own.once), kvbyanegazusatz: some(extra.own.once), rvbyagega: some(rv.firm.once), rvbyanega: some(rv.own.once), avbyagega: some(av.firm.once), avbyanega: some(av.own.once), pvbyagega: some(pv.firm.once), pvbyanega: some(pv.own.once), insobyagega: some(inso.firm.once),
     bbgruanbueb: midi ? midi.basisArbeitnehmer : null, urlgenom: x.leaveTaken ? Math.round(x.leaveTaken * 100) : null,
     netto: s.net, zahlbtrg: s.payout, fehl: some(x.unpaidDays), au: some(s.days.sickCalendar), bezstd: some(Math.round(s.days.paidHours * 100)), zeitlohnstd: x.hourly ? some(Math.round(s.days.paidHours * 100)) : null, uestd: some(Math.round(overtime * 100)),
-    anla: payLines(s), dbfz: absenceBlock(s, x.absences), dbkg: shortTimeBlock(s), dbat: retirementBlock(s, x.credit),
+    anla: payLines(s), dbfz: absenceBlock(s, x.absences), dbkg: shortTimeBlock(s), dbat: retirementBlock(s, x.credit), dbwg: creditBlock(s, x.saved), dbs4: seaBlock(s),
   }
 }
 type Share = Record<'base' | 'firm' | 'own', { regular: Cents; once: Cents }>
@@ -157,6 +161,24 @@ function retirementBlock(s: Slip, credit: Cents): EubpValues[] {
   }]
 }
 
+/** Summenfelder-Modell: each month its room, and what of the credit would be contributable. */
+function creditBlock(s: Slip, saved: SlipContext['saved']): EubpValues[] {
+  const t = s.timeCredit
+  if (!t || !saved) return []
+  const due = (room: Cents) => some(Math.min(saved.credit, room))
+  return [{
+    wgmodell: '0', sumges: saved.credit, kvpflaegsum: due(saved.health), rvpflaegsum: due(saved.pension), avpflaegsum: due(saved.unemployment), pvpflaegsum: due(saved.health),
+    kvsvluft: t.room.health, rvsvluft: t.room.pension, avsvluft: t.room.unemployment, pvsvluft: t.room.health, gsvagsum: saved.employer, gsvagsumo: 0, gsvagsumw: 0,
+  }]
+}
+
+/** Seemannskasse; one-time pay is part of the average pay. */
+function seaBlock(s: Slip): EubpValues[] {
+  const x = s.sea
+  if (!x) return []
+  return [{ waehrg: '0', smkheuermtl: x.pay, smkagbruttomtl: x.firm ? x.fund : 0, smkanbruttomtl: x.own ? x.fund : 0, smkbyagmtl: x.firm, smkbyanmtl: x.own, egasmkagbrutto: 0, egasmkanbrutto: 0, egasmkbyag: 0, egasmkbyan: 0 }]
+}
+
 const pensioners: EmploymentKind[] = ['pensioner', 'earlyPensioner']
 export interface PersonContext {
   from: string
@@ -167,21 +189,22 @@ export interface PersonContext {
   lowPay: boolean
   fund: string | null
   accident: { member: string }
+  /** Average pay at sea. */
+  average?: Cents | null
 }
-/** International vehicle codes (Anlage 8 DEÜV), for people living abroad. */
-const countries: Record<string, string> = { DE: 'D', AT: 'A', BE: 'B', CH: 'CH', CZ: 'CZ', DK: 'DK', ES: 'E', FR: 'F', HR: 'HR', HU: 'H', IT: 'I', LI: 'FL', LU: 'L', NL: 'NL', PL: 'PL', PT: 'P', RO: 'RO', SE: 'S', SI: 'SLO', SK: 'SK' }
 const eastern = ['BB', 'BE', 'MV', 'SN', 'ST', 'TH']
 
 /** Master data from one day on. */
 export function personValues(e: EmployeeRecord, x: PersonContext): EubpValues {
   const retired = e.partialRetirement
   return {
-    gltab: x.from, aenddat: x.changedAt, eintr: e.start, austr: e.end, name: e.lastName, gbname: e.birthName, voname: e.firstName, ge: { m: 'M', w: 'W', d: 'D', x: 'X' }[e.sex], ldkz: countries[e.country], plz: e.zip, ort: e.city, str: e.street,
+    gltab: x.from, aenddat: x.changedAt, eintr: e.start, austr: e.end, name: e.lastName, gbname: e.birthName, voname: e.firstName, ge: { m: 'M', w: 'W', d: 'D', x: 'X' }[e.sex], ldkz: countryMark(e.country), plz: e.zip, ort: e.city, str: e.street,
     gbdt: e.birthDate, gbort: e.birthPlace, sasc: nationality(e.nationality), kennzrk: x.from >= '2025-01-01' ? '' : eastern.includes(e.workState ?? x.state) ? 'O' : 'W', iban: e.iban, bic: e.bic, tt: e.jobTitle, ttsc: e.activityKey,
     kennzgv: yes(x.lowPay), kennzmf: yes(e.otherJobs), kennzmfb: 'N', kennzsta: e.kind === 'director' || e.kind === 'owner' ? '2' : '', bbnrkk: e.privateHealth ? null : e.insurer, gesbyprivkv: some(e.privateHealth), gesbyprivpv: some(e.privateCare),
     kennzzva: e.tariff && x.fund ? '1' : e.construction && e.construction.staff !== 'none' ? '2' : '0', zva: e.tariff ? x.fund : null, kennzbau: yes(e.construction !== null && e.construction.staff !== 'none'), azwoech: Math.round(sum(e.week, (h) => h) * 100), kennzgle: yes(x.midijob),
-    kennzverzrvpgb: e.personGroup === '109' ? yes(e.contributionGroup[1] === '5') : '', kennzwg: 'N', kennzelt: yes(e.parent || e.children.length > 0), kennzkg: 'N', kennzvbe: 'N', kennzrbz: yes(pensioners.includes(e.kind)),
+    kennzverzrvpgb: e.personGroup === '109' ? yes(e.contributionGroup[1] === '5') : '', kennzwg: yes(e.timeCredit !== null), kennzelt: yes(e.parent || e.children.length > 0), kennzkg: 'N', kennzvbe: 'N', kennzrbz: yes(pensioners.includes(e.kind)),
     kennzatz: retired ? (retired.model === 'block' ? 1 : 2) : 0, kennzatzalt: 'N', atzbg: retired?.start, atzen: retired?.end, fpbeg: retired?.leave,
+    dbs3: e.sea ? [{ berufsgr: e.sea.job, versart: e.sea.insurance, fzgr: e.sea.ship, pat: e.sea.licence, kennzsmk: { none: '0', both: '1', employer: '2' }[e.sea.fund], dheuerkennz: e.sea.key, dheuer: x.average ?? 0 }] : [],
     angtst: e.hazardClass ? [{ unrs: x.accident.member, gtst: e.hazardClass, gtstsatz: 100 }] : [],
   }
 }

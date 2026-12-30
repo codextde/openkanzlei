@@ -1,7 +1,7 @@
 import type { IsoDate } from '../dates.ts'
 import { isDate } from '../dates.ts'
 import { type Cents, formatEuro, percentOf, round } from '../money.ts'
-import { caseLabel, isCaseType, isPaymentType, type Payment, type SalesCase } from './report.ts'
+import { caseLabel, isCaseType, type Payment, paymentTypeOf, type SalesCase } from './report.ts'
 
 /** What the export of a till says, whatever its format. */
 export interface TillClosing {
@@ -85,7 +85,7 @@ export interface TillExport {
 
 /** Kinds of receipts after annex B of the DSFinV-K. Only "Beleg" moves money. */
 export const receiptTypes: Record<string, string> = {
-  Beleg: 'Beleg', AVTraining: 'Training', AVBestellung: 'Bestellung', AVTransfer: 'Umbuchung', AVRechnung: 'Rechnung zu einem Beleg', AVBelegstorno: 'Sofortstorno', AVBelegabbruch: 'Abbruch', AVSachbezug: 'Sachbezug', AVSonstige: 'Sonstiger Vorgang',
+  Beleg: 'Beleg', AVTraining: 'Training', AVBestellung: 'Bestellung', AVVorbestellung: 'Vorbestellung', AVTransfer: 'Umbuchung', AVRechnung: 'Rechnung zu einem Beleg', AVBelegstorno: 'Sofortstorno', AVBelegabbruch: 'Abbruch', AVSachbezug: 'Sachbezug', AVSonstige: 'Sonstiger Vorgang',
 }
 
 export class TillError extends Error {}
@@ -135,8 +135,9 @@ export function buildClosing(raw: RawClosing): TillClosing {
     return line
   })
   const payments = raw.payments.map(({ type, name, amount }) => {
-    if (!isPaymentType(type)) throw new TillError(`Die Zahlart „${type}“ kennt die DSFinV-K nicht.`)
-    return { type, name, amount }
+    const known = paymentTypeOf(type)
+    if (!known) throw new TillError(`Die Zahlart „${type}“ kennt die DSFinV-K nicht.`)
+    return { type: known, name, amount }
   })
   if (!cases.length) problems.push('Der Abschluss enthält keine Geschäftsvorfälle.')
 

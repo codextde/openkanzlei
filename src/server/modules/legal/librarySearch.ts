@@ -35,6 +35,8 @@ export interface LibraryResult {
   /** The day the question is about, when the text names a year or somebody chose one, and the works the firm has no version of that day of. */
   day: IsoDate | null
   without: string[]
+  /** What the search looks for besides the quotation. */
+  words: string[]
   laws: LawHit[]
   rulings: RulingHit[]
   more: boolean
@@ -76,7 +78,7 @@ export function jumpTo(db: Db, text: string, day: IsoDate = findPeriod(text)?.da
   if (letter) return { type: 'missing', law: letter, label: letter, slug: null }
   const number = findFileNumber(text)
   const same = number && sameFileNumber(number)
-  const ruling = same && db.all<{ id: number; court: string; fileNumber: string }>('SELECT id, court, fileNumber FROM rulings WHERE fileNumber LIKE ?', [`%${number.slice(-3)}%`]).find((r) => sameFileNumber(r.fileNumber) === same)
+  const ruling = same && db.all<{ id: number; court: string; fileNumber: string }>('SELECT id, court, fileNumber FROM rulings WHERE fileNumber LIKE ?', [`%${number.slice(-3)}%`]).find((r) => [r.fileNumber, r.court + r.fileNumber].some((n) => sameFileNumber(n) === same))
   return ruling ? { type: 'ruling', id: ruling.id, label: `${ruling.court}, ${ruling.fileNumber}` } : null
 }
 
@@ -85,7 +87,7 @@ const wordsOf = (text: string) => [...new Set(text.toLowerCase().match(/[\p{L}\p
 const like = (word: string) => `%${word.replace(/[%_]/g, '').replace(/[^a-z0-9/-]/g, '_')}%`
 const count = (text: string, word: string) => text.split(word).length - 1
 /** Zero when a word is missing; words in the heading weigh more, long texts less. */
-function score(words: string[], title: string, text: string): number {
+export function score(words: string[], title: string, text: string): number {
   const [head, body] = [title.toLowerCase(), text.toLowerCase()]
   let total = 0
   for (const w of words) {
@@ -95,7 +97,7 @@ function score(words: string[], title: string, text: string): number {
   }
   return total
 }
-function snippetOf(words: string[], text: string): string {
+export function snippetOf(words: string[], text: string): string {
   const lines = text.split('\n').filter((l) => !l.startsWith('# '))
   const best = lines.map((l) => ({ l: l.trim(), n: words.filter((w) => l.toLowerCase().includes(w)).length })).reduce((a, b) => (b.n > a.n ? b : a), { l: lines[0] ?? '', n: 0 })
   const first = Math.min(...words.map((w) => best.l.toLowerCase().indexOf(w)).filter((i) => i >= 0), best.l.length)
@@ -117,7 +119,7 @@ export function searchLibrary(db: Db, text: string, o: { law?: string; only?: Pa
   const quoted = jump && jump.type !== 'ruling'
   const rest = quoted ? withoutCitation(withoutPlace(text, works.filter((w) => jump.type === 'choice' ? jump.works.some((x) => x.slug === w.slug) : w.abbr === jump.law)), jump.type === 'choice' ? jump.label : jump.law) : text
   const words = wordsOf(period ? rest.replace(period.label, ' ') : rest)
-  const base = { jump, day, without }
+  const base = { jump, day, without, words }
   if (!words.length) return { ...base, laws: [], rulings: [], more: false }
   const params = Object.fromEntries(words.map((w, i) => [`w${i}`, like(w)]))
   const ranked = <T extends { title: string; text: string }>(rows: T[]) => rows.map((r) => ({ r, n: score(words, r.title, r.text) })).filter((x) => x.n > 0).sort((a, b) => b.n - a.n).map((x) => x.r)

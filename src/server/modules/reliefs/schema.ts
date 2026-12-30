@@ -47,4 +47,17 @@ export const reliefSchema = [
    DROP TABLE energyClaims;
    ALTER TABLE energyClaimsNew RENAME TO energyClaims;
    ALTER TABLE researchProjects ADD COLUMN application TEXT NOT NULL DEFAULT '{}';`,
+  // Kinds of reports are checked where they are saved. The files move first: dropping their parent would take them along.
+  `CREATE TABLE dutyReportsNew (
+     id INTEGER PRIMARY KEY, clientId INTEGER NOT NULL REFERENCES clients(id), year INTEGER NOT NULL, kind TEXT NOT NULL, data TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 1, updatedAt TEXT NOT NULL, updatedBy INTEGER);
+   INSERT INTO dutyReportsNew (id, clientId, year, kind, data, version, updatedAt, updatedBy) SELECT id, clientId, year, kind, data, version, updatedAt, updatedBy FROM dutyReports;
+   CREATE TABLE dutyFilesNew (
+     id INTEGER PRIMARY KEY, clientId INTEGER NOT NULL REFERENCES clients(id), reportId INTEGER NOT NULL REFERENCES dutyReportsNew(id) ON DELETE CASCADE, seq INTEGER NOT NULL, name TEXT NOT NULL, content TEXT NOT NULL,
+     sent TEXT, createdAt TEXT NOT NULL, createdBy INTEGER, UNIQUE (reportId, seq));
+   INSERT INTO dutyFilesNew (id, clientId, reportId, seq, name, content, sent, createdAt, createdBy) SELECT id, clientId, reportId, seq, name, content, sent, createdAt, createdBy FROM dutyFiles;
+   DROP TABLE dutyFiles;
+   DROP TABLE dutyReports;
+   ALTER TABLE dutyReportsNew RENAME TO dutyReports;
+   ALTER TABLE dutyFilesNew RENAME TO dutyFiles;
+   CREATE INDEX dutyReportsByYear ON dutyReports(clientId, kind, year);`,
 ]

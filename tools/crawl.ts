@@ -3,7 +3,9 @@ import { mkdirSync } from 'node:fs'
 import { Glob } from 'bun'
 import { launch } from './browser.ts'
 import type { LegalForm } from '../src/server/module.ts'
+import type { Me } from '../src/web/context.tsx'
 import type { PageDef } from '../src/web/registry.ts'
+import { fits } from '../src/web/shell/menu.ts'
 
 const args = process.argv.slice(2)
 const flag = (name: string) => args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3)
@@ -24,11 +26,11 @@ await context.addInitScript(() => {
 })
 await context.request.post(`${base}/api/system.login`, { data: { email, password: 'demo-openkanzlei' } })
 const post = async <T>(name: string, data: object) => (await (await context.request.post(`${base}/api/${name}`, { data })).json()) as T
-const me = await post<{ kind: string; role: string }>('system.me', {})
+const me = await post<Me>('system.me', {})
 const clients = (await post<{ id: number; name: string; legalForm: LegalForm }[]>('clients.list', {})).filter((c) => !flag('client') || c.id === Number(flag('client')))
 
-const fits = (p: PageDef) => !p.path.includes(':') && (!p.only || (p.only === 'staff' ? me.kind === 'staff' : p.only === 'admin' ? me.role === 'admin' : p.only === 'employee' ? me.kind === 'employee' : me.kind === 'client'))
-const urls = defs.filter(fits).flatMap((p) => (p.scope === 'client' ? clients.filter((c) => (!p.forms || p.forms.includes(c.legalForm)) && !defs.some((d) => d.replaces?.includes(p.path) && d.forms?.includes(c.legalForm))).map((c) => `/m/${c.id}${p.path}`) : p.scope === 'self' ? [`/ich${p.path}`] : me.kind === 'staff' ? [p.path || '/'] : []))
+const shown = (p: PageDef) => !p.path.includes(':') && fits(p, me)
+const urls = defs.filter(shown).flatMap((p) => (p.scope === 'client' ? clients.filter((c) => (!p.forms || p.forms.includes(c.legalForm)) && !defs.some((d) => d.replaces?.includes(p.path) && d.forms?.includes(c.legalForm))).map((c) => `/m/${c.id}${p.path}`) : p.scope === 'self' ? [`/ich${p.path}`] : me.kind === 'staff' ? [p.path || '/'] : []))
 
 let bad = 0
 const queue = [...urls]

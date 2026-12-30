@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Plus, SearchCheck } from 'lucide-react'
+import { Inbox, Plus, SearchCheck } from 'lucide-react'
 import { useLocation } from 'wouter'
 import { formatDate } from '~/core/dates.ts'
 import { matterAreas } from '~/core/legal/labels.ts'
@@ -10,6 +10,7 @@ import { Badge, Button, Card, Dialog, Empty, Field, Form, Page, SearchInput, Seg
 import { Due } from '../practice/parts.tsx'
 import { Conflicts } from './Conflicts.tsx'
 import { NewMatter } from './NewMatter.tsx'
+import { ReceiveMessages } from './ReceiveMessages.tsx'
 
 type Row = Out<'legal', 'matters'>[number]
 export const time = (at: string) => `${formatDate(at.slice(0, 10))}, ${at.slice(11, 16)} Uhr`
@@ -21,6 +22,7 @@ export default function Matters() {
   const [search, setSearch] = useState('')
   const [adding, setAdding] = useState(false)
   const [checking, setChecking] = useState(false)
+  const [receiving, setReceiving] = useState(false)
   const { data, error } = api.legal.matters.use({ state })
   const overview = api.legal.overview.use()
   const rows = useMemo(() => {
@@ -30,7 +32,7 @@ export default function Matters() {
   if (error) return <Page title="Akten"><Card><Empty title={error.message} /></Card></Page>
   const next = (key: 'nextDeadline' | 'nextHearing') => data?.map((r) => r[key]).filter((x): x is string => Boolean(x)).sort()[0]
   return (
-    <Page title="Akten" actions={<><Button icon={SearchCheck} onClick={() => setChecking(true)}>Kollision prüfen</Button>{mayWrite && <Button look="primary" icon={Plus} onClick={() => setAdding(true)}>Akte anlegen</Button>}</>}>
+    <Page title="Akten" actions={<><Button icon={SearchCheck} onClick={() => setChecking(true)}>Kollision prüfen</Button>{mayWrite && <Button icon={Inbox} onClick={() => setReceiving(true)}>beA-Eingang</Button>}{mayWrite && <Button look="primary" icon={Plus} onClick={() => setAdding(true)}>Akte anlegen</Button>}</>}>
       {state === 'open' && overview.data && (
         <Stats>
           <Stat label="Offene Akten" value={overview.data.open} />
@@ -60,6 +62,7 @@ export default function Matters() {
         />
       </Card>
       {adding && <NewMatter onClose={() => setAdding(false)} onDone={(id) => navigate(`/akten/${id}`)} />}
+      {receiving && <ReceiveMessages onClose={() => setReceiving(false)} />}
       {checking && <CheckDialog onClose={() => setChecking(false)} />}
     </Page>
   )

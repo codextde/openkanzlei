@@ -67,19 +67,20 @@ const holidayColumns: Column<HolidayRow>[] = [
   ['Offen Tage', 'number', 38, (r) => r.account.open.days + r.account.lastOpen.days], ['Offen', 'money', 54, (r) => r.account.open.pay + r.account.lastOpen.pay],
 ]
 
-type Refund = { name: string; month: string; year: number; pay: number; refund: number }
+type Refund = { name: string; at: string; year: number; pay: number; tariff: number | null; refund: number }
 const refundColumns: Column<Refund>[] = [
-  ['Name', 'text', '*', (r) => r.name], ['Monat', 'text', 90, (r) => formatMonth(r.month)], ['Ausbildungsjahr', 'number', 80, (r) => r.year], ['Ausbildungsvergütung', 'money', 100, (r) => r.pay], ['Erstattung mit 20 % Sozialaufwand', 'money', 120, (r) => r.refund || null],
+  ['Name', 'text', '*', (r) => r.name], ['Monat', 'text', 90, (r) => formatMonth(r.at)], ['Ausbildungsjahr', 'number', 80, (r) => r.year], ['Ausbildungsvergütung', 'money', 100, (r) => r.pay], ['Tarif', 'money', 80, (r) => r.tariff], ['Erstattung', 'money', 100, (r) => r.refund || null],
 ]
 
 export const constructionRoutes: NonNullable<Module['routes']> = {
   'GET /payroll/:clientId/building-training': (c: RouteCtx) => {
     const client = clientOf(c)
     const y = yearOf(c)
-    const rows = trainingRefunds(c.db, client, y).rows.flatMap((p) => p.months.map((m) => ({ name: p.name, ...m })))
+    const { rows: people, scheme } = trainingRefunds(c.db, client, y)
+    const rows = people.flatMap((p) => p.months.map((m) => ({ name: p.name, ...m })))
     const name = `Erstattung Ausbildung ${y} ${client.name}`
     if (c.url.searchParams.get('format') === 'xlsx') return sheet(xlsx([spread('Erstattung', [`Erstattung der Ausbildungsvergütung ${y}`, client.name], refundColumns, rows)]), `${name}.xlsx`)
-    return file(reportPdf(c.db, client, { title: 'Erstattung der Ausbildungsvergütung', subtitle: String(y), content: [table(refundColumns, rows), { text: `Erstattung zusammen ${formatEuro(rows.reduce((n, r) => n + r.refund, 0))}, nach § 19 BBTV.`, bold: true }] }), `${name}.pdf`)
+    return file(reportPdf(c.db, client, { title: 'Erstattung der Ausbildungsvergütung', subtitle: String(y), content: [table(refundColumns, rows), { text: `Erstattung zusammen ${formatEuro(rows.reduce((n, r) => n + r.refund, 0))}${scheme ? ` (${scheme.law}${scheme.extra ? `, mit ${scheme.extra} % Sozialaufwand` : ''})` : ''}.`, bold: true }, ...(scheme ? [{ text: scheme.text }] : [])] }), `${name}.pdf`)
   },
   'GET /payroll/:clientId/building-fund': (c: RouteCtx) => {
     const client = clientOf(c)

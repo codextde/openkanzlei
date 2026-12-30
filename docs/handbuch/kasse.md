@@ -98,7 +98,7 @@ Tippen Sie den Tagesabschluss vom Bon ab oder lesen Sie den Datenexport der Kass
 Für mehrere Tage auf einmal:
 
 1. Speichern Sie an der Kasse den Export als DSFinV-K oder als DFKA-Taxonomie.
-2. Klicken Sie auf „Kassendaten einlesen“ und ziehen Sie die Datei hinein. Beim DSFinV-K-Export nehmen Sie die ZIP-Datei oder alle CSV-Dateien. Das Programm erkennt das Format selbst.
+2. Klicken Sie auf „Kassendaten einlesen“ und ziehen Sie die Datei hinein. Beim DSFinV-K-Export nehmen Sie die ZIP-Datei oder alle CSV-Dateien. Das Programm erkennt das Format selbst, auch die Version 3.0 der DSFinV-K.
 3. Prüfen Sie Tage, Summen und Hinweise. Bis hierher ist nichts gespeichert.
 4. Lassen Sie „Auch in das Kassenbuch übernehmen“ eingeschaltet und prüfen Sie unter „Wohin gebucht wird“ die Konten.
 5. Übernehmen Sie die Abschlüsse.
@@ -135,12 +135,34 @@ Das Programm sucht nach Lücken in den Nummern, Abschlüssen, die nicht aufgehen
 - Das Prüfen bucht nichts. Bleibt der Schalter aus Schritt 3 an, kommen neue Abschlüsse aber in das Kassenbuch.
 - Die Originaldatei bleibt zehn Jahre bei den [Dokumenten](/m/:id/dokumente). „Herausnehmen“ entfernt nur Belege und Prüfergebnisse aus dem Archiv.
 - Den Export der TSE prüft es im Hintergrund. Bei großen Dateien dauert das.
-- Es prüft nicht, ob das oberste Zertifikat der TSE echt ist oder gesperrt wurde.
+- Es vergleicht das oberste Zertifikat der TSE mit denen, die Deutsche Telekom Security, DARZ und D-Trust veröffentlichen. Führen die Zertifikate dorthin, nennt es die Zertifizierung aus der Liste des BSI. Sonst sagt es nur, welche Nummer der Export angibt.
+- Ob ein Zertifikat gesperrt ist, prüft es nur auf Ihren Klick.
+- Kommt der Mandant aus einer anderen Installation von OpenKanzlei, liest es den Export der TSE neu ein und prüft ihn selbst. Die Sperrung prüfen Sie dort noch einmal.
 
 ### Häufige Fehler
 
 - **Ein Befund gilt als Beweis.** Er ist nur ein Hinweis. Ein Storno oder eine Lücke kann einen guten Grund haben. Halten Sie ihn fest.
+- **„Nicht prüfbar“ steht beim Export der TSE.** Die Originaldatei fehlt bei den Dokumenten, zum Beispiel nach einem Umzug. Lesen Sie den Export noch einmal ein.
 - **„Herausnehmen“ wird abgelehnt.** Abschlüsse aus der Datei stehen im Kassenbuch. Löschen oder stornieren Sie dort zuerst die Z-Berichte.
+
+## Echtheit und Sperrung der TSE prüfen
+
+Klicken Sie im Kassenarchiv auf den TSE-Export. Unter „Zertifikate der TSE“ steht, ob die Zertifikate zu einem bekannten Herausgeber führen.
+
+**Sperrung prüfen.** Klicken Sie auf „Sperrung prüfen“. Ihr Server lädt dann die Sperrlisten der Herausgeber. Es zählt der Zeitpunkt der Signatur: Wurde eine TSE später gesperrt, bleiben ältere Belege gültig. Darf Ihr Server nicht ins Internet, laden Sie die Sperrlisten im Browser und wählen „Sperrliste als Datei“.
+
+**Unbekanntes Wurzelzertifikat.** Das ist noch kein Zeichen für eine Fälschung. Nicht jeder Hersteller veröffentlicht sein Zertifikat.
+
+1. Suchen Sie auf der Seite des Herstellers den Fingerabdruck des Wurzelzertifikats. Findet sich nichts, fragen Sie den Hersteller.
+2. Klicken Sie auf „Wurzelzertifikat vergleichen“. Das kann nur die Administration.
+3. Tragen Sie Betreiber, Adresse der Seite und Fingerabdruck ein. Bitte nicht den Fingerabdruck aus dem Export abschreiben.
+4. Klicken Sie auf „Vergleichen und hinterlegen“. Das Zertifikat gilt danach für alle Mandanten.
+
+### Häufige Fehler
+
+- **„Der Fingerabdruck passt nicht zu diesem Zertifikat“ erscheint.** Prüfen Sie, ob Sie den Fingerabdruck des Wurzelzertifikats haben, nicht den eines Zwischenzertifikats. Passt er weiter nicht, fragen Sie den Hersteller, bevor Sie den Daten trauen.
+- **Die Sperrliste ist abgelaufen.** Sperrlisten gelten oft nur einen Tag. Laden Sie die Datei neu.
+- **Die Zertifizierung des BSI ist abgelaufen.** Der Mandant fragt beim Hersteller nach, ob es eine neue gibt oder ob die TSE getauscht werden muss.
 
 ## Kartenzahlungen abrechnen
 

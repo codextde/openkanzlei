@@ -34,7 +34,9 @@ const requireOrder = (first: Held, steps: Held[]) => {
   }
 }
 const phasesOf = (m: Member) => [m, ...m.steps.filter((s) => s.share > 0)]
-const zPosition = z.string().refine((id) => {
+const zPosition = z.string().max(60).refine((whole) => {
+  // Behind the marker stands the row of a municipality.
+  const id = whole.replace(/\.k:a:[\w.]+$/, '')
   const info = positionInfo(id)
   return Boolean(info && !info.sum && info.children.length === 0 && id !== 'passiva.A.V')
 }, 'Diese Position gibt es nicht')
@@ -42,7 +44,7 @@ const zEnd = zDate
 
 export const consolidationApi = {
   groups: firm('abschluss:read', {}, (c) =>
-    c.db.all<Group & { parent: string }>('SELECT g.id, g.name, g.parentId, g.taxRate, g.shareView, c.name AS parent FROM consolidationGroups g JOIN clients c ON c.id = g.parentId ORDER BY g.name').flatMap((g) => {
+    c.db.all<Group & { parent: string }>('SELECT g.id, g.name, g.parentId, g.taxRate, g.shareView, c.name AS parent FROM consolidationGroups g JOIN clients c ON c.id = g.parentId WHERE g.municipal = 0 ORDER BY g.name').flatMap((g) => {
       const members = memberList(c.db, g.id)
       return [g.parentId, ...members.map((m) => m.clientId)].every((id) => c.can('abschluss:read', id)) ? [{ ...g, members: members.map((m) => m.name) }] : []
     }),
@@ -51,13 +53,14 @@ export const consolidationApi = {
     const group = requireGroup(c, i.id, 'read')
     const members = memberList(c.db, i.id)
     const companies = [group.parentId, ...members.map((m) => m.clientId)].map((id) => ({ id, name: getClient(c.db, id).name }))
+    const here = (id: number) => companies.some((x) => x.id === id)
     return {
       ...group, members: members.map((m) => ({ ...m, problem: phasesOf(m).map(methodProblem).find(Boolean) ?? null })), companies,
       figures: c.db.all<{ memberId: number; year: string; equity: number; result: number; paid: number }>('SELECT f.* FROM groupFigures f JOIN groupMembers m ON m.id = f.memberId WHERE m.groupId = ? ORDER BY f.year', [i.id]),
       years: fiscalYears(c.db, group.parentId).map((y) => ({ name: y.name, start: y.start, end: y.end })),
       rates: c.db.all<{ memberId: number; year: string; closing: number; average: number }>('SELECT r.* FROM groupRates r JOIN groupMembers m ON m.id = r.memberId WHERE m.groupId = ?', [i.id]),
-      links: c.db.all<Link & { id: number }>('SELECT id, clientId, account, otherId FROM groupLinks WHERE groupId = ? ORDER BY clientId, account', [i.id]).map((l) => ({ ...l, accountName: getChart(c.db, getClient(c.db, l.clientId)).get(l.account)?.name ?? '' })),
-      stocks: c.db.all<StockRow>('SELECT id, year, sellerId, buyerId, position, amount, margin FROM groupStocks WHERE groupId = ? ORDER BY year DESC, id', [i.id]),
+      links: c.db.all<Link & { id: number }>('SELECT id, clientId, account, otherId FROM groupLinks WHERE groupId = ? ORDER BY clientId, account', [i.id]).filter((l) => here(l.clientId) && here(l.otherId)).map((l) => ({ ...l, accountName: getChart(c.db, getClient(c.db, l.clientId)).get(l.account)?.name ?? '' })),
+      stocks: c.db.all<StockRow>('SELECT id, year, sellerId, buyerId, position, amount, margin FROM groupStocks WHERE groupId = ? ORDER BY year DESC, id', [i.id]).filter((s) => here(s.sellerId) && here(s.buyerId)),
       adjustments: c.db.all<AdjustmentRow>('SELECT id, year, text, debit, credit, amount FROM groupAdjustments WHERE groupId = ? ORDER BY year DESC, id', [i.id]),
     }
   }),
@@ -67,7 +70,7 @@ export const consolidationApi = {
       requireGroup(c, i.id, 'write')
       if (c.db.value('SELECT id FROM groupMembers WHERE groupId = ? AND clientId = ?', [i.id, i.parentId])) throw new AppError('Das Mutterunternehmen ist schon als Tochter eingetragen.', 'parentId')
     }
-    getClient(c.db, i.parentId)
+    if (getClient(c.db, i.parentId).legalForm === 'kommune' && !c.db.value('SELECT 1 FROM consolidationGroups WHERE id = ? AND parentId = ?', [i.id ?? 0, i.parentId])) throw new AppError('Den Gesamtabschluss einer Kommune finden Sie bei ihr unter Kommunal, Gesamtabschluss.', 'parentId')
     const values = { name: i.name, parentId: i.parentId, taxRate: i.taxRate, shareView: i.shareView }
     const id = i.id ?? c.db.insert('consolidationGroups', { ...values, createdAt: new Date().toISOString(), createdBy: c.user.id })
     if (i.id) c.db.update('consolidationGroups', i.id, values)
@@ -155,7 +158,7 @@ export const consolidationApi = {
   linkAccounts: firm('abschluss:read', { groupId: zId, clientId: zId }, (c, i) => {
     requireGroup(c, i.groupId, 'read')
     if (!c.can('abschluss:read', i.clientId)) throw new AppError('Dafür fehlt das Recht.', undefined, 403)
-    return getChart(c.db, getClient(c.db, i.clientId)).all().filter((a) => a.kind === 'customer' || a.kind === 'supplier' || /verbundene/.test(a.name)).map((a) => ({ nr: a.nr, name: a.name }))
+    return getChart(c.db, getClient(c.db, i.clientId)).all().filter((a) => a.kind === 'customer' || a.kind === 'supplier' || /verbundene|Beteiligung|Sondervermögen|Eigenbetrieb|Zweckverb/.test(a.name)).map((a) => ({ nr: a.nr, name: a.name }))
   }),
   saveStock: firm('abschluss:write', { groupId: zId, id: zId.optional(), year: zEnd, sellerId: zId, buyerId: zId, position: zPosition, amount: zCents.positive(), margin: z.number().gt(0).max(100) }, (c, i) => {
     requireMember(c, i.groupId, i.sellerId)

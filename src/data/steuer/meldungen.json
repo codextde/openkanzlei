@@ -28,8 +28,9 @@
     "materials": [["glass", "Glas"], ["paper", "Papier, Pappe, Karton"], ["iron", "Eisenmetalle"], ["aluminium", "Aluminium"], ["cartons", "Getränkekartons"], ["compound", "Sonstige Verbundverpackungen"], ["plastic", "Kunststoffe"], ["other", "Sonstige Materialien"]]
   },
   "minimumTax": {
-    "source": "§§ 58, 62, 83, 84, 87 MinStG",
-    "transition": { "2023": 15, "2024": 15, "2025": 16, "2026": 17 },
+    "source": "§§ 54, 56, 58, 62, 83, 84, 87 MinStG, Stand BGBl. 2026 I Nr. 408",
+    "rate": 15,
+    "transition": { "2023": 15, "2024": 15, "2025": 16, "2026": 17, "2027": 17 },
     "payroll": { "2023": 10, "2024": 9.8, "2025": 9.6, "2026": 9.4, "2027": 9.2, "2028": 9.0, "2029": 8.2, "2030": 7.4, "2031": 6.6, "2032": 5.8 },
     "assets": { "2023": 8.0, "2024": 7.8, "2025": 7.6, "2026": 7.4, "2027": 7.2, "2028": 7.0, "2029": 6.6, "2030": 6.2, "2031": 5.8, "2032": 5.4 },
     "small": { "revenue": 10000000, "profit": 1000000 },

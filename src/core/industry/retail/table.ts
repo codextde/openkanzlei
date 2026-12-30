@@ -21,7 +21,8 @@ export function openTable<F extends string>(platform: Platform, head: string[], 
     if (at[field] < 0 && !optional) throw new SettlementError(`In dieser Datei von ${platforms[platform]} fehlt die Spalte „${known.at(-1)}“ (englisch „${known[0]}“). Bitte laden Sie den Bericht mit allen Spalten herunter.`)
   }
   const get = (row: string[], field: F) => {
-    const value = at[field] < 0 ? '' : (row[at[field]] ?? '').trim()
+    // No platform writes more into a cell, and the kinds are found by patterns.
+    const value = at[field] < 0 ? '' : (row[at[field]] ?? '').trim().slice(0, 1000)
     return /^-+$/.test(value) ? '' : value
   }
   return { rows, get, column: (field) => rows.map((r) => get(r, field)) }

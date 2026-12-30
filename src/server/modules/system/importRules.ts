@@ -8,19 +8,20 @@
  * - texts that hold ids, like "filing:88": `texts`.
  * test/admin/importRules.test.ts fails for a table, a column or a text nobody has decided about.
  */
+import { readPapers } from '../../../core/hr/logbookDls.ts'
 
 export const taken = new Set(
   `clients fiscalYears
   accountOverrides batches clientCharts costCenters entries partners postings documents
   bookingTemplates recurring batchTotals entryNotes
   approvalSteps approvalVotes bookingMemory documentEntries documentMessages documentRuns documentRunSteps documentRunVotes documentTags documentValues documentVersions
-  bankAccounts bankLinks bankMandates bankPayments bankReturns bankRules bankRuns bankStatements bankTransactions
+  bankAccounts bankLinks bankMandates bankPayments bankRepeats bankReturns bankRules bankRuns bankStatements bankTransactions
   opAllowances opClearings opConfirmations opDunningLetters opDunningLines opDunningRuns opInterest opInterestLines opItems opMatches opPartners opVat
   assetBookings assetCountItems assetCounts assetDeductionUses assetDeductions assetEvents assetFiles assetGrants assetLifeTables assetLives assetPriceSplits assetReserveUses assetReserves assetRuns assetSources assets leases loanStatements loans
   reportChecks reportRuns reportShifts reportTalks reportTemplates
   vatAssetYears vatAssets vatIdChecks vatIdQueue vatReturns filingAssessments filingLog filings
   carryQueue closingDeferrals closingEvents closingNotes closingPapers closingPoints closingProvisionYears closingProvisions closingPublications closingSteps closingVersions closingWork closings shareholders taxonomyMappings partnerAssets partnerEntries
-  employeeChanges employeeDocuments employees payAbsences payCarry payClaims payLoans payMovements payNotices payPaid payPlans payRecalc payRecurring payRuns payStatements payslips wageTypes payBonusPools payFundReports payHolidayCarry payShortTime payShortTimeClaims payTariffs payPensionNotices payInsurerAnswers payRequests payDebtorStatements payDisabilityProofs payDisabilityYears paySurveyMonths payCashLines
+  employeeChanges employeeDocuments employees payAbsences payCarry payClaims payLoans payMovements payNotices payPaid payPlans payRecalc payRecurring payRuns payStatements payslips wageTypes payBonusPools payFundReports payHolidayCarry payShortTime payShortTimeClaims payTariffs payPensionNotices payInsurerAnswers payRequests payDebtorStatements payDisabilityProofs payDisabilityYears paySurveyMonths payCashLines payFiles payClaimNotes payAnswers
   hrAbsences hrApplicantEvents hrApplicantFiles hrApplicants hrBalances hrBonuses hrChanges hrCourses hrDeletions hrDrives hrExpenses hrFileAccess hrGoals hrModels hrPaperStates hrPositions hrProfiles hrReminders hrSheets hrShifts hrTalks hrTrainings hrTrips hrVehicles hrYears
   taxAssessments taxDistributions taxDues taxEntries taxFieldDocuments taxItems taxLosses taxPayments taxReceipts taxReturnLog taxReturns taxScenarios
   amlChecks clientContacts clientNotes clientPapers deadlineLog deadlines documentRequests engagementMonths engagements firmTasks postItems requestItems returnDemands taskLog taskSteps
@@ -28,8 +29,8 @@ export const taken = new Set(
   buildCertificates buildLabour buildPartners buildProjects buildRetentions buildSteps buildSupplements buildValuations buildWithheld devSites devStages devUnits devValuations farmAverages farmGains farmHerds farmMoves farmParcels farmPayments farmStock
   healthDays healthDoctors healthPrescriptions healthRules healthWork hotelMeals hotelMonths hotelSplits industryPacks churchActivities churchActivityYears churchAssets churchCapital churchShifts retailSettlements retailStocks estateDues estateLeases estateMeters estateObjects estatePlans estateReadings estateStatements estateTerms estateUnits
   npAccounts npAllowances npCenters npDonations npDues npEntries npFees npHelperYears npHelpers npKeys npMembers npMoves npReceipts npReserves npRuns npUses
-  publicActivities publicAdditions publicAssets publicBankBalances publicBases publicBudgetChanges publicBudgetLines publicBudgets publicDays publicDisclosures publicErrands publicFeeCalcs publicGoods publicGrants publicItems publicLevyRuns publicLives publicMeasures publicMortgages publicNotices publicObjects publicOrders
-  publicPaymentRuns publicPayments publicPlans publicPools publicProducts publicRates publicReliefs publicReminders publicRequests publicReservations publicSales publicSeizures publicSettlements publicTariffs publicTexts publicVatKeys publicYieldReturns publicYields
+  publicActivities publicAdditions publicArrestActs publicArrests publicAssets publicBankBalances publicBases publicBudgetChanges publicBudgetLines publicBudgets publicCourtFiles publicDays publicDisclosures publicErrands publicFeeCalcs publicFrames publicGoods publicGrants publicItems publicLandCases publicLevyRuns publicLives publicMeasures publicMortgages publicNotices publicObjects publicOrders
+  publicPaymentRuns publicPayments publicPlans publicPools publicProducts publicRates publicReliefs publicReminders publicRequests publicReservations publicSales publicSeizures publicServices publicSettlements publicTariffs publicTexts publicVatKeys publicYieldReturns publicYields
   articlePrices articles numberCounters priceLists salesCustomers salesDocs salesExpenses salesLines salesProjects salesRates salesTimes salesWorkers stockMoves subscriptions
   cashBooks cashClosings cashCounts cashEntries cashReports cashTemplates cashTills tillClosings tillFiles tillLines tillReceipts tillRegisters tillTransactions tillUnits
   exchangeControls exchangeExports exchangeGuids exchangeImportItems exchangeImports exchangeMappings exchangeMoves exchangeSent exchangeTerms exchangeWaiting exchangeProposals procedureDocs
@@ -38,7 +39,7 @@ export const taken = new Set(
   advisoryCases advisoryNotices estateCases estateLater charges chargeLetters
   dutiesDone dutyAnswers dutyFiles dutyQuantities dutyReports intrastatLines energyClaims energyPeriods energyUse energyYears researchCosts researchHours researchProjects researchYears landProperties landDues landFacts landNotices landRates landRemissions
   withholdingCertificates withholdingEmptied withholdingIgnored withholdingOptions withholdingOrders withholdingParties withholdingPayments withholdingReturns
-  legalAssessments legalClaimEntries legalClaims legalDictations legalDocuments legalEnforcements legalFees legalHearings legalMatters legalMessages legalNotes legalParties`.split(/\s+/),
+  legalAssessments legalClaimEntries legalClaims legalDictations legalDocuments legalEnforcements legalFees legalHearings legalMatters legalMessages legalNotes legalParties legalReceived`.split(/\s+/),
 )
 
 const access = 'Personen, Zugänge und Rechte'
@@ -58,7 +59,7 @@ export const left: Record<string, string> = {
   hrJoiners: links, intakes: links, intakeFiles: links, waitingAccess: links,
   feeInvoices: fees, feeLines: fees, feePayments: fees, feeDeductions: fees, feeDunnings: fees, feeExpenses: fees, offers: fees, workTimes: fees, workTimers: fees,
   legalTimes: fees, legalExpenses: fees, legalInvoices: fees, legalMoney: fees, legalMoneyBooks: fees, legalOutlays: fees,
-  consolidationGroups: group, groupMembers: group, groupLinks: group, groupRates: group, groupFigures: group, groupSteps: group, groupStocks: group, groupAdjustments: group, groupReports: group, reportGroupMembers: group,
+  consolidationGroups: group, groupMembers: group, groupLinks: group, groupRates: group, groupFigures: group, groupSteps: group, groupStocks: group, groupAdjustments: group, groupReports: group, reportGroupMembers: group, publicBodies: group, publicBodyYears: group, publicGroupYears: group, publicValuations: group,
   assistantCalls: chats, assistantChats: chats, assistantMessages: chats, assistantDrafts: chats,
   notices: signals, portalReads: signals, viewLog: signals, webhookDeliveries: signals, documentDisposalItems: signals,
   appointmentSlots: dates, appointments: dates,
@@ -107,7 +108,7 @@ const itemTables: Record<string, string> = { partner: 'partners', cost: 'costCen
 
 /** "table.column" or "table.column:jsonKey" → the table of its number, or how to rewrite it. A JSON key with {} behind it holds an object whose own keys are numbers. */
 export const columns: Record<string, Rule> = {
-  'approvalSteps.people': 'users', 'documentRunSteps.people': 'users', 'documentRunSteps.groups': 'documentGroups', 'legalMessages.documents': 'documents', 'legalEnforcements.documents': 'documents', 'legalEnforcements.input:claimIds': 'legalClaims',
+  'approvalSteps.people': 'users', 'documentRunSteps.people': 'users', 'documentRunSteps.groups': 'documentGroups', 'legalMessages.documents': 'documents', 'legalMessages.record:personIds': 'legalParties', 'legalEnforcements.documents': 'documents', 'legalEnforcements.input:claimIds': 'legalClaims',
   'assetBookings.refId': (v, a) => a.find({ asset: 'assets', grant: 'assetGrants', lease: 'leases', loan: 'loans' }[a.row.source as string] ?? '', v as number),
   'withholdingPayments.orderId': 'withholdingOrders',
   'auditRuns.state:last': 'entries',
@@ -137,12 +138,14 @@ export const columns: Record<string, Rule> = {
     return typeof list[21] === 'number' ? JSON.stringify(list.with(21, a.find('documents', list[21]))) : v
   },
   'npDues.feeId': 'npFees',
+  // Papers of a car that nobody can read would keep the list of cars from opening.
+  'hrVehicles.papers': (v) => { const papers = readPapers(v); return papers && JSON.stringify(papers) },
   'payBonusPools.data:ratings{}': 'employees', 'clients.settings:numbers{}': 'employees',
   'payslips.data:loanId': 'payLoans',
   'researchCosts.data:hours{}': 'researchProjects',
   'publicLevyRuns.data:objectId': 'publicObjects', 'publicNotices.lines:objectId': 'publicObjects',
   'publicPaymentRuns.lines:itemId': 'publicItems', 'publicReliefs.items': 'publicItems', 'publicReminders.items:id': 'publicItems', 'publicRequests.claims:items': 'publicItems',
-  'publicDisclosures.feeItemId': 'publicItems', 'publicSales.paymentId': 'publicPayments', 'publicSettlements.paymentId': 'publicPayments', 'publicSettlements.runId': 'publicPaymentRuns', 'publicSettlements.pairId': 'publicSettlements',
+  'publicDisclosures.feeItemId': 'publicItems', 'publicLandCases.feeItemId': 'publicItems', 'publicSales.paymentId': 'publicPayments', 'publicSettlements.paymentId': 'publicPayments', 'publicSettlements.runId': 'publicPaymentRuns', 'publicSettlements.pairId': 'publicSettlements',
   'taxReturns.data:client': 'clients', 'taxReturns.filedData:client': 'clients', 'taxReturns.data:parent': 'clients', 'taxReturns.filedData:parent': 'clients',
   // What was handed in, compared digit by digit with today: [payment, party, …].
   'withholdingReturns.lines': (v, a) => JSON.stringify((JSON.parse(String(v)) as [number, number, ...unknown[]][]).map(([payment, party, ...rest]) => [a.find('withholdingPayments', payment), a.find('withholdingParties', party), ...rest])),
@@ -176,8 +179,8 @@ export const texts: Record<string, string[]> = {
   'portalRequests.ref': ['closing:point:{closingPoints}', 'tax:{taxReturns}:special:s{shareholders}', 'tax:{taxReturns}:*', 'entry:{entries}', 'posting:{entries}:*'],
   'deadlines.ref': [
     'return:{clients}:other:{taxReturns}', 'return:{clients}:kapest:{taxDistributions}', 'return:{clients}:*', 'taxdue:{clients}:{taxDues}', 'assessment:{clients}:{taxAssessments}:court', 'assessment:{clients}:{taxAssessments}', 'filingAssessment:{clients}:{filingAssessments}',
-    'payment:{clients}:*', 'accounts:{clients}:*', 'publication:{clients}:*', 'payroll:{clients}:*', 'lsta:{clients}:*', 'sv:{clients}:*', 'ustva:{clients}:*', 'ustsva:{clients}:*', 'zm:{clients}:*', 'oss:{clients}:*',
-    'legal:{legalMatters}:limitation:{legalClaims}', 'legal:{legalMatters}:*', 'post:{postItems}', 'aml:{amlChecks}', 'paper:{clientPapers}',
+    'payment:{clients}:*', 'prepayment:{clients}:*', 'interest:{clients}:*', 'accounts:{clients}:*', 'publication:{clients}:*', 'payroll:{clients}:*', 'lsta:{clients}:*', 'sv:{clients}:*', 'ustva:{clients}:*', 'ustsva:{clients}:*', 'zm:{clients}:*', 'oss:{clients}:*',
+    'legal:{legalMatters}:limitation:{legalClaims}', 'legal:{legalMatters}:order:{legalClaims}', 'legal:{legalMatters}:*', 'post:{postItems}', 'aml:{amlChecks}', 'paper:{clientPapers}',
     'estate:{estateCases}:later:{estateLater}', 'estate:{estateCases}:*', 'kug:{payShortTime}:*', 'svz:{clients}:*', 'debtor:{clients}:{payClaims}', 'disability:{clients}:*', 'survey:{clients}:*', 'duty:{clients}:*', 'relief:energy:{clients}:*', 'relief:research:{clients}:*', 'relief:transparency:{clients}:*', 'withholding:{clients}:bescheinigung-{withholdingCertificates}-*', 'withholding:{clients}:bau-{withholdingParties}-*', 'withholding:{clients}:anordnung-{withholdingOrders}-*', 'withholding:{clients}:*',
     'public:capital:{clients}:{publicActivities}:*',
     'return:land:{landFacts}', 'return:land-remission:{landRemissions}', 'objection:land:{landNotices}', 'payment:land:{landDues}',
@@ -194,9 +197,9 @@ export const texts: Record<string, string[]> = {
   ...Object.fromEntries(['data', 'filedData'].flatMap((c) => ['id', 'partner'].map((key) => [`taxReturns.${c}:${key}`, taxEntries]))),
   'taxFieldDocuments.path': [...taxEntries.slice(0, -1).map((id) => `*/${id}${id.endsWith('*') ? '' : '/*'}`), ...['p{clients}/*', 'p{clients}-*'].map((id) => `partnership:*/${id}`), '*'],
   'taxItems.key': ['special:s{shareholders}', '*'],
-  'firmTasks.ref': ['legal:{legalMatters}:*'],
+  'firmTasks.ref': ['legal:{legalMatters}:receipt:{legalReceived}', 'legal:{legalMatters}:*'],
   'payAbsences.ref': ['leave:{hrAbsences}'],
-  'payMovements.ref': ['trip:{hrTrips}:*', 'time:payout:{hrBalances}', 'time:{employees}:*', 'goal:{employees}:*', 'lob:*:{employees}', 'retirement:{employees}', 'file:*:{employees}:*:*'],
+  'payMovements.ref': ['trip:{hrTrips}:*', 'time:payout:{hrBalances}', 'time:{employees}:*', 'goal:{employees}:*', 'lob:*:{employees}', 'retirement:{employees}:*', 'retirement:{employees}', 'credit:{employees}:*', 'credit:{employees}', 'file:*:{employees}:*:*'],
   'hrReminders.ref': ['document:{employees}:{documents}:*', 'training:{employees}:{hrCourses}:*', 'certificate:{employees}:{hrAbsences}', '*:{employees}:*'],
   'liquidityMoves.ref': ['opos:{entries}', 'entry:{recurring}:*', 'own:{liquidityItems}:*', 'vat:*', 'payroll:*', 'plan:*', 'rec:*'],
   'exchangeMoves.state:skipped': ['opening:{fiscalYears}', 'bookings:{fiscalYears}', 'control:{fiscalYears}'],

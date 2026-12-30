@@ -1,9 +1,7 @@
-import { decodeText } from '../../../../core/bank/csv.ts'
-import { readSettlements } from '../../../../core/industry/retail/read.ts'
-import { type Platform, platforms, type ReadResult, type Settlement, SettlementError } from '../../../../core/industry/retail/types.ts'
+import { type Platform, platforms, type ReadResult, type Settlement } from '../../../../core/industry/retail/types.ts'
 import { sum } from '../../../../core/money.ts'
 import { type Db, json } from '../../../db.ts'
-import { AppError, type Client } from '../../../module.ts'
+import type { Client } from '../../../module.ts'
 import { saveDocument } from '../../files/service.ts'
 
 export interface Imported {
@@ -27,15 +25,8 @@ function onlyNew(db: Db, clientId: number, s: Settlement): Settlement | null {
   return { ...s, rows, payouts, total: sum(rows.map((r) => r.amount)), payoutId: `${s.payoutId}/${same.length + 1}` }
 }
 
-/** Reads a file and keeps each payout once. The file itself goes to the documents, as the voucher of the entries. */
-export function importFile(db: Db, client: Client, file: { name: string; mime: string; bytes: Uint8Array }, userId: number | null): Imported {
-  let result: ReadResult
-  try {
-    result = readSettlements(decodeText(file.bytes))
-  } catch (error) {
-    if (error instanceof SettlementError) throw new AppError(error.message, 'file')
-    throw error
-  }
+/** Keeps each payout of a file once. The file itself goes to the documents, as the voucher of the entries. */
+export function importFile(db: Db, client: Client, file: { name: string; mime: string; bytes: Uint8Array }, result: ReadResult, userId: number | null): Imported {
   return db.tx(() => {
     const fresh = result.settlements.map((s) => onlyNew(db, client.id, s)).filter((s) => s !== null)
     const report = { platform: result.platform, added: fresh.length, known: result.settlements.length - fresh.length, skipped: result.skipped }

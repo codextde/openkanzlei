@@ -3,6 +3,7 @@ import { splitCsv } from '../bank/csv.ts'
 import { addDays, isDate, weekday, year } from '../dates.ts'
 import { type Cents, parseCents } from '../money.ts'
 import { holidays, type Place } from '../tax/deadlines.ts'
+import type { ArrestRule } from './arrest.ts'
 import { reminderFee } from './dunning.ts'
 import type { ReminderFee } from './state.ts'
 
@@ -27,7 +28,7 @@ export type VisitResult = keyof typeof visitResults
 
 export interface EnforcementRule {
   sources: { name: string; url: string }[]
-  laws: Record<'seize' | 'wages' | 'account' | 'declare' | 'lift' | 'order' | 'report' | 'night' | 'plan' | 'assist' | 'costs' | 'disclose' | 'enter' | 'goods' | 'sale' | 'land', string> & { /** Why a bank waits a month before it pays. */ wait: string | null }
+  laws: Record<'seize' | 'wages' | 'account' | 'declare' | 'lift' | 'order' | 'report' | 'night' | 'plan' | 'assist' | 'costs' | 'disclose' | 'enter' | 'goods' | 'sale' | 'land' | 'arrest', string> & { /** Why a bank waits a month before it pays. */ wait: string | null }
   /** Words that make a copy enforceable, Art. 24 VwZVG. */
   clause: string | null
   fee: Steps | Extract<ReminderFee, { kind: 'share' }> | null
@@ -48,7 +49,10 @@ export interface EnforcementRule {
   assist: { amount: Cents; law: string; who: string } | null
   disclosure: DisclosureRule
   sale: SaleRule
-  land: { fee: Base | null; feeLaw: string }
+  /** null: the enforcement law of the state names no arrest. */
+  arrest: ArrestRule | null
+  /** `fee`: for a mortgage; `sale`: for asking the court to sell the land or put it under receivership. */
+  land: { fee: Base | null; feeLaw: string; sale: (Base & { /** Smallest claim that costs a fee. */ from?: Cents }) | null; saleLaw: string }
 }
 export interface DisclosureRule {
   /** Earliest day of the appointment: a month after the summons was served, or the end of the two weeks for paying. */

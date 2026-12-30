@@ -61,3 +61,4 @@ export function fundRates(key: keyof typeof funds, month: string): FundRates | n
   return rate ? { ...rate, flatMonth: funds[key].flatMonth } : null
 }
 export const levyTax = rules.levyTax
+export const payLimits = rules.payLimit

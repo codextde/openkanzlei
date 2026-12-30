@@ -40,6 +40,8 @@ export interface BzstRow {
   /** Hundredths of a percent. */
   rate: number
   relief: { by: 'certificate' | 'limit'; rate: number; share: number | null; from: IsoDate | null; to: IsoDate | null } | null
+  /** Kulturorchestererlass, § 50 Abs. 4 Nr. 2 EStG */
+  orchestra?: { attached: boolean } | null
   tax: Cents
   soli: Cents
 }
@@ -109,8 +111,8 @@ const after: Column[] = [
   ['Freistellungsbescheinigung erteilt von (TT.MM.JJJJ) (*)', (r) => (r.relief?.by === 'certificate' ? formatDate(r.relief.from) : '')],
   ['Freistellungsbescheinigung erteilt bis (TT.MM.JJJJ) (*)', (r) => (r.relief?.by === 'certificate' ? formatDate(r.relief.to) : '')],
   ['Warum liegt keine Verpflichtung zum Einbehalt und zur Abführung der Steuer vor? (*)', (r) => (r.relief ? reasons[r.relief.by] : '')],
-  ['Freistellung nach § 50 (4) EStG in Verbindung mit dem Kulturorchestererlass', () => ''],
-  ['Freistellungsbescheinigung Kulturorchestererlass wird beigefügt', () => ''],
+  ['Freistellung nach § 50 (4) EStG in Verbindung mit dem Kulturorchestererlass', (r) => (r.orchestra ? 'x' : '')],
+  ['Freistellungsbescheinigung Kulturorchestererlass wird beigefügt', (r) => (r.orchestra?.attached ? 'x' : '')],
   ['Einbehaltener Steuerbetrag (Euro, Cent) *', (r) => money(r.tax)],
   ['Einbehaltener Solidaritätszuschlag (Euro, Cent) *', (r) => money(r.soli)],
   ['Nutzung grenzüberschreitende Steuergestaltung', () => ''],

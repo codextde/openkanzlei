@@ -52,6 +52,7 @@ function people(db: Db, results: Result[], run: RunRow, client: Client): Plan[] 
   const list: Plan[] = []
   const byPerson = new Map<number, Result[]>()
   const pooled = new Map<string, Plan>()
+  const settings = payrollSettings(client)
   for (const r of results) byPerson.set(r.employeeId, [...(byPerson.get(r.employeeId) ?? []), r])
   for (const [employeeId, rows] of byPerson) {
     const now = rows.at(-1)!.slip.person
@@ -83,7 +84,9 @@ function people(db: Db, results: Result[], run: RunRow, client: Client): Plan[] 
       const { name: payee, iban, reference } = line.payee!
       if (line.payee!.pooled) {
         const key = payeeKey(line)
-        const known = pooled.get(key) ?? { group: 'plan', name: payee, iban, amount: 0, account: payAccount(db, client, payrollAccounts[client.chart].claims), text: [reference, line.nr === '5160' ? 'Versorgungsumlage' : 'Zusatzversorgung', label].filter(Boolean).join(' '), date: run.payDate, ref: `payroll:${run.id}:fund:${pooled.size + 1}`, other: null, problem: ibanProblem(iban) }
+        const sea = line.nr === '8016' || line.nr === '5170'
+        const to = iban ?? (sea ? settings.insurers['98094032']?.iban || null : null)
+        const known = pooled.get(key) ?? { group: 'plan', name: payee, iban: to, amount: 0, account: payAccount(db, client, payrollAccounts[client.chart].claims), text: [reference, sea ? `Betriebsnummer ${settings.companyNumber} Seemannskasse` : line.nr === '5160' ? 'Versorgungsumlage' : 'Zusatzversorgung', label].filter(Boolean).join(' '), date: run.payDate, ref: `payroll:${run.id}:fund:${pooled.size + 1}`, other: null, problem: ibanProblem(to) }
         pooled.set(key, { ...known, amount: known.amount + amount })
         continue
       }

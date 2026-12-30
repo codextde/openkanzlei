@@ -35,7 +35,7 @@ export const work: Topic = {
       id: 'job', title: 'Lohnsteuerbescheinigung', perPerson: true, list: 'Arbeitgeber', name: 'employer', form: 'N',
       fields: [
         text('employer', 'Arbeitgeber'), money('gross', 'Bruttoarbeitslohn', { hint: 'Nr. 3' }), money('wageTax', 'Lohnsteuer', { hint: 'Nr. 4' }), money('soli', 'Solidaritätszuschlag', { hint: 'Nr. 5' }), money('church', 'Kirchensteuer', { hint: 'Nr. 6 und 7' }),
-        money('extraordinary', 'Abfindung und Lohn für mehrere Jahre', { hint: 'Nr. 10 und 19' }), money('benefits', 'Kurzarbeitergeld, Zuschuss zum Mutterschaftsgeld', { hint: 'Nr. 15' }), money('travelFree', 'Steuerfreier oder pauschal versteuerter Fahrtkostenzuschuss', { hint: 'Nr. 17 und 18' }),
+        money('extraordinary', 'Abfindung und Lohn für mehrere Jahre', { hint: 'Nr. 10 und 19, nicht zusätzlich unter Nr. 3' }), money('benefits', 'Kurzarbeitergeld, Zuschuss zum Mutterschaftsgeld', { hint: 'Nr. 15' }), money('travelFree', 'Steuerfreier oder pauschal versteuerter Fahrtkostenzuschuss', { hint: 'Nr. 17 und 18' }),
         money('pensionEmployer', 'Rentenversicherung, Anteil Arbeitgeber', { hint: 'Nr. 22', form: 'VOR' }), money('pensionOwn', 'Rentenversicherung, eigener Anteil', { hint: 'Nr. 23', form: 'VOR' }), money('health', 'Krankenversicherung, eigener Beitrag', { hint: 'Nr. 25', form: 'VOR' }),
         money('care', 'Pflegeversicherung', { hint: 'Nr. 26', form: 'VOR' }), money('unemployment', 'Arbeitslosenversicherung', { hint: 'Nr. 27', form: 'VOR' }),
       ],

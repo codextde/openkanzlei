@@ -40,6 +40,8 @@ export const caseTypes = {
   Anzahlungsaufloesung: { label: 'Anzahlung verrechnet', to: 'advance' },
   Forderungsentstehung: { label: 'Verkauf auf Rechnung', to: both('1410', '1210'), ask: true },
   Forderungsaufloesung: { label: 'Rechnung bezahlt', to: both('1410', '1210'), ask: true },
+  // What staff pay on top of a benefit in kind; since version 3.0.
+  ZuzahlungSachbezug: { label: 'Zuzahlung zum Sachbezug', to: 'revenue', ask: true },
   ZuschussEcht: { label: 'Zuschuss', to: both('2709', '4839'), ask: true },
   ZuschussUnecht: { label: 'Zuschuss zum Verkauf', to: 'revenue', ask: true },
   Geldtransit: { label: 'Geldtransit', to: both('1360', '1460') },
@@ -57,7 +59,8 @@ export const isCaseType = (text: string): text is CaseType => Object.hasOwn(case
 
 export const paymentTypes = { Bar: 'Bar', ECKarte: 'EC-Karte', Kreditkarte: 'Kreditkarte', ElZahlungsdienstleister: 'Zahlungsdienst', Guthabenkarte: 'Guthabenkarte', Unbar: 'Unbar', Keine: 'Ohne Zahlung' } as const
 export type PaymentType = keyof typeof paymentTypes
-export const isPaymentType = (text: string): text is PaymentType => Object.hasOwn(paymentTypes, text)
+/** The official examples write „keine“ where the specification says „Keine“. */
+export const paymentTypeOf = (text: string): PaymentType | undefined => (Object.keys(paymentTypes) as PaymentType[]).find((t) => t.toLowerCase() === text.toLowerCase())
 
 export interface SalesCase {
   type: CaseType

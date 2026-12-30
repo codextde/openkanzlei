@@ -5,6 +5,7 @@ import { checklist, positionOf, purposes } from '../../../core/audit/programme.t
 import { json } from '../../db.ts'
 import { AppError, type Client, client, type ClientCtx, defineModule, fileResponse, type Permission, type RouteCtx, zCents, zDate, zId } from '../../module.ts'
 import { fiscalYear, saveClientSetting } from '../clients/index.ts'
+import { namesFor } from '../documents/access.ts'
 import { getDocument, readDocument, saveDocument } from '../files/service.ts'
 import { getChart } from '../ledger/chart.ts'
 import { amountSets, bookOf, courseOf, pickAmounts, settingsOf, structureOf, trades, tradeSource } from './analysis.ts'
@@ -124,7 +125,8 @@ export default defineModule({
       const file = findFile(c.db, fy)
       if (!file) return null
       const view = viewFile(c.db, c.client, fy, file)
-      return { ...view, open: openPoints(view) }
+      const named = namesFor(c, c.clientId)
+      return { ...view, positions: view.positions.map((p) => ({ ...p, papers: p.papers.map((x) => ({ ...x, name: named(x.documentId, x.name) })) })), open: openPoints(view) }
     }),
     startFile: write({ ...year, purpose: z.enum(keysOf(purposes)) }, (c, i) => {
       const id = startFile(c.db, c.client, yearOf(c, i.fiscalYearId), i.purpose, c.user)

@@ -1,4 +1,5 @@
 import { formatDate, formatMonth } from '../../../core/dates.ts'
+import { numberAt } from '../../../core/legal/library/citation.ts'
 import { quotedAt } from '../../../core/legal/library/place.ts'
 import { visibleClients } from '../../access.ts'
 import type { Db } from '../../db.ts'
@@ -42,8 +43,11 @@ function needles(w: LawRow): string[] {
 const most = 2000
 
 /** The clients whose notes, letters, objections and opinions quote a work or one place of it, as far as this person may read them. */
-export function quotingClients(c: Ctx, work: LawRow, key: string | null): Quoting[] {
-  const words = needles(work)
+export const quotingClients = (c: Ctx, work: LawRow, key: string | null): Quoting[] => clientsWith(c, needles(work), (text) => quotedAt(text, work, key))
+/** The same for a decision, by its file number. */
+export const clientsWithRuling = (c: Ctx, r: { fileNumber: string }): Quoting[] => clientsWith(c, [r.fileNumber.slice(-5)], (text) => numberAt(text, r.fileNumber))
+
+function clientsWith(c: Ctx, words: string[], find: (text: string) => number): Quoting[] {
   const params = Object.fromEntries(words.map((w, i) => [`w${i}`, `%${w.replace(/[%_]/g, '_')}%`]))
   const any = (column: string) => `(${words.map((_, i) => `${column} LIKE $w${i}`).join(' OR ')})`
   const found: (Found & { what: string })[] = sources.flatMap((s) =>
@@ -59,7 +63,7 @@ export function quotingClients(c: Ctx, work: LawRow, key: string | null): Quotin
   }
   const clients = new Map<number, Quoting>()
   for (const { clientId, text, ...f } of found) {
-    const at = quotedAt(text, work, key)
+    const at = find(text)
     if (at < 0) continue
     // The title stands above the snippet already.
     const start = text.startsWith(f.title) && at >= f.title.length ? f.title.length : 0

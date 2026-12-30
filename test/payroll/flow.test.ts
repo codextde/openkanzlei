@@ -21,7 +21,7 @@ async function firm(settings: object = {}): Promise<{ client: Client; clientId: 
   return { client, clientId: client.id }
 }
 const person = (o: object = {}) => ({
-  firstName: 'Kim', lastName: 'Muster', birthDate: '1988-04-02', street: 'Weg 1', zip: '74523', city: 'Schwäbisch Hall', start: '2024-01-01', salary: 3_500_00, taxClass: 1, taxIdNumber: '40817264370', insurer: AOK, svNumber: makeSvNumber('15', '1988-04-02', 'M', '01'), activityKey: '223232121', hazardClass: '310', iban: IBAN, ...o,
+  firstName: 'Kim', lastName: 'Muster', birthDate: '1988-04-02', street: 'Weg 1', zip: '74523', city: 'Schwäbisch Hall', start: '2024-01-01', salary: 3_500_00, taxClass: 1, taxIdNumber: '40817264370', insurer: AOK, svNumber: makeSvNumber('15', '1988-04-02', 'M', '01'), activityKey: '223422211', hazardClass: '310', iban: IBAN, ...o,
 })
 const add = async (clientId: number, o: object = {}) => (await w.call<{ id: number }>('payroll.createPerson', { clientId, record: person(o) })).id
 async function lock(clientId: number, month: string): Promise<number> {

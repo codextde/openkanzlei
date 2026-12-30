@@ -2,8 +2,7 @@ import { z } from 'zod'
 import { endOfMonth, formatMonth, today } from '../../../core/dates.ts'
 import { checkRecord } from '../../../core/payroll/checks.ts'
 import { hourlyRate } from '../../../core/payroll/lines.ts'
-import { peopleColumns, readMovements, readPeople } from '../../../core/payroll/imports.ts'
-import { insurerList } from '../../../core/payroll/params.ts'
+import { type MovementFile, peopleColumns, type readPeople } from '../../../core/payroll/imports.ts'
 import { type RecordInput, zRecord } from '../../../core/payroll/record.ts'
 import { attachKinds, calculated, counted, countProblem, standardWageTypes, svKinds, taxKinds, units, wageKinds, type WageType } from '../../../core/payroll/wagetypes.ts'
 import type { Db } from '../../db.ts'
@@ -33,8 +32,7 @@ const typeOf = (types: Map<string, WageType>, nr: string): WageType => {
 }
 
 /** Matches a file with movement data against the client; stores it when `commit` is set. */
-export function importMovements(db: Db, c: Client, month: string, text: string, o: { commit: boolean; map: Record<string, string>; userId: number | null }) {
-  const file = readMovements(text, month)
+export function importMovements(db: Db, c: Client, month: string, file: MovementFile, o: { commit: boolean; map: Record<string, string>; userId: number | null }) {
   const map = { ...clientSetting<Record<string, string>>(c, 'payrollImport', {}), ...o.map }
   const types = wageTypes(db, c.id)
   const people = new Map(employees(db, c.id, { who: 'active', date: endOfMonth(`${month}-01`) }).map((e) => [String(e.number), e]))
@@ -63,8 +61,7 @@ export function importMovements(db: Db, c: Client, month: string, text: string, 
 const columnOf = (key: PropertyKey | undefined) => peopleColumns.find((x) => x.key === key)?.label ?? 'Angaben'
 
 /** Employee list with master data and the yearly sums of the program used before; stores it when `commit` is set. */
-export function importPeople(db: Db, c: Client, text: string, commit: boolean, userId: number | null) {
-  const file = readPeople(text, insurerList)
+export function importPeople(db: Db, c: Client, file: ReturnType<typeof readPeople>, commit: boolean, userId: number | null) {
   const known = new Map(employees(db, c.id, { who: 'all' }).map((e) => [e.number, e]))
   const seen = new Set<number>()
   const weeks = file.rows.flatMap((r) => (r.record.week ? [{ kind: r.record.kind ?? 'employee', week: r.record.week }] : []))

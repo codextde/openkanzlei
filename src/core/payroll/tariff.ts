@@ -1,6 +1,6 @@
-import { addMonths, type IsoDate, startOfMonth } from '../dates.ts'
+import { addDays, addMonths, diffDays, type IsoDate, startOfMonth } from '../dates.ts'
 import { type Cents, percentOf, round } from '../money.ts'
-import { weekHours } from './kinds.ts'
+import { unpaidAbsences, weekHours } from './kinds.ts'
 import type { EmployeeRecord } from './record.ts'
 
 /** Collective pay tables. No tables in here: the browser works with the same functions. */
@@ -59,7 +59,7 @@ export interface Tariff {
 export type Place = NonNullable<EmployeeRecord['tariff']>
 type Paid = Pick<EmployeeRecord, 'tariff' | 'week' | 'workState' | 'salary' | 'payKind'>
 
-export const newPlace = (table: string, group: string, step: number, since: IsoDate): Place => ({ table, group, step, since, next: null, stopped: false, hours: null, guarantee: 0, fund: true })
+export const newPlace = (table: string, group: string, step: number, since: IsoDate): Place => ({ table, group, step, since, next: null, stopped: false, hours: null, guarantee: 0, fund: true, extraLevy: false })
 
 export const versionAt = (t: Tariff, date: IsoDate): TariffVersion | undefined => t.versions.findLast((v) => v.from <= date)
 export const fullHours = (t: Tariff, place: Place, date: IsoDate, state: string): number | null => place.hours ?? versionAt(t, date)?.hours ?? t.hours ?? t.hoursByState?.[state] ?? null
@@ -95,16 +95,42 @@ export function allowancesOn(t: Tariff, e: Paid, date: IsoDate, state: string): 
   return [...own, ...(place.guarantee ? [{ nr: '1430' as const, name: 'Garantiebetrag', amount: round(place.guarantee * part) }] : [])].filter((a) => a.amount)
 }
 
+/** Time that does not count for the next step. */
+export interface StepBreak {
+  from: IsoDate
+  to: IsoDate
+}
+/** § 17 Abs. 3 TVöD and TV-L: maternity leave, 39 weeks of sickness and less than a month in a calendar year count like work. */
+export function stepBreaks(agreement: AgreementKey | null, absences: { kind: string; start: IsoDate; end: IsoDate }[]): StepBreak[] {
+  if (agreement !== 'vka' && agreement !== 'bund' && agreement !== 'tvl') return []
+  const away = absences.flatMap((a) => {
+    const from = a.kind === 'sick' ? addDays(a.start, 39 * 7) : a.start
+    return (a.kind === 'sick' || (unpaidAbsences as readonly string[]).includes(a.kind)) && a.kind !== 'maternity' && from <= a.end ? [{ from, to: a.end }] : []
+  }).sort((a, b) => a.from.localeCompare(b.from))
+  const years = away.flatMap((b) => {
+    const list: StepBreak[] = []
+    for (let y = Number(b.from.slice(0, 4)); y <= Number(b.to.slice(0, 4)); y++) list.push({ from: b.from > `${y}-01-01` ? b.from : `${y}-01-01`, to: b.to < `${y}-12-31` ? b.to : `${y}-12-31` })
+    return list
+  })
+  const days = (year: string) => years.filter((b) => b.from.startsWith(year)).reduce((n, b) => n + diffDays(b.from, b.to) + 1, 0)
+  return years.filter((b) => days(b.from.slice(0, 4)) >= 30)
+}
+const later = (since: IsoDate, reached: IsoDate, breaks: StepBreak[]) =>
+  breaks.reduce((day, b) => {
+    const from = b.from > since ? b.from : since
+    return b.to < from || from >= day ? day : addDays(day, diffDays(from, b.to) + 1)
+  }, reached)
+
 export interface NextStep {
   /** First day with the new pay. */
   from: IsoDate
   place: Place
 }
-export function nextStep(t: Tariff, place: Place): NextStep | null {
+export function nextStep(t: Tariff, place: Place, breaks: StepBreak[] = []): NextStep | null {
   const row = t.versions.at(-1)?.amounts[place.group]
   if (place.stopped || !row || row.slice(place.step).every((a) => a === null)) return null
   const months = t.steps.find((r) => inGroups(r.groups, place.group))?.months[place.step - 1]
-  const reached = place.next ?? (months ? addMonths(place.since, months) : null)
+  const reached = place.next ?? (months ? later(place.since, addMonths(place.since, months), breaks) : null)
   if (!reached) return null
   const first = startOfMonth(reached)
   return { from: t.stepFrom === 'month' || reached === first ? first : addMonths(first, 1), place: { ...place, step: place.step + 1, since: reached, next: null, guarantee: 0 } }
@@ -159,7 +185,7 @@ interface Entry {
   note: string | null
 }
 /** Master data with the pay that follows from the table: new versions and steps become changes of their own. */
-export function withPay<C extends Entry>(list: C[], tables: Tariff[], state: string): (C & { derived?: true })[] {
+export function withPay<C extends Entry>(list: C[], tables: Tariff[], state: string, breaksOf: (t: Tariff) => StepBreak[] = () => []): (C & { derived?: true })[] {
   const result: (C & { derived?: true })[] = []
   let now = {} as EmployeeRecord
   list.forEach((c, n) => {
@@ -167,9 +193,10 @@ export function withPay<C extends Entry>(list: C[], tables: Tariff[], state: str
     const t = now.tariff && tables.find((x) => x.id === now.tariff!.table)
     if (!t) return void result.push(c)
     const until = list[n + 1]?.validFrom ?? '9999-12-31'
+    const breaks = breaksOf(t)
     for (let day: IsoDate | null = c.validFrom; day; ) {
       let place: Place = now.tariff!
-      for (let s = nextStep(t, place); s && s.from <= day; s = nextStep(t, place)) place = s.place
+      for (let s = nextStep(t, place, breaks); s && s.from <= day; s = nextStep(t, place, breaks)) place = s.place
       // A step the new table no longer has: the time in the next one begins with the table.
       const row = versionAt(t, day)?.amounts[place.group]
       if (row && row[place.step - 1] === null && row.findIndex((a) => a !== null) >= place.step) place = { ...place, step: row.findIndex((a) => a !== null) + 1, since: versionAt(t, day)!.from, next: null }
@@ -178,7 +205,7 @@ export function withPay<C extends Entry>(list: C[], tables: Tariff[], state: str
       if (day === c.validFrom) result.push({ ...c, patch: { ...c.patch, ...patch } })
       else result.push({ ...c, id: 0, validFrom: day, patch, note: patch.tariff ? `${stepName(t, place.step)} nach Tarif` : 'Neue Tariftabelle', derived: true })
       now = { ...now, ...patch }
-      const coming = [nextStep(t, place)?.from, t.versions.find((v) => v.from > day!)?.from].filter((d): d is IsoDate => Boolean(d) && d! < until).sort()
+      const coming = [nextStep(t, place, breaks)?.from, t.versions.find((v) => v.from > day!)?.from].filter((d): d is IsoDate => Boolean(d) && d! < until).sort()
       day = coming[0] ?? null
     }
   })

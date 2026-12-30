@@ -10,6 +10,7 @@ import { depreciate, saveAsset } from './assets.ts'
 import { type Books, booksOf, configOf, fiscalYearOf, saveConfig } from './base.ts'
 import { adopt, createBudget, saveLine } from './budget.ts'
 import { carryForward, closeYear, saveOpening, saveText } from './closing.ts'
+import { bodies, shareList } from './demoBodies.ts'
 import { assetList, openingList, planList, productList, rateList, supplierList, tariffList, yearTexts } from './demoData.ts'
 import { day, finishYear, invest, levies, levyRun, runYear, type Town } from './demoYear.ts'
 import { businesses, closeTaxes, taxes } from './demoTax.ts'
@@ -75,6 +76,7 @@ export async function demo(db: Db): Promise<void> {
   })
   await finishYear(town)
   businesses(town, getClient(db, id))
+  db.tx(() => bodies(town))
   if (year(today()) === y) {
     carryForward(by.chief, fiscalYearOf(by.chief, y)!)
     createBudget(by.clerk, y + 1, { copy: true })
@@ -98,7 +100,7 @@ function base(t: Town): void {
 function opening(t: Town): void {
   const { clerk } = t.by
   const eve = `${t.y - 2}-12-31`
-  const balances: Record<string, number> = { ...openingList }
+  const balances: Record<string, number> = { ...openingList, ...shareList }
   const add = (account: string, amount: number) => (balances[account] = (balances[account] ?? 0) + amount)
   for (const a of assetList) {
     const id = saveAsset(clerk, { name: a.name, account: a.account, product: a.product, lifeKey: a.life, acquired: a.start, start: a.start, cost: a.cost, months: a.years && a.years * 12, lifeReason: null, location: a.location, note: null, orderId: null })

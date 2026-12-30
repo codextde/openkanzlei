@@ -244,10 +244,56 @@ Vorauszahlungen: zum 10.03.2027 250,00`
   test('liest Art, Jahr, Datum, Beträge und Vermerke', () => {
     const r = readAssessmentText(text)
     expect(r).toMatchObject({ kind: 'est', year: 2025, date: '2026-11-12', taxNumber: '57/123/45678', main: 9_120_00, soli: 0, church: 729_60, payable: -412_40, taxable: 52_310_00, provisional: true, reserved: false })
-    expect(r.prepayments).toEqual([{ due: '2027-03-10', amount: 250_00 }])
+    expect(r.account.map((l) => [l.period, l.due, l.amount])).toEqual([['2027-Q1', '2027-03-10', 250_00]])
     const { lines, found } = matchAmounts([{ label: 'Werbungskosten', theirs: -2_300_00 }, { label: 'Bruttoarbeitslohn', theirs: 60_000_00 }, { label: 'Spenden', theirs: -50_00 }], r.amounts)
     expect(found).toBe(2)
     expect(lines.map((l) => l.theirs)).toEqual([-1_890_00, 60_000_00, -50_00])
+  })
+  test('Bescheid für Ehegatten: Spalten nach ihren Namen, zwei Kirchen, zweite Seite, Zinsen', () => {
+    const r = readAssessmentText(`Finanzamt Musterstadt  Datum:  12.11.2026
+B e s c h e i d für 2 0 2 5 über
+Einkommensteuer, Solidaritätszuschlag und Kirchensteuer
+Festsetzung
+evangelische  röm-katholische
+Einkommensteuer  Kirchensteuer  Kirchensteuer
+€  Ehefrau  Ehemann
+Festgesetzt werden  52.100,00  2.140,30  2.140,30
+Abzug vom Lohn
+- des Ehemannes  -30.000,00  0,00  -200,00
+bereits gezahlt  10.000,00  1.500,00  1.500,00
+Solidaritäts-  Zinsen  Insgesamt
+zuschlag  zur Einkommensteuer
+€  €  €
+Festgesetzt werden  2.623,20  45,00
+bereits gezahlt  2.000,00  0,00  15.000,00
+Bitte zahlen Sie 13.848,80 € bis zum 15.12.2026 durch Überweisung.
+Ehemann  Ehefrau  Insgesamt
+Einkünfte aus nichtselbständiger Arbeit
+Bruttoarbeitslohn  30.650  102.106
+Arbeitnehmerpauschbetrag  -1.230
+Einkünfte  29.420  99.813
+Summe der Einkünfte  29.420  99.813  129.233
+- Ermäßigung für haushaltsnahe Dienstleistungen  -300
+- Ermäßigung für Handwerkerleistungen  -600
+zu versteuerndes Einkommen  110.155`)
+    expect(r).toMatchObject({ kind: 'est', year: 2025, date: '2026-11-12', main: 52_100_00, soli: 2_623_20, church: 4_280_60, interest: 45_00, payable: 13_848_80, taxable: 110_155_00 })
+    // Wage tax and payments together: what is fixed less what is still asked for.
+    expect(r.credited).toBe(45_200_00)
+    const own = ['Thomas: Bruttoarbeitslohn', 'Lena: Bruttoarbeitslohn', 'Thomas: Arbeitnehmer-Pauschbetrag', 'Lena: Arbeitnehmer-Pauschbetrag', 'Thomas: Einkünfte aus nichtselbständiger Arbeit', 'Lena: Einkünfte aus nichtselbständiger Arbeit', 'Summe der Einkünfte', 'Haushaltsnahe Leistungen und Handwerker', 'Zu versteuerndes Einkommen']
+    const { lines, found } = matchAmounts(own.map((label) => ({ label, theirs: /Pausch/.test(label) ? -1_230_00 : /Haus/.test(label) ? -950_00 : 7 })), r.amounts)
+    expect(lines.map((l) => l.theirs)).toEqual([30_650_00, 102_106_00, -1_230_00, -1_230_00, 29_420_00, 99_813_00, 129_233_00, -900_00, 110_155_00])
+    // One allowance for two people stays with nobody.
+    expect(found).toBe(7)
+  })
+  test('Reihenfolge Einkommensteuer, Kirchensteuer, Solidaritätszuschlag', () => {
+    expect(readAssessmentText('Bescheid\nfür  2025  über\nEinkommensteuer,  Solidaritätszuschlag\nund Kirchensteuer\nFestsetzung\nEinkommen-  Kirchensteuer  Solidaritäts-  Insgesamt\nsteuer  Ehemann  zuschlag\nFestgesetzt werden  17.900,00  1.611,00  984,50\ndemnach zu viel gezahlt  400,00  30,00  20,00  450,00')).toMatchObject({ main: 17_900_00, church: 1_611_00, soli: 984_50, payable: -450_00, credited: 20_945_50 })
+  })
+  test('Gewerbesteuerbescheid einer Stadt: Betrag, Zinsen, Vorauszahlungen und weitere Jahre', () => {
+    const r = readAssessmentText('Gewerbesteuerbescheid\nDatum: 12.02.2027\nJahr  neuer Messbetrag  alter Messbetrag  Hebesatz %  neue Jahressteuer  alte Jahressteuer  Änderung\n2024  2.000,00  1.500,00  400  8.000,00  6.000,00  2.000,00\n2025  3.000,00  2.000,00  400  12.000,00  8.000,00  4.000,00\nVorauszahlungen 2027\n15.05.2027  3.000,00')
+    expect(r).toMatchObject({ kind: 'gewst', year: 2024, years: [2024, 2025], main: 8_000_00, credited: 6_000_00, payable: 2_000_00 })
+    expect(r.account.map((l) => [l.period, l.amount])).toEqual([['2027-Q2', 3_000_00]])
+    expect(r.amounts).toContainEqual({ label: 'Steuermessbetrag', amount: 2_000_00 })
+    expect(readAssessmentText('Bescheid für 2024 über die\nGewerbesteuer\nFestsetzung\nFestgesetzt werden 9.400,00\nBerechnungsgrundlagen zur Gewerbesteuer\nGewerbesteuermessbetrag 2.000,00').kind).toBe('gewst')
   })
   test('erkennt andere Bescheide', () => {
     expect(readAssessmentText('Bescheid für 2025 über den Gewerbesteuermessbetrag\nDatum 01.10.2026').kind).toBe('gewstm')

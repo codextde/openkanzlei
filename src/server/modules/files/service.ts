@@ -135,6 +135,13 @@ export function forgetBytes(db: Db, shas: string[]): void {
 export function requireOpen(c: { db: Db; user: { id: number } }, doc: Pick<DocumentRow, 'id'>): void {
   if (!c.db.value(`SELECT 1 FROM documents d WHERE d.id = ? AND ${openTo(c.user.id)}`, [doc.id])) throw new AppError('Diesen Beleg gibt es nicht.', undefined, 404)
 }
+/** What people read instead of the name of a document they may not open. */
+export const closedName = 'Beschränktes Dokument'
+/** Names of files in a place that opens them with requireOpen(), e.g. a message: only a limit to named people closes them there. Everywhere else: namesFor() of the documents. */
+export function openNames(c: { db: Db; user: { id: number } }): <T extends string | null>(id: number | null, name: T) => T | string {
+  const sql = `SELECT 1 FROM documents d WHERE d.id = ? AND ${openTo(c.user.id)}`
+  return (id, name) => (id === null || name === null || c.db.value(sql, [id]) ? name : closedName)
+}
 /** Limited papers never go into a package for others; whoever may see them hands them over. */
 export const limitedNote = (count: number): string => `${count === 1 ? 'Ein Dokument ist' : `${count} Dokumente sind`} auf einzelne Personen beschränkt und ${count === 1 ? 'fehlt' : 'fehlen'} hier. Wer sie sehen darf, gibt sie einzeln heraus.`
 

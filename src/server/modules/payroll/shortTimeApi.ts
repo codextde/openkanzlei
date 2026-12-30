@@ -23,7 +23,7 @@ const claim = { caseId: zId, month: zMonth }
 
 export const shortTimeApi = {
   shortTime: client('lohn:read', { year: z.number().int().min(2020).max(2100) }, (c, i) => ({
-    cases: cases(c.db, c.clientId), claims: claims(c.db, c.client, `${i.year}-01`, `${i.year}-12`), check: agencyCheck(c.db, c.client), sick: sickClaims(c.db, c.client, i.year),
+    cases: cases(c.db, c.clientId), claims: claims(c.db, c.client, `${i.year}-01`, `${i.year}-12`).map(({ list: _, ...claim }) => claim), check: agencyCheck(c.db, c.client), sick: sickClaims(c.db, c.client, i.year),
     companyNumber: payrollSettings(c.client).companyNumber, seasonal: payrollSettings(c.client).construction.fund !== 'none', iban: c.client.iban,
     departments: [...new Set(employees(c.db, c.clientId, { who: 'active' }).flatMap((e) => (e.department ? [e.department] : [])))].sort((a, b) => a.localeCompare(b, 'de')),
   })),

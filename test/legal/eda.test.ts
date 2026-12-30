@@ -15,7 +15,8 @@ const part = (record: string, from: number, length: number) => record.slice(from
 
 test('file for the Mahngericht: records, positions and control sums of the published description, format 4.0.00', () => {
   const { bytes, name } = courtOrderFile(order)
-  expect(name).toBe('MB0001')
+  // The courts take nothing but files of the type EDA (Justiz NRW, Hinweise April 2019, II 2 a and b).
+  expect(name).toBe('MB0001.EDA')
   expect(bytes.length % 128).toBe(0)
   const records = Array.from({ length: bytes.length / 128 }, (_, n) => new TextDecoder('latin1').decode(bytes.slice(n * 128, (n + 1) * 128)))
   const kind = (r: string) => r.slice(0, 9)
@@ -64,6 +65,39 @@ test('part payments: rest of the debt, old interest as a sum before the claim', 
 })
 test('claims the file has no room for are refused with a reason', () => {
   expect(() => courtOrderFile({ ...order, catalogue: 19 })).toThrow('Wohnung')
+  expect(() => courtOrderFile({ ...order, catalogue: 38 })).toThrow('Familiengericht')
   expect(() => courtOrderFile({ ...order, catalogue: null })).toThrow('Katalognummer')
   expect(() => courtOrderFile({ ...order, key: '123' })).toThrow('Kennziffer')
+})
+
+/** Examples the courts print in "Die maschinelle Bearbeitung der gerichtlichen Mahnverfahren", February 2021. */
+const recordsOf = (o: CourtOrder) => {
+  const { bytes } = courtOrderFile(o)
+  return Array.from({ length: bytes.length / 128 }, (_, n) => new TextDecoder('latin1').decode(bytes.slice(n * 128, (n + 1) * 128)))
+}
+const muster: CourtOrder = {
+  ...order, catalogue: 43, date: '2018-03-27', instructedOn: '2018-03-20', trial: { zip: '70190', city: 'Stuttgart' },
+  creditor: { kind: 'mr', name: 'Muster', firstName: 'Max', street: 'Oberes Wasser 5', zip: '70173', city: 'Stuttgart', representative: '' }, debtor: { kind: 'mr', name: 'Lustlos', firstName: 'Ludger', street: 'In der Klemme 1', zip: '70173', city: 'Stuttgart', representative: '' },
+  entries: [entry({ date: '2018-02-02', text: 'Rechnung', amount: 123_45, interest: 'consumer', interestFrom: '2018-03-02' })],
+}
+test('the application the courts print as an example: the same names, claim and interest', () => {
+  const by = (k: string) => recordsOf(muster).find((r) => r.startsWith(k))!
+  const ag = [by('01AG   01'), by('01AG   03'), by('01AG   04')]
+  expect([part(ag[0]!, 10, 1), part(ag[0]!, 46, 35).trim(), part(ag[0]!, 81, 35).trim(), part(ag[1]!, 10, 35).trim(), part(ag[1]!, 45, 5), part(ag[1]!, 50, 27).trim(), part(ag[2]!, 10, 6)]).toEqual(['1', 'Ludger', 'Lustlos', 'In der Klemme 1', '70173', 'Stuttgart', '170190'])
+  // Warenlieferung 43 of 2 February 2018 over 123.45, five points above the base rate a year from 2 March 2018.
+  expect([part(by('01ASPK'), 10, 2), part(by('01ASPK'), 92, 6), part(by('01ASPK'), 104, 10)]).toEqual(['43', '180202', '0000012345'])
+  expect([part(by('01ZINS'), 10, 5), part(by('01ZINS'), 15, 2), part(by('01ZINS'), 17, 6)]).toEqual(['05000', 'B1', '180302'])
+})
+test('the receipt the courts print: 1 application, 9 records, catalogue numbers 11, amounts 125.00, 1 claim', () => {
+  const records = recordsOf({ ...muster, catalogue: 11, entries: [{ ...muster.entries[0]!, amount: 125_00 }] })
+  const end = records.at(-1)!
+  expect([part(end, 11, 7), part(end, 18, 7), part(end, 25, 7), part(end, 32, 14), part(end, 61, 7)].map(Number)).toEqual([1, 9, 11, 125_00, 1])
+  expect(records).toHaveLength(11)
+})
+test('representatives by the legal form, as in the printed examples 2 and 3', () => {
+  const company = (name: string, representative: string) => recordsOf({ ...order, debtor: { ...order.debtor, kind: 'company', name, representative } }).find((r) => r.startsWith('01AGGV'))!
+  expect([part(company('ESW Eisenwerke GmbH', 'Peter Knoll'), 10, 35).trim(), part(company('ESW Eisenwerke GmbH', 'Peter Knoll'), 45, 35).trim()]).toEqual(['Geschäftsführer', 'Peter Knoll'].map((t) => t.replace('ä', '\u201e').replace('ü', '\u0081')))
+  expect(part(company('Schuster und Bauer KG', 'Franz Schuster'), 10, 35).trim()).toBe('Komplement\u201er')
+  // Without its GmbH a GmbH & Co. KG is one of the most frequent faults of applications.
+  expect(() => company('Reder Bau GmbH & Co. KG', 'Emil Schade')).toThrow('Komplementärin')
 })

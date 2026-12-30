@@ -42,7 +42,7 @@ export function AbroadFields({ r, set, disabled, from }: FormProps) {
           </section>
         ))}
         {exempt && <SplitFields a={a} change={change} disabled={disabled} />}
-        <p className="text-sm text-muted">Die Einsätze gelten mit ihren eigenen Daten, auch für schon abgerechnete Monate. Nicht abgedeckt sind hypothetische Steuern, die Rückfallklauseln (§ 50d EStG) und die betriebliche Altersversorgung während des Einsatzes.</p>
+        <p className="text-sm text-muted">Die Einsätze gelten mit ihren eigenen Daten, auch für schon abgerechnete Monate. Steuerfrei bleibt der Lohn am Ende nur, wenn der Mitarbeiter in seiner Steuererklärung die Steuer im Einsatzland nachweist (§ 50d Abs. 8 und 9 EStG). Beim Lohnsteuerabzug spielt das keine Rolle.</p>
       </div>
     </Card>
     {(r.commuter || r.inbound) && <BorderFields {...{ r, set, disabled, from }} />}
@@ -79,6 +79,7 @@ function StayFields({ s, all, set, disabled, remove }: { s: Stay; all: Stay[]; s
 
       <Fields columns={2}><Field label="Lohnsteuer"><Select value={s.tax} onChange={(tax) => set({ tax })} options={stayTaxes} disabled={disabled} /></Field></Fields>
       {s.tax !== 'home' && <PaperFields c={s.certificate} set={certificate} disabled={disabled} />}
+      {s.tax !== 'home' && <div className="max-w-[640px]"><Switch checked={s.hypoTax} disabled={disabled} onChange={(hypoTax) => set({ hypoTax })} label="Hypothetische Steuer einbehalten" hint="Der Betrieb behält die Steuer ein, die in Deutschland anfiele, und zahlt dafür die Steuer im Einsatzland. Die Beiträge zur Sozialversicherung rechnet das Programm ohne diesen Abzug, bitte mit der Krankenkasse klären" /></div>}
       <Fields columns={2}><Field label="Sozialversicherung" hint={social.text}><Select value={s.sv} onChange={(sv) => set({ sv })} options={{ german: 'Bleibt in Deutschland (Ausstrahlung)', foreign: 'Geht auf das Einsatzland über' }} disabled={disabled} /></Field></Fields>
       {social.proof && (
         <div className="max-w-[640px]">

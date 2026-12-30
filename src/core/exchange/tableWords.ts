@@ -101,7 +101,8 @@ function guess<F extends string>(header: string[], list: Record<F, string[]>): M
     for (const field of Object.keys(list) as F[]) {
       const word = list[field][rank]
       if (mapping[field] !== undefined || !word) continue
-      const index = names.findIndex((n, i) => n === norm(word) && !taken.has(i))
+      const wanted = norm(word)
+      const index = names.findIndex((n, i) => n === wanted && !taken.has(i))
       if (index >= 0) (mapping[field] = index), taken.add(index)
     }
   }

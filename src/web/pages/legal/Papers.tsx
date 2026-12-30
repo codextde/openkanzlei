@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { Download, EllipsisVertical, FileText, Pencil, Plus, RefreshCw, Trash2, Upload } from 'lucide-react'
+import { Download, EllipsisVertical, FileText, Landmark, Pencil, Plus, RefreshCw, Trash2, Upload } from 'lucide-react'
 import { useLocation } from 'wouter'
 import { formatDate } from '~/core/dates.ts'
 import { api, type ApiError, upload } from '../../api.ts'
 import { Badge, Button, Callout, Card, confirm, DateInput, Dialog, DropZone, Empty, Field, Fields, Form, Menu, SearchInput, Segmented, Select, Switch, Table, TextInput, toast } from '../../kit/index.ts'
 import type { LibraryData } from './AddLaws.tsx'
+import { StateLaws } from './StateLaws.tsx'
 import { lawHref } from './lawPlace.ts'
 
 type Paper = LibraryData['papers'][number]
@@ -30,6 +31,7 @@ export function Papers({ library, onAdd }: { library: LibraryData; onAdd: () => 
   const [, navigate] = useLocation()
   const [filter, setFilter] = useState('')
   const [editing, setEditing] = useState<Paper | null>(null)
+  const [states, setStates] = useState(false)
   const { letters: feed, papers, mayChange } = library
   const load = api.legal.loadLetterFeed.useMutation({ success: ({ added }) => (added === 0 ? 'Nichts Neues' : added === 1 ? 'Ein neues Schreiben' : `${added} neue Schreiben`) })
   const save = api.legal.saveLetterFeed.useMutation({ onSuccess: (_, i) => i.bmf && load.mutate({}) })
@@ -43,6 +45,7 @@ export function Papers({ library, onAdd }: { library: LibraryData; onAdd: () => 
         <Switch checked={feed.bmf} disabled={!mayChange || save.isPending} onChange={(bmf) => save.mutate({ bmf })} label="Neue Schreiben des Bundesministeriums der Finanzen" hint="Einmal am Tag liest der Server Ihrer Kanzlei die Liste des Ministeriums: Datum, Thema und Link. Den Text laden Sie bei Bedarf dazu." />
         {feed.bmf && (feed.checkedAt || feed.error) && <p className="mt-2 text-sm text-muted flex flex-wrap items-center gap-2">{feed.error ? <span className="text-bad">Zuletzt gescheitert: {feed.error}</span> : `Zuletzt nachgesehen am ${formatDate(feed.checkedAt!.slice(0, 10))}`}{mayChange && <Button size="sm" look="quiet" icon={RefreshCw} busy={load.isPending} onClick={() => load.mutate({})}>Jetzt nachsehen</Button>}</p>}
       </Card>
+      {mayChange && <Card title="Landesrecht" actions={<Button size="sm" icon={Landmark} onClick={() => setStates(true)}>Landesrecht laden</Button>}><p className="text-muted">Kommunalabgaben, Kirchensteuer, Gemeindeordnung: Jedes Land hat sein eigenes Portal. Das Programm führt Sie hin und nimmt mehrere Gesetze auf einmal.</p></Card>}
       <Card flush title={papers.length > 8 ? 'Erlasse, Schreiben und Landesrecht' : undefined} actions={papers.length > 8 && <SearchInput value={filter} onChange={setFilter} placeholder="Thema oder Aktenzeichen" />}>
         <Table<Paper>
           rows={rows} rowKey={(p) => p.id} onRow={(p) => navigate(lawHref(p.slug))}
@@ -64,6 +67,7 @@ export function Papers({ library, onAdd }: { library: LibraryData; onAdd: () => 
         />
       </Card>
       {editing && <PaperForm paper={editing} onClose={() => setEditing(null)} />}
+      {states && <StateLaws state={library.state} onClose={() => setStates(false)} />}
     </>
   )
 }

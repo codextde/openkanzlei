@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { zipSync } from 'fflate'
 import { tarFiles } from '../../src/core/cash/tse/tar.ts'
-import { writeTar } from '../../src/core/cash/tse/write.ts'
-import { signReceipts, writeDsfinvk } from '../../src/core/cash/write.ts'
+import { type LogEvent, writeTar } from '../../src/core/cash/tse/write.ts'
+import { processData, signReceipts, utcTime, writeDsfinvk } from '../../src/core/cash/write.ts'
 import type { Client } from '../../src/server/module.ts'
 import { checkPending } from '../../src/server/modules/cash/devices.ts'
 import { runImport } from '../../src/server/modules/cash/import.ts'
@@ -238,6 +238,33 @@ describe('receipts against the TSE', () => {
     ])
     expect(finding('tseCompare', { from: '2026-12-01', to: '2026-12-01' })).toMatchObject({ count: 2, rows: [{ text: 'Transaktion 3 der TSE hat keinen Beleg.', amount: 8_90, date: '2026-12-01', time: '09:20' }, { receipt: '6', text: 'Transaktion 6 fehlt in der TSE.' }] })
   })
+  test('version 3.0 signs the items on their own: they count for the receipt they name', async () => {
+    const days = twoDays()
+    const text = (s: string) => `"${s.replaceAll('"', '""')}"`
+    const criteria = (uid: string, place = '') => [uid, place, '', ''].map(text).join('_')
+    const kinds: Record<string, string> = { Beleg: 'Kassenbeleg-V2', AVTraining: 'Training-V2', AVVorbestellung: 'Vorbestellung-V2' }
+    let [transaction, counter] = [0, 0]
+    const sign = (time: string, processType: string, processData: string): LogEvent[] => {
+      const at = { transaction: ++transaction, clientId: 'SN-0815' }
+      return [{ ...at, time, counter: ++counter, operation: 'startTransaction' }, { ...at, time, counter: ++counter, operation: 'finishTransaction', processType, processData }]
+    }
+    const events = days.closings.flatMap((c) => c.receipts).flatMap((r) => {
+      if (r.type === 'AVBestellung') r.type = 'AVVorbestellung'
+      const time = utcTime(r.end)
+      const items = sign(time, r.type === 'AVTraining' ? 'TrainingPositionen-V2' : 'Positionen-V2', `${criteria(r.uid, r.group)}^${r.lines.map((l) => `${l.quantity}_1_${text(l.text)}_${(l.price / 100).toFixed(2)}`).join('^')}`)
+      const closing = sign(time, kinds[r.type]!, `${criteria(r.uid, r.group)}^${processData(r).split('^').slice(1).join('^')}`)
+      r.tse = { ...r.tse!, transaction, counter }
+      return [...items, ...closing]
+    })
+    await send([['kasse.zip', zipOf(days, { 'tse.tar': tarOf(events) })]])
+    expect((await words()).at(-1)).toBe('Belege und TSE stimmen überein: 11 Vorgänge mit gleicher Art und gleichem Betrag.')
+    // The same signatures, but the export lacks the third receipt: both its transactions stand alone.
+    days.closings[0]!.receipts.splice(2, 1)
+    w = await world()
+    c = testClient(w.db, { legalForm: 'einzelunternehmen' })
+    await send([['kasse.zip', zipOf(days, { 'tse.tar': tarOf(events) })]])
+    expect(await words()).toContain('Zu 2 Vorgängen der TSE fehlt der Beleg: Transaktion 5 und 6.')
+  })
   test('transactions outside the loaded closings and of other tills are no finding', async () => {
     const days = twoDays()
     const others = days.events.filter((e) => e.transaction === 11).map((e) => ({ ...e, transaction: 12, counter: e.counter + 2, clientId: 'SN-9999' }))
@@ -295,5 +322,5 @@ test('demo: the receipts add up to what is booked, the checks have something to 
     expect(days.reduce((n, c) => n + c.total, 0)).toBe(db.value<number>("SELECT SUM(amount) FROM cashEntries WHERE clientId = ? AND date = ? AND text LIKE 'Tageseinnahmen%'", [id, days.at(-1)!.date])!)
   }
   expect(tillFindings(db, id).filter((f) => f.count).map((f) => f.check)).toEqual(['receiptGaps', 'voids', 'lineVoids', 'training', 'discounts', 'tseCompare'])
-  expect(tillFiles(db, id).find((f) => f.device)).toMatchObject({ pending: false, device: { log: [{ tone: 'good', text: expect.stringMatching(/^Alle [\d.]+ Signaturen stimmen\.$/) }, {}, {}, {}], comparison: [{ tone: 'bad' }] } })
+  expect(tillFiles(db, id).find((f) => f.device)).toMatchObject({ pending: false, device: { log: [{ tone: 'good', text: expect.stringMatching(/^Alle [\d.]+ Signaturen stimmen\.$/) }, {}, {}], trust: [{ tone: 'good' }, { tone: 'good', text: expect.stringMatching(/^Keines der Zertifikate ist gesperrt/) }], comparison: [{ tone: 'bad' }] } })
 }, 30_000)

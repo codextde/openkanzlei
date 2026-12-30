@@ -10,10 +10,11 @@ import { Activities } from './Activities.tsx'
 import { Officers } from './Officers.tsx'
 import { ProductDialog, Products } from './Products.tsx'
 import { Settings } from './Settings.tsx'
+import { OwnFrame } from './OwnFrame.tsx'
 import { budgetStates, NewYear, type TownScope, useYear } from './shared.tsx'
 import { TownVat } from './TownVat.tsx'
 
-type Tab = 'uebersicht' | 'produkte' | 'zustaendig' | 'steuern' | 'umsatzsteuer' | 'einstellungen'
+type Tab = 'uebersicht' | 'produkte' | 'zustaendig' | 'steuern' | 'umsatzsteuer' | 'einstellungen' | 'rahmen'
 
 export default function Overview() {
   const scope = useYear()
@@ -23,18 +24,19 @@ export default function Overview() {
   const mayWrite = useCan('rewe:write')
   const tab = (params.get('ansicht') ?? 'uebersicht') as Tab
   if (!info) return <Page title="Gemeinde"><Spinner /></Page>
-  if (!info.ready) return <Page title="Gemeinde" narrow><SetUp clientId={scope.clientId} info={info} /></Page>
+  if (!info.ready) return <Page title="Gemeinde" narrow><SetUp clientId={scope.clientId} info={info} /><OwnFrame clientId={scope.clientId} /></Page>
   const full: TownScope = { ...scope, info }
   return (
     <Page title="Gemeinde" hint={`${info.system}, ${info.stateName}`} actions={tab === 'produkte' && mayWrite && <Button look="primary" icon={Plus} onClick={() => setAdding(true)}>Produkt anlegen</Button>}>
       <NewYear />
-      <Tabs<Tab> value={tab} onChange={(ansicht) => setParams({ ansicht }, { replace: true })} items={[{ value: 'uebersicht', label: 'Übersicht' }, { value: 'produkte', label: 'Produkte', count: info.products.length }, { value: 'zustaendig', label: 'Zuständigkeiten' }, { value: 'steuern', label: 'Betriebe und Steuern' }, { value: 'umsatzsteuer', label: 'Umsatzsteuer' }, { value: 'einstellungen', label: 'Einstellungen' }]} />
+      <Tabs<Tab> value={tab} onChange={(ansicht) => setParams({ ansicht }, { replace: true })} items={[{ value: 'uebersicht', label: 'Übersicht' }, { value: 'produkte', label: 'Produkte', count: info.products.length }, { value: 'zustaendig', label: 'Zuständigkeiten' }, { value: 'steuern', label: 'Betriebe und Steuern' }, { value: 'umsatzsteuer', label: 'Umsatzsteuer' }, { value: 'einstellungen', label: 'Einstellungen' }, ...(info.own ? [{ value: 'rahmen' as const, label: 'Eigener Rahmen' }] : [])]} />
       {tab === 'uebersicht' && <Desk {...full} />}
       {tab === 'produkte' && <Products {...full} />}
       {tab === 'zustaendig' && <Officers {...full} />}
       {tab === 'steuern' && <Activities {...full} />}
       {tab === 'umsatzsteuer' && <TownVat {...full} />}
       {tab === 'einstellungen' && <Settings {...full} />}
+      {tab === 'rahmen' && <OwnFrame clientId={scope.clientId} />}
       {adding && <ProductDialog scope={full} onClose={() => setAdding(false)} />}
     </Page>
   )
@@ -50,7 +52,7 @@ function SetUp({ clientId, info }: { clientId: number; info: Extract<Out<'public
     <Card title="Kontenrahmen einrichten">
       <div className="flex flex-col gap-4">
         <p>Die Gemeinde bekommt den kommunalen Kontenrahmen ihres Landes mit Ergebnis-, Finanz- und Bilanzkonten. Die kaufmännischen Konten werden ausgeblendet. Das geht nur vor der ersten Buchung.</p>
-        {!known && <Callout tone="warn" title={info.state ? 'Das Land dieses Mandanten ist nicht dabei' : 'Beim Mandanten ist kein Land eingetragen'}>{info.reason ?? 'Kontenrahmen, Muster und Fristen weichen von Land zu Land ab.'} Das Programm kennt {names}.</Callout>}
+        {!known && <Callout tone="warn" title={info.state ? 'Das Land dieses Mandanten ist nicht dabei' : 'Beim Mandanten ist kein Land eingetragen'}>{info.reason ?? 'Kontenrahmen, Muster und Fristen weichen von Land zu Land ab.'} Mitgeliefert sind {names}. Für jedes andere Land laden Sie Kontenrahmen und Formulare unten selbst.</Callout>}
         <Field label="Land"><Select value={state} onChange={(v) => setState(v ?? state)} options={info.available.map((a) => ({ value: a.state, label: a.name }))} /></Field>
         <div><Button look="primary" icon={Landmark} disabled={!mayCommit || !state} busy={setUp.isPending} onClick={() => state && setUp.mutate({ clientId, state })}>Einrichten</Button></div>
         {!mayCommit && <p className="text-muted text-sm">Dafür brauchen Sie im Rechnungswesen das Recht zum Festschreiben.</p>}

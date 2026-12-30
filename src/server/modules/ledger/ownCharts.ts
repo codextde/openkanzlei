@@ -1,11 +1,11 @@
-import { chartRows, type ChartLine, type ChartProps, readChart } from '../../../core/ledger/chartTable.ts'
+import { chartRows, type ChartLine, type ChartProps, type readChart } from '../../../core/ledger/chartTable.ts'
 import { discountAccounts } from '../../../core/ledger/expand.ts'
 import type { Account, ChartName } from '../../../core/ledger/types.ts'
 import { vatRules } from '../../../core/vat/codes.ts'
 import type { Db } from '../../db.ts'
 import { json } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
-import { checkFunctions, places } from './accounts.ts'
+import { checkFunctions } from './accounts.ts'
 import { type Chart, type ChartRow, forgetChart, getChart, rowAccount, standardChart } from './chart.ts'
 
 export interface OwnChart {
@@ -101,8 +101,7 @@ export function copyChart(db: Db, name: string, source: CopySource, userId: numb
   return createChart(db, { name, base, length, lines: chartLines(db, source.id) }, userId)
 }
 
-export function importChart(db: Db, name: string, base: ChartName, rows: string[][], userId: number | null): { id: number; problems: string[] } {
-  const read = readChart(rows, standardChart(base), places)
+export function importChart(db: Db, name: string, base: ChartName, read: ReturnType<typeof readChart>, userId: number | null): { id: number; problems: string[] } {
   if (!read) throw new AppError('In der Datei ist keine Tabelle mit den Spalten Konto und Bezeichnung.', 'file')
   return { id: createChart(db, { name, base, ...read }, userId), problems: read.problems }
 }

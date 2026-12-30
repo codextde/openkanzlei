@@ -67,13 +67,20 @@ export interface SickTopUp {
   text: string | null
 }
 
-/** `net`, `gross`: a whole month at the agreed pay. `benefit`: gross Krankengeld for a calendar day; a whole month of it has 30 days (§ 47 Abs. 1 Satz 7 SGB V). */
-export function sickTopUp({ days, until, net, gross, benefit, calendar }: { days: number; until: IsoDate | null; net: Cents; gross: Cents; benefit: Cents; calendar: number }): Omit<SickTopUp, 'cost' | 'text'> {
+/** Gross Krankengeld for a calendar day, and for how many days. */
+export interface Benefit {
+  rate: Cents
+  days: number
+}
+/** `net`, `gross`: a whole month at the agreed pay. `benefits`: one after the other; a whole month of them has 30 days, the last one takes the difference (§ 47 Abs. 1 Satz 7 SGB V). */
+export function sickTopUp({ until, net, gross, benefits, calendar }: { until: IsoDate | null; net: Cents; gross: Cents; benefits: Benefit[]; calendar: number }): Omit<SickTopUp, 'cost' | 'text'> {
+  const days = benefits.reduce((n, b) => n + b.days, 0)
   const whole = days === calendar
-  const paid = whole ? 30 : days
+  const paid = benefits.map((b, i) => ({ ...b, days: whole && i === benefits.length - 1 ? b.days + 30 - calendar : b.days }))
+  const benefit = paid.reduce((n, b) => n + b.rate * b.days, 0)
   const part = round((net * days) / calendar)
   return {
-    amount: Math.max(0, part - benefit * paid), funded: round((gross * days) / calendar), days,
-    how: [`Nettoentgelt ${formatEuro(net)}${whole ? '' : ` × ${days} von ${calendar} Tagen = ${formatEuro(part)}`}`, `− Krankengeld ${formatEuro(benefit)} × ${paid} Tage = ${formatEuro(benefit * paid)}`, ...(until ? [`Anspruch bis ${formatDate(until)} (§ 22 Abs. 3 TVöD und TV-L, § 23 Abs. 3 TV-Ärzte/VKA)`] : [])],
+    amount: Math.max(0, part - benefit), funded: round((gross * days) / calendar), days,
+    how: [`Nettoentgelt ${formatEuro(net)}${whole ? '' : ` × ${days} von ${calendar} Tagen = ${formatEuro(part)}`}`, `− Krankengeld ${paid.map((b) => `${formatEuro(b.rate)} × ${b.days} ${b.days === 1 ? 'Tag' : 'Tage'}`).join(' + ')} = ${formatEuro(benefit)}`, ...(until ? [`Anspruch bis ${formatDate(until)} (§ 22 Abs. 3 TVöD und TV-L, § 23 Abs. 3 TV-Ärzte/VKA)`] : [])],
   }
 }

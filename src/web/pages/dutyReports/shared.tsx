@@ -34,6 +34,13 @@ export const State = ({ label, value, onChange, hint, only }: { label: ReactNode
 export const Text = ({ label, value, onChange, hint, placeholder }: { label: ReactNode; value: string; onChange: (value: string) => void; hint?: ReactNode; placeholder?: string }) => <Field label={label} hint={hint}><TextInput value={value} onChange={onChange} placeholder={placeholder} /></Field>
 export const Choice = <T extends string>({ label, value, onChange, options, hint }: { label: ReactNode; value: T; onChange: (value: T) => void; options: Record<string, string>; hint?: ReactNode }) => <Field label={label} hint={hint}><Select<T> value={value} onChange={onChange} options={options} /></Field>
 
+/** Several states by their two letters. */
+export function Codes({ label, value, onChange }: { label: ReactNode; value: string[]; onChange: (value: string[]) => void }) {
+  const [text, setText] = useState(value.join(', '))
+  const read = (typed: string) => (setText(typed), onChange([...new Set(typed.toUpperCase().split(/[^A-Z]+/).filter((c) => c in names))]))
+  return <Field label={label} hint={value.length ? value.map(stateName).join(', ') : 'Kürzel mit zwei Buchstaben, zum Beispiel DE, FR'}><TextInput value={text} onChange={read} /></Field>
+}
+
 /** Edits a copy and hands it back with one press. */
 export function Editor<T>({ start, title, hint, size = 'lg', busy, onSave, onRemove, onClose, children }: { start: T; title: string; hint?: string; size?: 'md' | 'lg'; busy: boolean; onSave?: (value: T) => void; onRemove?: () => void; onClose: () => void; children: (value: T, set: (change: Partial<T>) => void) => ReactNode }) {
   const [value, setValue] = useState(start)
@@ -62,11 +69,11 @@ export const Missing = ({ items }: { items: string[] }) => items.length > 0 && (
 )
 
 /** Files for the portal of the BZSt; each later one reports only what changed. */
-export function Files({ report, kind, ready, mayWrite, children }: { report: Report; kind: 'cbcr' | 'dac6'; ready: boolean; mayWrite: boolean; children: ReactNode }) {
+export function Files({ report, kind, ready, mayWrite, children }: { report: Report; kind: 'cbcr' | 'dac6' | 'mintax' | 'platform'; ready: boolean; mayWrite: boolean; children: ReactNode }) {
   const client = useClient()
   const make = api.reliefs.makeDutyFile.useMutation({ success: 'Datei erstellt', onSuccess: ({ id }) => window.location.assign(fileUrl(`reliefs/${client.id}/duty-files/${id}`)) })
   const drop = api.reliefs.dropDutyFile.useMutation({ success: 'Datei verworfen' })
-  const button = mayWrite && <Button size="sm" look="primary" icon={FileDown} disabled={!ready || !report.id} busy={make.isPending} onClick={() => make.mutate({ clientId: client.id, kind, id: report.id! })}>{report.files.length && kind === 'cbcr' ? 'Berichtigung erstellen' : 'Datei erstellen'}</Button>
+  const button = mayWrite && <Button size="sm" look="primary" icon={FileDown} disabled={!ready || !report.id} busy={make.isPending} onClick={() => make.mutate({ clientId: client.id, kind, id: report.id! })}>{report.next === 'more' ? 'Ergänzung erstellen' : report.files.length && kind !== 'dac6' && report.next !== 'first' ? 'Berichtigung erstellen' : 'Datei erstellen'}</Button>
   return (
     <Card flush={report.files.length > 0} title="Datei für das BZSt" actions={button}>
       {report.files.length === 0 ? <p className="text-muted">{children}</p> : (

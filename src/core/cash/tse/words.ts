@@ -1,5 +1,7 @@
 import { countOf, type LogFindings, type Range } from './check.ts'
 import type { SignatureState, TseArchive } from './archive.ts'
+import type { Finding } from './revocation.ts'
+import { certificationsIn, certifiedOn, products, type Trust } from './trust.ts'
 
 export interface Remark {
   tone: 'good' | 'plain' | 'warn' | 'bad'
@@ -31,7 +33,7 @@ const usual = (b: LogFindings['backwards'][number]) => b.updated && b.seconds <=
 
 /** What the check of the log found, one sentence each, the good news as well. */
 export function logWords(a: Omit<TseArchive, 'transactions'>): Remark[] {
-  const { log, chain } = a
+  const { log } = a
   const remarks: Remark[] = a.problems.map((text) => ({ tone: 'bad', text }))
   const add = (tone: Remark['tone'], text: string) => remarks.push({ tone, text })
   const [counters, transactions, back] = [countOf(log.missingCounters), countOf(log.missingTransactions), log.backwards.filter((b) => !usual(b))]
@@ -47,11 +49,48 @@ export function logWords(a: Omit<TseArchive, 'transactions'>): Remark[] {
   if (a.foreign) add('bad', `${n(a.foreign)} ${several(a.foreign, 'Nachricht nennt', 'Nachrichten nennen')} die Seriennummer einer anderen TSE.`)
   if (a.outside) add('bad', `${n(a.outside)} ${several(a.outside, 'Nachricht liegt', 'Nachrichten liegen')} außerhalb der Gültigkeit des Zertifikats.`)
   if (a.unreadable.length) add('warn', `${n(a.unreadable.length)} ${several(a.unreadable.length, 'Datei ist', 'Dateien sind')} keine lesbare Log-Nachricht: ${a.unreadable.slice(0, 3).join(', ')}.`)
-  if (chain) {
-    const top = chain.certificates.at(-1)!
-    for (const text of chain.problems) add('bad', text)
-    if (chain.complete) add('plain', `Die Zertifikate sind bis „${top.subject}“ richtig unterschrieben. Ob dieses Wurzelzertifikat echt und keines der Zertifikate gesperrt ist, prüft das Programm nicht. Zum Vergleich mit dem Herausgeber der Fingerabdruck (SHA-256): ${top.fingerprint}`)
-    else if (!chain.problems.length) add('warn', `Im Export fehlt das Zertifikat von „${top.issuer}“. Weiter lässt sich die Kette nicht prüfen.`)
-  }
   return remarks
+}
+
+/** Whether the TSE is one of a known authority. */
+export function trustWords(trust: Trust): Remark[] {
+  const top = trust.chain.certificates.at(-1)!
+  if (trust.state === 'broken') return trust.chain.problems.map((text) => ({ tone: 'bad', text }))
+  if (trust.state === 'open') return [{ tone: 'warn', text: `Im Export fehlt das Zertifikat von „${top.issuer}“, und das Programm kennt es nicht. Ob die TSE echt ist, bleibt offen.` }]
+  if (trust.state === 'genuine') return [{ tone: 'good', text: `Die Zertifikate führen zum Wurzelzertifikat „${top.subject}“ (${trust.root.operator}). ${trust.root.own ? 'Ihre Kanzlei hat es mit der Seite des Betreibers verglichen.' : 'Es ist dasselbe, das der Betreiber veröffentlicht.'}` }]
+  if (trust.alike) return [{ tone: 'bad', text: `Das Wurzelzertifikat heißt „${top.subject}“ wie das von ${trust.alike.operator}, ist aber ein anderes. Bitte klären Sie mit dem Hersteller, ob die TSE echt ist.` }]
+  return [{ tone: 'warn', text: `Die Zertifikate sind bis „${top.subject}“ richtig unterschrieben. Ob dieses Wurzelzertifikat echt ist, weiß das Programm nicht. Vergleichen Sie den Fingerabdruck mit der Seite des Herstellers.` }]
+}
+
+const daysOf = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`
+/** What the revocation lists said. */
+export function revocationWords(results: Finding[] | null): Remark[] {
+  if (!results) return [{ tone: 'plain', text: 'Ob ein Zertifikat gesperrt wurde, ist noch nicht geprüft.' }]
+  const good = results.filter((r) => r.state === 'good')
+  const lists = [...new Set(good.map((r) => daysOf(r.from!)))].sort().join(' und ')
+  return [
+    ...results.flatMap((r): Remark[] => {
+      if (r.state === 'unchecked') return [{ tone: 'warn', text: `Ob „${r.subject}“ gesperrt ist, bleibt offen. ${r.why}` }]
+      if (r.state === 'good') return []
+      const { date, invalid, reason } = r.entry!
+      const what = `Das Zertifikat „${r.subject}“ wurde am ${daysOf(date)} gesperrt${invalid.slice(0, 10) < date.slice(0, 10) ? `, es zählt schon ab ${daysOf(invalid)} nicht mehr` : ''}${reason ? ` (${reason})` : ''}.`
+      return [r.after ? { tone: 'bad', text: `${what} ${n(r.after)} ${several(r.after, 'Nachricht ist', 'Nachrichten sind')} danach signiert.` } : { tone: 'plain', text: `${what} Alle Nachrichten in diesem Export sind älter.` }]
+    }),
+    ...(good.length === results.length ? [{ tone: 'good' as const, text: `Keines der Zertifikate ist gesperrt (${lists.includes(' und ') ? 'Listen' : 'Liste'} vom ${lists}).` }] : []),
+  ]
+}
+
+/** The certificate of the BSI for this kind of device (§ 5 KassenSichV). The number stands in an unsigned file of the export, so it proves something only beside certificates of a known authority. */
+export function certificationWords(a: Pick<TseArchive, 'components' | 'certificate'> & { log: Pick<LogFindings, 'to'> }, genuine: boolean): Remark[] {
+  const ids = certificationsIn([a.certificate?.certification ?? null, ...a.components.map((c) => c.certification)])
+  const last = a.log.to?.slice(0, 10) ?? ''
+  return ids.map((id): Remark => {
+    const p = products.find((x) => x.id === id)
+    if (!p) return { tone: 'plain', text: `Die Zertifizierung ${id} steht nicht in der Liste des BSI vom ${daysOf(certifiedOn)}.` }
+    const end = p.ended ?? p.until
+    const name = `${p.name} (${p.maker}), Zertifizierung ${id}`
+    const signed = a.certificate?.certification
+    if (!genuine || (signed && signed !== id)) return { tone: 'plain', text: `Der Export nennt die Zertifizierung ${id}: ${p.name} (${p.maker}), nach der Liste des BSI gültig bis ${daysOf(end)}. ${genuine ? 'Im Zertifikat der TSE steht eine andere Nummer.' : 'Ob sie zu dieser TSE gehört, steht erst fest, wenn das Wurzelzertifikat bekannt ist.'}` }
+    return last > end ? { tone: 'warn', text: `${name}: Nach der Liste des BSI galt sie bis ${daysOf(end)}. Signiert wurde bis ${daysOf(last)}. Bitte beim Hersteller nach einer neuen Zertifizierung fragen.` } : { tone: 'good', text: `Das BSI hat diese TSE zertifiziert: ${name}, gültig bis ${daysOf(end)}.` }
+  })
 }

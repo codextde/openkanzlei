@@ -118,11 +118,11 @@ export function groupCashflow(c: YearChange, equity: EquityFlows, d: FlowDetails
   add('dividendsReceived', dividends + d.associates.received)
   add('investFinancial', d.associates.change)
   add('nonCash', -d.associates.change - d.associates.received)
-  add('taxExpense', -of((id) => id === 'guv.14'))
+  add('taxExpense', -of((id) => within(id, 'guv.14')))
   add('taxPaid', of(isTax))
 
   // Write-downs of current securities are in the same row of the income statement as those of long-term ones.
-  const writtenSecurities = Math.min(Math.max(0, -of((id) => id === 'guv.12') - d.written.financial), Math.max(0, of((id) => within(id, 'aktiva.B.III'))))
+  const writtenSecurities = Math.min(Math.max(0, -of((id) => within(id, 'guv.12')) - d.written.financial), Math.max(0, of((id) => within(id, 'aktiva.B.III'))))
   add('nonCash', writtenSecurities)
   add('securities', of((id) => within(id, 'aktiva.B.III')) - writtenSecurities)
   const grants = of((id) => within(id, 'passiva.SP'))

@@ -7,6 +7,7 @@ import { accountApi } from './account.ts'
 import { assessmentApi, getAssessment, marginalRateOf } from './assessments.ts'
 import { boardApi } from './board.ts'
 import { bookingApi } from './booking.ts'
+import { certificateApi } from './certificates.ts'
 import { collectApi, receiptFile, uploadReceipts } from './collect.ts'
 import { taxDemo } from './demo.ts'
 import { certificatePdf, distributionApi } from './distributions.ts'
@@ -43,7 +44,7 @@ function refreshOpen(db: Db): void {
 
 export default defineModule({
   migrations: taxSchema,
-  api: { ...returnApi, ...requestApi, ...paperApi, ...collectApi, ...filingApi, ...assessmentApi, ...accountApi, ...statementApi, ...bookingApi, ...distributionApi, ...lossApi, ...formApi, ...planningApi, ...previewApi, ...variantApi, ...boardApi },
+  api: { ...returnApi, ...requestApi, ...paperApi, ...collectApi, ...certificateApi, ...filingApi, ...assessmentApi, ...accountApi, ...statementApi, ...bookingApi, ...distributionApi, ...lossApi, ...formApi, ...planningApi, ...previewApi, ...variantApi, ...boardApi },
   routes: {
     'POST /taxes/:clientId/assessment-file': uploadAssessment,
     'POST /taxes/:clientId/:id/upload': uploadToReturn,

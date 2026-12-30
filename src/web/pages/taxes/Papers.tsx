@@ -4,6 +4,7 @@ import { addDays, formatDate, today } from '~/core/dates.ts'
 import { api, documentUrl, upload } from '../../api.ts'
 import { useCan, useClient, useMe } from '../../context.tsx'
 import { Badge, Button, Card, DateInput, Dialog, Field, Fields, Form, Menu, Table, TextArea, TextInput, toast } from '../../kit/index.ts'
+import { Certificates } from './Certificates.tsx'
 import { canTake, ReceiptNote, TakeReceipts } from './TakeReceipts.tsx'
 import type { ReturnData } from './useReturn.ts'
 
@@ -19,6 +20,7 @@ export function Papers({ data }: { data: ReturnData }) {
   const [asking, setAsking] = useState(false)
   const [own, setOwn] = useState('')
   const [taking, setTaking] = useState<string | null>(null)
+  const [reading, setReading] = useState<number[] | null>(null)
   const mark = api.taxes.paper.useMutation()
   const add = api.taxes.addPaper.useMutation({ onSuccess: () => setOwn('') })
   const send = (paper: Paper) => {
@@ -32,7 +34,10 @@ export function Papers({ data }: { data: ReturnData }) {
   const taken = data.papers.find((p) => p.key === taking)
   return (
     <Card flush title={`${here} von ${data.papers.filter((p) => p.state !== 'waived').length} Unterlagen da`}
-      actions={staff && mayWrite && missing.length > 0 && <Button size="sm" onClick={() => setAsking(true)}>{chosen.length ? `${chosen.length} anfordern` : 'Fehlende anfordern'}</Button>}>
+      actions={staff && mayWrite && <>
+        {data.kind === 'est' && <Button size="sm" onClick={() => setReading([])}>Bescheinigungen einlesen</Button>}
+        {missing.length > 0 && <Button size="sm" onClick={() => setAsking(true)}>{chosen.length ? `${chosen.length} anfordern` : 'Fehlende anfordern'}</Button>}
+      </>}>
       <Table rows={data.papers} rowKey={(p) => p.key} selection={staff && mayWrite ? { selected, onChange: setSelected, disabled: (p) => p.state === 'received' || p.state === 'waived' } : undefined}
         empty={<p className="px-4 pb-4 text-muted">Für diese Erklärung sind keine Unterlagen nötig.</p>}
         columns={[
@@ -45,6 +50,7 @@ export function Papers({ data }: { data: ReturnData }) {
               <div className="flex justify-end">
                 <Button size="sm" look="quiet" icon={Upload} aria-label="Hochladen" onClick={() => send(p)} />
                 {staff && <Menu trigger={(t) => <Button size="sm" look="quiet" icon={MoreHorizontal} aria-label="Weitere Aktionen" {...t} />} items={[
+                  data.kind === 'est' && p.documents.length > 0 && { label: 'Werte einlesen', onSelect: () => setReading(p.documents.map((d) => d.id)) },
                   p.state !== 'received' && { label: 'Liegt schon vor', onSelect: () => mark.mutate({ clientId: client.id, id: data.id, key: p.key, title: p.title, state: 'received' }) },
                   p.state !== 'waived' && { label: 'Nicht nötig', onSelect: () => mark.mutate({ clientId: client.id, id: data.id, key: p.key, title: p.title, state: 'waived' }) },
                   (p.state === 'waived' || p.state === 'received') && { label: 'Fehlt doch', onSelect: () => mark.mutate({ clientId: client.id, id: data.id, key: p.key, title: p.title, state: 'open' }) },
@@ -61,6 +67,7 @@ export function Papers({ data }: { data: ReturnData }) {
       )}
       {staff && data.collectedAt && <p className="px-4 pb-3 text-muted">Der Mandant hat am {formatDate(data.collectedAt.slice(0, 10))} gemeldet, dass alle Belege da sind.</p>}
       {taken && <TakeReceipts data={data} paper={taken} onClose={() => setTaking(null)} />}
+      {reading && <Certificates data={data} documentIds={reading} onClose={() => setReading(null)} />}
       {asking && <AskDialog data={data} papers={chosen.length ? chosen : missing} onClose={() => (setAsking(false), setSelected(new Set()))} />}
     </Card>
   )

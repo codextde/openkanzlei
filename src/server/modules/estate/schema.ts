@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { relations } from '../../../core/advisory/giftTax.ts'
 import { farmForms, farmGroups, regions } from '../../../core/tax/estate/farm.ts'
+import { jointKinds } from '../../../core/tax/estate/farmJoint.ts'
 import { buildingTypes, landKinds, landMethods, landRights } from '../../../core/tax/estate/property.ts'
 import { assetKinds, debtKinds, type Estate, laterKinds } from '../../../core/tax/estate/types.ts'
 import { zCents, zDate } from '../../module.ts'
@@ -59,9 +60,10 @@ const property = z.object({
 })
 const farm = z.object({
   id, name: text, place: text, register: text, taxOffice: text, region: z.string().refine((r) => regions.includes(r), 'Region unbekannt'), form: z.enum(['auto', ...keys(farmForms)]), size: z.union([z.literal('auto'), z.literal(0), z.literal(1), z.literal(2)]),
-  margins: z.array(z.object({ code: z.string().max(20), amount: number })).max(80), uses: z.array(z.object({ id, group: z.enum(keys(farmGroups)), code: text, age: z.number().int().min(0).max(10), owned: number, worked: number, profit: cents, stock: cents })).max(60),
-  animals: z.array(z.object({ unit: text, count: number })).max(60), debts: cents, leasedOut: z.boolean(), homes: z.array(z.object({ id, property: id, use: z.enum(['owner', 'staff']), built: number, near: z.boolean(), debts: cents })).max(20), lower: cents,
+  margins: z.array(z.object({ code: z.string().max(20), amount: number })).max(80), uses: z.array(z.object({ id, group: z.enum(keys(farmGroups)), code: text, age: z.number().int().min(0).max(10), owned: number, worked: number, profit: cents, stock: cents, results: z.array(z.number().int().min(-1e13).max(1e13).nullable()).max(5).optional(), wage: cents.optional(), owner: id.optional() })).max(60),
+  animals: z.array(z.object({ unit: text, count: number })).max(60), debts: cents, leasedOut: z.boolean(), homes: z.array(z.object({ id, property: id, use: z.enum(['owner', 'staff']), built: number, near: z.boolean(), debts: cents, owner: id.optional() })).max(20), lower: cents,
   liquidation: z.object({ landValue: cents, other: cents }),
+  joint: z.object({ kind: z.enum(keys(jointKinds)), goods: cents, mine: id, given: percent, givenOwn: percent, partners: z.array(z.object({ id, name: text, share: percent, goods: cents, debts: cents, area: number, units: number })).max(50) }).nullable().optional(),
 })
 export const zEstate = z.object({
   kind: z.enum(['gift', 'death']), date: zDate, giver: z.object(person), place: text, will: z.enum(['none', 'will', 'contract']), official: z.boolean(), executor: text, regime: z.enum(['gains', 'separate', 'community', 'single']), liability: z.enum(['full', 'limited']), assistance: z.boolean(), periodic: z.boolean(),

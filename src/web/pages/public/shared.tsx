@@ -106,6 +106,17 @@ export function PersonInput({ value, onChange, withIban, label = 'Person' }: { v
   )
 }
 
+export const noAddress = { name: '', street: '', zip: '', city: '' }
+/** Name and address of a court, a bank or whoever gets a letter. */
+export const AddressFields = ({ label, value, onChange }: { label: string; value: typeof noAddress; onChange: (value: typeof noAddress) => void }) => (
+  <Fields>
+    <Field label={label}><TextInput value={value.name} onChange={(name) => onChange({ ...value, name })} /></Field>
+    <Field label="Straße"><TextInput value={value.street} onChange={(street) => onChange({ ...value, street })} /></Field>
+    <Field label="Postleitzahl"><TextInput value={value.zip} onChange={(zip) => onChange({ ...value, zip })} /></Field>
+    <Field label="Ort"><TextInput value={value.city} onChange={(city) => onChange({ ...value, city })} /></Field>
+  </Fields>
+)
+
 /** The same report as PDF and as workbook. */
 export function Export({ kind, params = {} }: { kind: string; params?: Record<string, string | number> }) {
   const { clientId, year } = useYear()

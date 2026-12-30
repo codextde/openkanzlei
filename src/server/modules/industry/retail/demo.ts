@@ -1,6 +1,8 @@
 import { addDays, addMonths, endOfMonth, startOfMonth } from '../../../../core/dates.ts'
+import { readSettlements } from '../../../../core/industry/retail/read.ts'
 import { sum } from '../../../../core/money.ts'
 import type { Db } from '../../../db.ts'
+import type { Client } from '../../../module.ts'
 import { demoClient, demoEnd, demoYear, random } from '../../../demo.ts'
 import { post } from '../../ledger/service.ts'
 import { importFile } from './import.ts'
@@ -11,7 +13,7 @@ import type { Activate } from '../types.ts'
 
 const dot = (cents: number) => (cents / 100).toFixed(2)
 const comma = (cents: number) => dot(cents).replace('.', ',')
-const bytes = (text: string) => new TextEncoder().encode(text)
+const load = (db: Db, client: Client, name: string, text: string, userId: number | null) => importFile(db, client, { name, mime: 'text/csv', bytes: new TextEncoder().encode(text) }, readSettlements(text), userId)
 
 type Order = [day: number, type: string, order: number, gross: number, fee: number]
 /** The export of the payouts of Shopify Payments, as far as it is read here. */
@@ -47,12 +49,12 @@ export async function demo(db: Db, activatePack: Activate): Promise<void> {
 
   const last = months.at(-1) ?? startOfMonth(end).slice(0, 7)
   const paid = `${last}-11`
-  const shop = importFile(db, client, { name: `shopify-auszahlung-${paid}.csv`, mime: 'text/csv', bytes: bytes(shopifyFile(paid, '81000000417', [[6, 'charge', 1041, 64_20, 1_26], [6, 'charge', 1042, 38_50, 86], [5, 'charge', 1043, 112_35, 1_99], [4, 'charge', 1044, 27_80, 70], [3, 'refund', 1042, -12_90, 0], [3, 'charge', 1045, 85_60, 1_58]])) }, userId)
+  const shop = load(db, client, `shopify-auszahlung-${paid}.csv`, shopifyFile(paid, '81000000417', [[6, 'charge', 1041, 64_20, 1_26], [6, 'charge', 1042, 38_50, 86], [5, 'charge', 1043, 112_35, 1_99], [4, 'charge', 1044, 27_80, 70], [3, 'refund', 1042, -12_90, 0], [3, 'charge', 1045, 85_60, 1_58]]), userId)
   const { lines, payouts } = settlementDetail(db, client, shop.ids[0]!)
   bookSettlement(db, client, { id: shop.ids[0]!, lines, fxRate: null }, userId)
   post(db, client.id, [{ date: addDays(paid, 1), amount: sum(payouts.map((p) => p.amount)), side: 'S', account: '1200', contra: '1360', text: 'Shopify Auszahlung' }], { userId, origin: 'import' })
-  importFile(db, client, { name: `paypal-${last}.csv`, mime: 'text/csv', bytes: bytes(paypalFile(last, [
+  load(db, client, `paypal-${last}.csv`, paypalFile(last, [
     [3, 'PayPal Express-Zahlung', 53_50, 1_98, 3_50, 'DE'], [8, 'PayPal Express-Zahlung', 41_65, 1_63, 6_65, 'DE'], [12, 'PayPal Express-Zahlung', 74_90, 2_59, 4_90, 'DE'], [17, 'PayPal Express-Zahlung', 48_00, 1_78, 0, 'AT'],
     [19, 'Rückzahlung', -21_40, 0, -1_40, 'DE'], [22, 'PayPal Express-Zahlung', 96_30, 3_27, 6_30, 'DE'], [24, 'Von Nutzer eingeleitete Abbuchung', -250_00, 0, 0, ''],
-  ])) }, userId)
+  ]), userId)
 }

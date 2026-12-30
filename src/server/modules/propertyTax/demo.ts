@@ -92,5 +92,8 @@ export function demo(db: Db): void {
       name: 'Hofladen', state: 'SH', street: 'Dorfstraße 1a', zip: '24361', place: 'Groß Wittensee', taxOffice: 'Finanzamt Eckernförde-Schleswig', fileNumber: '58 004 00124 5', usage: 'Verkauf und Lager', ownership: 7,
       parcels: [parcel('Groß Wittensee', '188', '4', '20/1', 1350)], facts: { ...emptyFacts('business'), zones: [zone(1350, 85)], shares: [{ place: 'Groß Wittensee', size: 860 }, { place: 'Klein Wittensee', size: 490 }], buildings: [building({ name: 'Hofladen', year: 2014, type: '10.1', gross: 240 }), building({ name: 'Kühllager', year: 2009, type: '12.2', gross: 130 })] }, rate: 36_000, filed: '2022-11-28',
     })
+    // Invented rates; one of them differs from the rate in use.
+    for (const [ags, name, b] of [['08127059', 'Michelfeld', 43_000], ['08127076', 'Schwäbisch Hall, Stadt', 48_000]] as const)
+      db.insert('municipalRates', { year: demoYear(), ags, name, a: 42_000, b, trade: 39_000, source: 'Beispielliste.csv', createdAt: new Date().toISOString() })
   })
 }

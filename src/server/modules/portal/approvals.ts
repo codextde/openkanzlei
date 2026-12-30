@@ -6,13 +6,14 @@ import type { Db } from '../../db.ts'
 import { AppError, type Area, client, type ClientCtx, zDate, zId } from '../../module.ts'
 import { ink, plainTable, renderPdf } from '../../pdf.ts'
 import { seal, unseal } from '../../secrets.ts'
-import { type DocumentKind, getDocument, readDocument, saveDocument } from '../files/service.ts'
+import { readDoc } from '../documents/access.ts'
+import { type DocumentKind, getDocument, openNames, readDocument, saveDocument } from '../files/service.ts'
 import { confirmPerson } from '../system/security.ts'
 import { originsOf } from '../system/importOrigin.ts'
 import { type FirmProfile, getSetting, setSetting } from '../system/settings.ts'
 import { ownUploads } from './files.ts'
 import { areaNames, mayApprove, mustReadArea, readableAreas } from './rights.ts'
-import { answered, approvalById, approvers, areaOfKind, notify, requestApproval, requireStaff } from './service.ts'
+import { answered, approvalById, approvers, notify, requestApproval, requireStaff } from './service.ts'
 
 export interface ApprovalRow {
   id: number
@@ -171,14 +172,15 @@ export const approvalApi = {
       { clientId: c.clientId, areas: readableAreas(c.db, c.user, c.clientId), staff: c.user.kind === 'staff' },
     )
     const answers = Map.groupBy(c.db.all<Answer>('SELECT * FROM approvalAnswers WHERE clientId = ? ORDER BY id', [c.clientId]), (w) => w.approvalId)
-    return rows.map((r) => ({ ...r, answers: (answers.get(r.id) ?? []).map(({ name, decision, comment, method, at, userId }) => ({ name, decision, comment, method, at, mine: userId === c.user.id })) }))
+    const named = openNames(c)
+    return rows.map((r) => ({ ...r, documentName: named(r.documentId, r.documentName), answers: (answers.get(r.id) ?? []).map(({ name, decision, comment, method, at, userId }) => ({ name, decision, comment, method, at, mine: userId === c.user.id })) }))
   }),
   approval: client('stammdaten:read', { id: zId }, (c, i) => {
     const a = loadApproval(c, i.id)
     const doc = a.documentId ? c.db.one<{ name: string; mime: string }>('SELECT name, mime FROM documents WHERE id = ?', [a.documentId]) : null
     const answers = c.db.all<Answer>('SELECT * FROM approvalAnswers WHERE approvalId = ? ORDER BY id', [a.id]).map(({ name, email, decision, comment, method, at, userId, hash }) => ({ name, email, decision, comment, method, at, hash, mine: userId === c.user.id }))
     return {
-      ...a, documentName: doc?.name ?? null, mime: doc?.mime ?? null, answers,
+      ...a, documentName: openNames(c)(a.documentId, doc?.name ?? null), mime: doc?.mime ?? null, answers,
       mayAnswer: a.status === 'open' && mayApprove(c) && !answers.some((w) => w.mine),
       twoFactor: c.db.value('SELECT totpSecret FROM users WHERE id = ?', [c.user.id]) !== null,
       people: c.user.kind === 'staff' ? approvers(c.db, c.clientId, a.area).length : null,
@@ -202,9 +204,8 @@ export const approvalApi = {
   askApproval: client('stammdaten:write', { title: z.string().trim().min(3, 'Was soll freigegeben werden?').max(200), message: z.string().trim().max(5000).optional(), documentId: zId.nullable(), area: z.enum(areaNames), due: zDate.nullable(), needed: z.number().int().min(1).max(5).default(1) }, (c, i) => {
     requireStaff(c.user)
     if (i.documentId) {
-      const doc = getDocument(c.db, c.clientId, i.documentId)
+      const doc = readDoc(c, i.documentId)
       if (doc.mime !== 'application/pdf') throw new AppError('Zur Freigabe geht nur ein PDF.', 'documentId')
-      if (!c.can(`${areaOfKind(doc.kind)}:read`)) throw new AppError('Dafür fehlt das Recht.', undefined, 403)
       if (doc.source === 'portal' && doc.createdBy === c.user.id) ownUploads(c, c.clientId, [doc.id])
     }
     const id = requestApproval(c.db, { ...i, clientId: c.clientId, ref: `manual:${crypto.randomUUID()}`, userId: c.user.id })

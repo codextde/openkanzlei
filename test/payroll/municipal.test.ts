@@ -19,7 +19,7 @@ let runId: number
 let ids: number[]
 const at = (extra: object = {}) => ({ clientId: t.clientId, ...extra })
 const person = (o: object) => ({
-  firstName: 'Eva', lastName: 'Kern', birthDate: '1988-04-02', sex: 'w', street: 'Weg 1', zip: '59999', city: 'Musterau', start: '2024-01-01', taxClass: 1, taxIdNumber: '40817264370', insurer: '15027365', svNumber: makeSvNumber('15', '1988-04-02', 'K', '01'), activityKey: '713022421', hazardClass: '310', iban: own,
+  firstName: 'Eva', lastName: 'Kern', birthDate: '1988-04-02', sex: 'w', street: 'Weg 1', zip: '59999', city: 'Musterau', start: '2024-01-01', taxClass: 1, taxIdNumber: '40817264370', insurer: '15027365', svNumber: makeSvNumber('15', '1988-04-02', 'K', '01'), activityKey: '713022211', hazardClass: '310', iban: own,
   tariff: newPlace('tvoed-vka', 'E6', 3, '2025-03-01'), week: [7.8, 7.8, 7.8, 7.8, 7.8, 0, 0], ...o,
 })
 const sum = (sql: string, ...args: (string | number)[]) => w.db.value<number>(`SELECT COALESCE(SUM(p.debit - p.credit), 0) FROM postings p JOIN entries e ON e.id = p.entryId WHERE p.clientId = ? AND ${sql}`, [t.clientId, ...args])!

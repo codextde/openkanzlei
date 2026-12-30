@@ -1,3 +1,4 @@
+import { today } from '../../../../core/dates.ts'
 import { z } from 'zod'
 import { type ConnectScope, connectScopeNames, connectScopes } from '../../../../core/exchange/connect.ts'
 import { getClient, loadUser, makeCtx } from '../../../access.ts'
@@ -52,7 +53,7 @@ export function callerOf(db: Db, req: Request): ConnectCtx {
   const row = token ? db.one<Row>('SELECT * FROM exchangeConnections WHERE tokenHash = ? AND endedAt IS NULL', [hashToken(token)]) : null
   const user = row && loadUser(db, row.userId)
   if (!row || user?.kind !== 'staff') throw new AppError('Der Schlüssel fehlt oder gilt nicht mehr.', undefined, 401)
-  const day = new Date().toISOString().slice(0, 10)
+  const day = today()
   if (row.lastUsed !== day) db.update('exchangeConnections', row.id, { lastUsed: day })
   const base = makeCtx(db, user, row.clientId)
   return { ...base, client: getClient(db, row.clientId), clientId: row.clientId, connection: { id: row.id, name: row.name, scopes: json(row.scopes, []) }, audit: (action, entity, id, data) => base.audit(action, entity, id, { ...(data as object), connection: row.name }) }

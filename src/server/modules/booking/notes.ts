@@ -2,7 +2,8 @@ import { z } from 'zod'
 import { formatDate } from '../../../core/dates.ts'
 import { formatEuro } from '../../../core/money.ts'
 import type { Db } from '../../db.ts'
-import { AppError, client, zDate, zId } from '../../module.ts'
+import { AppError, client, type ClientCtx, zDate, zId } from '../../module.ts'
+import { openNames } from '../files/service.ts'
 import { type EntryRow, getEntry, onDeleted } from '../ledger/service.ts'
 import { askClient, reopenRequest, requireStaff, settleRequest, withdrawRequest } from '../portal/service.ts'
 
@@ -45,11 +46,13 @@ const entryOf = "CAST(substr(r.ref, 9, instr(substr(r.ref, 9), ':') - 1) AS INTE
 const notesOf = (db: Db, clientId: number, entryId: number): EntryNote[] =>
   db.all<Omit<EntryNote, 'todo'> & { todo: number }>('SELECT n.id, n.text, n.todo, n.doneAt, u.name AS by, n.at FROM entryNotes n LEFT JOIN users u ON u.id = n.userId WHERE n.clientId = ? AND n.entryId = ? ORDER BY n.id', [clientId, entryId]).map((n) => ({ ...n, todo: Boolean(n.todo) }))
 
-function questionsOf(db: Db, clientId: number, entryId: number): EntryQuestion[] {
+function questionsOf(c: ClientCtx, entryId: number): EntryQuestion[] {
+  const { db, clientId } = c
+  const named = openNames(c)
   const rows = db.all<Omit<EntryQuestion, 'files'>>(
     `SELECT r.id, r.title AS text, r.due, r.status, r.answer, a.name AS answeredBy, r.answeredAt, u.name AS by, r.createdAt AS at FROM portalRequests r LEFT JOIN users u ON u.id = r.createdBy LEFT JOIN users a ON a.id = r.answeredBy
      WHERE r.clientId = ? AND r.ref LIKE ? AND r.status <> 'withdrawn' ORDER BY r.id`, [clientId, `${prefix(entryId)}%`])
-  return rows.map((r) => ({ ...r, files: db.all<{ documentId: number; name: string }>('SELECT f.documentId, d.name FROM portalRequestFiles f JOIN documents d ON d.id = f.documentId WHERE f.requestId = ? AND d.deletedAt IS NULL ORDER BY d.id', [r.id]) }))
+  return rows.map((r) => ({ ...r, files: db.all<{ documentId: number; name: string }>('SELECT f.documentId, d.name FROM portalRequestFiles f JOIN documents d ON d.id = f.documentId WHERE f.requestId = ? AND d.deletedAt IS NULL ORDER BY d.id', [r.id]).map((f) => ({ ...f, name: named(f.documentId, f.name) })) }))
 }
 
 /** Marks for the journal: how many notes a posting has and whether a question waits. */
@@ -104,7 +107,7 @@ export const notesApi = {
   /** People of the client see the questions they were asked, never the notes of the firm. */
   entryNotes: client('rewe:read', { entryId: zId }, (c, i) => {
     getEntry(c.db, c.clientId, i.entryId)
-    return { notes: c.user.kind === 'staff' ? notesOf(c.db, c.clientId, i.entryId) : [], questions: c.can('belege:read') ? questionsOf(c.db, c.clientId, i.entryId) : [] }
+    return { notes: c.user.kind === 'staff' ? notesOf(c.db, c.clientId, i.entryId) : [], questions: c.can('belege:read') ? questionsOf(c, i.entryId) : [] }
   }),
   openNotes: client('rewe:read', {}, (c) => {
     requireStaff(c.user)

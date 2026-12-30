@@ -1,7 +1,8 @@
 import { beforeAll, expect, test } from 'bun:test'
 import { addDays, today } from '../../src/core/dates.ts'
 import type { Client } from '../../src/server/module.ts'
-import { type Actor, pdf, person } from '../admin/actors.ts'
+import { renderPdf } from '../../src/server/pdf.ts'
+import { type Actor, person } from '../admin/actors.ts'
 import { testClient, type World, world } from '../helpers.ts'
 
 let w: World
@@ -108,7 +109,7 @@ test('fees become a draft invoice with number, rate and value of each fee (§ 10
 
 test('papers: filed for the office only, message with names the courts accept', async () => {
   const form = new FormData()
-  form.append('file', new File([pdf], 'K 1: Vertrag.pdf'))
+  form.append('file', new File([(await renderPdf({ content: 'Vertrag' })) as BlobPart], 'K 1: Vertrag.pdf'))
   const { ids } = (await (await clerk.fetch(`legal/matters/${id}/documents`, { method: 'POST', body: form })).json()) as { ids: number[] }
   expect((await clerk.fetch(`files/${mine.id}/${ids[0]}`)).status).toBe(200)
   for (const a of [bookkeeper, outsider]) expect((await a.fetch(`files/${mine.id}/${ids[0]}`)).status).toBeGreaterThanOrEqual(400)

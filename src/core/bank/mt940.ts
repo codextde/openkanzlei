@@ -43,7 +43,7 @@ function structured(raw: string): Info {
 
 function info(raw: string): Info {
   if (/^\d{3}[^\w\s]/.test(raw)) return structured(raw.replace(/\n/g, ''))
-  return { name: null, iban: null, bic: null, text: raw.replace(/\s*\n\s*/g, ' ').trim(), type: null, code: null, endToEndId: null, mandateRef: null, creditorId: null, batchId: null, fee: 0, reason: null }
+  return { name: null, iban: null, bic: null, text: raw.split('\n').map((l) => l.trim()).filter(Boolean).join(' '), type: null, code: null, endToEndId: null, mandateRef: null, creditorId: null, batchId: null, fee: 0, reason: null }
 }
 
 function balance(text: string | undefined) {

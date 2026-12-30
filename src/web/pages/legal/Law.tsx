@@ -5,11 +5,13 @@ import { formatDate } from '~/core/dates.ts'
 import { api, type Out } from '../../api.ts'
 import { Button, Callout, Card, cx, Empty, Facts, Menu, Page, SearchInput, Spinner } from '../../kit/index.ts'
 import { LawChange } from './LawChange.tsx'
+import { PlaceComments } from './Comments.tsx'
 import { LawText } from './LawText.tsx'
 import { QuotingClients, WatchButton } from './LawWatch.tsx'
 import { spanLabel, VersionBar, VersionsDialog } from './LawVersions.tsx'
 import { lawHref } from './lawPlace.ts'
 import { SearchBar } from './LibrarySearch.tsx'
+import { RulingList } from './Rulings.tsx'
 import { LoadPaper, PaperForm } from './Papers.tsx'
 
 export type LawData = Out<'legal', 'law'>
@@ -92,6 +94,7 @@ function Contents({ law, day, tools, compare, onDay, onCompare }: Shared) {
           </ul>
         </Card>
       )}
+      {law.comments.length > 0 && <PlaceComments place={law.abbr} comments={law.comments} />}
     </Page>
   )
 }
@@ -117,6 +120,8 @@ function Norm({ law, day, tools, compare, onDay, onCompare, path }: Shared & { p
       <Notes law={law} />
       {!compare && <VersionBar law={law} day={day} changed={data.changed} onDay={onDay} onCompare={onCompare} />}
       {compare ?? <Card>{data.text ? <LawText text={data.text} part={part} numbered={about} /> : <p className="text-muted">Ohne Text, zum Beispiel weil die Vorschrift weggefallen ist.</p>}</Card>}
+      <PlaceComments place={name} comments={data.comments} />
+      <RulingList title="Entscheidungen dazu" rulings={data.rulings} />
       <QuotingClients key={path} slug={slug} path={path} what={name} />
       <p className="text-sm text-muted">{stateOf(law) && `${stateOf(law)}. `}{origin[law.kind]}{law.kind === 'federal' && <> <a className="text-accent hover:underline" href={data.url} target="_blank" rel="noreferrer">Beim Ministerium lesen</a></>}</p>
     </Page>
@@ -153,6 +158,7 @@ function Letter({ law, day, tools, compare, onDay, onCompare, path }: Shared & {
           </div>
         </Card>
       )}
+      <PlaceComments place={place ? `${law.abbr}, ${place.key}` : law.abbr} comments={law.comments} />
       <QuotingClients key={path ?? ''} slug={law.slug} path={place?.path} what={place ? `${law.abbr}, ${place.key}` : law.abbr} />
       <p className="text-sm text-muted">{stateOf(law) && `${stateOf(law)}. `}{origin.letter}</p>
     </Page>

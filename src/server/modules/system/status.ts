@@ -47,7 +47,7 @@ async function checkEverything(db: Db): Promise<CheckReport> {
     await new Promise((r) => setTimeout(r, 0))
   }
   checks.push({ name: 'Festgeschriebene Buchungen', ok: broken.length === 0, detail: broken.length ? broken.slice(0, 5).join('; ') : `${entries.toLocaleString('de-DE')} Buchungen, keine verändert.` })
-  const shas = db.all<{ sha: string; name: string }>('SELECT sha, MIN(name) AS name FROM documents WHERE deletedAt IS NULL GROUP BY sha')
+  const shas = db.all<{ sha: string; name: string }>("SELECT sha, MIN(IIF(limited, 'Beschränktes Dokument ' || id, name)) AS name FROM documents WHERE deletedAt IS NULL GROUP BY sha")
   const damaged: string[] = []
   for (const [i, d] of shas.entries()) {
     try {

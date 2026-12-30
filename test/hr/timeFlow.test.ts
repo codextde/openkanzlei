@@ -6,6 +6,7 @@ import { person } from '../../src/server/modules/hr/people.ts'
 import { clock, runningShift } from '../../src/server/modules/hr/times.ts'
 import { movements } from '../../src/server/modules/payroll/service.ts'
 import { testClient, type World, world } from '../helpers.ts'
+import { person as payrollPerson } from '../payroll/locked.ts'
 import { signIn, staffMember } from './helpers.ts'
 
 let w: World
@@ -56,6 +57,22 @@ describe('month', () => {
 
     await w.call('hr.reopenSheet', { clientId: client.id, employeeId: lea, month, reason: 'Schicht fehlt' })
     expect(movements(w.db, client.id, month)).toHaveLength(0)
+  })
+  test('a month that is paid keeps its hours until it is approved again', async () => {
+    const p = payrollPerson(w.db, { record: { payKind: 'hourly', salary: 2000, start: '2026-01-01', week: [0, 0, 8, 0, 0, 0, 0], contributionGroup: '1111' } })
+    const of = { clientId: p.client.id, employeeId: p.employeeId }
+    await w.call('hr.saveTimeProfile', { ...of, tracksTime: true, balanceFrom: '2026-01-01', balanceStart: 0 })
+    await w.call('hr.saveHrSettings', { clientId: p.client.id, settings: { overtime: 'pay', supplements: true } })
+    for (const d of ['07', '14', '21', '28']) await w.call('hr.saveShift', { ...of, start: `2026-01-${d}T08:00`, end: `2026-01-${d}T16:30`, breakMinutes: 30 })
+    await w.call('hr.approveSheet', { ...of, month: '2026-01' })
+    p.lock('2026-01')
+    const paid = () => movements(w.db, p.client.id, '2026-01').map((m) => m.quantity)
+    expect(paid()).toEqual([32])
+    await w.call('hr.reopenSheet', { ...of, month: '2026-01', reason: 'Pause falsch' })
+    expect(paid()).toEqual([32])
+    await w.call('hr.saveShift', { ...of, start: '2026-01-28T17:00', end: '2026-01-28T18:00', breakMinutes: 0, reason: 'Nachgetragen' })
+    await w.call('hr.approveSheet', { ...of, month: '2026-01' })
+    expect(paid()).toEqual([33])
   })
   test('the employer corrects, the old entry stays in the history', async () => {
     const m = await w.call('hr.timeMonth', { clientId: client.id, employeeId: lea, month })

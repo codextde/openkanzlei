@@ -4,11 +4,14 @@ import { createCanvas, loadImage } from '@napi-rs/canvas'
 import type { PDFPageProxy } from 'pdfjs-dist'
 import { EInvoiceError } from '../../../../core/einvoice/parse.ts'
 import type { WorkKind } from '../../../../core/legal/library/paper.ts'
-import type { Answer, Order } from './extract.ts'
+import { splitComments } from '../../../../core/legal/library/comments.ts'
+import { type BookWish, readBook } from './book.ts'
+import type { Answer, Order, Quotable, Tasks } from './extract.ts'
 import { invoiceOf, read } from './file.ts'
 import type { Context } from './heuristics.ts'
 import { layout, longest } from './layout.ts'
-import { readPaper, readRulings } from './paper.ts'
+import { type PdfCheck, readMessages } from './message.ts'
+import { openText, readPaper, readRulings, unpackFiles } from './paper.ts'
 import { paragraphsOf } from './paragraphs.ts'
 import { type Extract, type PageText, ReadError, type TextItem } from './types.ts'
 
@@ -37,9 +40,13 @@ const library = () =>
 /** A decree has a thousand pages; whoever reads one wants all of it. */
 const whole = { pages: 2000, items: 2_000_000, letters: 12_000_000, scans: 0 }
 
-async function readPdf(bytes: Uint8Array, most = { pages: maxPages, items: maxItems, letters: maxLetters, scans: maxOcrPages }): Promise<Extract> {
+const open = async (bytes: Uint8Array) => {
   const lib = await library()
-  const task = lib.getDocument({ data: bytes, verbosity: 0, useSystemFonts: false, maxImageSize: maxPixels, standardFontDataUrl: `${join(pdfjsDir, 'standard_fonts')}/`, cMapUrl: `${join(pdfjsDir, 'cmaps')}/`, wasmUrl: `${join(pdfjsDir, 'wasm')}/` })
+  return { lib, task: lib.getDocument({ data: bytes, verbosity: 0, useSystemFonts: false, maxImageSize: maxPixels, standardFontDataUrl: `${join(pdfjsDir, 'standard_fonts')}/`, cMapUrl: `${join(pdfjsDir, 'cmaps')}/`, wasmUrl: `${join(pdfjsDir, 'wasm')}/` }) }
+}
+
+async function readPdf(bytes: Uint8Array, most = { pages: maxPages, items: maxItems, letters: maxLetters, scans: maxOcrPages }): Promise<Extract> {
+  const { lib, task } = await open(bytes)
   const doc = await task.promise
   try {
     const attachments: Extract['attachments'] = []
@@ -71,7 +78,25 @@ async function readPdf(bytes: Uint8Array, most = { pages: maxPages, items: maxIt
       }
       page.cleanup()
     }
-    return { pages, count: doc.numPages, attachments, ocr }
+    return { pages, count: doc.numPages, attachments, ocr, ...(most === whole && { labels: (await doc.getPageLabels()) ?? undefined }) }
+  } finally {
+    await task.destroy()
+  }
+}
+
+async function checkPdf(bytes: Uint8Array): Promise<PdfCheck> {
+  const { lib, task } = await open(bytes)
+  const doc = await task.promise.catch((cause: Error) => cause)
+  if (doc instanceof Error) return { broken: doc.name !== 'PasswordException', locked: doc.name === 'PasswordException', script: false, embedded: [], pages: 0, scans: 0 }
+  try {
+    let scans = 0
+    for (let n = 1; n <= Math.min(doc.numPages, 300); n++) {
+      const page = await doc.getPage(n)
+      const written = (await page.getTextContent()).items.some((item) => 'str' in item && item.str.trim())
+      if (!written && !(await isBlank(lib, page))) scans++
+      page.cleanup()
+    }
+    return { broken: false, locked: (await doc.getPermissions()) !== null, script: await doc.hasJSActions(), embedded: [...((await doc.getAttachments()) ?? new Map<string, { filename: string }>()).values()].slice(0, 20).map((f) => f.filename.slice(0, 80)), pages: doc.numPages, scans }
   } finally {
     await task.destroy()
   }
@@ -150,7 +175,16 @@ self.onmessage = async ({ data: { task, bytes, mime, input } }: MessageEvent<Ord
     if (task === 'extract') answer({ result: await extract(bytes, mime) })
     else if (task === 'long') answer({ result: await longText(bytes) })
     else if (task === 'paper') answer({ result: await readPaper(bytes, input as WorkKind, longText) })
+    else if (task === 'comments') answer({ result: splitComments((await openText(bytes, longText)).text ?? '', (input as Quotable).works, (input as Quotable).laws) })
+    else if (task === 'book') answer({ result: await readBook(bytes, input as BookWish, async (b) => readPdf(b, whole)) })
     else if (task === 'rulings') answer({ result: readRulings(bytes, input as string) })
+    else if (task === 'unpack') answer({ result: unpackFiles(bytes, input as string) })
+    else if (task === 'messages') answer({ result: readMessages(bytes) })
+    // Loaded when somebody sends one: they bring half the program along.
+    else if (task === 'list') answer({ result: (await import('./lists.ts')).readList(bytes, input as Tasks['list']['input']) })
+    else if (task === 'upload') answer({ result: (await import('./lists.ts')).readUpload(input as Tasks['upload']['input']) })
+    else if (task === 'statements') answer({ result: (await import('./lists.ts')).readStatements(input as Tasks['statements']['input']) })
+    else if (task === 'filing') answer({ result: await checkPdf(bytes) })
     else if (task === 'read') answer({ result: await read(bytes, mime, input as Context, extract) })
     else answer({ result: await invoiceOf(bytes, mime, extract) })
   } catch (error) {

@@ -6,6 +6,7 @@ import { type Cents, sum } from '../../../core/money.ts'
 import { type Db, json } from '../../db.ts'
 import { AppError, client, type Client, zCents, zDate, zId } from '../../module.ts'
 import { type FiscalYear, fiscalYear, fiscalYearAt } from '../clients/index.ts'
+import { requireLink } from '../documents/access.ts'
 import { getChart } from '../ledger/chart.ts'
 import { post } from '../ledger/service.ts'
 import { standardAccount } from './accounts.ts'
@@ -164,6 +165,7 @@ export const loansApi = {
   saveLoan: client('rewe:write', { id: zId.optional(), loan: zLoan }, (c, i) => {
     const chart = getChart(c.db, c.client)
     for (const key of ['account', 'interestAccount', 'feeAccount', 'moneyAccount'] as const) if (i.loan[key] && !chart.get(i.loan[key])) throw new AppError(`Konto ${i.loan[key]} gibt es nicht.`, key)
+    requireLink(c, c.clientId, i.loan.documentId, i.id ? getLoan(c.db, c.clientId, i.id).documentId : null)
     const id = saveLoan(c.db, c.clientId, i.loan, i.id, c.user.id)
     c.audit(i.id ? 'update' : 'create', 'loan', id, i.loan)
     return { id }

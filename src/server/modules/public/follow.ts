@@ -101,11 +101,11 @@ function checkFunds(b: Books, entry: EntryRow, postings: Posting[]): void {
 export function followLedger(): void {
   // Corrections of input tax come from the VAT pages, which know no products.
   onCompleting((db, client, e) => {
-    const setup = !e.cost1 && e.origin?.startsWith('vat:') && profileOf(client) ? booksOf(db, client).config.vat : null
+    const setup = !e.cost1 && e.origin?.startsWith('vat:') && profileOf(db, client) ? booksOf(db, client).config.vat : null
     return setup ? { ...e, cost1: setup.product } : e
   })
 
-  const books = (db: Db, e: PostedEvent) => (e.entry.origin?.startsWith('finance:') || !profileOf(e.client) ? null : booksOf(db, e.client, e.entry.createdBy))
+  const books = (db: Db, e: PostedEvent) => (e.entry.origin?.startsWith('finance:') || !profileOf(db, e.client) ? null : booksOf(db, e.client, e.entry.createdBy))
   const own = (db: Db, entry: EntryRow) => Boolean(entry.origin && /^public:(item|run|pay|payment|clear|asset|fee|carry|result|vat)/.test(entry.origin)) || db.value('SELECT 1 FROM publicSettlements WHERE entryId = ?', [entry.id]) !== null
 
   onPosted((db, e) => {

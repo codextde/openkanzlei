@@ -6,6 +6,7 @@ import { moneyState } from '../../../core/legal/money.ts'
 import { getClient, visibleClients } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import { AppError, zCents, zDate, zId } from '../../module.ts'
+import { openTo } from '../files/service.ts'
 import { feeSettings } from '../practice/feeData.ts'
 import { mustBeStaff, mustSee } from '../practice/rights.ts'
 import type { DeadlineRow } from '../practice/service.ts'
@@ -14,6 +15,7 @@ import { claimEntries, type ClaimRow } from './claimData.ts'
 import { type Conflict, findConflicts } from './conflicts.ts'
 import { inputTaxOf } from './inputTax.ts'
 import { moneyEntries } from './moneyData.ts'
+import { receivedOf } from './receivedData.ts'
 
 const keys = <K extends string>(record: Record<K, unknown>) => Object.keys(record) as [K, ...K[]]
 const text = (max: number) => z.string().trim().max(max).nullable()
@@ -83,12 +85,13 @@ export const matterApi = {
       parties: partiesOf(db, row.id), deadlines: deadlinesOf(db, row.id),
       hearings: db.all<{ id: number; at: string; kind: string; place: string | null; note: string | null; result: string | null; state: 'planned' | 'done' | 'cancelled'; userId: number | null; userName: string | null }>('SELECT h.*, u.name AS userName FROM legalHearings h LEFT JOIN users u ON u.id = h.userId WHERE h.matterId = ? ORDER BY h.at', [row.id]),
       notes: db.all<{ id: number; at: string; kind: NoteKind; text: string; userId: number | null; userName: string | null }>('SELECT n.*, u.name AS userName FROM legalNotes n LEFT JOIN users u ON u.id = n.userId WHERE n.matterId = ? ORDER BY n.at DESC, n.id DESC', [row.id]),
-      documents: db.all<{ id: number; name: string; title: string | null; mime: string; size: number; date: string | null }>('SELECT d.id, d.name, d.title, d.mime, d.size, d.date FROM legalDocuments l JOIN documents d ON d.id = l.documentId WHERE l.matterId = ? AND d.deletedAt IS NULL ORDER BY COALESCE(d.date, l.addedAt) DESC, d.id DESC', [row.id]),
+      documents: db.all<{ id: number; name: string; title: string | null; mime: string; size: number; date: string | null }>(`SELECT d.id, d.name, d.title, d.mime, d.size, d.date FROM legalDocuments l JOIN documents d ON d.id = l.documentId WHERE l.matterId = ? AND d.deletedAt IS NULL AND ${openTo(c.user.id)} ORDER BY COALESCE(d.date, l.addedAt) DESC, d.id DESC`, [row.id]),
       times: db.all<{ id: number; date: string; minutes: number; text: string | null; billable: number; rate: number; invoiceId: number | null; userName: string }>('SELECT w.id, w.date, w.minutes, w.text, w.billable, w.rate, w.invoiceId, u.name AS userName FROM legalTimes l JOIN workTimes w ON w.id = l.timeId JOIN users u ON u.id = w.userId WHERE l.matterId = ? ORDER BY w.date DESC, w.id DESC', [row.id]),
       tasks: db.all<{ id: number; title: string; due: string | null; status: string; userName: string | null }>("SELECT t.id, t.title, t.due, t.status, u.name AS userName FROM firmTasks t LEFT JOIN users u ON u.id = t.userId WHERE t.ref LIKE $ref ORDER BY t.status = 'done', t.due", { ref: `legal:${row.id}:%` }),
       money: { entries: moneyEntries(db, row.id), ...moneyState(moneyEntries(db, row.id), today()) },
       claims: claims.map((x) => ({ id: x.id, title: x.title, status: x.status, titleKind: x.titleKind, debtorId: x.debtorId, total: claimStatement(claimEntries(db, x.id), today(), x.creditOrder).total })),
-      messages: db.all<{ id: number; recipient: string; subject: string; sentAt: string | null; createdAt: string }>('SELECT id, recipient, subject, sentAt, createdAt FROM legalMessages WHERE matterId = ? ORDER BY id DESC', [row.id]),
+      messages: db.all<{ id: number; recipient: string; subject: string; sentAt: string | null; createdAt: string; record: number }>('SELECT id, recipient, subject, sentAt, createdAt, record IS NOT NULL AS record FROM legalMessages WHERE matterId = ? ORDER BY id DESC', [row.id]),
+      received: receivedOf(db, row.id),
     }
   }),
   nextMatterNumber: desk('read', {}, (c) => nextNumber(c.db)),

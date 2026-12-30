@@ -5,7 +5,8 @@ import { endOfMonth } from '../../../core/dates.ts'
 import { type Cents, sum } from '../../../core/money.ts'
 import { AppError, client, type RouteCtx, zCents, zDate, zId } from '../../module.ts'
 import { fiscalYear, saveClientSetting } from '../clients/index.ts'
-import { openTo, saveDocument } from '../files/service.ts'
+import { requireLink, sightSql } from '../documents/access.ts'
+import { saveDocument } from '../files/service.ts'
 import { getChart } from '../ledger/chart.ts'
 import { bookedAmounts, bookedKey } from './due.ts'
 import { underConstruction } from './accounts.ts'
@@ -90,7 +91,7 @@ export const registerApi = {
     const main = trackOf(asset, mainBook(c.client), options)
     const { parts, ...rest } = asset
     const sources = c.db.all<{ entryId: number; amount: number }>('SELECT entryId, amount FROM assetSources WHERE clientId = ? AND assetId = ? ORDER BY id', [c.clientId, asset.id])
-    const files = c.db.all<{ id: number; name: string; mime: string; createdAt: string }>(`SELECT d.id, d.name, d.mime, d.createdAt FROM documents d WHERE d.clientId = $client AND d.deletedAt IS NULL AND ${openTo(c.user.id)} AND (d.id IN (SELECT documentId FROM assetFiles WHERE assetId = $id) OR d.id = $doc) ORDER BY d.id`, { client: c.clientId, id: asset.id, doc: asset.documentId })
+    const files = c.db.all<{ id: number; name: string; mime: string; createdAt: string }>(`SELECT d.id, d.name, d.mime, d.createdAt FROM documents d WHERE ${sightSql(c)} AND d.deletedAt IS NULL AND (d.id IN (SELECT documentId FROM assetFiles WHERE assetId = $id) OR d.id = $doc) ORDER BY d.id`, { clientId: c.clientId, id: asset.id, doc: asset.documentId })
     return {
       asset: rest,
       accountName: chart.get(asset.account)?.name ?? '',
@@ -109,6 +110,9 @@ export const registerApi = {
     }
   }),
   save: client('rewe:write', { id: zId.optional(), asset: zAsset }, (c, i) => {
+    const before = i.id ? getAsset(c.db, c.clientId, i.id) : null
+    requireLink(c, c.clientId, i.asset.documentId, before?.documentId)
+    requireLink(c, c.clientId, i.asset.pictureId, before?.pictureId)
     const id = saveAsset(c.db, c.clientId, i.asset, { id: i.id, userId: c.user.id })
     c.audit(i.id ? 'update' : 'create', 'asset', id, i.asset)
     return { id }

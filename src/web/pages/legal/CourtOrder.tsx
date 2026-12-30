@@ -28,7 +28,7 @@ export function CourtOrder({ claim, matter, onClose }: { claim: ClaimData; matte
         {matter.inputTax === null && matter.inputTaxDoubt && <Callout tone="warn" title={`Vorsteuerabzug „${matter.deducts ? 'ja' : 'nein'}“ bitte prüfen`}>{matter.inputTaxDoubt} Festlegen lässt er sich in der Akte unter Bearbeiten.</Callout>}
         <section className="grid gap-4 border-t border-line pt-4">
           <div><h3 className="font-semibold">Datei für das Mahngericht</h3><p className="text-muted mt-1">Kanzleien mit einer Kennziffer der Mahngerichte schicken Anträge als EDA-Datei. OpenKanzlei schreibt sie nach der veröffentlichten Satzbeschreibung 4.0 (Stand 27. Oktober 2026).</p></div>
-          <Callout tone="warn">Noch mit keinem Mahngericht getestet. Bitte vor dem ersten echten Antrag eine Testdatei mit Ihrem Mahngericht abstimmen.</Callout>
+          <Callout tone="warn">Noch mit keinem Mahngericht getestet, nur an den veröffentlichten Beispielen. Bitte vor dem ersten echten Antrag eine Testdatei mit Ihrem Mahngericht abstimmen.</Callout>
           {!settings?.courtKey ? <p>Tragen Sie zuerst Ihre Kennziffer ein: <a className="text-accent underline" href="/verwaltung/rechtsberatung">Rechtsberatung einstellen</a>. Sie bekommen sie beim Mahngericht.</p> : (
             <>
               <Fields>
@@ -40,6 +40,7 @@ export function CourtOrder({ claim, matter, onClose }: { claim: ClaimData; matte
               </Fields>
               <Switch checked={form.service} onChange={(service) => set({ service })} label="Der Anspruch hängt von einer Gegenleistung ab, und sie ist erbracht" hint="Zum Beispiel Ware geliefert, Arbeit abgenommen (§ 690 Abs. 1 Nr. 4 ZPO)" />
               <Switch checked={form.trial} onChange={(trial) => set({ trial })} label="Bei Widerspruch das streitige Verfahren durchführen" />
+              <p className="text-sm text-muted">Schicken Sie die Datei allein über beA an das Mahngericht, Nachrichtentyp „Mahn-Antrag“: nicht gepackt, ohne Strukturdatensatz und ohne weitere Schriftstücke. Das Gericht antwortet mit einer Quittungsdatei. Weicht darin eine Zahl ab, hat es den Antrag nicht übernommen.</p>
               {!claim.catalogue && <p className="text-bad">Es fehlt die Katalognummer. Sie steht unter Grundlage.</p>}
             </>
           )}

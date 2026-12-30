@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { FileText, Plus, Trash2 } from 'lucide-react'
 import { formatDate, formatMonth } from '~/core/dates.ts'
 import { formatEuro } from '~/core/money.ts'
+import { requestKinds } from '~/core/payroll/requestKinds.ts'
 import { api, type Out } from '../../api.ts'
 import { useCan, useClient } from '../../context.tsx'
 import { Badge, Button, Callout, Card, confirm, Empty, Facts, Money, Sheet, Spinner, Table } from '../../kit/index.ts'
@@ -14,7 +15,7 @@ type Row = RequestsData['rows'][number]
 type Job = RequestsData['jobs'][number]
 
 const period = (r: Pick<Row, 'kind' | 'start' | 'end'>) =>
-  r.kind === 'multi' || r.kind === 'parental' ? (r.start.slice(0, 7) === r.end.slice(0, 7) ? formatMonth(r.start) : `${formatMonth(r.start)} bis ${formatMonth(r.end)}`) : r.kind === 'childSick' || r.kind === 'a1' ? `${formatDate(r.start)} bis ${formatDate(r.end)}` : `ab ${formatDate(r.start)}`
+  r.kind === 'work' ? `zum ${formatDate(r.start)}` : /^month/.test(requestKinds[r.kind].period) ? (r.start.slice(0, 7) === r.end.slice(0, 7) ? formatMonth(r.start) : `${formatMonth(r.start)} bis ${formatMonth(r.end)}`) : requestKinds[r.kind].period === 'range' ? `${formatDate(r.start)} bis ${formatDate(r.end)}` : `ab ${formatDate(r.start)}`
 
 /** Certificates insurers and offices want in single cases. */
 export function RequestsTab() {
@@ -32,14 +33,14 @@ export function RequestsTab() {
         <Card flush title="Wird gebraucht">
           <Table rows={data.suggestions} rowKey={(s) => `${s.employeeId}:${s.kind}:${s.start}`} columns={[
             { key: 'name', label: 'Mitarbeiter', render: (s) => <><div>{s.name}</div><div className="text-sm text-muted">{s.reason}</div></> },
-            { key: 'kind', label: 'Bescheinigung', width: 190, wide: true, render: (s) => ({ sick: 'Krankengeld', childSick: 'Kinderkrankengeld', maternity: 'Mutterschaftsgeld' })[s.kind as 'sick'] },
+            { key: 'kind', label: 'Bescheinigung', width: 190, wide: true, render: (s) => requestKinds[s.kind].title },
             { key: 'x', label: '', width: 110, sortable: false, render: (s) => mayWrite && <Button size="sm" onClick={() => setDraft({ kind: s.kind, employeeId: s.employeeId, start: s.start, end: s.end })}>Erstellen</Button> },
           ]} />
         </Card>
       )}
       <Card flush title="Bescheinigungen" actions={mayWrite && data.people.length > 0 && <Button size="sm" icon={Plus} onClick={() => setDraft({})}>Bescheinigung</Button>}>
         <Table rows={data.rows} rowKey={(r) => r.id} onRow={(r) => setShown(r.id)}
-          empty={<Empty icon={FileText} title="Noch keine Bescheinigung">Krankengeld, Mutterschaftsgeld, Elterngeld, mehrere Beschäftigungen, Einsätze im Ausland: Das Programm stellt die Angaben zusammen, Sie geben sie im SV-Meldeportal ein.</Empty>}
+          empty={<Empty icon={FileText} title="Noch keine Bescheinigung">Krankengeld, Verletztengeld, Übergangsgeld, Mutterschaftsgeld, Elterngeld, Arbeitsbescheinigung, Einsätze im Ausland: Das Programm stellt die Angaben zusammen, Sie geben sie im SV-Meldeportal ein.</Empty>}
           columns={[
             { key: 'name', label: 'Mitarbeiter', render: (r) => <><div>{r.name}</div><div className="text-sm text-muted">Nr. {r.number}</div></> },
             { key: 'title', label: 'Bescheinigung', render: (r) => <><div>{r.title}</div><div className="text-sm text-muted">{period(r)}</div></> },

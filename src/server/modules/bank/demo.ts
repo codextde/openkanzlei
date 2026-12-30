@@ -8,7 +8,8 @@ import { type Partner, post, savePartner } from '../ledger/service.ts'
 import { type OpenItem, openItems } from '../opos/service.ts'
 import { ledgerBalance, saveBankAccount } from './accounts.ts'
 import { camtStatement, type DemoLine } from './demoStatement.ts'
-import { importFile } from './importer.ts'
+import { type ImportOptions, type ImportResult, storeFile, tablesFor } from './importer.ts'
+import { type Input, look } from './look.ts'
 import { approve, paymentText, suggestions } from './payments.ts'
 import { exportPayments } from './runs.ts'
 import { insertPayment } from './service.ts'
@@ -51,6 +52,9 @@ function repeated(db: Db, client: Client, nr: string, from: string, to: string):
   ).map((e) => ({ entryId: e.id, line: shown(e, partners.get(e.contra)) }))
 }
 
+/** Our own small files need no thread. */
+const store = (db: Db, client: Client, file: Input, options: ImportOptions): ImportResult[] => [...look({ files: [file], tables: tablesFor(db, client, {}) })].map((f) => storeFile(db, client, f, options))
+
 /** Weekly statements that repeat the bookings of the last two months, plus lines nobody has booked yet. */
 function statements(db: Db, client: Client, nr: string, extra: DemoLine[], userId: number): void {
   const end = demoEnd()
@@ -62,7 +66,7 @@ function statements(db: Db, client: Client, nr: string, extra: DemoLine[], userI
     const week = lines.filter((l) => l.line.date >= from && l.line.date <= to)
     if (week.length === 0) continue
     const xml = camtStatement({ iban: client.iban!, bic: client.bic, owner: client.name, number, from, to, opening: balance, lines: week.map((l) => l.line) })
-    const [result] = importFile(db, client, { name: `Kontoauszug ${number}.xml`, bytes: new TextEncoder().encode(xml) }, { source: 'demo', userId })
+    const [result] = store(db, client, { name: `Kontoauszug ${number}.xml`, bytes: new TextEncoder().encode(xml) }, { source: 'demo', userId })
     if (result?.state !== 'done') throw new Error(`Demo: ${JSON.stringify(result)}`)
     const ids = db.all<{ id: number }>('SELECT id FROM bankTransactions WHERE statementId = ? ORDER BY id', [result.statements[0]!.id])
     for (const [i, l] of week.entries()) if (l.entryId) db.insert('bankLinks', { transactionId: ids[i]!.id, entryId: l.entryId })
@@ -76,7 +80,7 @@ function archived(db: Db, client: Client, nr: string, userId: number): void {
   const [from, to] = [addMonths(start, -1), addDays(start, -1)]
   const lines = repeated(db, client, nr, from, to).map((l) => l.line).sort((a, b) => a.date.localeCompare(b.date))
   const xml = camtStatement({ iban: client.iban!, bic: client.bic, owner: client.name, number: 43, from, to, opening: ledgerBalance(db, client.id, nr, addDays(from, -1)), lines })
-  importFile(db, client, { name: 'Kontoauszug 43.xml', bytes: new TextEncoder().encode(xml) }, { source: 'demo', userId, archiveBefore: start })
+  store(db, client, { name: 'Kontoauszug 43.xml', bytes: new TextEncoder().encode(xml) }, { source: 'demo', userId, archiveBefore: start })
 }
 
 /** An invoice in dollars and the account they are paid to; without a rate of the ECB the euro are typed. */
@@ -96,7 +100,7 @@ function dollars(db: Db, userId: number): void {
     { date: paid, amount: -1_200, text: 'Bankentgelt Zahlungseingang Ausland', type: 'Entgelt', code: '808' },
   ]
   const xml = camtStatement({ iban, bic: client.bic, owner: client.name, currency: 'USD', number: 1, from: date, to: demoEnd(), opening: 0, lines })
-  importFile(db, client, { name: 'Kontoauszug USD 1.xml', bytes: new TextEncoder().encode(xml) }, { source: 'demo', userId })
+  store(db, client, { name: 'Kontoauszug USD 1.xml', bytes: new TextEncoder().encode(xml) }, { source: 'demo', userId })
 }
 
 /** Payments of customers and to suppliers that fit to open items in every way the matching knows. */

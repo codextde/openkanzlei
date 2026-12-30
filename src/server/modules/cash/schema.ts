@@ -78,5 +78,10 @@ export const archiveSchema = `
     unitId INTEGER NOT NULL REFERENCES tillUnits(id), number INTEGER NOT NULL, fileId INTEGER NOT NULL REFERENCES tillFiles(id) ON DELETE CASCADE, clientName TEXT NOT NULL, start TEXT, "end" TEXT, startCounter INTEGER, endCounter INTEGER, processType TEXT NOT NULL, data TEXT NOT NULL,
     PRIMARY KEY (unitId, number)) WITHOUT ROWID;`
 
+/** Fourth step: root certificates the firm compared itself, and what the revocation lists said about a TSE. */
+export const trustSchema = `
+  CREATE TABLE tseRoots (id INTEGER PRIMARY KEY, operator TEXT NOT NULL, page TEXT NOT NULL, fingerprint TEXT NOT NULL UNIQUE, certificate TEXT NOT NULL, createdAt TEXT NOT NULL, createdBy INTEGER);
+  ALTER TABLE tillFiles ADD COLUMN revocation TEXT;`
+
 /** Third step: the rest of the fields the notice to the tax office asks for (§ 146a Abs. 4 AO). */
 export const noticeSchema = ['model TEXT', 'version TEXT', 'started TEXT', 'tseStarted TEXT', 'reason TEXT', 'note TEXT'].map((column) => `ALTER TABLE cashTills ADD COLUMN ${column};`).join('\n')

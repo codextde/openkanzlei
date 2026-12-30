@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { matcher } from '../../src/core/ledger/chartMatch.ts'
 import { readChart } from '../../src/core/ledger/chartTable.ts'
-import { readXlsx } from '../../src/core/xlsxRead.ts'
+import { readWorkbook } from '../../src/core/xlsxRead.ts'
 import type { Client } from '../../src/server/module.ts'
 import { places } from '../../src/server/modules/ledger/accounts.ts'
 import { getChart, standardChart } from '../../src/server/modules/ledger/chart.ts'
@@ -169,7 +169,7 @@ test('Excel there and back leaves the chart as it was', () => {
   saveChartAccount(db, id, line('4405', '4400', 'Erlöse & „Zubehör“ <neu>', { props: { bwa: 'sonst_erloese', auto: null } }))
   saveChartAccount(db, id, line('6805', '6805', 'Telefon', { props: { auto: 'VST19' } }))
   const file = xlsx([{ name: 'Konten', columns: ['Konto', 'Bezeichnung', 'Wie Konto', 'Steuer', 'Art', 'Bilanz und GuV', 'BWA', 'EÜR', 'Bank', 'Kasse', 'Hauptkonto'].map((label) => ({ label })), rows: exportRows(db, id) }])
-  const again = importChart(db, 'Zurück', 'skr04', readXlsx(file)!, null)
+  const again = importChart(db, 'Zurück', 'skr04', readChart(readWorkbook(file)![0]!.rows, standardChart('skr04'), places), null)
   expect(again.problems).toEqual([])
   expect(chartLines(db, again.id)).toEqual(chartLines(db, id))
 })

@@ -1,6 +1,6 @@
 import type { Content } from 'pdfmake/interfaces'
 import { z } from 'zod'
-import { addMonths, formatDate, today } from '../../../core/dates.ts'
+import { addMonths, formatDate, formatMonth, today } from '../../../core/dates.ts'
 import { bonusOf, reached } from '../../../core/hr/goals.ts'
 import { formatEuro } from '../../../core/money.ts'
 import type { Db } from '../../db.ts'
@@ -160,8 +160,8 @@ export const talkApi = {
     const p = person(c.db, c.client, i.employeeId)
     const bonus = bonusRow(c.db, c.clientId, p.e.id, i.year)
     const ref = `goal:${p.e.id}:${i.year}`
+    if (bonus.paidMonth && isLocked(c.db, c.clientId, bonus.paidMonth)) throw new AppError(`Der Bonus ist mit ${formatMonth(bonus.paidMonth)} schon abgerechnet.`)
     if (!i.month) {
-      if (bonus.paidMonth && isLocked(c.db, c.clientId, bonus.paidMonth)) throw new AppError('Der Monat ist schon abgerechnet.')
       removeMovement(c.db, c.clientId, { ref })
       c.db.run('UPDATE hrBonuses SET paid = NULL, paidMonth = NULL WHERE employeeId = ? AND year = ?', [p.e.id, i.year])
       return { amount: 0 }

@@ -187,6 +187,9 @@ export async function readClient(db: Db, archive: Archive, o: { number: number; 
       if (said.has(table) && was.userId !== null) return { ...row, text: `${manifest.people[String(was.userId)] ?? 'Unbekannt'}: ${row.text}` }
       if (table === 'documents' && row.status === 'approval') return { ...row, status: 'checked' }
       if (/^documentRun(s|Steps)$/.test(table) && /^(waiting|open)$/.test(String(row.status))) return { ...row, status: 'cancelled' }
+      // Nobody here has checked them. The exports of a TSE are read again from the original, see cash/devices.ts.
+      if (table === 'tillFiles') return { ...row, device: null, signatures: null, revocation: null, pending: row.format === 'tse' ? 1 : 0 }
+      if (table === 'tillUnits') return { ...row, compared: null }
       if (table === 'exchangeImports' && /^(new|running)$/.test(String(row.status))) return { ...row, status: 'failed', error: 'Wurde vor dem Umzug nicht zu Ende gebracht.' }
       return row
     }

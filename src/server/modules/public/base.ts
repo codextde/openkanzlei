@@ -8,6 +8,7 @@ import { AppError, type Client, client, type ClientCtx, type Permission } from '
 import { clientSetting, type FiscalYear, fiscalYearAt, saveClientSetting } from '../clients/index.ts'
 import { getChart } from '../ledger/chart.ts'
 import type { Partner } from '../ledger/service.ts'
+import { ownProfile, ownState } from './frames.ts'
 
 const text = z.string().catch('')
 const amount = z.number().nullable().catch(null)
@@ -31,10 +32,11 @@ const zConfig = z.object({
   reminderFee: amount,
   /** Law a seizure rests on, where the program does not carry the one of the state. */
   enforcementLaw: text,
-  /** The same for asset disclosure, sale of goods and the land register. */
+  /** The same for asset disclosure, sale of goods, the land register and the arrest. */
   disclosureLaw: text,
   saleLaw: text,
   landLaw: text,
+  arrestLaw: text,
   /** Text below a seizure; empty: the letter has none and the debtor a year to object, § 58 Abs. 2 VwGO. */
   enforcementRemedy: text,
   /** Own amounts where the cost rules of the state are not in the program. */
@@ -60,7 +62,11 @@ export function stored<S extends z.ZodType>(schema: S, value: unknown, fallback:
 export const isPublic = (c: Pick<Client, 'legalForm'>): boolean => c.legalForm === 'kommune'
 export const configOf = (c: Client): Config => zConfig.parse(clientSetting(c, 'public', {}))
 export const saveConfig = (db: Db, clientId: number, config: Config): void => saveClientSetting(db, clientId, 'public', config)
-export const profileOf = (c: Client): StateProfile | null => (isPublic(c) ? (states[configOf(c).state ?? ''] ?? null) : null)
+export function profileOf(db: Db, c: Client): StateProfile | null {
+  if (!isPublic(c)) return null
+  const { state } = configOf(c)
+  return state === ownState ? ownProfile(db, c.id) : (states[state ?? ''] ?? null)
+}
 
 /** The books of one municipality. Everything below works on it. */
 export interface Books {
@@ -73,7 +79,7 @@ export interface Books {
 }
 export function booksOf(db: Db, c: Client, userId: number | null = null): Books {
   if (!isPublic(c)) throw new AppError('Dieser Bereich gehört zu Mandanten mit der Rechtsform „Kommune, öffentliche Körperschaft“.')
-  const profile = profileOf(c)
+  const profile = profileOf(db, c)
   if (!profile) throw new AppError('Bitte richten Sie zuerst unter Kommunal, Übersicht den Kontenrahmen des Landes ein.')
   return { db, client: c, clientId: c.id, profile, config: configOf(c), userId }
 }
@@ -172,7 +178,7 @@ export const placeOfClient = (c: Client): Place => c.state as Place
 export const effectiveDay = (b: Books, date: string): string => deemedDelivery(date, 'post', placeOfClient(b.client))
 
 /** Next number inside one municipality. */
-export const nextNumber = (b: Books, table: 'publicOrders' | 'publicReservations' | 'publicSeizures' | 'publicErrands' | 'publicRequests' | 'publicDisclosures' | 'publicSales' | 'publicMortgages'): number => (b.db.value<number>(`SELECT MAX(nr) FROM ${table} WHERE clientId = ?`, [b.clientId]) ?? 0) + 1
+export const nextNumber = (b: Books, table: 'publicOrders' | 'publicReservations' | 'publicSeizures' | 'publicErrands' | 'publicRequests' | 'publicDisclosures' | 'publicSales' | 'publicMortgages' | 'publicArrests' | 'publicLandCases'): number => (b.db.value<number>(`SELECT MAX(nr) FROM ${table} WHERE clientId = ?`, [b.clientId]) ?? 0) + 1
 
 /** Towns take an article in a sentence: "die Gemeinde Auenrode". Other names stay as they are. */
 export const named = (name: string, article: 'die' | 'der'): string => (/^\S*(gemeinde|stadt)\s/i.test(name) ? `${article} ${name}` : name)

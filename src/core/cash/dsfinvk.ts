@@ -1,9 +1,10 @@
 import { buildClosing, cents, decimal, inOrderOfDay, localTime, rateOf, type TillClosing, TillError, type TillExport, type TillLine, type TillReceipt, type TillRegister, type TillUnit } from './export.ts'
+import { paymentTypeOf } from './report.ts'
 import { ByClosing, limited, type Layout, readIndex, readTable, rowKey } from './table.ts'
 
 /**
- * Export of a till for the tax office: DSFinV-K 2.0 (2 August 2019) to 2.4 (15 December 2023), Bundeszentralamt für Steuern. Columns are found by name,
- * so the versions need no difference except two names corrected in 2.1. Only the closing, its sums and its payments are needed; every other file may be missing.
+ * Export of a till for the tax office: DSFinV-K 2.0 (2 August 2019) to 3.0.1 (18 December 2026), Bundeszentralamt für Steuern. Columns are found by name,
+ * so the versions need little difference: two names corrected in 2.1, and the table or order that moved into the receipt with 3.0. Only the closing, its sums and its payments are needed; every other file may be missing.
  */
 const names = {
   cashpointclosing: 'Stamm_Abschluss', cashregister: 'Stamm_Kassen', tse: 'Stamm_TSE', vat: 'Stamm_USt', businesscases: 'Z_GV_Typ', payment: 'Z_Zahlart', transactions: 'Bonkopf', transactions_vat: 'Bonkopf_USt', datapayment: 'Bonkopf_Zahlarten',
@@ -42,7 +43,7 @@ export function openDsfinvk(all: TillFiles): TillExport {
     const [register, createdAt, number, bookingDate, version, name, taxNumber, vatId, total, cash] = head as [string, string, string, string, string, string, string, string, string, string]
     return buildClosing({
       register, number, createdAt, bookingDate, version, owner: { name, taxNumber, vatId }, total: cents(total), cash: cents(cash),
-      cases: (cases.get(id) ?? []).map(([, , , type, label, vat, gross, net, tax]) => ({ type: type!, name: label!, key: vat ? Number(vat) : null, rate: rateOf(vat ? Number(vat) : null, rates.get(id)?.get(Number(vat))), gross: cents(gross), net: cents(net), tax: cents(tax) })),
+      cases: (cases.get(id) ?? []).map(([, , , type, label, vat, gross, net, tax]) => ({ type: type!, name: label!, key: vat ? Number(vat) : null, rate: rateOf(vat ? Number(vat) : null, rates.get(id)?.get(Number(vat))), ...sums(gross, net, tax) })),
       payments: (payments.get(id) ?? []).map(([, , , type, label, amount]) => ({ type: type!, name: label!, amount: cents(amount) })),
     })
   })
@@ -61,11 +62,15 @@ export function openDsfinvk(all: TillFiles): TillExport {
   }
 }
 
-const receiptColumns = ['BON_ID', 'BON_NR', 'BON_TYP', 'BON_NAME', 'BON_STORNO', 'BON_START', 'BON_ENDE', 'BEDIENER_ID', 'BEDIENER_NAME', 'UMS_BRUTTO', 'BON_NOTIZ'] as const
+const receiptColumns = ['BON_ID', 'BON_NR', 'BON_TYP', 'BON_NAME', 'BON_STORNO', 'BON_START', 'BON_ENDE', 'BEDIENER_ID', 'BEDIENER_NAME', 'UMS_BRUTTO', 'BON_NOTIZ', 'ABRECHNUNGSKREIS'] as const
 const tseColumns = ['BON_ID', 'TSE_ID', 'TSE_TANR', 'TSE_TA_START', 'TSE_TA_ENDE', 'TSE_TA_SIGZ', 'TSE_TA_FEHLER', 'TSE_FEHLER'] as const
 const count = (text: string | undefined): number | null => (text && Number.isFinite(Number(text)) ? Number(text) : null)
-/** Net prices come without a gross amount. */
+/** Net prices come without a gross amount, and gross prices without a net one. */
 const grossOf = (gross: string | undefined, net: string | undefined, tax: string | undefined) => cents(gross) || cents(net) + cents(tax)
+const sums = (gross: string | undefined, net: string | undefined, tax: string | undefined) => {
+  const [all, part] = [grossOf(gross, net, tax), cents(tax)]
+  return { gross: all, net: cents(net) || all - part, tax: part }
+}
 
 function* receipts(open: (name: FileName, columns: readonly string[]) => ByClosing, closings: string[], rates: Map<string, Map<number, number>>, units: Map<string, Map<string, TillUnit>>): Generator<{ closing: string; receipts: TillReceipt[] }> {
   const heads = open('transactions', receiptColumns)
@@ -88,7 +93,7 @@ function* receipts(open: (name: FileName, columns: readonly string[]) => ByClosi
     const [positions, positionTaxes, reductions] = [byReceipt(lines.take(closing)), byLine(lineTaxes.take(closing)), byLine(prices.take(closing))]
     yield {
       closing, receipts: own.map((head): TillReceipt => {
-        const [, , , uid, number, type, name, storno, start, end, operatorId, operator, gross, note] = head as [string, string, string, string, string, string, string, string, string, string, string, string, string, string]
+        const [, , , uid, number, type, name, storno, start, end, operatorId, operator, gross, note, place] = head as [string, string, string, string, string, string, string, string, string, string, string, string, string, string, string]
         const items = (positions.get(uid) ?? []).map(([, , , , place, text, kind, struck, quantity, price]): TillLine => {
           const parts = positionTaxes.get(`${uid}\n${place}`) ?? []
           return {
@@ -98,8 +103,8 @@ function* receipts(open: (name: FileName, columns: readonly string[]) => ByClosi
         })
         const signature = signed.get(uid)?.at(-1)
         return {
-          uid, number, type, name, void: storno === '1', start: localTime(start), end: localTime(end), operator: operator || operatorId, gross: cents(gross), note, group: (circles.get(uid) ?? []).map((r) => r[4]).join(', '), lines: items, discount: discountOf(items),
-          taxes: (vat.get(uid) ?? []).map((r) => ({ key: Number(r[4]), rate: rate(r[4]), gross: cents(r[5]), net: cents(r[6]), tax: cents(r[7]) })), payments: (paid.get(uid) ?? []).map((r) => ({ type: r[4]!, name: r[5]!, amount: cents(r[6]) })),
+          uid, number, type, name, void: storno === '1', start: localTime(start), end: localTime(end), operator: operator || operatorId, gross: cents(gross), note, group: place || (circles.get(uid) ?? []).map((r) => r[4]).join(', '), lines: items, discount: discountOf(items),
+          taxes: (vat.get(uid) ?? []).map((r) => ({ key: Number(r[4]), rate: rate(r[4]), gross: cents(r[5]), net: cents(r[6]), tax: cents(r[7]) })), payments: (paid.get(uid) ?? []).map((r) => ({ type: paymentTypeOf(r[4]!) ?? r[4]!, name: r[5]!, amount: cents(r[6]) })),
           references: (refs.get(uid) ?? []).map((r) => ({ type: r[4]!, name: r[5]!, register: r[6]!, closing: r[7]!, uid: r[8]! })),
           tse: signature ? { unit: units.get(closing)?.get(signature[4]!)?.serial ?? '', transaction: count(signature[5]), start: localTime(signature[6]!), end: localTime(signature[7]!), counter: count(signature[8]), error: signature[9] || signature[10] || '' } : null,
         }

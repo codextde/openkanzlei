@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { formatEuro } from '~/core/money.ts'
 import { today, monthNames } from '~/core/dates.ts'
-import { electricBus } from '~/core/tax/reliefs/energy.ts'
+import { busUse, isTransit } from '~/core/tax/reliefs/energy.ts'
 import { api } from '../../api.ts'
 import { useClient } from '../../context.tsx'
 import { Button, DateInput, Dialog, Field, Fields, Form, MoneyInput, NumberInput, Select, Switch, TextInput } from '../../kit/index.ts'
@@ -17,7 +17,7 @@ export function UseDialog({ data, row, onClose }: { data: Data; row: Use | null;
   const energy = data.energies[form.energy]
   const chosen = uses.find((u) => u.id === form.use)
   const pick = (energy: typeof form.energy) => set({ energy, use: data.uses.find((u) => u.id === form.use)?.energies.includes(energy) ? form.use : (data.uses.find((u) => u.energies.includes(energy))?.id ?? 'ohne') })
-  const byKm = form.use === 'oepnv' && trip !== null
+  const byKm = isTransit(form.use) && trip !== null
   const full = byKm && trip.km && trip.lineKm !== null && trip.total ? { km: trip.km, lineKm: trip.lineKm, total: trip.total } : null
   const ready = Boolean(chosen && (byKm ? full : form.quantity))
   return (
@@ -28,12 +28,12 @@ export function UseDialog({ data, row, onClose }: { data: Data; row: Use | null;
           {!byKm && <Field label={`Menge in ${energy.unit}`} hint={energy.hint}><NumberInput digits={3} value={form.quantity} onChange={(quantity) => set({ quantity })} /></Field>}
         </Fields>
         <Field label="Verwendung" hint={chosen?.hint}><Select value={form.use} onChange={(use) => set({ use })} options={uses.map((u) => ({ value: u.id, label: u.label }))} /></Field>
-        {form.use === 'oepnv' && <Switch checked={byKm} onChange={(on) => setTrip(on ? { km: null, lineKm: null, total: null } : null)} label="Aus den Kilometern eines Fahrzeugs berechnen" hint="Durchschnitt des Fahrzeugs mal begünstigte Kilometer, wie im Berechnungsbogen C" />}
+        {isTransit(form.use) && <Switch checked={byKm} onChange={(on) => setTrip(on ? { km: null, lineKm: null, total: null } : null)} label="Aus den Kilometern eines Fahrzeugs berechnen" hint="Durchschnitt des Fahrzeugs mal begünstigte Kilometer, wie im Berechnungsbogen C" />}
         {byKm && (
           <Fields columns={3}>
             <Field label="Kilometer gesamt"><NumberInput value={trip.km} onChange={(km) => setTrip({ ...trip, km })} /></Field>
             <Field label="Davon begünstigt" error={save.error?.field === 'lineKm' ? save.error.message : undefined}><NumberInput value={trip.lineKm} onChange={(lineKm) => setTrip({ ...trip, lineKm })} /></Field>
-            <Field label="Geladen in kWh" hint={full ? `Begünstigt: ${electricBus(full).quantity.toLocaleString('de-DE')} kWh` : undefined}><NumberInput digits={3} value={trip.total} onChange={(total) => setTrip({ ...trip, total })} /></Field>
+            <Field label={`${form.energy === 'strom' ? 'Geladen' : 'Getankt'} in ${energy.unit}`} hint={full ? `Begünstigt: ${busUse(full).quantity.toLocaleString('de-DE')} ${energy.unit}` : undefined}><NumberInput digits={3} value={trip.total} onChange={(total) => setTrip({ ...trip, total })} /></Field>
           </Fields>
         )}
         <Fields>

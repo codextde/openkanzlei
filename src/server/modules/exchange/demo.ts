@@ -8,6 +8,7 @@ import { addProposal, type PostingInput } from './connect/proposals.ts'
 import { runExport, trialSheet } from './exportDatev.ts'
 import { getImport, receive } from './importFile.ts'
 import { runMaster } from './importMaster.ts'
+import { lookThrough } from './look.ts'
 import { saveMove } from './move.ts'
 import { finishDemoProcedure } from './procedure.ts'
 import { dlsYears, runDls } from './wageTax.ts'
@@ -29,7 +30,7 @@ export async function demoExchange(db: Db): Promise<void> {
     const petersen = demoClient(db, 'petersen')
     const before = fiscalYearAt(db, petersen.id, `${y - 1}-12-31`)!
     saveMove(db, petersen.id, { source: 'datev', firstYear: before.start, skipped: ['recurring', 'terms', 'accounts', 'partners'], oldFirm: { name: 'Steuerkanzlei Nordwind', street: 'Am Deich 4', zip: '24340', city: 'Eckernförde' } })
-    const { ids } = receive(db, petersen, [{ name: `Summen_und_Salden_${before.end}.csv`, bytes: trialSheet(db, petersen, before, before.end) }], chief)
+    const { ids } = receive(db, petersen, lookThrough([{ name: `Summen_und_Salden_${before.end}.csv`, bytes: trialSheet(db, petersen, before, before.end) }]), chief)
     runMaster(db, petersen, getImport(db, petersen.id, ids[0]!), chief)
 
     const weber = demoClient(db, 'weber')

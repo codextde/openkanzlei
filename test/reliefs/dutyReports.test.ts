@@ -136,3 +136,70 @@ describe('Mengenregister', () => {
     expect((await w.fetch(`reliefs/${firm.id}/quantities/packaging/2025/sheet.pdf`)).status).toBe(200)
   })
 })
+
+describe('Mindeststeuer aus der Buchführung', () => {
+  test('§§ 15, 19, 60 MinStG: Zahlen des Konzerns, eigene Korrekturen bleiben, Bericht als Datei', async () => {
+    const child = testClient(w.db, { name: 'Muster Handel GmbH', legalForm: 'gmbh', fiscalYearStart: '2025-01-01', state: 'BW', taxNumber: '57123/45686' })
+    post(w.db, child.id, [
+      { date: '2025-01-01', amount: euro(80_000), side: 'S', account: '0210', contra: '9000', phase: 'open' }, { date: '2025-01-01', amount: euro(80_000), side: 'H', account: '0800', contra: '9000', phase: 'open' },
+      { date: '2025-04-01', amount: euro(100_000), side: 'S', account: '1200', contra: '8120', text: 'Umsatz' }, { date: '2025-04-30', amount: euro(30_000), side: 'S', account: '4120', contra: '1200', text: 'Gehälter' },
+      { date: '2025-06-30', amount: euro(20_000), side: 'S', account: '0210', contra: '1200', text: 'Maschine' }, { date: '2025-12-31', amount: euro(5_000), side: 'S', account: '2200', contra: '1200', text: 'Körperschaftsteuer' },
+      { date: '2025-12-31', amount: euro(3_000), side: 'S', account: '2250', contra: '0968', text: 'Latente Steuern' },
+    ])
+    const group = w.db.insert('consolidationGroups', { name: 'Muster', parentId: firm.id, taxRate: 30, createdAt: '2025-01-01', createdBy: null })
+    w.db.insert('groupMembers', { groupId: group, clientId: child.id, share: 85, acquired: '2025-01-01', price: 0, equity: 0, influence: 'control' })
+    expect(await w.call('reliefs.takeGlobe', { ...c(), year: 2025, version: 0 })).toEqual({ companies: 2, noBooks: [], noRate: [] })
+    const load = () => w.call('reliefs.dutyReport', { ...c(), kind: 'mintax', year: 2025, id: null })
+    const first = await load()
+    const unit = first.data.globe.units.find((u: { name: string }) => u.name === 'Muster Handel GmbH')
+    // 100.000 - 30.000 - 8.000 of taxes, 3.000 of them deferred; machines 80.000 and 100.000 on average.
+    expect(unit).toMatchObject({ revenue: euro(100_000), income: euro(62_000), taxExpense: euro(8_000), current: euro(5_000), deferred: euro(3_000), deferredRate: 30, payroll: euro(30_000), assets: euro(90_000), holders: [{ unit: `c${firm.id}`, share: 85 }] })
+    expect(unit.tin).toMatch(/^28\d{11}$/)
+    unit.corrections = [{ item: 'fines', amount: euro(60_000), other: '', note: '' }]
+    await w.call('reliefs.saveDutyReport', { ...c(), kind: 'mintax', year: 2025, id: first.id, version: first.version, data: first.data })
+    await w.call('reliefs.takeGlobe', { ...c(), year: 2025, version: first.version + 1 })
+    const second = await load()
+    expect(second.data.globe.units).toHaveLength(2)
+    expect(second.data.globe.units.find((u: { id: string }) => u.id === unit.id).corrections).toHaveLength(1)
+    const { id } = await w.call('reliefs.makeDutyFile', { ...c(), kind: 'mintax', id: second.id })
+    const file = w.db.one<{ name: string; content: string }>('SELECT name, content FROM dutyFiles WHERE id = ?', [id])!
+    expect(file.name).toBe('Mindeststeuer-Bericht 2025 1.xml')
+    expect(file.content).toContain('<MessageTypeIndic>GIR101</MessageTypeIndic>')
+    expect(w.call('reliefs.makeDutyFile', { ...c(), kind: 'mintax', id: second.id })).rejects.toThrow('nichts geändert')
+    expect(w.call('reliefs.takeGlobe', { clientId: other.id, year: 2025, version: 5 })).rejects.toThrow('Laden Sie die Seite neu')
+  })
+  test('ersetzt nur, was die Bücher enthalten, und nennt Gesellschaften ohne Bücher oder Kurs', async () => {
+    const head = testClient(w.db, { name: 'Kopf GmbH', legalForm: 'gmbh', fiscalYearStart: '2025-01-01', state: 'BW', taxNumber: '57123/45690' })
+    const empty = testClient(w.db, { name: 'Ohne Bücher GmbH', legalForm: 'gmbh', fiscalYearStart: '2025-01-01' })
+    const swiss = testClient(w.db, { name: 'Alpen AG', legalForm: 'ag', fiscalYearStart: '2025-01-01' })
+    const asset = testClient(w.db, { name: 'Nur Eröffnung GmbH', legalForm: 'gmbh', fiscalYearStart: '2025-01-01' })
+    const sale = [{ date: '2025-04-01', amount: euro(94_000), side: 'S' as const, account: '1200', contra: '8120', text: 'Umsatz' }]
+    post(w.db, head.id, sale)
+    post(w.db, swiss.id, sale)
+    post(w.db, asset.id, [{ date: '2025-01-01', amount: euro(80_000), side: 'S', account: '0210', contra: '9000', phase: 'open' }, { date: '2025-01-01', amount: euro(80_000), side: 'H', account: '0800', contra: '9000', phase: 'open' }])
+    const group = w.db.insert('consolidationGroups', { name: 'Kopf', parentId: head.id, taxRate: 30, createdAt: '2025-01-01', createdBy: null })
+    const member = (clientId: number, currency = 'EUR') => w.db.insert('groupMembers', { groupId: group, clientId, share: 100, acquired: '2025-01-01', price: 0, equity: 0, influence: 'control', currency })
+    member(empty.id)
+    member(asset.id)
+    const alps = member(swiss.id, 'CHF')
+    const take = async () => { const { version } = await load(); return w.call('reliefs.takeGlobe', { clientId: head.id, year: 2025, version }) }
+    const load = () => w.call('reliefs.dutyReport', { clientId: head.id, kind: 'mintax', year: 2025, id: null })
+    const of = async (id: number) => (await load()).data.globe.units.find((u: { id: string }) => u.id === `c${id}`)
+    expect(await take()).toEqual({ companies: 2, noBooks: ['Ohne Bücher GmbH'], noRate: ['Alpen AG'] })
+    // 94.000 CHF are not 94.000 EUR.
+    expect(await of(swiss.id)).toMatchObject({ name: 'Alpen AG', revenue: 0, income: 0 })
+    const typed = { revenue: euro(500), income: euro(400), taxExpense: euro(60), current: euro(50), deferred: euro(10), payroll: euro(200) }
+    const report = await load()
+    report.data.globe.units = report.data.globe.units.map((u: { id: string }) => (u.id === `c${head.id}` ? u : { ...u, ...typed, assets: euro(300) }))
+    await w.call('reliefs.saveDutyReport', { clientId: head.id, kind: 'mintax', year: 2025, id: report.id, version: report.version, data: report.data })
+    await take()
+    expect(await of(empty.id)).toMatchObject({ ...typed, assets: euro(300) })
+    expect(await of(swiss.id)).toMatchObject({ ...typed, assets: euro(300) })
+    // Opening balances alone say nothing about the year's result: 80.000 at both ends for the assets, the rest stays.
+    expect(await of(asset.id)).toMatchObject({ ...typed, assets: euro(80_000) })
+    w.db.insert('groupRates', { memberId: alps, year: '2025-12-31', closing: 0.95, average: 0.94 })
+    expect(await take()).toEqual({ companies: 3, noBooks: ['Ohne Bücher GmbH'], noRate: [] })
+    // 94.000 CHF at 0,94 CHF for one euro.
+    expect(await of(swiss.id)).toMatchObject({ revenue: euro(100_000), income: euro(100_000) })
+  })
+})

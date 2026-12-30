@@ -11,7 +11,7 @@ import { paymentApi } from './payments.ts'
 import { fileReturn, type Period, periodOf, periodsOf, reopenReturn } from './periods.ts'
 import { withholdingSchema } from './schema.ts'
 import { type CertificateRow, certificatesOf, type Line, linesOf, nameOf, optionsOf, type OrderRow, type PartyRow } from './store.ts'
-import { suggestionsOf } from './suggestions.ts'
+import { abroadOf, suggestionsOf } from './suggestions.ts'
 
 /** Certificates that end within this many days are pointed out. */
 const SOON = 60
@@ -64,6 +64,7 @@ export default defineModule({
         payments: lines.filter((l) => yearOf(l.paidOn) === i.year && !(l.free === 'stage' && l.claimedOn)).map((l) => lineView(l, byKey)).reverse(),
         returns: periods.filter((p) => inYear(p.key)).map(periodView),
         suggestions: suggestionsOf(c.db, c.client, i.year),
+        abroad: abroadOf(c.db, c.client, i.year),
       }
     }),
     period: client('steuern:read', { key: zKey }, (c, i) => {

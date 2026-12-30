@@ -10,7 +10,7 @@ import { useParam } from '../taxes/shared.tsx'
 import { OptionsDialog } from './OptionsDialog.tsx'
 import { Parties, PartyDialog } from './Parties.tsx'
 import { PaymentDialog } from './PaymentDialog.tsx'
-import { Suggestions } from './Suggestions.tsx'
+import { Abroad, Suggestions } from './Suggestions.tsx'
 
 export type Overview = Out<'withholding', 'overview'>
 export type Party = Overview['parties'][number]
@@ -37,7 +37,7 @@ export default function List() {
         {mayWrite && <Menu trigger={(t) => <Button icon={MoreHorizontal} aria-label="Weitere Aktionen" {...t} />} items={[{ label: foreign ? 'Empfänger anlegen' : 'Bauunternehmen anlegen', onSelect: () => setDialog('party') }, { label: 'Einstellungen', onSelect: () => setDialog('options') }]} />}
         {mayWrite && parties.length > 0 && <Button look="primary" icon={Plus} onClick={() => setDialog({ payment: null })}>Zahlung</Button>}
       </Toolbar>
-      {parties.length === 0 && (foreign || !data.suggestions.length) && (
+      {parties.length === 0 && !(foreign ? data.abroad : data.suggestions).length && (
         <Card>
           <Empty icon={foreign ? Globe : HardHat} title={foreign ? 'Noch keine Empfänger im Ausland' : 'Noch kein Bauunternehmen'}
             action={mayWrite && <Button look="primary" icon={Plus} onClick={() => setDialog('party')}>{foreign ? 'Empfänger anlegen' : 'Bauunternehmen anlegen'}</Button>}>
@@ -45,6 +45,7 @@ export default function List() {
           </Empty>
         </Card>
       )}
+      {foreign && data.abroad.length > 0 && <Abroad rows={data.abroad} mayWrite={mayWrite} />}
       {!foreign && data.suggestions.length > 0 && <Suggestions rows={data.suggestions} mayWrite={mayWrite} />}
       <Returns rows={data.returns.filter((r) => (r.kind === 'builder') === (area === 'builder'))} foreign={foreign} />
       {parties.length > 0 && <Payments rows={payments} foreign={foreign} mayWrite={mayWrite} onEdit={(payment) => setDialog({ payment })} />}

@@ -8,7 +8,7 @@ import { getClient } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import { type FiscalYear, fiscalYearAt } from '../clients/index.ts'
 import { type Associate, associateEntries, associateOf, equityInterim, type StockRow } from './associates.ts'
-import { booksAt, type Link, mutualOf, openingMutual } from './companyBooks.ts'
+import { hgbReader, type Link, type Reader } from './companyBooks.ts'
 import { type Group, type Member, memberList, memberOn, yearEarlier } from './members.ts'
 import { openingAtEquity, type StakeEvent, type StakeSpan, type Story, storyOf, type Valued } from './stakes.ts'
 
@@ -114,7 +114,7 @@ function companyOf(name: string, story: Story, end: string, taxRate: number): Co
 }
 
 /** What the companies show towards each other while both were in the sums. With a joint venture only the part that is in the sums can go out of them (§ 310 Abs. 2 with §§ 303 to 305 HGB). */
-function mutualItems(db: Db, companies: Company[], links: Link[], end: string): Mutual[] {
+function mutualItems(db: Db, read: Reader, companies: Company[], links: Link[], end: string): Mutual[] {
   const parent = companies[0]!
   const start = parent.fy?.start ?? end
   const cuts = [...new Set([start, ...companies.flatMap((c) => c.spans.flatMap((s) => [s.from, addDays(s.to, 1)]))])].filter((d) => d >= start && d <= end).sort()
@@ -128,7 +128,7 @@ function mutualItems(db: Db, companies: Company[], links: Link[], end: string): 
       if (!span) continue
       const client = getClient(db, c.id)
       const fy = fiscalYearAt(db, c.id, to)
-      for (const m of fy ? mutualOf(db, client, fy, to, links, from) : to === end ? openingMutual(db, client, end, links) : []) {
+      for (const m of fy ? read.mutual(db, client, fy, to, links, from) : to === end ? read.openingMutual(db, client, end, links) : []) {
         if (!quotas.has(m.other) || (m.group === 'debts' && to !== end)) continue
         const rate = m.group === 'debts' ? span.books.closing : span.books.average
         const key = `${m.owner}:${m.other}:${m.group}`
@@ -155,17 +155,24 @@ function holdingRowsOf(own: Positions, stories: Story[]): Map<number, Holding> {
   return result
 }
 
+/** Shares and the income from them in all companies: a municipality also counts what its companies hold in turn. */
+function heldBy(companies: Company[]): Positions {
+  const own: Positions = {}
+  for (const c of companies) for (const id of ['aktiva.A.III.1', 'aktiva.A.III.3', 'guv.9']) add(own, id, c.positions[id] ?? 0)
+  return own
+}
+
 export function consolidate(db: Db, group: Group, end: string): Consolidation {
-  const { taxRate } = group
+  const { taxRate, books: read = hgbReader } = group
   const before = yearEarlier(end)
-  const all = memberList(db, group.id)
+  const all = memberList(db, group.id).map((m) => ({ ...m, books: group.books }))
   const stories = all.filter((m) => m.acquired <= end).map((m) => storyOf(db, group, m, end))
   const links = db.all<Link>('SELECT id, clientId, account, otherId FROM groupLinks WHERE groupId = ?', [group.id])
   const notes = all.filter((m) => m.acquired > end && isSummed(m.method)).map((m) => `${m.name}: erst am ${formatDate(m.acquired)} erworben, noch nicht einbezogen.`)
   const noYear = (name: string) => `${name}: Für den ${formatDate(end)} ist kein Wirtschaftsjahr angelegt. Das Unternehmen fehlt im Abschluss.`
   const companies: Company[] = []
   const parent = getClient(db, group.parentId)
-  const books = booksAt(db, parent, end)
+  const books = read.at(db, parent, end)
   if (books) companies.push({ id: parent.id, name: parent.name, positions: books.positions, overdraft: books.overdraft, fy: books.fy, member: null, spans: [], until: end, foreign: null, parts: books.parts })
   else notes.push(noYear(parent.name))
   for (const story of stories) {
@@ -179,9 +186,9 @@ export function consolidate(db: Db, group: Group, end: string): Consolidation {
     if (last.unassigned) notes.push(`${c.name}: Es gibt Salden ohne Bilanzposition. Bitte zuerst den Einzelabschluss klären.`)
     if (c.spans.at(-1)?.books.noRates) notes.push(`${c.name}: Für den ${formatDate(end)} fehlen die Umrechnungskurse. Gerechnet ist mit 1 : 1.`)
   }
-  const own = books?.positions ?? {}
+  const own = group.books ? heldBy(companies) : (books?.positions ?? {})
   const holdings = holdingRowsOf(own, stories)
-  const { debts, income, checks } = eliminateMutual(companies.length ? mutualItems(db, companies, links, end) : [])
+  const { debts, income, checks } = eliminateMutual(companies.length ? mutualItems(db, read, companies, links, end) : [])
 
   const present = new Map(companies.map((c) => [c.id, c]))
   const stakeNow = (id: number) => (id === group.parentId ? 'parent' as const : (stories.find((s) => s.member.clientId === id)?.stake ?? null))
@@ -212,7 +219,7 @@ export function consolidate(db: Db, group: Group, end: string): Consolidation {
   for (const [id, amount] of [...Object.entries(payouts), ...Object.entries(payout(jointPaid, Math.min(left, sum(jointPaid.map((x) => x.amount)))).entries)]) add(income, id, amount)
   const claimed = new Map(payout(equityPaid, Math.min(left, sum(equityPaid.map((x) => x.amount)))).checks.map((c) => [c.debtor, c.eliminated]))
 
-  const [capital, equity]: Positions[] = [{}, {}]
+  const [capital, equity]: Positions[] = [read.tiers(stories, companies, holdings), {}]
   const [results, associates]: [Capital[], Associate[]] = [[], []]
   for (const story of stories) {
     const { member: { clientId, name }, stake, events } = story
@@ -240,7 +247,7 @@ export function consolidate(db: Db, group: Group, end: string): Consolidation {
     if (!associate.known) notes.push(`${name}: Für den ${formatDate(story.unknown.at(-1)!)} fehlen Eigenkapital und Ergebnis. Der Wert ist nur um die Abschreibungen fortgeschrieben.`)
   }
   const held = all.filter((m) => m.acquired <= end).map((m) => memberOn(m, end)).filter((m) => m.share > 0)
-  notes.push(...holdingNotes(own, stories, holdings, held))
+  if (!group.books) notes.push(...holdingNotes(own, stories, holdings, held))
 
   const other: Positions = {}
   const adjustments = db.all<AdjustmentRow>('SELECT * FROM groupAdjustments WHERE groupId = ? AND year = ?', [group.id, end])

@@ -135,6 +135,7 @@ Der Umsatz ist danach wieder offen. Eine offene Buchung löscht das Programm. Is
 
 - **„Anfangsbestand fehlt“ steht statt des Saldos.** Die Datei nennt keinen Saldo. Tragen Sie beim [Bankkonto](/m/:id/bankkonten) unter „Bestand am Vorabend“ den Stand vor dem ersten Umsatz ein.
 - **Ein Auszug fehlt.** Unter [Bankkonten](/m/:id/bankkonten) zeigt „Kontoauszüge“ jede Lücke. Lesen Sie den fehlenden Zeitraum ein.
+- **Einem Auszug fehlen Umsätze.** Das Programm meldet es, wenn der Anfangsbestand und die gespeicherten Umsätze nicht den Endbestand ergeben. Löschen Sie den Auszug unter [Bankkonten](/m/:id/bankkonten) und lesen Sie seine Datei noch einmal ein.
 
 ## Bankkonto anlegen
 

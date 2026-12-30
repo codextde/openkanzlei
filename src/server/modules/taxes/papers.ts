@@ -2,7 +2,9 @@ import { z } from 'zod'
 import { formatDate } from '../../../core/dates.ts'
 import type { Cents } from '../../../core/money.ts'
 import type { Db } from '../../db.ts'
-import { AppError, type Client, client, zDate, zId } from '../../module.ts'
+import { AppError, type Client, client, type Ctx, zDate, zId } from '../../module.ts'
+import { namesFor } from '../documents/access.ts'
+import { closedName, openNames } from '../files/service.ts'
 import { askClient, finishRequest, requireStaff } from '../portal/service.ts'
 import { expectedDocuments } from './expected.ts'
 import { figuresOf } from './figures.ts'
@@ -23,8 +25,10 @@ export interface Paper {
 }
 export const refOf = (returnId: number, key: string) => `tax:${returnId}:${key}`
 
-/** The document list of a return: what the entries call for, what was added by hand, and what the client has sent. */
-export function papersOf(db: Db, owner: Client, row: ReturnRow, reader: Reader): Paper[] {
+/** The document list of a return: what the entries call for, what was added by hand, and what the client has sent. Files have their names only for a person (`c`), and only those they may open; receipts open for everybody who collects them. */
+export function papersOf(db: Db, owner: Client, row: ReturnRow, reader: Reader, c?: Ctx): Paper[] {
+  const hidden = () => closedName
+  const [named, receiptNamed] = c ? [namesFor(c, owner.id), openNames(c)] : [hidden, hidden]
   const saved = new Map(db.all<{ key: string; title: string; state: Paper['state']; askedAt: string | null }>('SELECT key, title, state, askedAt FROM taxItems WHERE returnId = ? ORDER BY id', [row.id]).map((x) => [x.key, x]))
   const files = db.all<{ key: string; id: number; name: string; mime: string }>(
     `SELECT substr(f.path, 7) AS key, d.id, d.name, d.mime FROM taxFieldDocuments f JOIN documents d ON d.id = f.documentId WHERE f.returnId = $id AND f.path LIKE 'paper:%' AND d.deletedAt IS NULL
@@ -35,10 +39,10 @@ export function papersOf(db: Db, owner: Client, row: ReturnRow, reader: Reader):
   const expected = expectedDocuments(row, owner, reader)
   const list = [...expected.map((e) => ({ ...e, own: false })), ...[...saved.values()].filter((s) => !expected.some((e) => e.key === s.key)).map((s) => ({ key: s.key, title: s.title, own: s.key.startsWith('own:') }))]
   return list.map((e): Paper => {
-    const documents = files.filter((f) => f.key === e.key).map(({ id, name, mime }) => ({ id, name, mime }))
+    const documents = files.filter((f) => f.key === e.key).map(({ id, name, mime }) => ({ id, name: named(id, name), mime }))
     const known = saved.get(e.key)
     const state = known?.state === 'waived' ? 'waived' : documents.length || answered.has(refOf(row.id, e.key)) || known?.state === 'received' ? 'received' : (known?.state ?? 'open')
-    return { ...e, state, askedAt: known?.askedAt ?? null, documents, receipts: (receipts.get(e.key) ?? []).map(({ key: _, ...x }) => x) }
+    return { ...e, state, askedAt: known?.askedAt ?? null, documents, receipts: (receipts.get(e.key) ?? []).map(({ key: _, ...x }) => ({ ...x, name: x.name && receiptNamed(x.documentId, x.name) })) }
   })
 }
 

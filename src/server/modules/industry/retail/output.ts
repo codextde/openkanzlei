@@ -3,6 +3,7 @@ import { platforms, rowTypes } from '../../../../core/industry/retail/types.ts'
 import { type Db } from '../../../db.ts'
 import { AppError, type Client, type RouteCtx } from '../../../module.ts'
 import { type FiscalYear, fiscalYear } from '../../clients/index.ts'
+import { readList } from '../../documents/read/extract.ts'
 import { type Report, sendReport } from '../output.ts'
 import { requirePack } from '../store.ts'
 import { importFile } from './import.ts'
@@ -54,7 +55,8 @@ export const retailRoutes: Record<string, (c: RouteCtx) => Promise<Response>> = 
     requirePack(c.db, client.id, 'retail')
     const file = (await c.req.formData()).get('file')
     if (!(file instanceof File)) throw new AppError('Es ist keine Datei angekommen.')
-    const result = importFile(c.db, client, { name: file.name, mime: file.type, bytes: new Uint8Array(await file.arrayBuffer()) }, c.user.id)
+    const bytes = new Uint8Array(await file.arrayBuffer())
+    const result = importFile(c.db, client, { name: file.name, mime: file.type, bytes }, await readList(bytes, 'settlements'), c.user.id)
     c.audit('import', 'retailSettlement', result.ids[0] ?? null, { file: file.name, platform: result.platform, added: result.added })
     return Response.json(result)
   },

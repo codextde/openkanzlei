@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { type Certificate, type Chain, chainOf, readCertificates } from './certificate.ts'
+import { type Certificate, type Chain, chainOf, follow, readCertificates } from './certificate.ts'
 import { LogCheck, type LogFindings, type TseTransaction } from './check.ts'
 import { DerError } from './der.ts'
 import type { PublicKey } from './ecdsa.ts'
@@ -17,7 +17,7 @@ export interface TseArchive {
   description: string
   /** Type, maker, model, version and certification of the parts, from info.csv. */
   components: { type: string; maker: string; model: string; version: string; certification: string }[]
-  certificate: { from: string; to: string } | null
+  certificate: { from: string; to: string; certification?: string | null } | null
   chain: Chain | null
   log: LogFindings
   transactions: TseTransaction[]
@@ -43,6 +43,7 @@ function readInfo(csv: string): Pick<TseArchive, 'components' | 'description'> {
   }
 }
 
+const mostCertificates = 100
 function open(tar: Uint8Array) {
   const certificates: Certificate[] = []
   const logs: { name: string; bytes: Uint8Array }[] = []
@@ -55,6 +56,7 @@ function open(tar: Uint8Array) {
       } catch {
         throw new TseError(`Das Zertifikat „${short(file.name)}“ ist nicht lesbar.`)
       }
+      if (certificates.length > mostCertificates) throw new TseError(`Das Archiv enthält mehr als ${mostCertificates} Zertifikate. So viele hat keine TSE.`)
     } else if (/(^|\/)info\.csv$/i.test(file.name)) info = new TextDecoder().decode(file.bytes)
   }
   if (!logs.length) throw new TseError('Das TAR-Archiv enthält keine Log-Nachrichten einer TSE.')
@@ -93,10 +95,26 @@ export function readTse(tar: Uint8Array): TseArchive {
     problems.push(leaf ? `Die Log-Nachrichten nennen die TSE ${serial.slice(0, 12)}…, der Schlüssel im Zertifikat ergibt ${leaf.serial!.slice(0, 12)}….` : `Im Archiv fehlt das Zertifikat der TSE ${serial.slice(0, 12)}….`)
   }
   return {
-    serial, fingerprint: createHash('sha256').update(contents.sort().join('\n')).digest('hex'), algorithm: algorithms[algorithm]?.name ?? algorithm, curve: certificate?.key?.curve.name ?? null, ...readInfo(info), certificate: certificate && { from: certificate.from, to: certificate.to }, chain: certificate && chainOf(certificate, certificates),
+    serial, fingerprint: createHash('sha256').update(contents.sort().join('\n')).digest('hex'), algorithm: algorithms[algorithm]?.name ?? algorithm, curve: certificate?.key?.curve.name ?? null, ...readInfo(info), certificate: certificate && { from: certificate.from, to: certificate.to, certification: certificate.certification }, chain: certificate && chainOf(certificate, certificates),
     log: check.result(), transactions: [...check.transactions.values()], unreadable, foreign: [...serials].filter(([s]) => s !== serial).reduce((n, [, count]) => n + count, 0),
     outside: certificate ? times.filter((t) => t < certificate.from || t > certificate.to).length : 0, problems,
   }
+}
+
+/** The certificates from the TSE upwards and the time of each signature, for the check against revocation lists. */
+export function signedWith(tar: Uint8Array, serial: string, roots: Certificate[]): { chain: Certificate[]; times: string[] } {
+  const { certificates, logs } = open(tar)
+  const leaf = certificates.find((c) => c.serial === serial)
+  const times = logs.flatMap((file) => {
+    try {
+      const { serial: own, time } = readLog(file.bytes)
+      return own === serial ? [time] : []
+    } catch (error) {
+      if (error instanceof DerError) return []
+      throw error
+    }
+  })
+  return { chain: leaf ? follow(leaf, [...certificates, ...roots.filter((r) => !certificates.some((c) => c.fingerprint === r.fingerprint))]).chain : [], times }
 }
 
 export interface SignatureState {

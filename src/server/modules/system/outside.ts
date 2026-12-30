@@ -1,5 +1,5 @@
 import { lookup } from 'node:dns/promises'
-import { BlockList, isIP } from 'node:net'
+import { BlockList, connect as connectPlain, isIP, type Socket } from 'node:net'
 import { connect } from 'node:tls'
 import { everything, mayFetch, readRobots, type Robots } from '../../../core/legal/library/robots.ts'
 import { AppError } from '../../module.ts'
@@ -24,9 +24,10 @@ export function isPublicAddress(ip: string): boolean {
   return version === 6 && global6.check(ip, 'ipv6') && !closed6.check(ip, 'ipv6')
 }
 
-export function checkTarget(url: string): URL {
+/** `plain`: http as well, for files that carry their own signature. */
+export function checkTarget(url: string, plain = false): URL {
   const target = URL.canParse(url) ? new URL(url) : null
-  if (!target || target.protocol !== 'https:') throw new AppError('Die Adresse muss mit https:// beginnen.', 'url')
+  if (!target || (target.protocol !== 'https:' && !(plain && target.protocol === 'http:'))) throw new AppError('Die Adresse muss mit https:// beginnen.', 'url')
   if (target.username || target.password) throw new AppError('Bitte keine Zugangsdaten in die Adresse schreiben.', 'url')
   const host = target.hostname.replace(/^\[|\]$/g, '')
   if ((isIP(host) && !isPublicAddress(host)) || /(^|\.)(localhost|local|internal|lan|home\.arpa)$/i.test(host)) throw new AppError('Diese Adresse liegt im eigenen Netz. Erlaubt sind nur öffentliche Server.', 'url')
@@ -120,14 +121,15 @@ export class Incoming {
 }
 
 /**
- * One request over TLS to an address checked before, so that the name cannot point elsewhere in between. Follows no redirects.
+ * One request, over TLS unless the address says http, to an address checked before, so that the name cannot point elsewhere in between. Follows no redirects.
  * `take` sees what has arrived so far and says when it is enough.
  */
 async function talk<T>(url: URL, request: Uint8Array[], take: (got: Incoming, ended: boolean) => T | undefined, { seconds = 10, most = 1_000_000 } = {}): Promise<T> {
   const address = await publicAddress(url.hostname)
   const host = url.hostname.replace(/^\[|\]$/g, '')
   return new Promise((done, fail) => {
-    const socket = connect({ host: address, port: Number(url.port || 443), servername: isIP(host) ? undefined : host }, () => request.forEach((part) => socket.write(part)))
+    const send = () => request.forEach((part) => socket.write(part))
+    const socket: Socket = url.protocol === 'http:' ? connectPlain({ host: address, port: Number(url.port || 80) }, send) : connect({ host: address, port: Number(url.port || 443), servername: isIP(host) ? undefined : host }, send)
     const got = new Incoming(most)
     const end = Date.now() + seconds * 1000
     const tooLate = () => new Error('Der Server antwortet nicht.')
@@ -207,8 +209,8 @@ export class TooSoon extends AppError {
   }
 }
 /** An address from a stranger, typed or by redirect: only the usual port, also for robots.txt. */
-function webTarget(address: string, from?: URL): URL {
-  const url = checkTarget(URL.canParse(address, from?.href) ? new URL(address, from?.href).href : '')
+function webTarget(address: string, from?: URL, plain = false): URL {
+  const url = checkTarget(URL.canParse(address, from?.href) ? new URL(address, from?.href).href : '', plain)
   if (url.port) throw new AppError('Bitte eine Adresse ohne Portnummer eingeben.', 'url')
   url.hash = ''
   return url
@@ -217,15 +219,16 @@ const day = 86_400_000
 const known = new Map<string, { at: number; robots: Robots | null }>()
 const visits = new Map<string, number>()
 /** Null when nobody can say what is allowed: then nothing is (RFC 9309, 2.3.1.4). */
-async function robotsOf(host: string, get: typeof read): Promise<Robots | null> {
-  const have = known.get(host)
+async function robotsOf({ origin, protocol }: URL, get: typeof read): Promise<Robots | null> {
+  const plain = protocol === 'http:'
+  const have = known.get(origin)
   if (have && Date.now() - have.at < (have.robots ? day : 600_000)) return have.robots
   let robots: Robots | null = null
   try {
-    let url = webTarget(`https://${host}/robots.txt`)
+    let url = webTarget(`${origin}/robots.txt`, undefined, plain)
     for (let hop = 0; hop < 5; hop++) {
       const answer = await get(url)
-      if (answer.location && answer.status >= 300 && answer.status < 400) url = webTarget(answer.location, url)
+      if (answer.location && answer.status >= 300 && answer.status < 400) url = webTarget(answer.location, url, plain)
       else {
         robots = answer.status === 200 ? readRobots(new TextDecoder().decode(answer.body.subarray(0, 500_000)), reader) : answer.status >= 400 && answer.status < 500 ? everything : null
         break
@@ -234,17 +237,23 @@ async function robotsOf(host: string, get: typeof read): Promise<Robots | null> 
   } catch {
     // Stays null.
   }
-  known.set(host, { at: Date.now(), robots })
+  known.set(origin, { at: Date.now(), robots })
   return robots
 }
 /**
  * GET of a page or file whose address a person entered: only public servers, on every redirect again, and only what robots.txt allows, with the pause it asks for.
  */
-export async function getDocument(address: string, since?: string | null, get: typeof read = read): Promise<Reply & { url: string }> {
-  let url = webTarget(address)
+export const getDocument = (address: string, since?: string | null, get: typeof read = read): Promise<Reply & { url: string }> => visit(address, since, get, false)
+/**
+ * The same for a file with a signature of its own, such as a revocation list: certificates name it with http on purpose (RFC 5280 section 8), and whoever changes it on the way breaks the signature.
+ */
+export const getSigned = (address: string, get: typeof read = read): Promise<Reply & { url: string }> => visit(address, null, get, true)
+
+async function visit(address: string, since: string | null | undefined, get: typeof read, plain: boolean): Promise<Reply & { url: string }> {
+  let url = webTarget(address, undefined, plain)
   const start = url.host
   for (let hop = 0; hop < 5; hop++) {
-    const robots = await robotsOf(url.host, get)
+    const robots = await robotsOf(url, get)
     if (!robots) throw new AppError(`${url.host} sagt nicht, was Programme lesen dürfen (robots.txt nicht erreichbar). Bitte später noch einmal versuchen oder die Datei im Browser speichern und hochladen.`, 'url')
     if (!mayFetch(robots, url.pathname + url.search)) throw new AppError(`${url.host} erlaubt Programmen diese Seite nicht (robots.txt). Bitte im Browser speichern und hochladen.`, 'url')
     const wait = (visits.get(url.host) ?? 0) + robots.delay * 1000 - Date.now()
@@ -252,7 +261,7 @@ export async function getDocument(address: string, since?: string | null, get: t
     visits.set(url.host, Date.now())
     const answer = await get(url, hop === 0 ? since : null)
     if (!answer.location || answer.status < 300 || answer.status >= 400 || answer.status === 304) return { ...answer, url: url.href }
-    url = webTarget(answer.location, url)
+    url = webTarget(answer.location, url, plain)
   }
   throw new AppError('Diese Adresse leitet immer weiter.', 'url')
 }

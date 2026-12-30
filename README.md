@@ -59,12 +59,12 @@ Open http://localhost:4100 and set up your firm. Put a proxy with HTTPS in front
 | Reports | BWA in several schemes, trial balance, balance sheet, cash flow, ratios, early warnings, cost centres and cost objects, planning, liquidity |
 | Year-end | Checklist with helpers, HGB accounts with notes and reports, E-Bilanz, disclosure, audit, group accounts |
 | Fixed assets | All methods from 2020 on, several valuations side by side, special depreciation, grants, stocktaking, IFRS |
-| Taxes | Income, corporation and trade tax, partnerships, EÜR, inheritance and gift tax, property tax, § 50a, research allowance, energy tax, reporting duties |
-| Payroll | Monthly payroll, certificates, short-time work, garnishments, company pensions, construction, public service, staff abroad, employee access with leave, times and travel costs |
+| Taxes | Income, corporation and trade tax, partnerships, EÜR, inheritance and gift tax, property tax, § 50a, minimum tax, research allowance, energy tax, reporting duties |
+| Payroll | Monthly payroll, certificates, short-time work, garnishments, company pensions, construction, public service, staff abroad, employee access with leave, times and travel costs. Notices to the insurers as files that pass their official check programs |
 | Firm | Clients, deadlines, tasks, hours, fee invoices by StBVV, letters, mail in and out, document archive, quality marks, analyses of the firm |
 | Clients | Own access on phone and computer: receipts, questions, approvals, messages, reports, invoices as ZUGFeRD and XRechnung |
-| Lawyers | Files, conflicts, court dates, RVG and court fees, client money, claims up to enforcement, federal laws with full text search |
-| Municipalities | Double-entry budget, books and VAT for towns in ten federal states, cash office, enforcement, fees and charges |
+| Lawyers | Files, conflicts, court dates, RVG and court fees, client money, claims up to enforcement, laws with earlier versions, decisions and the firm's own commentary, messages for beA with XJustiz |
+| Municipalities | Double-entry budget, books, group accounts and VAT: ten federal states ready to use, any other with its own chart from a file. Cash office, enforcement, fees and charges |
 | Industries | Doctors, care homes, hotels, farms, construction, property developers, retail and online shops, property management, churches, non-profits |
 | Assistant | Questions about the books, drafts of letters, summaries. Only with a model you choose, in your own network if you like, with names masked before anything is sent |
 
@@ -75,7 +75,7 @@ Open http://localhost:4100 and set up your firm. Put a proxy with HTTPS in front
 
 <img src="docs/images/phone.png" width="260" alt="What a client sees on the phone">
 
-We compared OpenKanzlei with a list of 249 functions that tax firms use today: 196 work completely, 50 work up to a last step that needs an authority or a contract, 3 lack a part. Row by row and with what is missing: [part 1](docs/coverage-1.md), [part 2](docs/coverage-2.md). What comes next is in the [roadmap](docs/roadmap.md).
+We compared OpenKanzlei with a list of 249 functions that tax firms use today: 198 work completely, 51 work up to a last step that needs an authority, a contract or a licence. Row by row and with what is missing: [part 1](docs/coverage-1.md), [part 2](docs/coverage-2.md). What comes next is in the [roadmap](docs/roadmap.md).
 
 ## What it cannot do alone
 

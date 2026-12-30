@@ -1,4 +1,4 @@
-import { Coins, FileSpreadsheet, HandCoins, Landmark, ReceiptText, TreePine } from 'lucide-react'
+import { Building2, Coins, FileSpreadsheet, HandCoins, Landmark, ReceiptText, TreePine } from 'lucide-react'
 import { lazy } from 'react'
 import type { CardDef, PageDef } from '../../registry.ts'
 
@@ -13,5 +13,6 @@ export const pages: PageDef[] = [
   { ...base, path: '/gemeindekasse', replaces: ['/bank', '/zahlungen', '/kasse', '/op', '/mahnungen', '/wertberichtigung'], title: 'Gemeindekasse', icon: HandCoins, order: 4, permission: 'bank:read', words: 'Anordnung Annahmeanordnung Auszahlungsanordnung Tagesabschluss Mahnung Vollstreckung Stundung Niederschlagung Erlass Säumniszuschlag', component: lazy(() => import('./Cash.tsx')) },
   { ...base, path: '/jahresrechnung', replaces: ['/abschluss', '/abschluss/buchungen', '/abschluss/bericht', '/abschluss/schliessen', '/abschluss/salden', '/anlage-euer', '/e-bilanz', '/offenlegung', '/gesellschafter', '/bwa', '/bilanz', '/euer', '/kennzahlen', '/kapitalfluss'], title: 'Jahresrechnung', icon: FileSpreadsheet, order: 5, permission: 'rewe:read', words: 'Ergebnisrechnung Finanzrechnung Vermögensrechnung Bilanz Teilrechnung Anlagenspiegel Forderungsspiegel Jahresabschluss Drei-Komponenten', component: lazy(() => import('./Statements.tsx')) },
   { ...base, path: '/gemeindevermoegen', replaces: ['/anlagen', '/anlagen/erfassen', '/anlagen/abschreibung', '/anlagen/auswertungen', '/anlagen/7g', '/anlagen/kaufpreis', '/anlagen/inventur'], title: 'Vermögen und Gebühren', icon: TreePine, order: 6, permission: 'rewe:read', words: 'Anlagen Sonderposten Zuwendung Beitrag Nutzungsdauer Abschreibung Gebührenkalkulation KAG', component: lazy(() => import('./Property.tsx')) },
+  { ...base, path: '/gesamtabschluss', title: 'Gesamtabschluss', bar: 'year', icon: Building2, order: 7, permission: 'abschluss:read', words: 'Konzern Kommunalkonzern Beteiligungen Beteiligungsbericht Eigenbetrieb Stadtwerke Zweckverband Aufgabenträger Konsolidierung', component: lazy(() => import('./Group.tsx')) },
 ]
 export const cards: CardDef[] = [{ scope: 'client', order: 5, permission: 'rewe:read', forms, component: lazy(() => import('./TownCard.tsx')) }]

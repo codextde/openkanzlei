@@ -5,6 +5,7 @@ import type { Account } from '../../../core/ledger/types.ts'
 import { type VatCode, vatRules } from '../../../core/vat/codes.ts'
 import { AppError, client, defineModule, zCents, zDate, zId } from '../../module.ts'
 import { fiscalYear } from '../clients/index.ts'
+import { requireLink } from '../documents/access.ts'
 import { checkFunctions, checkTyped, visibleAccounts } from './accounts.ts'
 import { chartsApi, chartRoutes } from './chartsApi.ts'
 import { forgetChart, getChart } from './chart.ts'
@@ -133,11 +134,15 @@ export default defineModule({
     /** What a line would post, without booking it. */
     preview: client('rewe:read', { entry: zEntry }, (c, i) => expand(complete(c.db, c.client, i.entry), ledgerContext(getChart(c.db, c.client), c.client))),
     post: client('rewe:write', { entries: z.array(zEntry).min(1).max(2000), batchId: zId.optional() }, (c, i) => {
-      for (const entry of i.entries) checkTyped(c.db, c.client, entry)
+      for (const entry of i.entries) {
+        checkTyped(c.db, c.client, entry)
+        requireLink(c, c.clientId, entry.documentId)
+      }
       return { ids: post(c.db, c.clientId, i.entries, { userId: c.user.id, batchId: i.batchId }) }
     }),
     update: client('rewe:write', { id: zId, entry: zEntry }, (c, i) => {
       checkTyped(c.db, c.client, i.entry)
+      requireLink(c, c.clientId, i.entry.documentId, c.db.value<number>('SELECT documentId FROM entries WHERE id = ? AND clientId = ?', [i.id, c.clientId]))
       updateEntry(c.db, c.clientId, i.id, i.entry, c.user.id)
       return true
     }),

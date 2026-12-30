@@ -7,11 +7,13 @@ import { ink, moneyCell, plainTable, reportPdf } from '../../pdf.ts'
 import { type Sheet, xlsx, xlsxMime } from '../../xlsx.ts'
 import { fiscalYear } from '../clients/index.ts'
 import { sheetContent } from '../costing/output.ts'
+import { readList } from '../documents/read/extract.ts'
 import { getDocument, readDocument } from '../files/service.ts'
 import { mergePdfs } from '../opos/mergepdf.ts'
 import { annexSheets } from './annexSheets.ts'
 import { type Books, booksOf, products, requireOfficer } from './base.ts'
 import { type PlanTableRow, planTable, requireBudget } from './budget.ts'
+import { courtZip } from './courtFiles.ts'
 import { enforcement } from './enforcement.ts'
 import { routePdf } from './errands.ts'
 import { type BudgetRow, budgetsOf } from './funds.ts'
@@ -21,6 +23,7 @@ import { orderFacts, orderView } from './orders.ts'
 import { runFile } from './paymentRuns.ts'
 import { importStatement } from './payments.ts'
 import { requestTable } from './requests.ts'
+import { attachProof } from './services.ts'
 import { type BalanceSheet, balanceSheet, report, requireYear } from './statements.ts'
 import { statuteContent } from './statute.ts'
 import { textNames, texts } from './closing.ts'
@@ -182,13 +185,26 @@ export const publicRoutes = {
     c.audit('download', 'publicPaymentRun', Number(c.params.id))
     return fileResponse(file.xml, file.name, 'application/xml')
   },
+  'GET /public/:clientId/court/:id': async (c: RouteCtx) => {
+    const file = await courtZip(books(c, 'bank:read'), Number(c.params.id))
+    c.audit('download', 'publicCourtFile', Number(c.params.id))
+    return fileResponse(file.bytes, file.name, 'application/zip')
+  },
+  'POST /public/:clientId/proof/:id': async (c: RouteCtx) => {
+    const b = books(c, 'bank:write')
+    const file = (await c.req.formData()).get('file')
+    if (!(file instanceof File)) throw new AppError('Es kam keine Datei an.')
+    const documentId = attachProof(b, Number(c.params.id), { name: file.name, mime: file.type, bytes: new Uint8Array(await file.arrayBuffer()) })
+    c.audit('attach', 'publicService', Number(c.params.id), { documentId })
+    return Response.json({ documentId })
+  },
   'POST /public/:clientId/bank': async (c: RouteCtx) => {
     const b = books(c, 'bank:write')
     const form = await c.req.formData()
     const file = form.get('file')
     if (!(file instanceof File)) throw new AppError('Es kam keine Datei an.')
     requireOfficer(b, 'cash')
-    const result = importStatement(b, String(form.get('account') ?? ''), new Uint8Array(await file.arrayBuffer()))
+    const result = importStatement(b, String(form.get('account') ?? ''), await readList(new Uint8Array(await file.arrayBuffer()), 'statement'))
     c.audit('import', 'publicPayment', null, { file: file.name, ...result })
     return Response.json(result)
   },

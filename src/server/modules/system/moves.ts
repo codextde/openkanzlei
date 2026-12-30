@@ -39,9 +39,9 @@ const own = (table: string, areas: Area[]) => (moveTables[table] && areas.includ
 const base = (t: ScopedTable, rows?: string) => (rows ? `(${t.where}) AND ${rows}` : `(${t.where})`)
 
 /** Papers of authorities and contracts that hang on rows the client gets, and proofs of its approvals. They are the client's, whether the firm has shared them or not; `internal` holds one back. */
-const papers = 'taxAssessments filingAssessments filings loans leases assets procedureDocs npReceipts retailSettlements payDebtorStatements publicOrders publicLevyRuns publicNotices publicReliefs publicReminders publicPlans publicSeizures publicErrands publicRequests publicDays publicDisclosures publicSales publicMortgages'.split(' ')
+const papers = 'taxAssessments filingAssessments filings loans leases assets procedureDocs npReceipts retailSettlements payDebtorStatements publicOrders publicLevyRuns publicNotices publicReliefs publicReminders publicPlans publicSeizures publicErrands publicRequests publicDays publicDisclosures publicSales publicMortgages publicArrests publicArrestActs publicLandCases publicServices'.split(' ')
 /** Second letters of the same step, such as the copy for the debtor. */
-const morePapers: Record<string, string[]> = { publicSeizures: ['copyId', 'liftId'], publicErrands: ['reportId'], publicDisclosures: ['recordId', 'entryId'], publicSales: ['noticeId', 'statementId'], publicMortgages: ['copyId', 'clearedId'] }
+const morePapers: Record<string, string[]> = { publicSeizures: ['copyId', 'liftId'], publicErrands: ['reportId'], publicDisclosures: ['recordId', 'entryId'], publicSales: ['noticeId', 'statementId'], publicMortgages: ['copyId', 'clearedId'], publicArrests: ['liftId'], publicArrestActs: ['copyId', 'liftId'], publicLandCases: ['copyId', 'claimId', 'endId'], publicServices: ['subjectId', 'proofId'] }
 export const papersSql = (all: ScopedTable[], areas: Area[]): string =>
   all.flatMap((t) => {
     const columns = t.table === 'approvals' ? ['proofId'] : papers.includes(t.table) ? ['documentId', ...(morePapers[t.table] ?? [])] : []
@@ -87,7 +87,7 @@ const staff = 'Dateien von Bewerbern, das Zugriffsprotokoll der Personalakten un
 export const stays: Record<string, string> = Object.fromEntries(
   Object.entries({
     [notes]: 'entryNotes documentMessages clientNotes clientContacts deadlines deadlineLog firmTasks taskLog taskSteps postItems returnDemands documentRequests requestItems',
-    [contracts]: 'engagements engagementMonths clientPapers amlChecks legalAssessments legalClaimEntries legalClaims legalDictations legalDocuments legalEnforcements legalFees legalHearings legalMatters legalMessages legalNotes legalParties',
+    [contracts]: 'engagements engagementMonths clientPapers amlChecks legalAssessments legalClaimEntries legalClaims legalDictations legalDocuments legalEnforcements legalFees legalHearings legalMatters legalMessages legalNotes legalParties legalReceived',
     [work]: `closings closingEvents closingNotes closingPapers closingPoints closingSteps closingWork taxItems taxReturnLog taxScenarios filingLog vatIdQueue opConfirmations assetPriceSplits reportChecks reportShifts reportTalks reportTemplates
       babTemplates businessPlans costAllocations costAssignments costCenterInfo costKeys costPlans costRules costRunLines costRuns imputedCosts liquidityItems liquidityMoves priceCalculations advisoryCases advisoryNotices charges chargeLetters dutyReports dutyFiles
       auditCorrections auditFiles auditFindings auditPapers auditRequests auditRisks auditRuns auditSampleItems auditSamples auditSigns auditSourceFindings auditSourceRows auditSources auditSteps`,

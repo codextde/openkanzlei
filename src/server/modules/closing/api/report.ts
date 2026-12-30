@@ -5,9 +5,10 @@ import { noteSections } from '../../../../core/closing/notes.ts'
 import { tableKeys } from '../../../../core/closing/noteTables.ts'
 import { reportChapters } from '../../../../core/closing/reportText.ts'
 import { AppError, zDate, zId } from '../../../module.ts'
+import { namesFor, requireLink } from '../../documents/access.ts'
 import { previousYear } from '../../reports/data.ts'
 import { approvalOf, closeChecks, closeYear, closingEvents, releaseAccounts, reopenYear } from '../close.ts'
-import { disclosureView, publicationDeadline, savePublication } from '../disclosure.ts'
+import { disclosureView, publicationDeadline, publicationOf, savePublication } from '../disclosure.ts'
 import { noteAnswers, saveNoteAnswers } from '../facts.ts'
 import { copyNotes, editNote, gapName, noteDocument, noteKinds, type NoteKind, questionText, resetNote } from '../notes.ts'
 import { saveNoteTable } from '../noteTables.ts'
@@ -73,7 +74,9 @@ export const reportApi = {
   saveNoteTable: openYear('abschluss:write', { table: z.enum(tableKeys), rows: z.array(z.record(z.string().max(20), z.union([z.string().max(500), z.number(), z.null()]))).max(200).nullable() }, ({ db, fy }, i) => (saveNoteTable(db, fy, i.table, i.rows), true)),
 
   /** null takes the signature back. */
-  saveDeclaration: openYear('abschluss:write', { declaration: z.object({ signedOn: zDate, signedBy: z.string().trim().min(2, 'Bitte eintragen, wer unterschrieben hat').max(120), documentId: zId.nullable() }).nullable() }, ({ db, fy, user, audit }, i) => {
+  saveDeclaration: openYear('abschluss:write', { declaration: z.object({ signedOn: zDate, signedBy: z.string().trim().min(2, 'Bitte eintragen, wer unterschrieben hat').max(120), documentId: zId.nullable() }).nullable() }, (c, i) => {
+    const { db, fy, user, audit } = c
+    requireLink(c, c.clientId, i.declaration?.documentId, declarationOf(db, fy)?.documentId)
     saveDeclaration(db, fy, i.declaration, user.id)
     audit('update', 'closingDeclaration', fy.id, i.declaration)
     return true
@@ -89,8 +92,13 @@ export const reportApi = {
   close: inYear('abschluss:commit', {}, ({ db, client, fy, user }) => (closeYear(db, client, fy, user.id), true)),
   reopen: inYear('abschluss:commit', { reason: z.string().trim().min(5, 'Bitte den Grund nennen').max(500) }, ({ db, client, fy, user }, i) => (reopenYear(db, client, fy, user, i.reason), true)),
 
-  disclosure: inYear('abschluss:read', {}, ({ db, client, fy }) => disclosureView(db, client, fy)),
-  saveDisclosure: inYear('abschluss:write', { way: z.enum(['publish', 'deposit']), approvedOn: zDate.nullable(), sentOn: zDate.nullable(), orderNumber: zText(60), publishedOn: zDate.nullable(), proofId: zId.nullable(), note: zText(1000) }, ({ db, client, fy, user, audit }, { way, approvedOn, sentOn, orderNumber, publishedOn, proofId, note }) => {
+  disclosure: inYear('abschluss:read', {}, (c) => {
+    const view = disclosureView(c.db, c.client, c.fy)
+    return view.must ? { ...view, proof: namesFor(c, c.clientId)(view.state?.proofId ?? null, view.proof) } : view
+  }),
+  saveDisclosure: inYear('abschluss:write', { way: z.enum(['publish', 'deposit']), approvedOn: zDate.nullable(), sentOn: zDate.nullable(), orderNumber: zText(60), publishedOn: zDate.nullable(), proofId: zId.nullable(), note: zText(1000) }, (c, { way, approvedOn, sentOn, orderNumber, publishedOn, proofId, note }) => {
+    const { db, client, fy, user, audit } = c
+    requireLink(c, c.clientId, proofId, publicationOf(db, fy)?.proofId)
     publicationDeadline(db, client, fy)
     savePublication(db, client, fy, { way, approvedOn, sentOn, orderNumber, publishedOn, proofId, note }, user.id)
     audit('update', 'closingPublication', fy.id, { way, approvedOn, sentOn, orderNumber, publishedOn })

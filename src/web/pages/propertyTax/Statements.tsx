@@ -145,7 +145,7 @@ export function StatementDialog({ data, row, onClose }: { data: Detail; row: Sta
         {reason !== 'end' && reason !== 'owner' && (
           <>
             {(reason === 'kind' || reason === 'both' || main) && <Fields columns={2}><Field label="Art des Grundstücks"><Select value={facts.kind} onChange={changeKind} options={KINDS} /></Field></Fields>}
-            <FactsForm state={property.state} place={property.place} facts={facts} onChange={setFacts} />
+            <FactsForm state={property.state} place={property.place} parcels={property.parcels} facts={facts} onChange={setFacts} />
             <Result state={property.state} facts={facts} year={changedOn ? Number(changedOn.slice(0, 4)) + 1 : data.view.year} before={before && before.id !== row?.id ? before.facts : undefined} rate={data.view.rate} />
           </>
         )}

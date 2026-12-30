@@ -1,11 +1,13 @@
-import { decodeText } from '../../../core/bank/csv.ts'
-import { ImportError, peopleColumns } from '../../../core/payroll/imports.ts'
+import { peopleColumns } from '../../../core/payroll/imports.ts'
+import { insurerList } from '../../../core/payroll/params.ts'
 import { fullName } from '../../../core/payroll/record.ts'
 import { AppError, fileResponse, type Module, type RouteCtx, zMonth } from '../../module.ts'
 import { type Sheet, xlsx, xlsxMime } from '../../xlsx.ts'
+import { readList } from '../documents/read/extract.ts'
 import { readDocument, requireOpen } from '../files/service.ts'
 import { notify } from '../portal/service.ts'
 import { csv } from '../system/csv.ts'
+import { importAnswers } from './answers.ts'
 import { runPostings } from './booking.ts'
 import { importMovements, importPeople } from './inputApi.ts'
 import { levyClaims } from './levies.ts'
@@ -16,7 +18,7 @@ import { accountPdf, accountSheet, certificatePdf, employerPdf, incomePdf, journ
 import { computeRun, getRun, storedRun } from './run.ts'
 import { addEmployeeDocument, employee, employeeDocument, employeeFolders, employees, payslipFile } from './service.ts'
 import { slipDocuments, slipsPdf } from './slipPdf.ts'
-import { accidentProof } from './yearEnd.ts'
+import { accidentProof } from './accidentProof.ts'
 
 const pdf = 'application/pdf'
 const csvMime = 'text/csv; charset=utf-8'
@@ -46,14 +48,6 @@ async function received(c: RouteCtx): Promise<{ form: FormData; name: string; mi
   if (!(f instanceof File)) throw new AppError('Es ist keine Datei dabei.')
   if (f.size > 20 * 1024 * 1024) throw new AppError('Die Datei ist zu groß (höchstens 20 MB).')
   return { form, name: f.name.slice(-120), mime: f.type, bytes: new Uint8Array(await f.arrayBuffer()) }
-}
-/** Problems of the file itself, in words for the person who chose it. */
-function reading<T>(run: () => T): T {
-  try {
-    return run()
-  } catch (error) {
-    throw error instanceof ImportError ? new AppError(error.message) : error
-  }
 }
 const kinds: [string, (b: Uint8Array) => boolean][] = [[pdf, (b) => b[0] === 0x25 && b[1] === 0x50], ['image/png', (b) => b[0] === 0x89 && b[1] === 0x50], ['image/jpeg', (b) => b[0] === 0xff && b[1] === 0xd8]]
 
@@ -132,8 +126,11 @@ export const routes: NonNullable<Module['routes']> = {
   'GET /payroll/:clientId/accident': (c) => {
     const client = clientOf(c)
     const y = yearOf(c)
-    const s: Sheet = { name: 'Lohnnachweis', title: [`Entgelt und Stunden für die Berufsgenossenschaft, ${y}`, client.name], columns: [{ label: 'Gefahrtarifstelle', width: 18 }, { label: 'Bezeichnung', width: 34 }, { label: 'Personen', type: 'number' }, { label: 'Arbeitsstunden', type: 'number', width: 16 }, { label: 'Entgelt', type: 'money', width: 16 }], rows: accidentProof(c.db, client, y).map((r) => [r.nr, r.name, r.people, r.hours, r.pay]) }
-    return sheet(xlsx([s]), `Lohnnachweis ${y} ${client.name}.xlsx`)
+    const proof = accidentProof(c.db, client, y)
+    const s: Sheet = { name: 'Lohnnachweis', title: [`Entgelt und Stunden für die Berufsgenossenschaft, ${y}`, client.name], columns: [{ label: 'Gefahrtarifstelle', width: 18 }, { label: 'Bezeichnung', width: 34 }, { label: 'Personen', type: 'number' }, { label: 'Arbeitsstunden', type: 'number', width: 16 }, { label: 'Entgelt', type: 'money', width: 16 }], rows: proof.rows.map((r) => [r.nr, r.name, r.people, r.hours, r.pay]) }
+    const who: Sheet = { name: 'Mitarbeiter', title: [`Einzelaufstellung zum Lohnnachweis ${y}`, client.name], columns: [{ label: 'Nummer', type: 'number' }, { label: 'Mitarbeiter', width: 30 }, { label: 'Gefahrtarifstelle', width: 18 }, { label: 'Arbeitsstunden', type: 'number', width: 16 }, { label: 'Entgelt im Jahr', type: 'money', width: 16 }, { label: 'davon gemeldet', type: 'money', width: 16 }], rows: proof.people.map((p) => [p.number, p.name, p.nr, p.hours, p.full, p.pay]) }
+    const none: Sheet = { name: 'Nicht gemeldet', title: [`Abgerechnet, aber ohne Entgelt in der Unfallversicherung, ${y}`, client.name], columns: [{ label: 'Nummer', type: 'number' }, { label: 'Mitarbeiter', width: 30 }], rows: proof.others.map((p) => [p.number, p.name]) }
+    return sheet(xlsx([s, who, ...(proof.others.length ? [none] : [])]), `Lohnnachweis ${y} ${client.name}.xlsx`)
   },
   'GET /payroll/:clientId/income/:employeeId': (c) => {
     const client = clientOf(c)
@@ -178,11 +175,17 @@ export const routes: NonNullable<Module['routes']> = {
     const { form, bytes } = await received(c)
     const map = JSON.parse(String(form.get('map') || '{}')) as Record<string, unknown>
     const clean = Object.fromEntries(Object.entries(map).filter((e): e is [string, string] => typeof e[1] === 'string' && /^\d{1,5}$/.test(e[1])))
-    return Response.json(reading(() => importMovements(c.db, client, zMonth.parse(form.get('month')), decodeText(bytes), { commit: form.get('commit') === '1', map: clean, userId: c.user.id })))
+    const month = zMonth.parse(form.get('month'))
+    return Response.json(importMovements(c.db, client, month, await readList(bytes, 'movements', month), { commit: form.get('commit') === '1', map: clean, userId: c.user.id }))
+  },
+  'POST /payroll/:clientId/import/answers': async (c) => {
+    const client = clientOf(c, 'write')
+    const { bytes } = await received(c)
+    return Response.json(importAnswers(c.db, client, await readList(bytes, 'answers'), c.user.id))
   },
   'POST /payroll/:clientId/import/people': async (c) => {
     const client = clientOf(c, 'write')
     const { form, bytes } = await received(c)
-    return Response.json(reading(() => importPeople(c.db, client, decodeText(bytes), form.get('commit') === '1', c.user.id)))
+    return Response.json(importPeople(c.db, client, await readList(bytes, 'people', insurerList), form.get('commit') === '1', c.user.id))
   },
 }

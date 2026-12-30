@@ -1,15 +1,15 @@
 import { addDays, addMonths, diffDays, formatDate, today } from '../../../core/dates.ts'
 import { isMini } from '../../../core/payroll/jobs.ts'
 import { sickEnds } from '../../../core/payroll/month.ts'
-import { fullName } from '../../../core/payroll/record.ts'
+import { type EmployeeRecord, fullName } from '../../../core/payroll/record.ts'
 import { type Answers, firmAnswers, requestKind, type RequestKindName } from '../../../core/payroll/requestKinds.ts'
 import type { InsurerAnswer } from '../../../core/payroll/jobs.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
 import { Case, shared } from './compute.ts'
 import type { RequestSheet } from './requestParts.ts'
-import { requestSheet } from './requestSheets.ts'
-import { type Absence, absences, employees, recordAt } from './service.ts'
+import { requestRecord, requestSheet } from './requestSheets.ts'
+import { type Absence, absences, employees, recalcFrom, recordAt } from './service.ts'
 
 interface Row {
   id: number
@@ -54,6 +54,19 @@ export function listRequests(db: Db, client: Client): Request[] {
   })
 }
 
+/** Open certificates with what their data record says. */
+export function openRequests(db: Db, client: Client) {
+  const all = shared(db, client)
+  const people = new Map(employees(db, client.id, { who: 'all' }).map((e) => [e.id, e]))
+  return db.all<Row & { createdAt: string }>("SELECT * FROM payRequests WHERE clientId = ? AND kind <> 'pension' AND state = 'open' ORDER BY id", [client.id]).map((row) => {
+    const now = people.get(row.employeeId)!
+    const person = new Case(all, now)
+    const answers = JSON.parse(row.data) as Answers
+    const input = { client, person, number: now.number, kind: row.kind, start: row.start, end: row.end, answers, absences: absences(db, client.id, { employeeId: now.id }) }
+    return { kind: row.kind, start: row.start, end: row.end, createdAt: row.createdAt, answers, number: now.number, employee: recordAt(person.history, row.start), gaps: requestSheet(input).gaps, ...requestRecord(input) }
+  })
+}
+
 /** Absences that lead to a certificate and have none yet. Older ones are left alone. */
 function suggestions(db: Db, client: Client): Suggestion[] {
   const since = addMonths(today(), -6)
@@ -77,6 +90,11 @@ function suggestions(db: Db, client: Client): Suggestion[] {
   })
 }
 
+/** What the master data say about the end of a job. */
+const endOf = (e: EmployeeRecord): Answers => ({
+  contractEnd: null, limited: e.limitedUntil ? 'J' : 'N', limitedFirst: e.limitedUntil, benefits: 'N', settled: false, givenOn: e.endGiven, endGiven: e.endGiven,
+  endedBy: { employer: '1', employee: '2', agreement: '4', limited: '0', training: '6', retirement: null, death: null, other: null }[e.endReason ?? 'other'],
+})
 /** Everything the page needs: sheets, suggestions, people, and who has several insured jobs. */
 export function requestsPage(db: Db, client: Client) {
   const people = employees(db, client.id, { who: 'staff' })
@@ -85,7 +103,7 @@ export function requestsPage(db: Db, client: Client) {
   const firm = last ? (JSON.parse(last.data) as Answers) : {}
   return {
     rows: listRequests(db, client), suggestions: suggestions(db, client),
-    people: people.map((e) => ({ id: e.id, number: e.number, name: fullName(e), payType: e.payKind === 'hourly' ? '1' : '2', activity: e.activityKey?.slice(0, 5) ?? null })),
+    people: people.map((e) => ({ id: e.id, number: e.number, name: fullName(e), payType: e.payKind === 'hourly' ? '1' : '2', activity: e.activityKey?.slice(0, 5) ?? null, end: e.end, ended: endOf(e) })),
     firm: Object.fromEntries(firmAnswers.filter((k) => k in firm).map((k) => [k, firm[k]!])),
     jobs: people.flatMap((e) => {
       if (['', '109', '110'].includes(e.personGroup)) return []
@@ -117,7 +135,7 @@ export function saveRequest(db: Db, client: Client, r: RequestInput, userId: num
   if (r.end < r.start) throw new AppError('Das Ende liegt vor dem Beginn.', 'end')
   const start = recordAt(new Case(shared(db, client), person).history, '9999-12-31').start
   if (r.end < start) throw new AppError(`Die Beschäftigung begann erst am ${formatDate(start)}.`, 'start')
-  if ((r.kind === 'multi' || r.kind === 'parental') && diffDays(r.start, r.end) > 1500) throw new AppError('Bitte höchstens 48 Monate wählen.', 'end')
+  if ((r.kind === 'multi' || r.kind === 'parental' || r.kind === 'copay') && diffDays(r.start, r.end) > 1500) throw new AppError('Bitte höchstens 48 Monate wählen.', 'end')
   const row = { employeeId: r.employeeId, kind: r.kind, start: r.start, end: r.end, data: JSON.stringify(r.data) }
   if (r.id === undefined) return db.insert('payRequests', { ...row, clientId: client.id, createdAt: new Date().toISOString(), createdBy: userId })
   get(db, client.id, r.id)
@@ -140,4 +158,12 @@ export function submitRequests(db: Db, client: Client, ids: number[], o: { date:
       db.update('payRequests', id, { state: 'submitted', sheet: JSON.stringify({ until, fields, tables, gaps, warnings }), submittedAt: o.date, submittedBy: o.userId, ticket: o.ticket })
     }
   })
+}
+
+/** Totals from all jobs as the health insurer reported them for a month; empty ones are removed. */
+export function saveInsurerAnswer(db: Db, clientId: number, employeeId: number, month: string, { totalKv, totalRv, onceKv, onceRv, otherOnce }: InsurerAnswer): void {
+  const empty = totalKv === null && totalRv === null && onceKv === null && onceRv === null && otherOnce === 0
+  if (empty) db.run('DELETE FROM payInsurerAnswers WHERE employeeId = ? AND month = ?', [employeeId, month])
+  else db.run('INSERT INTO payInsurerAnswers (employeeId, clientId, month, data) VALUES (?, ?, ?, ?) ON CONFLICT (employeeId, month) DO UPDATE SET data = excluded.data', [employeeId, clientId, month, JSON.stringify({ totalKv, totalRv, onceKv, onceRv, otherOnce })])
+  recalcFrom(db, clientId, employeeId, `${month}-01`, 'Rückmeldung der Krankenkasse')
 }

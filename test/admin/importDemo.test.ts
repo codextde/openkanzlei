@@ -3,6 +3,7 @@ import { readFileSync, rmSync } from 'node:fs'
 import { getClient } from '../../src/server/access.ts'
 import type { Db } from '../../src/server/db.ts'
 import type { Client, User } from '../../src/server/module.ts'
+import { checkPending } from '../../src/server/modules/cash/devices.ts'
 import { openArchive } from '../../src/server/modules/system/importArchive.ts'
 import { taken } from '../../src/server/modules/system/importRules.ts'
 import { columnsOf } from '../../src/server/modules/system/importRows.ts'
@@ -31,6 +32,8 @@ beforeAll(async () => {
     const client = getClient(old, id)
     moved.push({ client, result: await readClient(next, openArchive([await exported(old, boss, client)]), { number, userId: 1, rehearse: false }) })
   }
+  // The findings about a TSE are made again here from the original.
+  await checkPending(next)
 })
 afterAll(() => [old, next].forEach((db) => rmSync(db.dir, { recursive: true, force: true })))
 
@@ -61,6 +64,8 @@ const votedBy = (now: string, was: string) => now.startsWith('Stimme von ') && (
 const mayDiffer: Record<string, (now: string, was: string) => boolean> = {
   // Nothing runs by itself after the move, and nobody is waited for.
   'approvalSteps.status': (now) => now === 'withdrawn', 'documents.status': (now, was) => was === 'approval' && now === 'checked', 'subscriptions.active': (now) => now === '0', 'documentRequests.nextAt': (now) => now === 'null',
+  // Whether a certificate was revoked has to be asked again.
+  'tillFiles.revocation': (now) => now === 'null',
   'approvalSteps.people': (now) => now === '[]', 'clients.settings': (now) => now.includes('"people":[]'),
   'documentRuns.status': (now, was) => was === 'open' && now === 'cancelled', 'documentRunSteps.status': (now, was) => /^(waiting|open)$/.test(was) && now === 'cancelled', 'documentRunSteps.people': (now) => now === '[]', 'documentRunSteps.groups': (now) => now === '[]',
   'approvalVotes.userId': votedAs, 'approvalVotes.comment': votedBy, 'documentRunVotes.userId': votedAs, 'documentRunVotes.comment': votedBy,

@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Download, FileText, HardHat } from 'lucide-react'
 import { formatDate, formatMonth } from '~/core/dates.ts'
-import { bavaria, parts } from '~/core/payroll/constructionRates.ts'
-import { refundDue } from '~/core/payroll/constructionTraining.ts'
+import { bavaria, holidayFunds, parts } from '~/core/payroll/constructionRates.ts'
+import { refundDue, trainingScheme } from '~/core/payroll/constructionTraining.ts'
 import { api, type Out } from '../../api.ts'
 import { useCan, useClient } from '../../context.tsx'
 import { Badge, Button, Callout, Card, Dialog, Empty, Field, Fields, Form, Money, MoneyInput, NumberInput, Output, Segmented, Spinner, Stat, Stats, Table } from '../../kit/index.ts'
@@ -21,17 +21,19 @@ export function ConstructionTab({ month }: { month: string }) {
   const { data } = api.payroll.fundReport.use({ clientId: client.id, month })
   if (!data) return <Spinner />
   if (!data.report) return <Card><Empty icon={HardHat} title="Keine Sozialkasse" action={<Button href="/lohn-einstellungen">Einstellungen</Button>}>Für Betriebe des Baugewerbes wählen Sie die Kasse in den Lohn-Einstellungen. Danach stehen hier die Monatsmeldung und die Urlaubskonten.</Empty></Card>
-  const bau = data.settings.fund === 'bau'
+  const { fund, region } = data.settings
+  const bau = fund === 'bau'
+  const views = [{ value: 'month' as const, label: 'Monatsmeldung' }, ...(holidayFunds.includes(fund) ? [{ value: 'holiday' as const, label: 'Urlaubskonten' }] : []), ...(trainingScheme(fund, region) ? [{ value: 'training' as const, label: 'Ausbildung' }] : [])]
   return (
     <>
-      {bau && <div><Segmented label="Ansicht" value={view} onChange={setView} items={[{ value: 'month', label: 'Monatsmeldung' }, { value: 'holiday', label: 'Urlaubskonten' }, { value: 'training', label: 'Ausbildung' }]} /></div>}
+      {views.length > 1 && <div><Segmented label="Ansicht" value={view} onChange={setView} items={views} /></div>}
       {data.report.open.length > 0 && <Callout tone="warn" actions={<Button size="sm" href="/mitarbeiter">Mitarbeiter</Button>}>Gewerblich oder angestellt fehlt bei {data.report.open.join(', ')}. Beiträge sind dafür nicht gerechnet.</Callout>}
-      {view === 'training' && bau ? <ConstructionTraining year={Number(month.slice(0, 4))} /> : view === 'holiday' && bau ? <Holidays year={Number(month.slice(0, 4))} state={data.state} /> : <Month report={data.report} levy={data.settings.levy} bau={bau} />}
+      {view === 'training' ? <ConstructionTraining year={Number(month.slice(0, 4))} /> : view === 'holiday' ? <Holidays year={Number(month.slice(0, 4))} state={bau ? data.state : ''} fund={fund} /> : <Month report={data.report} levy={data.settings.levy} bau={bau} training={views.some((v) => v.value === 'training')} />}
     </>
   )
 }
 
-function Month({ report: r, levy, bau }: { report: Report; levy: boolean; bau: boolean }) {
+function Month({ report: r, levy, bau, training }: { report: Report; levy: boolean; bau: boolean; training: boolean }) {
   const client = useClient()
   const maySubmit = useCan('lohn:commit')
   const [ticking, setTicking] = useState(false)
@@ -71,14 +73,20 @@ function Month({ report: r, levy, bau }: { report: Report; levy: boolean; bau: b
       )}
       {clerks.length > 0 && <Card flush title="Angestellte"><Table rows={clerks} rowKey={(x) => x.key} columns={[name, { key: 'contribution', label: `${parts[5201]} und Rente`, type: 'money', width: 220, total: true }]} /></Card>}
       {trainees.length > 0 && <Card flush title="Auszubildende"><Table rows={trainees} rowKey={(x) => x.key} columns={[name, { key: 'gross', label: 'Ausbildungsvergütung', type: 'money', width: 190, value: (x) => x.data.gross, total: true }, { key: 'leave', label: 'Urlaubstage', type: 'number', width: 120, value: (x) => x.data.vacation.days || null }]} />
-        {bau && <p className="px-4 py-2 text-sm text-muted">Was die Kasse davon erstattet, steht unter „Ausbildung“. Gebucht wird es mit dem Eingang auf der Bank.</p>}</Card>}
+        {training && <p className="px-4 py-2 text-sm text-muted">Was die Kasse davon erstattet, steht unter „Ausbildung“. Gebucht wird es mit dem Eingang auf der Bank.</p>}</Card>}
       {all.length === 0 && <Card><Empty icon={HardHat} title="Niemand zu melden">Auch ein Monat ohne Lohn wird mit null gemeldet.</Empty></Card>}
       {ticking && <SubmittedDialog title={`Monatsmeldung ${r.fund}`} text={`${formatMonth(r.month)}, eingegeben im Portal der Kasse.`} busy={submit.isPending} onClose={() => setTicking(false)} onSave={(v) => submit.mutate({ clientId: client.id, month: r.month, ...v })} />}
     </>
   )
 }
 
-function Holidays({ year, state }: { year: number; state: string }) {
+const holidayText: Record<string, string> = {
+  bau: 'Für 12 Beschäftigungstage gibt es einen Urlaubstag, schwerbehindert für 10,3. Der Rest des Vorjahres wird zuerst genommen und verfällt am Jahresende, für Ausfallstunden aus Krankheit erst am 31. März danach. Nehmen Mitarbeiter ihn bis dahin, tragen Sie ihn im Vortrag beim Resturlaub ein. Die Erstattung verfällt, wenn sie nicht bis zum 30. September des Folgejahres beantragt ist.',
+  geruest: 'Für 12 Beschäftigungstage gibt es einen Urlaubstag, schwerbehindert für 10. Die Urlaubsvergütung sind 14,82 % vom Bruttolohn, schwerbehindert 17,81 %. Der Rest des Vorjahres wird zuerst genommen und verfällt am Jahresende, für Ausfallstunden aus Krankheit erst am 31. März danach. Die Erstattung verfällt am Ende des Folgejahres, nach einem Austritt schon am 15. des zweiten Monats danach.',
+  maler: 'Das Konto führt nur Geld: 9,5 %, 10,6 % oder 11,4 % vom Bruttolohn, je nach Urlaubstagen laut Malerkasse. Die Tage folgen daraus mit dem üblichen Lohn eines Tages. Für jede volle Woche Krankheit ohne Lohn und Mutterschutz kommen 38,35 € dazu. Ausgleich für Kurzarbeit, Schlechtwetter, Weiterbildung und Ehrenamt tragen Sie im Vortrag ein. Beim Urlaub kommen 15 % zusätzliches Urlaubsgeld dazu, die Kasse erstattet beides. Ein Rest gilt zwei Jahre.',
+}
+
+function Holidays({ year, state, fund }: { year: number; state: string; fund: string }) {
   const client = useClient()
   const mayWrite = useCan('lohn:write')
   const [editing, setEditing] = useState<HolidayRow | null>(null)
@@ -90,22 +98,22 @@ function Holidays({ year, state }: { year: number; state: string }) {
       {state === 'BY' && <Callout tone="plain" title={bavaria.name}>Sie führt die Konten in Bayern und erstattet die Urlaubsvergütung, mit denselben Sätzen wie SOKA-BAU und nur für ganze Tage. Nach einem Austritt endet die Frist für die Erstattung schon am 15. des zweiten Monats danach.</Callout>}
       <Card flush title={`Urlaubskonten ${year}`} actions={data.length > 0 && <Output size="sm" files={[{ label: 'PDF', href: file(client.id, `building-holiday?year=${year}`) }, { label: 'Excel', href: file(client.id, `building-holiday?year=${year}&format=xlsx`) }]} />}>
         <Table rows={data} rowKey={(r) => r.id} onRow={mayWrite ? setEditing : undefined} empty={<Empty icon={HardHat} title="Keine Urlaubskonten">Sie entstehen für gewerbliche Arbeitnehmer.</Empty>} columns={[
-          { key: 'name', label: 'Mitarbeiter', render: (r) => <><div>{r.name}</div>{r.end && <div className="text-sm text-muted">Austritt {formatDate(r.end)}. Kann der Rest nicht mehr genommen werden, zahlt ihn auf Antrag die Kasse, rund <Money cents={r.account.settlement} euro />{state === 'BY' && `. Erstattung bis ${formatDate(refundDue(r.end.slice(0, 7), r.end))} melden`}</div>}{r.sick.map((s) => <div key={s.year} className="text-sm text-muted">Aus Krankheit {s.year}: <Money cents={s.pay} euro /> gültig bis {formatDate(s.until)}</div>)}</> },
+          { key: 'name', label: 'Mitarbeiter', render: (r) => <><div>{r.name}</div>{r.end && <div className="text-sm text-muted">Austritt {formatDate(r.end)}. Kann der Rest nicht mehr genommen werden, wird er auf Antrag abgegolten, rund <Money cents={r.account.settlement} euro />{state === 'BY' && `. Erstattung bis ${formatDate(refundDue(r.end.slice(0, 7), r.end))} melden`}</div>}{r.sick.map((s) => <div key={s.year} className="text-sm text-muted">Aus Krankheit {s.year}: <Money cents={s.pay} euro /> gültig bis {formatDate(s.until)}</div>)}</> },
           { key: 'last', label: 'Rest Vorjahr', type: 'number', width: 120, value: (r) => r.account.last.days, render: (r) => days(r.account.last.days, r.account.last.pay) },
           { key: 'earned', label: 'Erworben', type: 'number', width: 120, value: (r) => r.account.earned.days, render: (r) => days(r.account.earned.days, r.account.earned.pay) },
           { key: 'taken', label: 'Genommen', type: 'number', width: 120, value: (r) => r.account.taken.days + r.account.lastTaken.days, render: (r) => days(r.account.taken.days + r.account.lastTaken.days, r.account.taken.pay + r.account.lastTaken.pay) },
           { key: 'open', label: 'Offen', type: 'number', width: 120, value: (r) => r.account.open.days + r.account.lastOpen.days, render: (r) => days(r.account.open.days + r.account.lastOpen.days, r.account.open.pay + r.account.lastOpen.pay) },
-          { key: 'employmentDays', label: 'Beschäftigungstage', type: 'number', width: 110, wide: true, value: (r) => r.account.employmentDays }, { key: 'minimum', label: 'Darin für Ausfallstunden', type: 'money', width: 130, wide: true, value: (r) => r.account.minimum },
+          { key: 'employmentDays', label: 'Beschäftigungstage', type: 'number', width: 110, wide: true, value: (r) => r.account.employmentDays }, { key: 'minimum', label: 'Darin für Ausfallzeiten', type: 'money', width: 130, wide: true, value: (r) => r.account.minimum },
         ]} />
       </Card>
-      <p className="text-sm text-muted">Für 12 Beschäftigungstage gibt es einen Urlaubstag, schwerbehindert für 10,3. Der Rest des Vorjahres wird zuerst genommen und verfällt am Jahresende, für Ausfallstunden aus Krankheit erst am 31. März danach. Nehmen Mitarbeiter ihn bis dahin, tragen Sie ihn im Vortrag beim Resturlaub ein. Die Erstattung verfällt, wenn sie nicht bis zum 30. September des Folgejahres beantragt ist.</p>
-      {editing && <CarryForm row={editing} year={year} onClose={() => setEditing(null)} />}
+      <p className="text-sm text-muted">{holidayText[fund]}</p>
+      {editing && <CarryForm painter={fund === 'maler'} row={editing} year={year} onClose={() => setEditing(null)} />}
     </>
   )
 }
 
 /** Start values from the statement of the fund, when the year began in another program or firm. */
-function CarryForm({ row, year, onClose }: { row: HolidayRow; year: number; onClose: () => void }) {
+function CarryForm({ row, year, painter, onClose }: { row: HolidayRow; year: number; painter: boolean; onClose: () => void }) {
   const client = useClient()
   const [v, setV] = useState(row.carry ?? { lastDays: row.account.last.days, lastPay: row.account.last.pay, days: 0, gross: 0, minimum: 0, takenDays: 0, takenPay: 0 })
   const save = api.payroll.saveHolidayCarry.useMutation({ success: 'Gespeichert', onSuccess: onClose })
@@ -115,10 +123,10 @@ function CarryForm({ row, year, onClose }: { row: HolidayRow; year: number; onCl
     <Dialog open onClose={onClose} title={`Vortrag ${year}, ${row.name}`} hint="Stand vor dem ersten Monat, der hier abgerechnet ist, laut Arbeitnehmerkontoauszug" footer={<>{row.carry && <Button onClick={() => save.mutate({ clientId: client.id, employeeId: row.id, year, data: null })}>Vortrag löschen</Button>}<Button onClick={onClose}>Abbrechen</Button><Button look="primary" type="submit" form="holiday" busy={save.isPending}>Speichern</Button></>}>
       <Form id="holiday" className="flex flex-col gap-4" onSubmit={() => save.mutate({ clientId: client.id, employeeId: row.id, year, data: v })}>
         <Fields>
-          {count('lastDays', 'Resturlaub Vorjahr, Tage')}{money('lastPay', 'Urlaubsvergütung dafür')}
+          {!painter && count('lastDays', 'Resturlaub Vorjahr, Tage')}{money('lastPay', painter ? 'Resturlaubsentgelt Vorjahr' : 'Urlaubsvergütung dafür')}
           {count('days', `Beschäftigungstage ${year}`)}{money('gross', `Bruttolohn ${year}`)}
-          {count('takenDays', `Genommene Tage aus ${year}`)}{money('takenPay', 'Gezahlte Urlaubsvergütung dafür')}
-          {money('minimum', 'Mindesturlaubsvergütung für Ausfallstunden')}
+          {count('takenDays', `Genommene Tage aus ${year}`)}{money('takenPay', painter ? 'Gezahltes Urlaubsentgelt dafür' : 'Gezahlte Urlaubsvergütung dafür')}
+          {money('minimum', painter ? 'Ausgleichsbeträge für Fehlzeiten' : 'Mindesturlaubsvergütung für Ausfallstunden')}
         </Fields>
       </Form>
     </Dialog>

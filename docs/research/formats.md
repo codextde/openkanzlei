@@ -411,6 +411,10 @@ Export of a cash register for the tax office. We read it to book the daily closi
 
 Read by **column name**, never by position. 3.0 adds columns in the middle (`W_IDNR`, `ABRECHNUNGSKREIS`), drops `Z_START_ID` and `Z_ENDE_ID`, and drops the file `allocation_groups.csv`. Treat `Z_NR` as text; 3.0 allows letters. The version is in `TAXONOMIE_VERSION`.
 
+With 3.0 every group of items is signed in a transaction of its own (`Positionen-V2`), the receipt in the last one (`Kassenbeleg-V2`, `Transfer-V2` and so on). The process data then begin with `BON_ID` and table instead of the type (annex I). `transactions_tse.csv` holds several rows for one receipt.
+
+The Ministry publishes worked examples with the package (`03_Beispiele`, an Excel file with one sheet per table). They are not part of this repository; `test/cash/dsfinvk3.test.ts` checks the reader with them when `DSFINVK_EXAMPLES` names the folder of the unpacked package. Slips in the examples: `keine` instead of `Keine`, a blank after one `BON_ID`, a sixth tax rate in three rows of process data, two rows without `Z_KASSE_ID`.
+
 ### 5.2 Files and columns for the booking
 
 `index.xml` (section 4) describes separators and decimals. Read it instead of assuming them. Every file starts with `Z_KASSE_ID`, `Z_ERSTELLUNG`, `Z_NR`. Together they identify one closing.
@@ -440,7 +444,7 @@ Two rows from `businesscases.csv` of the sample:
 
 1. Σ `Z_UMS_BRUTTO` = Σ `Z_ZAHLART_BETRAG` = `Z_SE_ZAHLUNGEN`. In the sample 130.05.
 2. Payments of type `Bar` = `Z_SE_BARZAHLUNGEN`. In the sample 111.40.
-3. Gross = net + tax per row; tax fits the rate in `vat.csv` within rounding.
+3. Gross = net + tax per row; tax fits the rate in `vat.csv` within rounding. A till fills either gross or net (section 3.1.1 of 3.0.1); the other column is then empty or 0.
 4. `Z_NR` has no gaps against the last import. The same key of register, time and number is imported once.
 5. The tax number or VAT ID belongs to the client.
 
@@ -455,6 +459,7 @@ The accounts are a suggestion **[own]**; the meaning of the types comes from ann
 | `Umsatz`, `Aufschlag`, `Pfand` | + | Revenue by tax key |
 | `Rabatt`, `PfandRueckzahlung` | − | Reduce revenue, same tax key |
 | `ZuschussEcht`, `ZuschussUnecht` | + | Revenue from a third party; ask the user |
+| `ZuzahlungSachbezug` (3.0) | + | What staff pay on top of a benefit in kind: revenue by tax key; ask the user |
 | `TrinkgeldAG` | + | Taxable revenue |
 | `TrinkgeldAN` | + | Not revenue, key 5; clearing account for employees |
 | `EinzweckgutscheinKauf` / `…Einloesung` | + / − | Taxed when sold; redemption reverses it, the sale of goods follows as `Umsatz` |

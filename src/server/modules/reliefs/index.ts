@@ -6,7 +6,8 @@ import { reliefDemo } from './demo.ts'
 import { certificateApi, certificateForm, certificateNote, loadCertificate } from './certificate.ts'
 import { dutiesPdf, dutyApi } from './duties.ts'
 import { reportApi } from './dutyReports.ts'
-import { dutySheet, matrixCsv } from './dutySheets.ts'
+import { readSellerFile } from './sellerFile.ts'
+import { dutySheet, matrixCsv, sellerTemplate } from './dutySheets.ts'
 import { energyApi, energyForm, energyNote, loadEnergy, sheetsOf } from './energy.ts'
 import { sheetNote } from './energySheets.ts'
 import { formCsv, formPdf } from './form.ts'
@@ -121,6 +122,8 @@ export default defineModule({
       const id = Number(c.url.searchParams.get('id')) || null
       return pdf(await dutySheet(c.db, openStaff(c), c.params.kind!, yearParam(c), id), `Übersicht ${c.params.kind} ${c.params.year}`)
     },
+    'GET /reliefs/:clientId/duty-sheets/platform/:year/vorlage.csv': (c) => { openStaff(c); return csvFile(sellerTemplate(), 'Vorlage Anbieter') },
+    'POST /reliefs/:clientId/platform-sellers': readSellerFile,
     'GET /reliefs/:clientId/duty-sheets/matrix/:year/matrix.csv': (c) => csvFile(matrixCsv(c.db, openStaff(c), yearParam(c)), `Transaktionsmatrix ${c.params.year}`),
     'GET /reliefs/:clientId/intrastat/:month/:format': (c) => {
       const file = intrastatFile(c.db, openStaff(c), c.params.month!, c.params.format!)

@@ -21,7 +21,7 @@ const helper = (db: Db, owner: Client) => {
   const c = { db, clientId: owner.id, user: null }
   return {
     party: (p: Partial<PartyInput> & Pick<PartyInput, 'kind'>) => saveParty(c, { ...blank, ...p }),
-    certificate: (p: Partial<CertificateInput> & Pick<CertificateInput, 'partyId' | 'number' | 'validFrom' | 'validTo'>) => saveCertificate(c, { receivedOn: addDays(p.validFrom, 5), onlyFor: null, rate: 0, share: null, earlier: false, checkedOn: null, revokedOn: null, ...p }),
+    certificate: (p: Partial<CertificateInput> & Pick<CertificateInput, 'partyId' | 'number' | 'validFrom' | 'validTo'>) => saveCertificate(c, { receivedOn: addDays(p.validFrom, 5), onlyFor: null, rate: 0, share: null, earlier: false, checkedOn: null, revokedOn: null, orchestra: false, ...p }),
     pay: (p: Partial<PaymentInput> & Pick<PaymentInput, 'partyId' | 'kind' | 'paidOn' | 'amount'>) => p.paidOn <= today() && savePayment(db, owner.id, { ...plainPayment, ...p }, null),
   }
 }
@@ -46,6 +46,9 @@ function seedForeign(db: Db, owner: Client): void {
   pay({ partyId: stock, kind: 'rights', right: 'copyright', paidOn: addDays(quarter(2), 6), amount: 400_000, invoiceNo: 'BSI-77120', description: 'Bildrechte für die Produktseite' })
   pay({ partyId: singer, kind: 'performance', paidOn: addDays(quarter(5), 20), amount: 180_000, expenses: 60_000, shows: [{ date: addDays(quarter(5), 12), count: 1 }], invoiceNo: '2026-08', description: 'Musikprogramm beim Kundentag' })
   pay({ partyId: singer, kind: 'performance', paidOn: addDays(quarter(1), 18), amount: 150_000, net: true, shows: [{ date: addDays(quarter(1), 10), count: 1 }], invoiceNo: '2026-15', description: 'Musikprogramm bei der Jahresfeier' })
+  const orchestra = party({ kind: 'foreign', organisation: 'Skagen Kammerorkester', street: 'Havnevej 12', zip: '9990', city: 'Skagen', country: 'DK', eea: true })
+  certificate({ partyId: orchestra, number: 'S 2411 K 7', validFrom: quarter(3), validTo: addDays(addMonths(quarter(3), 12), -1), orchestra: true })
+  pay({ partyId: orchestra, kind: 'performance', paidOn: addDays(quarter(1), 12), amount: 620_000, shows: [{ date: addDays(quarter(1), 5), count: 1 }], invoiceNo: '26-31', description: 'Konzert zum Firmenjubiläum' })
   // The office wants the tax on the rent of a landlord abroad secured (§ 50a Abs. 7 EStG).
   const landlord = party({ kind: 'foreign', organisation: 'Seefeld Immobilien AG', street: 'Seestrasse 41', zip: '6300', city: 'Zug', country: 'CH' })
   const orderId = db.insert('withholdingOrders', { clientId: owner.id, partyId: landlord, number: 'S 2411 B 118', orderedOn: addDays(quarter(8), 4), income: 'Miete Serverraum', rate: 1_500, rhythm: 'quarter', state: owner.state, taxNumber: '48/765/43211', taxOffice: '2241', createdAt: new Date().toISOString() })

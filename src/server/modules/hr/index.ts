@@ -7,6 +7,7 @@ import { addEmployeeDocument, employeeDocuments, payslipFile, payslips, socialCe
 import { addApplicantFile, applicantApi, applicantFiles, eraseOldApplicants } from './applicants.ts'
 import { demo } from './demo.ts'
 import { logbookPdf, vehicle } from './drives.ts'
+import { logbookPackage } from './logbookDls.ts'
 import { fileApi } from './fileApi.ts'
 import { fileFolders, fileOf, logAccess } from './files.ts'
 import { sniff } from '../../../core/fileKind.ts'
@@ -124,6 +125,11 @@ export default defineModule({
       const { from, to } = span(c)
       const v = vehicle(c.db, client.id, number(c.params.vehicleId))
       return fileResponse(await logbookPdf(c.db, client, v.id, from, to), `Fahrtenbuch ${v.plate} ${from} bis ${to}.pdf`, pdf, true)
+    },
+    'GET /hr/logbook-dls/:clientId': (c) => {
+      const client = staff(c)
+      const y = number(c.url.searchParams.get('year') ?? '')
+      return fileResponse(logbookPackage(c.db, client, y), `Fahrtenbuch DLS ${y} ${client.name}.zip`, 'application/zip')
     },
     'GET /hr/joiner/:clientId/:id': async (c) => fileResponse(await joinerPdf(staff(c), number(c.params.id), c.db), 'Personalfragebogen.pdf', pdf, true),
     'GET /hr/joiner/:clientId/:id/:index': (c) => {

@@ -1,27 +1,19 @@
-import { XMLParser } from 'fast-xml-parser'
 import { reasonText } from '../../../core/bank/returns.ts'
+import type { StatusReport } from '../../../core/bank/statusReport.ts'
 import type { Db } from '../../db.ts'
 import { getPayments } from './payments.ts'
 import { noteReject } from './returns.ts'
 import { reopenPayments } from './runs.ts'
 
-type Node = Record<string, any>
-const parser = new XMLParser({ removeNSPrefix: true, parseTagValue: false, isArray: (name) => ['OrgnlPmtInfAndSts', 'TxInfAndSts', 'StsRsnInf'].includes(name) })
-const reason = (...nodes: (Node | undefined)[]) => (nodes.map((n) => n?.StsRsnInf?.[0]?.Rsn?.Cd).find(Boolean) as string | undefined) ?? null
-
-/** pain.002: payments the bank refused go back to the list with the reason. Returns what happened in one sentence. */
-export function readStatusReport(db: Db, clientId: number, xml: string): string {
-  const report = parser.parse(xml).Document?.CstmrPmtStsRpt as Node
-  const file = report?.OrgnlGrpInfAndSts as Node | undefined
+/** Payments the bank refused go back to the list with the reason. Returns what happened in one sentence. */
+export function takeBack(db: Db, clientId: number, report: StatusReport): string {
+  const sent = db.all<{ id: number; endToEndId: string | null; groupId: string | null }>("SELECT p.id, p.endToEndId, p.groupId FROM bankPayments p JOIN bankRuns r ON r.id = p.runId WHERE p.clientId = ? AND r.messageId = ? AND p.status = 'exported' AND p.transactionId IS NULL", [clientId, report.messageId])
+  const [single, groups] = [Map.groupBy(sent, (p) => p.endToEndId), Map.groupBy(sent, (p) => p.groupId)]
   const refused = new Map<number, string | null>()
-  const add = (where: string, params: (string | number)[], why: string | null) => {
-    for (const row of db.all<{ id: number }>(`SELECT p.id FROM bankPayments p JOIN bankRuns r ON r.id = p.runId WHERE p.clientId = ? AND r.messageId = ? AND p.status = 'exported' AND p.transactionId IS NULL ${where}`, [clientId, file?.OrgnlMsgId ?? '', ...params])) if (!refused.has(row.id)) refused.set(row.id, why)
+  for (const { endToEndId, groupId, reason } of report.refused) {
+    const meant = endToEndId !== undefined ? single.get(endToEndId) : groupId !== undefined ? groups.get(groupId) : sent
+    for (const { id } of meant ?? []) if (!refused.has(id)) refused.set(id, reason)
   }
-  for (const group of (report?.OrgnlPmtInfAndSts ?? []) as Node[]) {
-    for (const tx of (group.TxInfAndSts ?? []) as Node[]) if (tx.TxSts === 'RJCT') add('AND p.endToEndId = ?', [tx.OrgnlEndToEndId], reason(tx, group, file))
-    if (group.PmtInfSts === 'RJCT') add('AND p.groupId = ?', [group.OrgnlPmtInfId], reason(group, file))
-  }
-  if (file?.GrpSts === 'RJCT') add('', [], reason(file))
   for (const [id, why] of refused) {
     reopenPayments(db, clientId, [id], `Von der Bank abgelehnt: ${reasonText(why)}`)
     noteReject(db, getPayments(db, clientId, [id])[0]!, why)

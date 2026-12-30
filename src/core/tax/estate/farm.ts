@@ -2,13 +2,14 @@ import data from '../../../data/steuer/erbschaft-luf.json'
 import type { IsoDate } from '../../dates.ts'
 import { type Cents, formatEuro, round, sum } from '../../money.ts'
 import { down, german, positive, type Step, up } from './params.ts'
+import { type FarmJoint, jointDebts, livestockLimits, type Portion, splitFarm } from './farmJoint.ts'
 import type { Property } from './property.ts'
 import { valueProperty } from './rights.ts'
 
 export const farmForms = { field: 'Ackerbau', dairy: 'Milchvieh', forage: 'Sonstiger Futterbau', pigs: 'Veredlung', plantMix: 'Pflanzenbau-Verbund', animalMix: 'Vieh-Verbund', mixed: 'Pflanzen- und Viehverbund' } as const
 export type FarmForm = keyof typeof farmForms
 export const farmSizes = ['Kleinbetrieb, unter 40 EGE', 'Mittelbetrieb, 40 bis 100 EGE', 'Großbetrieb, über 100 EGE'] as const
-export const farmGroups = { agriculture: 'Landwirtschaft', forest: 'Forstwirtschaft', wine: 'Weinbau', garden: 'Gartenbau', special: 'Hopfen, Spargel, Tabak', other: 'Sonstige Nutzung', quarry: 'Abbauland', poor: 'Geringstland', waste: 'Unland' } as const
+export const farmGroups = { agriculture: 'Landwirtschaft', forest: 'Forstwirtschaft', wine: 'Weinbau', garden: 'Gartenbau', special: 'Hopfen, Spargel, Tabak', other: 'Sonstige Nutzung', side: 'Nebenbetrieb', quarry: 'Abbauland', poor: 'Geringstland', waste: 'Unland' } as const
 export type FarmGroup = keyof typeof farmGroups
 export const forestAges = ['1 bis 20 Jahre', '21 bis 40 Jahre', '41 bis 60 Jahre', '61 bis 80 Jahre', '81 bis 100 Jahre', '101 bis 120 Jahre', '121 bis 140 Jahre', '141 bis 160 Jahre', '161 bis 180 Jahre', 'über 180 Jahre'] as const
 
@@ -37,8 +38,13 @@ export interface FarmUse {
   worked: number
   /** Other uses: average profit of five years for each hectare after wages of the family (§ 163 Abs. 2, 8 BewG). */
   profit: Cents
-  /** Other uses: market value of machines and stock. */
+  /** Other uses and side businesses: market value of machines and stock. */
   stock: Cents
+  /** Einzelertragswert (§ 163 Abs. 8 BewG): regular result of up to five years, and the wage for work nobody is paid for. */
+  results?: (Cents | null)[]
+  wage?: Cents
+  /** Shared farm: partner who owns the land; empty for the company. */
+  owner?: string
 }
 export interface FarmHome {
   id: string
@@ -49,6 +55,7 @@ export interface FarmHome {
   built: number
   near: boolean
   debts: Cents
+  owner?: string
 }
 export interface Farm {
   id: string
@@ -70,6 +77,7 @@ export interface Farm {
   /** Proof of a lower value of the business part (§ 165 Abs. 3 BewG). */
   lower: Cents
   liquidation: { landValue: Cents; other: Cents }
+  joint?: FarmJoint | null
 }
 export const emptyFarm = (id: string): Farm => ({ id, name: '', place: '', register: '', taxOffice: '', region: 'Oberbayern', form: 'auto', size: 'auto', margins: [], uses: [], animals: [], debts: 0, leasedOut: false, homes: [], lower: 0, liquidation: { landValue: 0, other: 0 } })
 
@@ -81,6 +89,8 @@ export interface FarmResult {
   minimum: Cents
   liquidation: Cents
   homes: { id: string; property: string; use: 'owner' | 'staff'; value: Cents | null }[]
+  /** Shared farm: what belongs to each partner; `value`, `business` and `homes` are then the part that passes. */
+  portions: Portion[]
   margin: Cents
   form: FarmForm | null
   size: 0 | 1 | 2 | null
@@ -128,8 +138,15 @@ function rates(u: FarmUse, region: string, form: FarmForm | null, size: 0 | 1 | 
     case 'quarry': return [data.quarry.profit, data.quarry.rent, 0]
     case 'poor': return [data.poorLand, data.poorLand, 0]
     case 'other': return [u.profit / 100, data.otherRent, 0]
+    case 'side': return [0, 0, 0]
     case 'waste': return [0, 0, 0]
   }
+}
+
+/** Average yearly profit after the wage, H B 163 (8) ErbStH; null when no year is entered. */
+export function ownProfit(u: Pick<FarmUse, 'results' | 'wage'>): Cents | null {
+  const known = (u.results ?? []).filter((r) => r !== null)
+  return known.length ? round(sum(known) / known.length) - (u.wage ?? 0) : null
 }
 
 /** § 169 Abs. 1 BewG with Anlage 19: livestock units kept and the most that still counts as farming. */
@@ -158,7 +175,7 @@ export function valueFarm(f: Farm, date: IsoDate, properties: Property[]): FarmR
   }
   if (!f.uses.length) missing.push('Nutzungen mit Fläche')
   let going = 0
-  let ground = 0
+  const grounds: { owner: string; value: number }[] = []
   let stock = 0
   const goingSteps: Step[] = []
   const minimumSteps: Step[] = []
@@ -171,23 +188,30 @@ export function valueFarm(f: Farm, date: IsoDate, properties: Property[]): FarmR
     }
     const value = (euro: number, area: number) => round(((euro * 1000 * area) / 10_000) * K) / 10 // cents
     const [profit, rent, equipment] = r
-    const parts = [value(profit, u.owned), value(rent, u.owned), u.group === 'other' ? u.stock : value(equipment, u.worked)] as const
+    const single = ['other', 'side', 'quarry'].includes(u.group)
+    const own = single ? ownProfit(u) : null
+    if (u.group === 'side' && own === null) missing.push(`Ergebnisse von fünf Jahren: ${name}`)
+    const parts = [own === null ? value(profit, u.owned) : own * K, value(rent, u.owned), single ? u.stock : value(equipment, u.worked)] as const
     going += parts[0]
-    ground += parts[1]
+    grounds.push({ owner: u.owner ?? '', value: parts[1] })
     stock += parts[2]
-    goingSteps.push({ label: `${name}: ${ha(u.owned)} × ${german(profit, 0, 2)} € × ${german(K)}`, law: '§ 163 BewG', text: formatEuro(round(parts[0])) })
-    minimumSteps.push({ label: `${name}: Boden ${ha(u.owned)} × ${german(rent, 0, 2)} € × ${german(K)}`, law: '§ 164 Abs. 2, 3 BewG', text: formatEuro(round(parts[1])) })
-    if (parts[2]) minimumSteps.push({ label: u.group === 'other' ? `${name}: Besatzkapital zum gemeinen Wert` : `${name}: Besatzkapital ${ha(u.worked)} × ${german(equipment, 0, 2)} € × ${german(K)}`, law: '§ 164 Abs. 4, 5 BewG', text: formatEuro(round(parts[2])) })
+    if (own !== null) goingSteps.push({ label: `${name}: Reingewinn ${formatEuro(own)} im Jahr × ${german(K)}`, law: '§ 163 Abs. 8, 11 BewG', text: formatEuro(round(parts[0])) })
+    else goingSteps.push({ label: `${name}: ${ha(u.owned)} × ${german(profit, 0, 2)} € × ${german(K)}`, law: '§ 163 BewG', text: formatEuro(round(parts[0])) })
+    if (u.group !== 'side') minimumSteps.push({ label: `${name}: Boden ${ha(u.owned)} × ${german(rent, 0, 2)} € × ${german(K)}`, law: '§ 164 Abs. 2, 3 BewG', text: formatEuro(round(parts[1])) })
+    if (parts[2]) minimumSteps.push({ label: single ? `${name}: Besatzkapital zum gemeinen Wert` : `${name}: Besatzkapital ${ha(u.worked)} × ${german(equipment, 0, 2)} € × ${german(K)}`, law: '§ 164 Abs. 4, 5 BewG', text: formatEuro(round(parts[2])) })
   }
   const near = (cents: number) => round(cents / 100) * 100
   going = near(going)
-  const minimum = positive(near(ground + stock - f.debts))
-  if (!f.leasedOut) steps.push(...goingSteps, { label: 'Wirtschaftswert', law: '§ 163, § 165 Abs. 1 BewG', amount: going })
-  else notes.push('Stückländereien zählen nur mit dem Mindestwert (§ 162 Abs. 2 BewG).')
+  const livestockOnly = f.joint?.kind === 'livestock'
+  const debts = f.debts + jointDebts(f.joint)
+  const minimum = positive(near(sum(grounds.map((g) => g.value)) + stock - debts))
+  if (livestockOnly) notes.push('Eine gemeinschaftliche Tierhaltung zählt mit dem Mindestwert (R B 164 Abs. 10 ErbStR).')
+  if (!f.leasedOut && !livestockOnly) steps.push(...goingSteps, { label: 'Wirtschaftswert', law: '§ 163, § 165 Abs. 1 BewG', amount: going })
+  else if (f.leasedOut) notes.push('Stückländereien zählen nur mit dem Mindestwert (§ 162 Abs. 2 BewG).')
   steps.push(...minimumSteps)
-  if (f.debts) steps.push({ label: 'Verbindlichkeiten des Wirtschaftsteils', law: '§ 164 Abs. 6 BewG', text: formatEuro(-f.debts) })
+  if (debts) steps.push({ label: 'Verbindlichkeiten des Wirtschaftsteils', law: '§ 164 Abs. 6 BewG', text: formatEuro(-debts) })
   steps.push({ label: 'Mindestwert', law: '§ 164 BewG', amount: minimum })
-  let business: Cents | null = missing.length ? null : f.leasedOut ? minimum : Math.max(going, minimum)
+  let business: Cents | null = missing.length ? null : f.leasedOut || livestockOnly ? minimum : Math.max(going, minimum)
   if (f.lower > 0 && (business === null || f.lower < business)) {
     business = f.lower
     missing.length = 0
@@ -195,10 +219,10 @@ export function valueFarm(f: Farm, date: IsoDate, properties: Property[]): FarmR
   }
   if (business !== null) steps.push({ label: 'Wert des Wirtschaftsteils', law: '§ 165 Abs. 2 BewG', amount: business, strong: true })
   const cut = 1 - data.liquidationPercent / 100
-  const liquidation = f.liquidation.landValue + f.liquidation.other > 0 ? positive(near(f.liquidation.landValue * cut) + near(f.liquidation.other * cut) - f.debts) : 0
+  const liquidation = f.liquidation.landValue + f.liquidation.other > 0 ? positive(near(f.liquidation.landValue * cut) + near(f.liquidation.other * cut) - debts) : 0
   if (liquidation) notes.push(`Bei einem Verkauf innerhalb von ${data.keepYears} Jahren tritt rückwirkend der Liquidationswert von ${formatEuro(liquidation)} an die Stelle des Wirtschaftsteils (§ 162 Abs. 3, § 166 BewG).`)
 
-  const homes = (f.leasedOut ? [] : f.homes).map((h) => {
+  let homes = (f.leasedOut ? [] : f.homes).map((h) => {
     const p = properties.find((x) => x.id === h.property)
     if (!p) return { id: h.id, property: h.property, use: h.use, value: null }
     const limit = h.built > 0 ? h.built * data.landTimesBuilt : p.area
@@ -217,11 +241,22 @@ export function valueFarm(f: Farm, date: IsoDate, properties: Property[]): FarmR
     if (h.debts) steps.push({ label: 'Verbindlichkeiten', law: '§ 168 Abs. 1 BewG', amount: -h.debts })
     return { id: h.id, property: h.property, use: h.use, value }
   })
-  const value = business === null || homes.some((h) => h.value === null) ? null : business + sum(homes.map((h) => h.value!))
+  let value = business === null || homes.some((h) => h.value === null) ? null : business + sum(homes.map((h) => h.value!))
   if (value !== null) steps.push({ label: 'Grundbesitzwert des Betriebs', law: '§ 168 BewG', amount: value, strong: true })
-  if (f.animals.length) {
+  const portions = f.joint && business !== null && value !== null ? splitFarm(f.joint, { business, grounds, stock, debts: f.debts, homes: homes.map((h, i) => ({ owner: f.homes[i]!.owner ?? '', value: h.value! })) }) : []
+  const mine = portions.find((p) => p.id === f.joint!.mine)
+  if (f.joint && portions.length && !mine) missing.push('Beteiligter, dessen Anteil übergeht')
+  if (f.joint && Math.abs(sum(f.joint.partners.map((p) => p.share)) - 100) > 0.01) missing.push('Anteile der Beteiligten, zusammen 100 %')
+  if (mine) {
+    business = mine.given.business
+    homes = homes.map((h, i) => ({ ...h, value: mine.given.homes[i]! })).filter((h) => h.value)
+    value = business + sum(homes.map((h) => h.value!))
+    steps.push(...portions.map((p) => ({ label: `Davon ${p.name || 'ohne Namen'}`, law: '§ 168 Abs. 3 bis 6 BewG', text: formatEuro(p.value) })), { label: `Anteil, der übergeht: ${mine.name}`, law: 'R B 168 ErbStR', amount: value, strong: true })
+  }
+  if (f.joint?.kind === 'livestock') notes.push(...livestockLimits(f.joint, f.animals, f.uses))
+  else if (f.animals.length) {
     const l = livestock(f.animals, sum(f.uses.filter((u) => u.group === 'agriculture').map((u) => u.worked)) / 10_000)
     if (l.units > l.limit) notes.push(`${german(l.units)} Vieheinheiten bei höchstens ${german(l.limit)}: Ein Teil der Tiere gehört nicht zur Landwirtschaft, sondern zu einem Gewerbebetrieb (§ 169 BewG).`)
   }
-  return { value, business, going, minimum, liquidation, homes, margin, form: agrarian ? form : null, size: agrarian ? size : null, steps, notes, missing }
+  return { value: missing.length ? null : value, business, going, minimum, liquidation, homes, portions, margin, form: agrarian ? form : null, size: agrarian ? size : null, steps, notes, missing }
 }

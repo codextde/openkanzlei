@@ -38,7 +38,7 @@ function Bonus({ year, data }: { year: number; data: Out<'payroll', 'bonusPool'>
   const locked = off || paid
   return (
     <Card title={`Leistungsentgelt ${year}`} actions={!off && (paid
-      ? <Button size="sm" busy={drop.isPending} onClick={() => drop.mutate({ clientId: client.id, year })}>Auszahlung zurücknehmen</Button>
+      ? !data.settled && <Button size="sm" busy={drop.isPending} onClick={() => drop.mutate({ clientId: client.id, year })}>Auszahlung zurücknehmen</Button>
       : <Form className="flex items-center gap-2" onSubmit={() => pay.mutate({ clientId: client.id, year, month })}><Select aria-label="Auszahlen mit" value={month} onChange={setMonth} options={Array.from({ length: 12 }, (_, i) => `${year}-${String(i + 1).padStart(2, '0')}`).map((m) => ({ value: m, label: `Mit ${formatMonth(m)}` }))} /><Button look="primary" type="submit" busy={pay.isPending} disabled={!data.planned}>Auszahlen</Button></Form>)}>
       <div className="flex flex-col gap-4">
         <Stats>
@@ -58,7 +58,7 @@ function Bonus({ year, data }: { year: number; data: Out<'payroll', 'bonusPool'>
           { key: 'rating', label: 'Bewertung in %', width: 130, sortable: false, render: (r) => (pool.mode === 'flat' ? null : <NumberInput aria-label={`Bewertung ${r.name}`} className="h-8!" value={ratings[r.id] ?? r.rating} disabled={locked} onChange={(n) => setRatings({ ...ratings, [r.id]: n ?? 0 })} onBlur={() => r.id in ratings && change({ ratings: { ...pool.ratings, ...ratings } })} />) },
           { key: 'amount', label: paid ? 'Ausgezahlt' : 'Leistungsentgelt', type: 'money', width: 140, total: true, value: (r) => (paid ? r.paid : r.amount) },
         ]} />
-        {paid && <p className="text-sm text-muted">{`Steht mit Lohnart 1440 in den Bewegungsdaten für ${formatMonth(pool.month!)}.`}</p>}
+        {paid && <p className="text-sm text-muted">{data.settled ? `Mit ${formatMonth(pool.month!)} abgerechnet, Lohnart 1440. Änderungen tragen Sie unter „Bewegungsdaten“ ein.` : `Steht mit Lohnart 1440 in den Bewegungsdaten für ${formatMonth(pool.month!)}.`}</p>}
       </div>
     </Card>
   )

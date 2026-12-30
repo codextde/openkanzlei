@@ -2,8 +2,8 @@ import { z } from 'zod'
 import { type RequestKindName, requestKinds } from '../../../core/payroll/requestKinds.ts'
 import { getClient } from '../../access.ts'
 import { AppError, client, zCents, zDate, zId, zMonth } from '../../module.ts'
-import { removeRequest, requestsPage, saveRequest, submitRequests } from './requests.ts'
-import { employee, recalcFrom } from './service.ts'
+import { removeRequest, requestsPage, saveInsurerAnswer, saveRequest, submitRequests } from './requests.ts'
+import { employee } from './service.ts'
 
 const zKind = z.enum([...(Object.keys(requestKinds) as RequestKindName[]), 'pension'])
 const zAnswers = z.record(z.string().max(30), z.union([z.string().trim().max(200), z.number(), z.boolean(), z.null()])).refine((a) => Object.keys(a).length <= 40)
@@ -34,11 +34,7 @@ export const requestsApi = {
   /** Several jobs: totals the health insurer reported back for a month (§ 26 Abs. 4 SGB IV). */
   saveInsurerAnswer: client('lohn:write', { employeeId: zId, month: zMonth, totalKv: zCents.min(0).nullable(), totalRv: zCents.min(0).nullable(), onceKv: zCents.min(0).nullable(), onceRv: zCents.min(0).nullable(), otherOnce: zCents.min(0) }, (c, { employeeId, month, ...data }) => {
     employee(c.db, c.clientId, employeeId)
-    const { totalKv, totalRv, onceKv, onceRv, otherOnce } = data
-    const empty = totalKv === null && totalRv === null && onceKv === null && onceRv === null && otherOnce === 0
-    if (empty) c.db.run('DELETE FROM payInsurerAnswers WHERE employeeId = ? AND month = ?', [employeeId, month])
-    else c.db.run('INSERT INTO payInsurerAnswers (employeeId, clientId, month, data) VALUES (?, ?, ?, ?) ON CONFLICT (employeeId, month) DO UPDATE SET data = excluded.data', [employeeId, c.clientId, month, JSON.stringify({ totalKv, totalRv, onceKv, onceRv, otherOnce })])
-    recalcFrom(c.db, c.clientId, employeeId, `${month}-01`, 'Rückmeldung der Krankenkasse')
+    saveInsurerAnswer(c.db, c.clientId, employeeId, month, data)
     c.audit('update', 'payInsurerAnswer', employeeId, { month })
   }),
 }

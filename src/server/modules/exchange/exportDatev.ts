@@ -1,4 +1,4 @@
-import { formatDate, formatMonth, today } from '../../../core/dates.ts'
+import { formatDate, formatMonth, localTime, today } from '../../../core/dates.ts'
 import { bookingRow, documentNumber } from '../../../core/exchange/datevBookings.ts'
 import { type Category, datevBytes, type HeaderInput } from '../../../core/exchange/datevFile.ts'
 import { FormatError } from '../../../core/exchange/text.ts'
@@ -73,7 +73,7 @@ export function planExport(db: Db, client: Client, user: User, o: ExportOptions)
   const settings = exchangeSettings(db, client)
   const numbers = receiverNumbers(db, client)
   const header = (category: Category, extra: Partial<HeaderInput> = {}): HeaderInput => ({
-    category, ...numbers, yearStart: fy.start, accountLength: client.accountLength, chart: getChart(db, client).own ? null : client.chart, createdAt: new Date().toISOString(), user: user.name, ...extra,
+    category, ...numbers, yearStart: fy.start, accountLength: client.accountLength, chart: getChart(db, client).own ? null : client.chart, createdAt: localTime(), user: user.name, ...extra,
   })
   const plan: ExportPlan = { files: [], notes: [], skipped: 0, sent: [] }
   const add = (category: Category, title: string, name: string, lines: string[], total = 0, extra: Partial<HeaderInput> = {}) => {

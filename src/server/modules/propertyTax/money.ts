@@ -8,7 +8,7 @@ import type { Db } from '../../db.ts'
 import { AppError, client, zCents, zDate, zId } from '../../module.ts'
 import { requireStaff } from '../portal/service.ts'
 import { finishDeadline, setDeadline } from '../practice/service.ts'
-import { zTaxYear } from './register.ts'
+import { zTaxYear } from './shapes.ts'
 import { deadlineRef, dues, getProperty, type Notice, type NoticeKind, notices, type Property, remissions, statements, yearView } from './store.ts'
 
 export const NOTICES: Record<NoticeKind, string> = { value: 'Grundsteuerwertbescheid', base: 'Messbescheid', tax: 'Grundsteuerbescheid' }

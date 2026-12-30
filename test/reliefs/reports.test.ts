@@ -1,29 +1,14 @@
 import { describe, expect, test } from 'bun:test'
-import { existsSync, mkdtempSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { stateFormats } from '../../src/core/elster/taxnumber.ts'
 import { type Cbcr, cbcrFile, cbcrProblems, emptyCbcr, emptyCountry, emptyEntity } from '../../src/core/tax/reliefs/cbcr.ts'
 import { dac6File, dac6Problems, emptyDac6, emptyParty } from '../../src/core/tax/reliefs/dac6.ts'
 import { coreCsv, groupLines, idevCsv, instatXml, intrastatDue, type IntrastatLine, type IntrastatSetup, lineProblems, reporterId } from '../../src/core/tax/reliefs/intrastat.ts'
 import { minorActivity, safeHarbour } from '../../src/core/tax/reliefs/minimumTax.ts'
 import { packagingSheet, plasticSheet } from '../../src/core/tax/reliefs/quantities.ts'
+import { valid } from './schema.ts'
 
 const euro = (n: number) => n * 100
 const now = '2026-12-29T10:15:30'
-
-/**
- * Checks a file against the published schema. The schemas are not part of this repository: unpack the packages of the authorities into one folder and name it,
- * DUTY_SCHEMAS=/path bun test test/reliefs/reports.test.ts (cbcr/cbcdip.xsd, dac6/Dac6XML_DE_v1.07.xsd, instat/instat6.2.xsd). The import in cbcdip.xsd needs schemaLocation="CbcXML_v2.0.xsd" added.
- */
-const schemas = process.env.DUTY_SCHEMAS ?? ''
-function valid(xml: string, schema: string): string {
-  const path = join(schemas, schema)
-  if (!schemas || !existsSync(path)) return 'validates'
-  const file = join(mkdtempSync('/tmp/ok-duty-'), 'file.xml')
-  writeFileSync(file, xml)
-  const run = Bun.spawnSync(['xmllint', '--noout', '--schema', path, file])
-  return run.exitCode === 0 ? 'validates' : run.stderr.toString()
-}
 
 const report = (): Cbcr => ({
   ...emptyCbcr('2026-01-01', '2026-12-31'), bzNumber: 'BZ123456789', group: 'Muster Gruppe', sender: 'Kanzlei Beispiel', entity: { name: 'Muster & Söhne AG', taxNumber: '281508150815', street: 'Hauptstraße 1', zip: '50667', city: 'Köln' },
@@ -149,7 +134,7 @@ describe('minimum tax, §§ 83, 84 MinStG', () => {
     expect([at({ ...own, profit: euro(2_420_000) }).test, at({ ...own, profit: euro(2_420_001) }).ok, at({ ...own, profit: euro(2_420_000) }).allowance]).toEqual(['routine', false, euro(2_420_000)])
     expect(at({ tax: 0, profit: euro(-1) }).test).toBe('routine')
   })
-  test('not for years that begin after 2026', () => expect(safeHarbour({ id: 'x', country: 'AT', revenue: 0, profit: 0, tax: 0, payroll: 0, assets: 0 }, 2027).ok).toBe(false))
+  test('not for years that begin after 2027', () => expect(safeHarbour({ id: 'x', country: 'AT', revenue: 0, profit: 0, tax: 0, payroll: 0, assets: 0 }, 2028).ok).toBe(false))
   test('minor activity abroad: six states and 50 million assets outside the largest', () => {
     const states = (n: number, assets: number) => Array.from({ length: n }, (_, i) => ({ id: String(i), country: 'ABCDEFG'[i]!, revenue: 0, profit: 0, tax: 0, payroll: 0, assets: i ? euro(assets) : euro(400_000_000) }))
     expect([minorActivity(states(6, 10_000_000)).ok, minorActivity(states(6, 10_000_001)).ok, minorActivity(states(7, 1)).ok]).toEqual([true, false, false])

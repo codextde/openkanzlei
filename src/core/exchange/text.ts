@@ -89,19 +89,22 @@ export function readRecord(text: string, from: number, separator: string, cells:
 export class FormatError extends Error {}
 
 /** More cells than this are no table a person exports; read into memory they would fill it. */
-const maxCells = 10_000_000
+export const maxCells = 10_000_000
+
+export const tooMany = () => new FormatError('Die Tabelle hat mehr als 10 Millionen Zellen. Bitte nach Jahren teilen oder leere Spalten weglassen.')
 
 /** All records; empty lines are left out. `lines` receives the line of the file each record starts on. */
 export function readCsv(text: string, separator: string, lines: number[] = []): string[][] {
   const rows: string[][] = []
   let line = 1
   let total = 0
+  let end = text.indexOf('\n')
   for (let at = text.charCodeAt(0) === 0xfeff ? 1 : 0; at < text.length; ) {
     const cells: string[] = []
     const next = readRecord(text, at, separator, cells)
-    if ((total += cells.length) > maxCells) throw new FormatError('Die Tabelle hat mehr als 10 Millionen Zellen. Bitte nach Jahren teilen oder leere Spalten weglassen.')
+    if ((total += cells.length) > maxCells) throw tooMany()
     if (cells.length > 1 || cells[0]!.trim() !== '') (rows.push(cells), lines.push(line))
-    for (let i = text.indexOf('\n', at); i >= 0 && i < next; i = text.indexOf('\n', i + 1)) line++
+    for (; end >= 0 && end < next; end = text.indexOf('\n', end + 1)) line++
     at = next
   }
   return rows

@@ -1,7 +1,9 @@
 import { defineModule, fileResponse, type RouteCtx } from '../../module.ts'
 import { FIRST_YEAR } from '../../../core/tax/property/tables.ts'
 import { demo } from './demo.ts'
+import { landPriceApi } from './landPrices.ts'
 import { moneyApi } from './money.ts'
+import { municipalApi, readMunicipalFile } from './municipal.ts'
 import { calculationPdf, declarationCsv, declarationPdf, registerCsv, remissionLetter, statementOf } from './pdf.ts'
 import { registerApi } from './register.ts'
 import { propertySchema } from './schema.ts'
@@ -17,8 +19,9 @@ const csvFile = (text: string, name: string) => fileResponse(text, `${name}.csv`
 
 export default defineModule({
   migrations: propertySchema,
-  api: { ...registerApi, ...moneyApi },
+  api: { ...registerApi, ...moneyApi, ...municipalApi, ...landPriceApi },
   routes: {
+    'POST /propertyTax/municipal': readMunicipalFile,
     'GET /propertyTax/:clientId/register.csv': (c) => csvFile(registerCsv(c.db, open(c).owner.id, yearIn(c)), `Grundstücke ${yearIn(c)}`),
     'GET /propertyTax/:clientId/:id/calculation.pdf': async (c) => {
       const { owner, property } = open(c)

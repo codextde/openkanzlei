@@ -24,6 +24,7 @@ function Answer({ question: q, value, disabled, onChange }: { question: Question
 const pages: Partial<Record<Duty['id'], [path: string, label: string]>> = {
   cbcr: ['laenderbericht', 'Bericht erstellen'], pricing: ['transaktionsmatrix', 'Transaktionsmatrix'], dac6: ['gestaltung', 'Meldung erstellen'], mintax: ['mindeststeuer', 'Meldung vorbereiten'],
   packaging: ['verpackung', 'Mengenregister'], plastic: ['kunststoff', 'Mengenregister'], intrastat: ['intrastat', 'Meldung erstellen'],
+  platform: ['plattform', 'Meldung erstellen'], foreign: ['ausland', 'Mitteilung vorbereiten'], owners: ['berechtigte', 'Angaben vorbereiten'],
 }
 /** The questions of one duty; the result follows every answer. */
 export function DutySheet({ data, duty: d, onClose }: { data: Data; duty: Duty; onClose: () => void }) {

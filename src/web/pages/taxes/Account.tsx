@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Landmark, MoreHorizontal, Printer } from 'lucide-react'
+import { useSearchParams } from 'wouter'
 import { formatDate, today, year } from '~/core/dates.ts'
 import { formatCents, formatEuro } from '~/core/money.ts'
 import { taxNames, type TaxName } from '~/server/modules/taxes/states.ts'
@@ -20,7 +21,10 @@ export default function Account() {
   const mayPay = useCan('bank:write')
   const { data } = api.taxes.account.use({ clientId: client.id })
   const [selected, setSelected] = useState(new Set<string | number>())
-  const [dialog, setDialog] = useState<'prepayments' | 'due' | 'statement' | 'payees' | 'order' | { pay: Due } | { charge: Due } | null>(null)
+  // "Bescheide" sends a reminder or a statement here.
+  const [params] = useSearchParams()
+  const given = Number(params.get('dokument')) || null
+  const [dialog, setDialog] = useState<'prepayments' | 'due' | 'statement' | 'payees' | 'order' | { pay: Due } | { charge: Due } | null>(given && staff && mayWrite ? 'statement' : null)
   const [tax, setTax] = useState<TaxName | 'all'>('all')
   const removeDue = api.taxes.removeDue.useMutation()
   const removePayment = api.taxes.removePayment.useMutation({ success: 'Zahlung entfernt' })
@@ -44,7 +48,7 @@ export default function Account() {
         <>
           <Menu trigger={(t) => <Button icon={MoreHorizontal} aria-label="Weitere Aktionen" {...t} />} items={[
             { label: 'Kontoauszug als PDF', icon: Printer, href: fileUrl(`taxes/${client.id}/account.pdf`) },
-            staff && mayWrite && { label: 'Kontoauszug des Finanzamts eintragen', onSelect: () => setDialog('statement') },
+            staff && mayWrite && { label: 'Schreiben des Finanzamts eintragen', onSelect: () => setDialog('statement') },
             staff && mayWrite && { label: 'Einzelnen Betrag erfassen', onSelect: () => setDialog('due') },
             mayWrite && { label: 'Bankverbindung der Empfänger', onSelect: () => setDialog('payees') },
           ]} />
@@ -77,8 +81,8 @@ export default function Account() {
       ))}
       {dialog === 'prepayments' && <PrepaymentDialog initialYear={year(now)} onClose={() => setDialog(null)} />}
       {dialog === 'due' && <DueDialog onClose={() => setDialog(null)} />}
-      {dialog === 'statement' && <StatementDialog onClose={() => setDialog(null)} />}
-      {dialog === 'payees' && <PayeesDialog payees={data.payees} onClose={() => setDialog(null)} />}
+      {dialog === 'statement' && <StatementDialog documentId={given} onClose={() => setDialog(null)} />}
+      {dialog === 'payees' && <PayeesDialog payees={data.payees} unnamed={!Object.keys(data.payees.towns).length || data.dues.some((d) => d.tax === 'gewst' && !d.town)} onClose={() => setDialog(null)} />}
       {dialog === 'order' && <OrderDialog dues={chosen} payees={data.payees} onPayees={() => setDialog('payees')} onClose={() => setDialog(null)} onDone={() => (setDialog(null), setSelected(new Set()))} />}
       {dialog !== null && typeof dialog === 'object' && ('pay' in dialog ? <PayDialog due={dialog.pay} onClose={() => setDialog(null)} /> : <DueDialog charge={dialog.charge} onClose={() => setDialog(null)} />)}
     </Page>

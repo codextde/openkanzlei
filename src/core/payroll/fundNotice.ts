@@ -56,8 +56,12 @@ export interface FundPay {
   own: Cents
   ownTaxed: Cents
   restructuring: Cents
+  /** Pay above the limit and the additional levy on it (§ 82 Abs. 2 VBLS). */
+  above: Cents
+  aboveFree: Cents
+  aboveTaxed: Cents
 }
-export const noFundPay: FundPay = { pay: 0, levyFree: 0, levyTaxed: 0, levyOwn: 0, capital: 0, capitalTaxed: 0, own: 0, ownTaxed: 0, restructuring: 0 }
+export const noFundPay: FundPay = { pay: 0, levyFree: 0, levyTaxed: 0, levyOwn: 0, capital: 0, capitalTaxed: 0, own: 0, ownTaxed: 0, restructuring: 0, above: 0, aboveFree: 0, aboveTaxed: 0 }
 export const addFundPay = (a: FundPay, b: FundPay): FundPay => Object.fromEntries(Object.keys(a).map((k) => [k, a[k as keyof FundPay] + b[k as keyof FundPay]])) as unknown as FundPay
 
 export interface FundSection {
@@ -75,12 +79,12 @@ export type FundSystem = 'vbl' | 'own'
 
 /** One section for each payer and tax treatment; the pay is shared like the amounts, so that together it stays the same. */
 export function paidSections(from: IsoDate, to: IsoDate, p: FundPay, system: FundSystem): FundSection[] {
-  const share = (parts: [FundSection['payer'], string, string, Cents][]): FundSection[] => {
+  const share = (parts: [FundSection['payer'], string, string, Cents][], whole = p.pay): FundSection[] => {
     const used = parts.filter((x) => x[3])
     const total = used.reduce((n, x) => n + x[3], 0)
-    let left = p.pay
+    let left = whole
     return used.map(([payer, feature, tax, amount], n) => {
-      const pay = n === used.length - 1 ? left : round((p.pay * amount) / total)
+      const pay = n === used.length - 1 ? left : round((whole * amount) / total)
       left -= pay
       return { from, to, payer, feature, tax, pay, amount, children: null }
     })
@@ -91,6 +95,7 @@ export function paidSections(from: IsoDate, to: IsoDate, p: FundPay, system: Fun
   return [
     ...share([['01', '10', '11', p.levyFree], ['01', '10', '10', p.levyTaxed], ['03', '10', '10', p.levyOwn]]),
     ...share([['01', funded, '01', p.capital], ['01', funded, '03', p.capitalTaxed], ['03', funded, '01', p.own], ['03', funded, '03', p.ownTaxed]]),
+    ...share([['01', '17', '11', p.aboveFree], ['01', '17', '10', p.aboveTaxed]], p.above),
     // The VBL wants no notice of it.
     ...(system === 'own' ? share([['01', '19', '10', p.restructuring]]) : []),
   ]

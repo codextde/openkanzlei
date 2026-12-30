@@ -17,11 +17,13 @@ import { type Batch, commitBatch, post } from '../ledger/service.ts'
 import { fileWageTax, monthGroups, statementDates, statements, submitStatement, wageTaxReturnOf } from './authorities.ts'
 import { saveCarry } from './carry.ts'
 import { builderDemo, type BuilderTools } from './constructionDemo.ts'
+import { crewDemo } from './crewDemo.ts'
 import { saveDebtorStatement } from './debtorStatement.ts'
 import { markPaid, type PlannedPayment, plannedPayments, socialPayments } from './payments.ts'
 import { listNotices, submitNotice } from './notices.ts'
 import { listPensionNotices, submitPensionNotices } from './pensionNotices.ts'
 import { publicDemo } from './publicDemo.ts'
+import { answersDemo, recordsDemo, sideIncomeDemo, writtenDemo } from './recordsDemo.ts'
 import { approveRun, lockRun, nextMonth } from './run.ts'
 import { saveRequest, submitRequests } from './requests.ts'
 import { newInbound } from '../../../core/payroll/inbound.ts'
@@ -37,19 +39,19 @@ const hall = { zip: '74523', city: 'Schwäbisch Hall' }
 const hamburg = { city: 'Hamburg' }
 const joiners = (y: number): Person[] => [
   { serial: '04', firstName: 'Jonas', lastName: 'Brandt', birthDate: '1974-05-11', sex: 'm', street: 'Klosterweg 3', ...hall, kind: 'owner', start: `${y - 6}-04-01`, jobTitle: 'Geschäftsführer', department: 'Leitung', salary: 6_200_00, costs: [{ nr: '300', percent: 100 }], taxClass: 3, childAllowance: 1, church: 'ev', taxIdNumber: '40817264370', iban: demoIban('62290110', 811_204), privateHealth: 612_40, privateCare: 48_90, email: 'jonas@tischlerei-brandt.example' },
-  { serial: '51', firstName: 'Lea', lastName: 'Hofmann', birthDate: '1981-09-23', sex: 'w', street: 'Haller Weg 18', zip: '74532', city: 'Ilshofen', start: `${y - 5}-09-01`, jobTitle: 'Werkstattmeisterin', department: 'Werkstatt', salary: 4_250_00, costs: [{ nr: '100', percent: 100 }], taxClass: 1, church: 'rk', insurer: '67450665', taxIdNumber: '43928377114', activityKey: '223933321', hazardClass: '310', iban: demoIban('62250030', 822_310), parent: false, car: { plate: 'SHA-LH 81', listPrice: 32_940_00, km: 14, copay: 80_00 } },
-  { serial: '12', firstName: 'Emre', lastName: 'Yildiz', birthDate: '1988-02-07', sex: 'm', street: 'Schulstraße 27', zip: '74545', city: 'Michelfeld', start: `${y - 4}-03-01`, jobTitle: 'Tischler', department: 'Montage', salary: 3_420_00, costs: [{ nr: '200', percent: 100 }], taxClass: 3, childAllowance: 2, insurer: '67450665', taxIdNumber: '47039488351', activityKey: '223232121', hazardClass: '310', iban: demoIban('62250030', 833_416), children: [{ name: 'Elif', birthDate: '2016-08-14' }, { name: 'Deniz', birthDate: '2019-11-02' }], bike: { listPrice: 2_499_00, extra: true } },
-  { serial: '33', firstName: 'Lukas', lastName: 'Baumann', birthDate: '1995-12-19', sex: 'm', street: 'Neue Reifensteige 9', ...hall, start: `${y - 2}-10-01`, jobTitle: 'Tischler', department: 'Werkstatt', payKind: 'hourly', salary: 19_60, costs: [{ nr: '100', percent: 60 }, { nr: '200', percent: 40 }], taxClass: 1, insurer: '15027365', taxIdNumber: '50150608356', activityKey: '223232121', hazardClass: '310', iban: demoIban('50010517', 844_522), parent: false },
-  { serial: '62', firstName: 'Sandra', lastName: 'Keller', birthDate: '1979-07-30', sex: 'w', street: 'Im Lehen 14', ...hall, start: `${y - 6}-05-01`, jobTitle: 'Bürokauffrau', department: 'Büro', salary: 1_680_00, week: [5, 5, 5, 5, 0, 0, 0], costs: [{ nr: '300', percent: 100 }], taxClass: 5, church: 'ev', insurer: '42938966', taxIdNumber: '53261720004', activityKey: '714023122', hazardClass: '900', iban: demoIban('62290110', 855_628), otherJobs: true, jobs: [{ employer: 'Weingut Hohenlohe GmbH', pay: 640_00, start: `${y - 1}-04-01` }] },
-  { serial: '20', firstName: 'Finn', lastName: 'Wagner', birthDate: `${y - 18}-06-04`, sex: 'm', street: 'Gartenstraße 5', zip: '74538', city: 'Rosengarten', kind: 'trainee', start: `${y - 1}-09-01`, limitedUntil: `${y + 2}-08-31`, jobTitle: 'Auszubildender Tischler', department: 'Werkstatt', salary: 980_00, costs: [{ nr: '100', percent: 100 }], taxClass: 1, insurer: '67450665', taxIdNumber: '56372832748', activityKey: '223232121', hazardClass: '310', iban: demoIban('62250030', 866_734), parent: false },
-  { serial: '57', firstName: 'Renate', lastName: 'Schuster', birthDate: '1969-03-15', sex: 'w', street: 'Badersklinge 2', ...hall, kind: 'minijob', start: `${y - 3}-02-01`, jobTitle: 'Reinigungskraft', department: 'Büro', salary: 450_00, week: [2, 0, 2, 0, 3, 0, 0], costs: [{ nr: '300', percent: 100 }], taxMode: 'flat2', insurer: '67450665', taxIdNumber: '59483949328', activityKey: '541013133', hazardClass: '900', iban: demoIban('62250030', 877_840), contributionGroup: '6500' },
+  { serial: '51', firstName: 'Lea', lastName: 'Hofmann', birthDate: '1981-09-23', sex: 'w', street: 'Haller Weg 18', zip: '74532', city: 'Ilshofen', start: `${y - 5}-09-01`, jobTitle: 'Werkstattmeisterin', department: 'Werkstatt', salary: 4_250_00, costs: [{ nr: '100', percent: 100 }], taxClass: 1, church: 'rk', insurer: '67450665', taxIdNumber: '43928377114', activityKey: '223933311', hazardClass: '310', iban: demoIban('62250030', 822_310), parent: false, car: { plate: 'SHA-LH 81', listPrice: 32_940_00, km: 14, copay: 80_00 } },
+  { serial: '12', firstName: 'Emre', lastName: 'Yildiz', birthDate: '1988-02-07', birthPlace: 'Heilbronn', birthCountry: 'DE', sex: 'm', street: 'Schulstraße 27', zip: '74545', city: 'Michelfeld', start: `${y - 4}-03-01`, jobTitle: 'Tischler', department: 'Montage', salary: 3_420_00, costs: [{ nr: '200', percent: 100 }], taxClass: 3, childAllowance: 2, insurer: '67450665', taxIdNumber: '47039488351', activityKey: '223423211', hazardClass: '310', iban: demoIban('62250030', 833_416), children: [{ name: 'Elif', birthDate: '2016-08-14' }, { name: 'Deniz', birthDate: '2019-11-02' }], bike: { listPrice: 2_499_00, extra: true } },
+  { serial: '33', firstName: 'Lukas', lastName: 'Baumann', birthDate: '1995-12-19', sex: 'm', street: 'Neue Reifensteige 9', ...hall, start: `${y - 2}-10-01`, jobTitle: 'Tischler', department: 'Werkstatt', payKind: 'hourly', salary: 19_60, costs: [{ nr: '100', percent: 60 }, { nr: '200', percent: 40 }], taxClass: 1, insurer: '15027365', taxIdNumber: '50150608356', activityKey: '223422211', hazardClass: '310', iban: demoIban('50010517', 844_522), parent: false },
+  { serial: '62', firstName: 'Sandra', lastName: 'Keller', birthDate: '1979-07-30', sex: 'w', street: 'Im Lehen 14', ...hall, start: `${y - 6}-05-01`, jobTitle: 'Bürokauffrau', department: 'Büro', salary: 1_680_00, week: [5, 5, 5, 5, 0, 0, 0], costs: [{ nr: '300', percent: 100 }], taxClass: 5, church: 'ev', insurer: '42938966', taxIdNumber: '53261720004', activityKey: '714023212', hazardClass: '900', iban: demoIban('62290110', 855_628), otherJobs: true, jobs: [{ employer: 'Weingut Hohenlohe GmbH', pay: 640_00, start: `${y - 1}-04-01` }] },
+  { serial: '20', firstName: 'Finn', lastName: 'Wagner', birthDate: `${y - 18}-06-04`, sex: 'm', street: 'Gartenstraße 5', zip: '74538', city: 'Rosengarten', kind: 'trainee', start: `${y - 1}-09-01`, limitedUntil: `${y + 2}-08-31`, jobTitle: 'Auszubildender Tischler', department: 'Werkstatt', salary: 980_00, costs: [{ nr: '100', percent: 100 }], taxClass: 1, insurer: '67450665', taxIdNumber: '56372832748', activityKey: '223423113', hazardClass: '310', iban: demoIban('62250030', 866_734), parent: false },
+  { serial: '57', firstName: 'Renate', lastName: 'Schuster', birthDate: '1969-03-15', sex: 'w', street: 'Badersklinge 2', ...hall, kind: 'minijob', start: `${y - 3}-02-01`, jobTitle: 'Reinigungskraft', department: 'Büro', salary: 450_00, week: [2, 0, 2, 0, 3, 0, 0], costs: [{ nr: '300', percent: 100 }], taxMode: 'flat2', insurer: '67450665', taxIdNumber: '59483949328', activityKey: '541012112', hazardClass: '900', iban: demoIban('62250030', 877_840), contributionGroup: '6500' },
 ]
 const coders = (y: number): Person[] => [
   { serial: '48', firstName: 'Svea', lastName: 'Harms', birthDate: '1986-10-28', sex: 'w', street: 'Clemens-Schultz-Straße 77', zip: '20359', ...hamburg, kind: 'owner', start: `${y - 2}-07-01`, jobTitle: 'Geschäftsführerin', salary: 4_900_00, taxClass: 1, taxIdNumber: '62595060702', iban: demoIban('20050550', 911_208), parent: false, privateHealth: 498_10, privateCare: 41_70, email: 'svea@nordlicht-software.example' },
-  { serial: '09', firstName: 'Tim', lastName: 'Petersen', birthDate: '1991-04-16', sex: 'm', street: 'Methfesselstraße 31', zip: '20257', ...hamburg, start: `${y - 1}-02-01`, jobTitle: 'Softwareentwickler', salary: 5_200_00, taxClass: 1, insurer: '15027365', taxIdNumber: '65706172487', activityKey: '434132411', hazardClass: '100', iban: demoIban('20050550', 922_316), parent: false },
-  { serial: '66', firstName: 'Aylin', lastName: 'Demir', birthDate: '1994-01-09', sex: 'w', street: 'Bürgerweide 12', zip: '20535', ...hamburg, start: `${y - 1}-08-01`, jobTitle: 'Produktdesignerin', salary: 4_400_00, taxClass: 1, church: 'ev', insurer: '20013461', taxIdNumber: '68817285916', activityKey: '434132411', hazardClass: '100', iban: demoIban('10010010', 933_424), parent: false },
+  { serial: '09', firstName: 'Tim', lastName: 'Petersen', birthDate: '1991-04-16', sex: 'm', street: 'Methfesselstraße 31', zip: '20257', ...hamburg, start: `${y - 1}-02-01`, jobTitle: 'Softwareentwickler', salary: 5_200_00, taxClass: 1, insurer: '15027365', taxIdNumber: '65706172487', activityKey: '434144511', hazardClass: '100', iban: demoIban('20050550', 922_316), parent: false },
+  { serial: '66', firstName: 'Aylin', lastName: 'Demir', birthDate: '1994-01-09', birthPlace: 'Hamburg', birthCountry: 'DE', sex: 'w', street: 'Bürgerweide 12', zip: '20535', ...hamburg, start: `${y - 1}-08-01`, jobTitle: 'Produktdesignerin', salary: 4_400_00, taxClass: 1, church: 'ev', insurer: '20013461', taxIdNumber: '68817285916', activityKey: '931044511', hazardClass: '100', iban: demoIban('10010010', 933_424), parent: false, timeCredit: { start: `${y}-01-01`, saving: 200_00 } },
   {
-    serial: '37', firstName: 'Uwe', lastName: 'Behrens', birthDate: `${y - 61}-03-19`, sex: 'm', street: 'Tribünenweg 14', zip: '22111', ...hamburg, start: `${y - 2}-07-01`, jobTitle: 'Systemadministrator', salary: 2_700_00, week: [7.5, 7.5, 7.5, 7.5, 0, 0, 0], taxClass: 4, insurer: '15027365', taxIdNumber: '71830264450', activityKey: '432332411', hazardClass: '100', iban: demoIban('20050550', 944_532),
+    serial: '37', firstName: 'Uwe', lastName: 'Behrens', birthDate: `${y - 61}-03-19`, sex: 'm', street: 'Tribünenweg 14', zip: '22111', ...hamburg, start: `${y - 2}-07-01`, jobTitle: 'Systemadministrator', salary: 2_700_00, week: [7.5, 7.5, 7.5, 7.5, 0, 0, 0], taxClass: 4, insurer: '15027365', taxIdNumber: '71830264450', activityKey: '433434212', hazardClass: '100', iban: demoIban('20050550', 944_532),
     partialRetirement: { ...newPartialRetirement(`${y}-01-01`, `${y + 1}-07-01`, `${y + 2}-12-31`, 30), security: 'Bankbürgschaft der Hamburger Sparkasse', shown: `${y}-07-10` },
   },
 ]
@@ -123,7 +125,7 @@ function tableDemo(db: Db, clientId: number, y: number, userId: number) {
   const groups = { Helfer: [2_620_00, 2_710_00, 2_800_00], Geselle: [2_980_00, 3_120_00, 3_290_00], Vorarbeiter: [3_560_00, 3_720_00, 3_900_00] }
   const version = (from: string, factor: number) => ({ from, to: null, hours: 40, amounts: Object.fromEntries(Object.entries(groups).map(([g, row]) => [g, row.map((a) => Math.round((a * factor) / 100) * 100)])), allowances: [{ name: 'Montagezulage', groups: ['Geselle', 'Vorarbeiter'], amount: 80_00, percent: null }] })
   const id = saveTariff(db, clientId, null, { name: 'Haustarif Werkstatt', unit: 'month', groups: Object.keys(groups), steps: [{ months: [24, 36, null] }], stepFrom: 'month', up: 'same', timeUp: 'restart', versions: [version(`${y}-01-01`, 1), version(`${y + 1}-01-01`, 1.03)] }, userId)
-  createEmployee(db, clientId, person({ serial: '71', firstName: 'Mara', lastName: 'Vogt', birthDate: '1999-11-08', sex: 'w', street: 'Am Ripperg 6', ...hall, start: `${locked(`${y}-10`)}-01`, jobTitle: 'Tischlerin', department: 'Werkstatt', costs: [{ nr: '100', percent: 100 }], taxClass: 1, insurer: '67450665', taxIdNumber: '71538204942', activityKey: '223232121', hazardClass: '310', iban: demoIban('62250030', 888_951), parent: false, tariff: newPlace(`own:${id}`, 'Geselle', 1, `${y}-01-01`) }), { userId })
+  createEmployee(db, clientId, person({ serial: '71', firstName: 'Mara', lastName: 'Vogt', birthDate: '1999-11-08', sex: 'w', street: 'Am Ripperg 6', ...hall, start: `${locked(`${y}-10`)}-01`, jobTitle: 'Tischlerin', department: 'Werkstatt', costs: [{ nr: '100', percent: 100 }], taxClass: 1, insurer: '67450665', taxIdNumber: '71538204942', activityKey: '223422211', hazardClass: '310', iban: demoIban('62250030', 888_951), parent: false, tariff: newPlace(`own:${id}`, 'Geselle', 1, `${y}-01-01`) }), { userId })
 }
 
 /** A former journeyman with a pension from the firm, and the answer of his health insurer. */
@@ -150,8 +152,23 @@ function requestsDemo(db: Db, client: Client, y: number, userId: number, { emre,
 function sentDemo(db: Db, clientId: number, y: number, userId: number) {
   const month = locked(`${y}-11`)
   const inbound = { ...newInbound('AT', `${month}-01`, endOfMonth(`${nextMonth(month, 7)}-01`)), employer: 'Donau Digital GmbH, Wien', related: true, bears: 'host' as const, establishment: 'no' as const, proof: true, note: 'Aufbau der Schnittstelle zum gemeinsamen Produkt' }
-  const id = createEmployee(db, clientId, person({ serial: '82', firstName: 'Eva', lastName: 'Hofer', birthDate: '1992-05-21', sex: 'w', street: 'Bramfelder Straße 90', zip: '22305', ...hamburg, start: inbound.start, end: inbound.end, endReason: 'limited', limitedUntil: inbound.end, jobTitle: 'Softwarearchitektin', salary: 0, taxClass: 1, taxIdNumber: '64827193109', activityKey: '434142413', hazardClass: '100', iban: demoIban('20050550', 955_640), parent: false, inbound, netPay: 'tax' }), { userId })
+  const id = createEmployee(db, clientId, person({ serial: '82', firstName: 'Eva', lastName: 'Hofer', birthDate: '1992-05-21', sex: 'w', street: 'Bramfelder Straße 90', zip: '22305', ...hamburg, start: inbound.start, end: inbound.end, endReason: 'limited', limitedUntil: inbound.end, jobTitle: 'Softwarearchitektin', salary: 0, taxClass: 1, taxIdNumber: '64827193109', activityKey: '434144513', hazardClass: '100', iban: demoIban('20050550', 955_640), parent: false, inbound, netPay: 'tax' }), { userId })
   for (const m of [month, nextMonth(month)]) addMovement(db, clientId, { employeeId: id, month: m, nr: '1655', amount: 5_100_00, text: 'Lohn aus Wien', userId })
+}
+
+/** Three months of help with a customer project are over: he needs the certificate for the Agentur für Arbeit. */
+function leaverDemo(db: Db, clientId: number, y: number, userId: number): number {
+  const last = locked(`${y}-10`)
+  const first = [nextMonth(last, -2), `${y}-01`].sort()[1]!
+  return createEmployee(db, clientId, person({ serial: '74', firstName: 'Malte', lastName: 'Kröger', birthDate: '1997-08-30', sex: 'm', street: 'Eiffestraße 412', zip: '20537', ...hamburg, start: `${first}-01`, end: endOfMonth(`${last}-01`), endReason: 'limited', limitedUntil: endOfMonth(`${last}-01`), jobTitle: 'Softwaretester', department: 'Entwicklung', salary: 3_900_00, taxClass: 1, insurer: '15027365', taxIdNumber: '47283169042', activityKey: '433234413', hazardClass: '100', iban: demoIban('20050550', 912_774) }), { userId })
+}
+/** Three years in Lyon are too long for a posting: an exception agreement keeps German law. */
+function agreementDemo(db: Db, client: Client, { aylin, malte }: { aylin: number; malte: number }, userId: number) {
+  const { start, end } = db.all<{ start: string; end: string }>('SELECT start, "end" FROM employees WHERE id = ?', [malte])[0]!
+  saveRequest(db, client, { employeeId: malte, kind: 'work', start: end, end, data: { endedBy: '0', limited: 'J', limitedWritten: true, limitedSigned: workday(start, -20), limitedFirst: end, goingOn: false, benefits: 'N', settled: true, long: false } }, userId)
+  const from = `${nextMonth(demoEnd().slice(0, 7), 3)}-01`
+  const lyon = { country: 'FR', activity: '93104', place: 'Alpes Design SARL', street: 'Rue de la Part-Dieu 40', zip: '69003', city: 'Lyon', contract: '2', insuredBefore: true, duties: true, pension: true, counts: false, replaces: false, earlier: false, total: false, group: true, turnover: true, staff: true, legalForm: '1', consent: true, voluntary: false, agent: false, reason: 'Aufbau des Büros in Lyon mit den Entwürfen aus Hamburg', email: 'personal@nordlicht-software.example' }
+  saveRequest(db, client, { employeeId: aylin, kind: 'exception', start: from, end: endOfMonth(`${nextMonth(from.slice(0, 7), 35)}-01`), data: lyon }, userId)
 }
 
 export function demo(db: Db): void {
@@ -164,7 +181,8 @@ export function demo(db: Db): void {
     companyNumber: '99000014', payerNumber: '10700014', insurers: { '67450665': insurer(1), '15027365': insurer(2), '42938966': insurer(3), [MINIJOB_CENTER]: insurer(4, true) }, instantReport: false,
     bg: { name: 'Berufsgenossenschaft Holz und Metall', member: '4711 0815', pin: '', classes: [{ nr: '310', name: 'Tischlerei', rate: 4.72 }, { nr: '900', name: 'Büro und Verwaltung', rate: 0.48 }] },
   }))
-  const [, lea, emre, lukas, sandra, finn] = joiners(y).map((p, i) => createEmployee(db, brandt.id, person(p), { number: i + 1, userId: chief })) as [number, number, number, number, number, number, number]
+  recordsDemo(db, brandt.id, { office: '52742028', firm: '307182649055001', contact: 'Johanna Sommer', phone: '0791 5550100' })
+  const [, lea, emre, lukas, sandra, finn, renate] = joiners(y).map((p, i) => createEmployee(db, brandt.id, person(p), { number: i + 1, userId: chief })) as [number, number, number, number, number, number, number]
   changeEmployee(db, brandt.id, emre, { salary: 3_560_00 }, { validFrom: `${y}-07-01`, note: 'Lohnerhöhung', userId: chief })
   changeEmployee(db, brandt.id, finn, { salary: 1_060_00 }, { validFrom: `${y}-09-01`, note: 'Zweites Ausbildungsjahr', userId: chief })
   changeEmployee(db, brandt.id, emre, { insurer: '15027365' }, { validFrom: `${demoEnd().slice(0, 7)}-01`, note: 'Krankenkasse gewechselt', userId: chief })
@@ -187,6 +205,9 @@ export function demo(db: Db): void {
   const reported = listPensionNotices(db, payer).filter((n) => n.state === 'open' && n.day < `${demoEnd().slice(0, 7)}-01`)
   for (const n of reported) submitPensionNotices(db, payer, [n.id], { ticket: `ZM${n.day.replaceAll('-', '')}${n.id}`, date: workday(n.day, 3), userId: wages })
   requestsDemo(db, payer, y, wages, { emre, sandra, ill })
+  sideIncomeDemo(db, payer, renate, locked(`${y}-11`), wages)
+  writtenDemo(db, payer.id, wages)
+  answersDemo(db, payer.id, { asked: lea, joined: emre }, wages)
   // Handed in late: the next run pays it as a correction.
   addMovement(db, brandt.id, { employeeId: emre, month: nextMonth(demoEnd().slice(0, 7), -1), nr: '1100', quantity: 4, text: 'Nachgereicht', userId: chief })
 
@@ -198,11 +219,15 @@ export function demo(db: Db): void {
   changeEmployee(db, nordlicht.id, aylin, { insurer: '15027365' }, { validFrom: `${y}-02-01`, note: 'Krankenkasse gewechselt', userId: chief })
   // Two weeks with a customer in Vienna, and a long project in Copenhagen next year whose papers are still missing.
   const vienna = { ...newStay(`${y}-05-04`, `${y}-05-15`), bears: 'home' as const, establishment: 'no' as const, proof: true, note: 'Einführung beim Kunden in Wien' }
-  const copenhagen = { ...newStay(`${y + 1}-02-01`, `${y + 1}-11-30`), country: 'DK', bears: 'home' as const, establishment: 'no' as const, weekendsHome: true, tax: 'treaty' as const, note: 'Projekt beim Kunden in Kopenhagen' }
+  const copenhagen = { ...newStay(`${y + 1}-02-01`, `${y + 1}-11-30`), country: 'DK', bears: 'home' as const, establishment: 'no' as const, weekendsHome: true, tax: 'treaty' as const, hypoTax: true, note: 'Projekt beim Kunden in Kopenhagen' }
   changeEmployee(db, nordlicht.id, tim, { abroad: newAbroad([vienna, copenhagen]) }, { validFrom: `${y}-05-01`, note: 'Auslandseinsätze eingetragen', userId: chief })
   sentDemo(db, nordlicht.id, y, chief)
+  const malte = leaverDemo(db, nordlicht.id, y, chief)
+  recordsDemo(db, nordlicht.id, { office: '15250094', firm: '519204733688001', contact: 'Johanna Sommer', phone: '0791 5550100' })
   year(db, demoClient(db, 'nordlicht'), y, wages)
+  agreementDemo(db, demoClient(db, 'nordlicht'), { aylin, malte }, wages)
   const tools: BuilderTools = { person, insurer, settings: (client, own) => settings(client, y, own), year: (client, from) => year(db, client, y, wages, from) }
   builderDemo(db, y, chief, tools)
   publicDemo(db, y, chief, tools)
+  crewDemo(db, y, chief, tools)
 }

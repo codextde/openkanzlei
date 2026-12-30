@@ -17,10 +17,10 @@ const perms = { stammdaten: 'read', rewe: 'commit', bank: 'commit', steuern: 'wr
 const people = new WeakMap<World, Promise<Actor[]>>()
 const roles = ['clerk', 'chief', 'casha', 'cashb']
 /** Municipality with chart, products, opening balance and people who keep orders and cash apart. */
-export async function town(w: World, options: { opening?: Record<string, number>; start?: string; state?: string } = {}): Promise<Town> {
+export async function town(w: World, options: { opening?: Record<string, number>; start?: string; state?: string; /** Loads a chart of its own instead. */ setUp?: (clientId: number) => Promise<unknown> } = {}): Promise<Town> {
   const c = testClient(w.db, { name: 'Gemeinde Musterau', legalForm: 'kommune', vatMethod: 'none', vatPeriod: 'none', state: options.state ?? 'NW', street: 'Marktplatz 1', zip: '59999', city: 'Musterau', iban: 'DE02120300000000202051', creditorId: 'DE98ZZZ09999999999', fiscalYearStart: options.start ?? '2026-01-01' })
   const clientId = c.id
-  await w.call('public.setUp', { clientId, state: options.state ?? 'NW' })
+  await (options.setUp?.(clientId) ?? w.call('public.setUp', { clientId, state: options.state ?? 'NW' }))
   // Passwords take their time, so every town of a test file has the same people.
   if (!people.has(w)) people.set(w, Promise.all(roles.map((role) => person(w, { email: `${role}@test.example` }))))
   const [clerk, chief, cashA, cashB] = (await people.get(w)!) as [Actor, Actor, Actor, Actor]
@@ -41,7 +41,7 @@ const hesse: Record<string, string> = { 111: '01.01', 211: '03.01', 538: '11.08'
 /** The product group in the numbering of the state: 541 is 54.10 in Baden-Württemberg. */
 export const productIn = (state: string, nr: string) => (state === 'HE' ? hesse[nr]! : state === 'BW' ? `${nr.slice(0, 2)}.${nr[2]}0` : nr)
 /** An order from draft to the item, by the right people. */
-export async function order(t: Town, input: { direction: 'in' | 'out'; date: string; due?: string; amount: number; product: string; account: string; text?: string; measure?: string; reservationId?: number | null; partnerId?: number }): Promise<number> {
+export async function order(t: Town, input: { direction: 'in' | 'out'; date: string; due?: string; amount: number; product: string; account: string; text?: string; measure?: string; reservationId?: number | null; partnerId?: number; person?: Partial<typeof anna> & { name: string } }): Promise<number> {
   const { id } = await t.clerk.call('public.saveOrder', { clientId: t.clientId, person: anna, text: 'Zahlung', due: input.due ?? input.date, ...input })
   await t.clerk.call('public.determineOrder', { clientId: t.clientId, id })
   await t.chief.call('public.approveOrder', { clientId: t.clientId, id })

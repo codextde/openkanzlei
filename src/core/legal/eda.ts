@@ -8,7 +8,8 @@ import { costType, type OpenCost, orderBasis, orderCosts } from './order.ts'
 /**
  * Application for a Mahnbescheid as a file for the electronic exchange with the Mahngerichte, format 4.0 version 00.
  * Record description: OLG Stuttgart, IuK-Fachzentrum Justiz, "Satzbeschreibungen, Antrag auf Erlass eines Mahnbescheids", as of 27 October 2026,
- * https://www.mahngerichte.de/publikationen/eda-konditionen/. Never tested with a court.
+ * https://www.mahngerichte.de/publikationen/eda-konditionen/. The courts only take files of the type EDA, named after their id
+ * (Justiz NRW, "Hinweise zur maschinellen Bearbeitbarkeit", April 2019, II 2). Never tested with a court.
  */
 export interface OrderParty {
   kind: PersonKind
@@ -70,13 +71,13 @@ function record(fields: Field[]): number[] {
 const line = (kind: string, no: number, ...fields: Field[]) => record([[2, '01'], [5, kind], [2, digits(no, 2)], ...fields])
 
 const legalForms = ['gGmbH', 'GmbH', 'UG (haftungsbeschränkt)', 'KGaA', 'AG', 'SE', 'OHG', 'GbR', 'KG', 'eG', 'e.V.', 'eV', 'PartG mbB', 'PartG', 'e.K.', 'e.Kfm.', 'e.Kfr.']
-const heads: [RegExp, string][] = [[/\b(GmbH|UG|mbH)\b/, 'Geschäftsführer'], [/\b(AG|SE|eG|e\.? ?V\.?)(?=\W|$)/, 'Vorstand'], [/\b(OHG|GbR|KG)\b/, 'Gesellschafter']]
+const heads: [RegExp, string][] = [[/\b(GmbH|UG|mbH)\b/, 'Geschäftsführer'], [/\b(AG|SE|eG|e\.? ?V\.?)(?=\W|$)/, 'Vorstand'], [/\bKG(aA)?\b/, 'Komplementär'], [/\b(OHG|GbR)\b/, 'Gesellschafter']]
 function party(kind: 'AS' | 'AG', p: OrderParty): number[][] {
   const human = p.kind !== 'company'
-  const mixed = /(GmbH|UG)( \(haftungsbeschränkt\))? ?& ?Co\.? ?KG/.test(p.name)
-  const form = human || mixed ? '' : (legalForms.find((f) => p.name.endsWith(f) || p.name.includes(`${f} `)) ?? '')
+  if (!human && /& ?Co\.? ?(KG|OHG)/.test(p.name)) throw new RangeError(`Bei ${p.name} verlangt das Gericht auch die Gesellschaft, die als Komplementärin haftet, mit ihrer Geschäftsführung. Bitte den Online-Mahnantrag nutzen.`)
+  const form = human ? '' : (legalForms.find((f) => p.name.endsWith(f) || p.name.includes(`${f} `)) ?? '')
   const sole = /^e\.K/.test(form)
-  const address = human ? { mr: '1', ms: '2' }[p.kind as 'mr' | 'ms'] : mixed ? '4' : sole ? '3' : ''
+  const address = human ? { mr: '1', ms: '2' }[p.kind as 'mr' | 'ms'] : sole ? '3' : ''
   const names = human ? [p.firstName, p.name] : [0, 1, 2, 3].map((n) => p.name.slice(n * 35, (n + 1) * 35))
   const role = heads.find(([pattern]) => pattern.test(p.name))?.[1]
   return [
@@ -89,12 +90,17 @@ function party(kind: 'AS' | 'AG', p: OrderParty): number[][] {
 }
 const interestFields = (r: InterestRow | undefined): Field[] => (r ? [[5, rate(r.rate)], [1, r.points ? 'B' : 'F'], [6, day(r.from)]] : [])
 
+/** Claims about which the court wants to know more than the file says (Hauptforderungs-Katalog). */
+const more: [numbers: number[], reason: string][] = [
+  [[17, 19, 20, 90], 'Bei Miete und Hausgeld verlangt das Gericht die Lage der Wohnung.'], [[28], 'Bei Schadenersatz verlangt das Gericht die Art des Vertrags.'], [[70], 'Bei Beiträgen für die Kindertagesstätte verlangt das Gericht den Zeitraum.'],
+  [[38], 'Für Unterhalt ist im Streit das Familiengericht zuständig.'], [[95], 'Für Beiträge zur privaten Pflegeversicherung ist im Streit das Sozialgericht zuständig.'],
+]
 export function courtOrderFile(o: CourtOrder): { name: string; bytes: Uint8Array } {
   if (!/^\d{8}$/.test(o.key)) throw new RangeError('Die Kennziffer der Mahngerichte hat acht Ziffern.')
   if (!/^[A-Za-z0-9]{6}$/.test(o.fileId)) throw new RangeError('Die Bezeichnung der Datei hat sechs Buchstaben oder Ziffern.')
   if (!o.catalogue) throw new RangeError('Bitte unter Grundlage die Katalognummer der Forderung wählen.')
-  if ([17, 19, 20, 90].includes(o.catalogue)) throw new RangeError('Bei Miete und Hausgeld verlangt das Gericht die Lage der Wohnung. Bitte den Online-Mahnantrag nutzen.')
-  if (o.catalogue === 28) throw new RangeError('Bei Schadenersatz verlangt das Gericht die Art des Vertrags. Bitte den Online-Mahnantrag nutzen.')
+  const missing = more.find(([numbers]) => numbers.includes(o.catalogue!))
+  if (missing) throw new RangeError(`${missing[1]} Bitte den Online-Mahnantrag nutzen.`)
   const vat = o.noInputTax ? 19 : 0
   const basis = orderBasis(o.entries, o.creditOrder, o.date, vat)
   if (!basis.main.length) throw new RangeError('Es ist keine Hauptforderung offen.')
@@ -120,7 +126,7 @@ export function courtOrderFile(o: CourtOrder): { name: string; bytes: Uint8Array
     record([[2, 'AA'], [8, o.key], [6, day(o.date)], [2, '01'], [8], [4, '4000'], [6, o.fileId.toUpperCase()], [19], [20, 'OpenKanzlei'], [10, o.version]]), ...body,
     record([[2, 'BB'], [8, o.key], [7, digits(1, 7)], [7, digits(body.length, 7)], [7, digits(o.catalogue * basis.main.length, 7)], [14, digits(value, 14)], [15, digits(0, 15)], [7, digits(basis.main.length, 7)]]),
   ]
-  return { name: o.fileId.toUpperCase(), bytes: Uint8Array.from(file.flat()) }
+  return { name: `${o.fileId.toUpperCase()}.EDA`, bytes: Uint8Array.from(file.flat()) }
 }
 
 function costLines(open: OpenCost[]): number[][] {

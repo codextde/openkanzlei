@@ -51,14 +51,19 @@ function farmGift(y: number): Estate {
   return {
     ...emptyEstate('gift', date), giver: father, place: 'Notar Dr. Boysen, Eckernförde', official: true,
     acquirers: [who('inga', { ...person('Inga Petersen', '1986-09-04', 'Dorfstraße 1', '24361 Groß Wittensee', 'Finanzamt Eckernförde-Schleswig'), knownOn: date })],
-    assets: [asset('hof', 'farm', 'Hof Petersen', 0, { farm: 'f1', total: 0 })],
+    assets: [asset('hof', 'farm', 'Hof Petersen', 0, { farm: 'f1', total: 0 }), asset('gbr', 'farm', 'Anteil an der Ferkelaufzucht', 0, { farm: 'f2', total: 0 })],
     debts: [debt('rente', 'annuity', 'Baraltenteil', 0, { creditor: 'Hinrich Petersen', asset: 'hof', right: { yearly: euro(9_600), until: 'life', birthDate: '1955-02-11', sex: 'm' } }), debt('notar', 'costs', 'Notar und Grundbuch', 4_350)],
     properties: [property('w1', { name: 'Bauernhaus', place: 'Dorfstraße 1, 24361 Groß Wittensee', taxOffice: 'Finanzamt Eckernförde-Schleswig', kind: 'house', area: 2_400, landValue: euro(140), landValueDate: `${y}-01-01`, method: 'cost', buildings: [{ ...sampleBuilding('b2'), label: 'Bauernhaus', code: '1.01', area: 310, year: 1968, points: 14 }] })],
     farms: [{
       ...emptyFarm('f1'), name: 'Hof Petersen', place: 'Dorfstraße 1, 24361 Groß Wittensee', register: 'Groß Wittensee, Flur 4', taxOffice: 'Finanzamt Eckernförde-Schleswig', region: 'Schleswig-Holstein', debts: euro(65_000),
       margins: [{ code: 'D/01', amount: 24 }, { code: 'D/04', amount: 14 }, { code: 'D/26', amount: 11 }],
-      uses: [{ id: 'u1', group: 'agriculture', code: '', age: 0, owned: ha(38), worked: ha(49), profit: 0, stock: 0 }, { id: 'u2', group: 'forest', code: 'beech2', age: 4, owned: ha(3.5), worked: ha(3.5), profit: 0, stock: 0 }],
+      uses: [{ id: 'u1', group: 'agriculture', code: '', age: 0, owned: ha(38), worked: ha(49), profit: 0, stock: 0 }, { id: 'u2', group: 'forest', code: 'beech2', age: 4, owned: ha(3.5), worked: ha(3.5), profit: 0, stock: 0 },
+        { id: 'u3', group: 'side', code: 'Hofkäserei', age: 0, owned: 0, worked: 0, profit: 0, stock: euro(28_000), results: [31_500, 29_200, 26_800, 30_100, 24_400].map(euro), wage: euro(19_000) }],
       homes: [{ id: 'h1', property: 'w1', use: 'owner', built: 170, near: true, debts: 0 }], liquidation: { landValue: euro(1_330_000), other: euro(90_000) },
+    }, {
+      ...emptyFarm('f2'), name: 'Ferkelaufzucht Hüttener Berge GbR', place: 'Bistensee', taxOffice: 'Finanzamt Eckernförde-Schleswig', region: 'Schleswig-Holstein', form: 'pigs', size: 1, debts: euro(12_000),
+      uses: [{ id: 'g1', group: 'agriculture', code: '', age: 0, owned: ha(4), worked: ha(9), profit: 0, stock: 0 }], animals: [{ unit: 'Mastschweine', count: 900 }],
+      joint: { kind: 'livestock', goods: euro(210_000), mine: 'hp', given: 100, givenOwn: 100, partners: [{ id: 'hp', name: 'Hinrich Petersen', share: 60, goods: euro(35_000), debts: 0, area: ha(49), units: 110 }, { id: 'jt', name: 'Jörn Thode', share: 40, goods: 0, debts: 0, area: ha(36), units: 70 }] },
     }],
   }
 }

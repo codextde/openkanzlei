@@ -12,6 +12,7 @@ import { formatEuro, sum } from '../../../core/money.ts'
 import { getClient } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Ctx, fileResponse, type RouteCtx, zCents, zDate, zId } from '../../module.ts'
+import { openNames } from '../files/service.ts'
 import { reportPdf } from '../../pdf.ts'
 import { small, table } from '../advisory/printKit.ts'
 import { type FirmProfile, getSetting } from '../system/settings.ts'
@@ -169,6 +170,7 @@ const partyOf = (p: FormPerson, extra: { registerCourt?: string | null; register
 export const enforcementApi = {
   enforcements: desk('read', { matterId: zId }, (c, i) => {
     const matter = matterOf(c, i.matterId, 'read')
+    const named = openNames(c)
     return c.db.all<EnforcementRow>('SELECT * FROM legalEnforcements WHERE matterId = ? ORDER BY id DESC', [matter.id]).map((row) => {
       const input = inputOf(row)
       const sums = calculate(c.db, matter, basisOf(input))
@@ -176,7 +178,7 @@ export const enforcementApi = {
         id: row.id, status: row.status, filedOn: row.filedOn, input, to: input.kind === 'bailiff' ? input.office.name : input.thirdParties.map((t) => t.name).join(', '), costs: row.costs ?? costsOf(sums),
         papers: row.status === 'draft'
           ? papersOf(c.db, matter, input, sums).map((p) => ({ key: p.key, title: p.title, documentId: null }))
-          : (JSON.parse(row.documents) as number[]).map((id) => ({ key: String(id), title: c.db.value<string>('SELECT title FROM documents WHERE id = ?', [id]) ?? '', documentId: id })),
+          : (JSON.parse(row.documents) as number[]).map((id) => ({ key: String(id), title: named(id, c.db.value<string>('SELECT title FROM documents WHERE id = ?', [id]) ?? ''), documentId: id })),
       }
     })
   }),

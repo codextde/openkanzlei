@@ -50,7 +50,7 @@ export const splitBases = { month: 'Arbeitstage des Monats', year: 'voraussichtl
 /** Wage types that are paid for the stay alone (BMF 08.10.2024, Rn. 2 and 15). */
 export const stayPay = ['1650', '1651']
 
-export const newStay = (start: IsoDate, end: IsoDate): Stay => ({ country: 'AT', start, end, tax: 'home', certificate: { received: false, office: null, issued: null, from: null, until: null }, bears: 'unknown', establishment: 'unknown', weekendsHome: false, away: 0, activity: 'none', foreignTax: false, sv: 'german', proof: false, note: null })
+export const newStay = (start: IsoDate, end: IsoDate): Stay => ({ country: 'AT', start, end, tax: 'home', certificate: { received: false, office: null, issued: null, from: null, until: null }, bears: 'unknown', establishment: 'unknown', weekendsHome: false, away: 0, activity: 'none', foreignTax: false, sv: 'german', proof: false, hypoTax: false, note: null })
 export const newAbroad = (stays: Stay[] = []): Abroad => ({ method: 'month', stays, days: [], direct: [], periods: [] })
 
 /** The pay is exempt on some day of a time: a certificate of the Finanzamt covers it (§ 39b Abs. 6 EStG in the version of 2010, R 39.5 LStR). */

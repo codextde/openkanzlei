@@ -4,6 +4,7 @@ import type { Pieces } from '../../../core/cash/lines.ts'
 import { AppError, client, type Client, defineModule, fileResponse, type RouteCtx, zCents, zDate, zId } from '../../module.ts'
 import { linkEntry } from '../documents/booking.ts'
 import type { Doc } from '../documents/store.ts'
+import { requireLink } from '../documents/access.ts'
 import { saveDocument } from '../files/service.ts'
 import { getChart } from '../ledger/chart.ts'
 import { openItems } from '../opos/service.ts'
@@ -16,8 +17,10 @@ import { checkPending } from './devices.ts'
 import { assign, entriesWhere, getEntry, removeEntry, reverseEntry, saveEntry, zEntry, zSplit } from './entries.ts'
 import { previewUpload, runImport } from './import.ts'
 import { cashCsv, cashPdf, closingsOf, linesOf } from './output.ts'
+import { checkFiles } from './revocation.ts'
+import { saveRoot } from './roots.ts'
 import { type Assigned, gapsOf, reportsOf, saveReport, zAssigned, zReport } from './reports.ts'
-import { archiveSchema, cashSchema, noticeSchema } from './schema.ts'
+import { archiveSchema, cashSchema, noticeSchema, trustSchema } from './schema.ts'
 import { listTills, saveTill, tillsPdf, zTill } from './tills.ts'
 import { type ImportFile, readUpload } from './upload.ts'
 
@@ -59,7 +62,7 @@ async function importFiles(c: RouteCtx, owner: Client, book: Book | null): Promi
 }
 
 export default defineModule({
-  migrations: [cashSchema, archiveSchema, noticeSchema],
+  migrations: [cashSchema, archiveSchema, noticeSchema, trustSchema],
   // Goes on with signatures after a restart.
   jobs: [{ name: 'cash.signatures', every: 1, run: (db) => checkPending(db) }],
   api: {
@@ -95,6 +98,7 @@ export default defineModule({
     }),
     saveEntry: client('bank:write', { id: zId.optional(), bookId: zId, entry: zEntry }, (c, i) => {
       const before = i.id ? getEntry(c.db, c.clientId, i.id) : null
+      requireLink(c, c.clientId, i.entry.documentId, before?.documentId)
       const id = saveEntry(c.db, c.client, getBook(c.db, c.clientId, i.bookId), i.entry, c.user.id, i.id)
       c.audit(before ? 'update' : 'create', 'cashEntry', id, { before, after: i.entry })
       return id
@@ -224,6 +228,27 @@ export default defineModule({
       return importFiles(c, owner, book)
     },
     /** The same without booking, for days that are closed or for a client without a cash book. */
+    /** Revocation lists fetched in the browser. */
+    'POST /cash/:clientId/archive/:id/lists': async (c) => {
+      const owner = c.requireClient(Number(c.params.clientId), 'bank:write')
+      const { files } = await filesOf(c)
+      const { results } = checkFiles(c.db, owner.id, Number(c.params.id), files.slice(0, 6).map((f) => f.bytes))
+      c.audit('checkRevocation', 'tillFile', Number(c.params.id), results)
+      return Response.json({ revoked: results.filter((r) => r.state === 'revoked').length, open: results.filter((r) => r.state === 'unchecked').length })
+    },
+    /** A root certificate somebody compared with the page of its operator: as a file, or the one at the top of a stored export. */
+    'POST /cash/:clientId/archive/:id/root': async (c) => {
+      const owner = c.requireClient(Number(c.params.clientId), 'bank:write')
+      if (c.user.role !== 'admin') throw new AppError('Einem Wurzelzertifikat vertrauen darf nur die Administration.', undefined, 403)
+      const form = await c.req.formData()
+      const read = z.object({ operator: z.string().trim().min(2, 'Bitte den Betreiber nennen.').max(100), page: z.url({ protocol: /^https?$/, error: 'Bitte die Adresse der Seite eintragen, auf der der Fingerabdruck steht.' }).max(500), printed: z.string().trim().min(1, 'Bitte den Fingerabdruck eintragen.').max(200), file: z.instanceof(File).optional() }).safeParse(Object.fromEntries(form))
+      if (!read.success) throw new AppError(read.error.issues[0]!.message, String(read.error.issues[0]!.path[0]))
+      const { file, ...i } = read.data
+      if (file && file.size > 100_000) throw new AppError('Diese Datei ist kein lesbares Zertifikat.', 'file')
+      const id = saveRoot(c.db, { ...i, file: file ? new Uint8Array(await file.arrayBuffer()) : null, from: { clientId: owner.id, fileId: Number(c.params.id) } }, c.user.id)
+      c.audit('create', 'tseRoot', id, i)
+      return Response.json({ id })
+    },
     'POST /cash/:clientId/import': (c) => importFiles(c, c.requireClient(Number(c.params.clientId), 'bank:write'), null),
   },
   demo,

@@ -4,6 +4,8 @@ import { readRuling } from '../../src/core/legal/library/ruling.ts'
 import type { Client } from '../../src/server/module.ts'
 import { addLaw, loadLaw, saveRuling } from '../../src/server/modules/legal/library.ts'
 import { saveVersion } from '../../src/server/modules/legal/libraryVersions.ts'
+import { addBook } from '../../src/server/modules/legal/books.ts'
+import { addComment } from '../../src/server/modules/legal/comments.ts'
 import { addPaperFile } from '../../src/server/modules/legal/papers.ts'
 import { person } from '../documents/person.ts'
 import { testClient, type World, world } from '../helpers.ts'
@@ -21,7 +23,7 @@ beforeAll(async () => {
 })
 afterAll(stop)
 const names = (n = 0) => (seen[n]!.body.tools ?? []).map((t: { name: string }) => t.name)
-const law = ['gesetz_lesen', 'recht_suchen', 'urteil_lesen']
+const law = ['gesetz_lesen', 'recht_suchen', 'urteil_lesen', 'kommentar_lesen', 'werk_lesen']
 const given = (n: number) => seen[n]!.body.messages.at(-1).content[0]
 const answerOf = async (r: { chatId: number }) => (await w.call('assistant.chat', { clientId: c.id, id: r.chatId })).messages.at(-1)
 
@@ -92,4 +94,34 @@ test('own assistants look only where they may, and people of a client get no lin
   const outside = person(w, 'client', [[c.id, { stammdaten: 'read', rewe: 'read' }]])
   await question(w, c.id, { question: 'Muss ich zahlen?' }, outside.cookie)
   expect(names().filter((n: string) => law.includes(n))).toEqual([])
+})
+test('a note of the firm is quoted as the opinion of the firm, with name and day', async () => {
+  const { id: author } = w.db.one<{ id: number }>("SELECT id FROM users WHERE kind = 'staff' ORDER BY id")!
+  const id = addComment(w.db, { place: '§ 17 Abs. 2 UStG', title: 'Uneinbringlich', text: 'Wir gehen nach sechs Monaten von Uneinbringlichkeit aus.', siteId: null }, author, '2026-03-02T10:00:00.000Z')
+  next(uses('gesetz_lesen', { vorschrift: '§ 17 UStG', stichtag: '' }), uses('recht_suchen', { suche: 'sechs Monaten', nur: 'kommentar', stichtag: '' }), uses('kommentar_lesen', { nummer: id }), says(`Nach dem [Kanzleikommentar zu § 17 Abs. 2 UStG](kommentar:${id}) nach sechs Monaten, anders [hier](kommentar:999).`))
+  const r = await question(w, c.id, { question: 'Wann ist eine Forderung uneinbringlich?' })
+  expect(JSON.stringify(seen[0]!.body.system)).toContain('stelle sie nie als Gesetz oder Rechtsprechung dar')
+  expect(given(1).content).toContain(`Dazu gibt es eigene Anmerkungen der Kanzlei: [Kanzleikommentar zu § 17 Abs. 2 UStG](kommentar:${id}) Uneinbringlich`)
+  expect(given(2).content).toContain('eigene Meinung der Kanzlei')
+  expect(given(3).content).toContain('EIGENE MEINUNG DER KANZLEI')
+  expect(given(3).content).toContain('02.03.2026), keine Rechtsquelle')
+  expect((await answerOf(r)).answer).toBe(`Nach dem [Kanzleikommentar zu § 17 Abs. 2 UStG](kommentar:${id}) nach sechs Monaten, anders hier.`)
+})
+test('a licensed work reaches the model only when the firm allows it, and then piece by piece', async () => {
+  const parts = Array.from({ length: 12 }, (_, n) => ({ page: '', margin: String(n + 1), heading: '§ 17 Änderung', text: `Der Zahlungsverzug im Fall ${n + 1} führt zur Berichtigung.` }))
+  const id = await addBook(w.db, { title: 'Musterkommentar', short: 'Muster, UStG', authors: 'Erika Muster', publisher: 'Selbstverlag', edition: '3. Aufl.', note: '', siteId: null, mayAsk: 0, fileName: 'm.txt' }, { by: 'margin', parts }, null)
+  const [first, ...others] = w.db.all<{ id: number }>('SELECT id FROM bookParts WHERE bookId = ? ORDER BY position', [id]).map((p) => p.id)
+  next(uses('recht_suchen', { suche: 'Zahlungsverzug', nur: '', stichtag: '' }), uses('werk_lesen', { stelle: first }), says('Dazu finde ich nichts.'))
+  await question(w, c.id, { question: 'Was ist bei Zahlungsverzug?' })
+  expect(JSON.stringify(seen.map((s) => s.body))).not.toContain('führt zur Berichtigung')
+  expect(given(2)).toMatchObject({ is_error: true, content: expect.stringContaining('nicht für den Assistenten freigegeben') })
+  w.db.update('books', id, { mayAsk: 1 })
+  next(uses('recht_suchen', { suche: 'Zahlungsverzug', nur: 'werke', stichtag: '' }), ...[first, ...others].slice(0, 9).map((stelle) => uses('werk_lesen', { stelle })), says(`Zu berichtigen ([Muster, UStG, 3. Aufl., § 17, Rz. 1](werk:${first})).`))
+  const r = await question(w, c.id, { question: 'Was ist bei Zahlungsverzug?' })
+  expect(JSON.stringify(seen[0]!.body.system)).toContain('Verlagswerke, die du lesen darfst: Muster, UStG, 3. Aufl.')
+  expect(given(1).content.split('\n')).toHaveLength(8)
+  expect(given(2).content).toContain('in eigenen Worten wiedergeben')
+  expect(given(9).content).toContain('Fall 8 führt')
+  expect(given(10)).toMatchObject({ is_error: true, content: expect.stringContaining('Mehr als 8 Stellen') })
+  expect((await answerOf(r)).answer).toContain(`(werk:${first})`)
 })

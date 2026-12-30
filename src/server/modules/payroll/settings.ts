@@ -1,4 +1,6 @@
+import type { FirmNotice } from '../../../core/payroll/svXml.ts'
 import { z } from 'zod'
+import type { Cents } from '../../../core/money.ts'
 import { noConstruction } from '../../../core/payroll/constructionRates.ts'
 import { insurerRates, type InsurerRates, MINIJOB_CENTER } from '../../../core/payroll/params.ts'
 import { type Canteen, canteenModes, type EmployeeRecord } from '../../../core/payroll/record.ts'
@@ -60,7 +62,9 @@ export const zSettings = z.object({
   /** Fund of a building trade, and the trade for the minimum wage. */
   construction: zConstructionSettings.default(noConstruction),
   /** Berufsgenossenschaft. */
-  bg: z.object({ name: z.string().trim().max(80), member: z.string().trim().max(24), pin: z.string().trim().max(10), classes: z.array(z.object({ nr: z.string().trim().min(1).max(12), name: z.string().trim().max(80), rate: z.number().min(0) })).max(30) }),
+  bg: z.object({ name: z.string().trim().max(80), member: z.string().trim().max(24), pin: z.string().trim().max(10), classes: z.array(z.object({ nr: z.string().trim().min(1).max(12), name: z.string().trim().max(80), rate: z.number().min(0) })).max(30),
+    /** Höchstjahresarbeitsverdienst from the statutes, by the year it begins. */
+    caps: z.array(z.object({ year: z.int().min(2000).max(2100), amount: z.int().min(0) })).max(20).optional() }),
 })
 export type PayrollSettings = z.output<typeof zSettings>
 
@@ -91,4 +95,20 @@ export function levyRates(s: PayrollSettings, insurer: InsurerRates | null): { s
   if (!s.u1 || !insurer?.u1.length) return null
   return insurer.u1.find((r) => r.erstattung === s.u1Refund[insurer.id]) ?? insurer.u1[0]!
 }
+/** The statutes may set more than twice the Bezugsgröße (§ 85 Abs. 2 SGB VII); null: not entered. */
+export const accidentCap = (s: PayrollSettings, year: number): Cents | null => [...(s.bg.caps ?? [])].filter((c) => c.year <= year).sort((a, b) => b.year - a.year)[0]?.amount ?? null
 export const ratesFor = (e: Pick<EmployeeRecord, 'personGroup' | 'insurer'>, month: string): InsurerRates | null => insurerRates(payTo(e), `${month}-01`)
+
+/** What the files for the social security bodies need beside the data of the payroll. */
+export interface SvFileSettings {
+  /** Data of the firm to send to the Bundesagentur, while there is something to send. */
+  firm: FirmNotice | null
+  /** Absendernummer of the DVKA for exception agreements; it is not in any published list. */
+  dvka: string
+  accident: { office: string; firm: string; institution: string }
+  /** Where refunds go; without an account they are credited to the contribution account. */
+  bank: { iban: string; bic: string; holder: string }
+  /** Day from which new data of the payer hold, for the change of its accounts with the insurers. */
+  payerChange: string | null
+}
+export const svFileSettings = (client: Client): SvFileSettings => clientSetting(client, 'svFiles', { firm: null, dvka: '', accident: { office: '', firm: '', institution: '' }, bank: { iban: '', bic: '', holder: '' }, payerChange: null })

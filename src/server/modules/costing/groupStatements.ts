@@ -9,7 +9,7 @@ import { percentOf, round, sum } from '../../../core/money.ts'
 import { getClient } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import type { Client } from '../../module.ts'
-import { addDetails, noDetails, rolled } from './companyBooks.ts'
+import { hgbReader, noDetails, type Reader, rolled } from './companyBooks.ts'
 import { type Company, type CompanySpan, type Consolidation, consolidate, partOf } from './consolidation.ts'
 import { type Group, yearEarlier } from './members.ts'
 import { netOf, type StakeEvent, type Story } from './stakes.ts'
@@ -92,7 +92,7 @@ function rateEffect(s: CompanySpan): Positions {
 }
 
 /** Income and assets of the time a company was in the sums; the books count from the start of their year. */
-function companyDetails(details: FlowDetails, db: Db, client: Client, company: Company, end: string, skip: Set<string>) {
+function companyDetails(details: FlowDetails, db: Db, addDetails: Reader['details'], client: Client, company: Company, end: string, skip: Set<string>) {
   if (!company.member) {
     if (company.fy) addDetails(details, db, client, company.fy, end, skip, 1)
     return
@@ -107,6 +107,7 @@ function companyDetails(details: FlowDetails, db: Db, client: Client, company: C
 export function yearStatements(db: Db, group: Group, end: string, moves: Moves, now = consolidate(db, group, end), before = consolidate(db, group, yearEarlier(end))): YearStatements {
   const [scope, shares, currency]: [Positions, Positions, Positions] = [{}, {}, {}]
   const details = noDetails()
+  const addDetails = (group.books ?? hgbReader).details
   const [acquired, left]: [YearStatements['acquired'], YearStatements['left']] = [[], []]
   const totals = { gain: 0, sold: 0, joined: 0, scopeCurrency: 0, sharesCurrency: 0 }
   const links = db.all<{ clientId: number; account: string }>('SELECT clientId, account FROM groupLinks WHERE groupId = ?', [group.id])
@@ -155,7 +156,7 @@ export function yearStatements(db: Db, group: Group, end: string, moves: Moves, 
     details.associates.received += a.claimed
   }
   for (const company of now.companies) {
-    companyDetails(details, db, getClient(db, company.id), company, end, new Set(links.filter((l) => l.clientId === company.id).map((l) => l.account)))
+    companyDetails(details, db, addDetails, getClient(db, company.id), company, end, new Set(links.filter((l) => l.clientId === company.id).map((l) => l.account)))
     for (const s of company.spans) {
       details.written.intangible += s.goodwill
       details.written.tangible += s.reserves

@@ -6,6 +6,7 @@ import { allowed, getClient, visibleClients } from '../../access.ts'
 import { type Db, json } from '../../db.ts'
 import { admin, AppError, client, type Ctx, defineModule, fileResponse, firm, type Level, type RouteCtx, self, zCents, zDate, zId } from '../../module.ts'
 import { saveClientSetting } from '../clients/index.ts'
+import { requireLink } from '../documents/access.ts'
 import { getDocument, readDocument } from '../files/service.ts'
 import { onApprovalAnswered, requireStaff } from '../portal/service.ts'
 import { zDelivery } from '../practice/plan.ts'
@@ -186,6 +187,7 @@ export default defineModule({
       { ...target, assessmentId: zId.optional(), date: zDate, delivery: zDelivery, received: zDate.nullable().optional(), amount: zCents, lines: z.record(z.string().max(40), zCents), documentId: zId.nullable(), note: z.string().trim().max(2000).nullable() },
       (c, { clientId, id, assessmentId, ...input }) => {
         const filing = openFiling(c, clientId, id, 'write')
+        requireLink(c, clientId, input.documentId, assessmentId ? c.db.value<number>('SELECT documentId FROM filingAssessments WHERE id = ? AND filingId = ?', [assessmentId, filing.id]) : null)
         const saved = saveAssessment(c.db, filing, input, assessmentId, c.user.id)
         c.audit(assessmentId ? 'update' : 'create', 'filingAssessment', saved, { clientId, ...input })
         return { id: saved }

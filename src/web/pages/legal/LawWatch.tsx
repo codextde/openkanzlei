@@ -11,9 +11,9 @@ export function WatchButton({ slug, path = '', on, what }: { slug: string; path?
 }
 
 /** Whose notes and letters quote this place; looked up when somebody asks, because it reads all of them. */
-export function QuotingClients({ slug, path = '', what }: { slug: string; path?: string; what: string }) {
+export function QuotingClients({ what, ...place }: { slug?: string; path?: string; ruling?: number; what: string }) {
   const [asked, setAsked] = useState(false)
-  const { data, error } = api.legal.quotingClients.use(asked ? { slug, path } : false, { keepPrevious: false })
+  const { data, error } = api.legal.quotingClients.use(asked ? place : false, { keepPrevious: false })
   if (!asked) return <Card title="Zitiert bei Mandanten" actions={<Button size="sm" onClick={() => setAsked(true)}>Nachsehen</Button>}><p className="text-muted">Durchsucht Notizen, Akten, Briefe, Einsprüche und Stellungnahmen nach {what}.</p></Card>
   return (
     <Card title="Zitiert bei Mandanten" actions={Boolean(data?.length) && <span className="text-sm text-muted">{data!.length} {data!.length === 1 ? 'Mandant' : 'Mandanten'}</span>} flush>

@@ -22,7 +22,8 @@ export function TownVat(scope: TownScope) {
   const [setting, setSetting] = useState(false)
   const mayCommit = useCan('rewe:commit')
   if (!data) return <Spinner />
-  const dialog = setting && <SetupDialog scope={scope} data={data} onClose={() => setSetting(false)} />
+  if (!data.setup) return <Card><Empty icon={Percent} title="Dem eigenen Kontenrahmen fehlen die Konten der Umsatzsteuer">Tragen Sie sie unter „Eigener Rahmen“ in der Zuordnung ein. Danach richten Sie die Umsatzsteuer hier ein.</Empty></Card>
+  const dialog = setting && <SetupDialog scope={scope} setup={data.setup} financeNames={data.financeNames} onClose={() => setSetting(false)} />
   if (!data.ready) return (
     <>
       <Card>
@@ -100,8 +101,7 @@ function Periods({ clientId, data, year }: { clientId: number; data: ReadyVat; y
   )
 }
 
-function SetupDialog({ scope: { clientId, info }, data, onClose }: { scope: TownScope; data: TownVatData; onClose: () => void }) {
-  const { setup, financeNames } = data
+function SetupDialog({ scope: { clientId, info }, setup, financeNames, onClose }: { scope: TownScope; setup: NonNullable<TownVatData['setup']>; financeNames: TownVatData['financeNames']; onClose: () => void }) {
   const [form, setForm] = useState({ ...setup, period: setup.period as 'month' | 'quarter' | 'none' })
   const set = (change: Partial<typeof form>) => setForm({ ...form, ...change })
   const save = api.public.setUpVat.useMutation({ success: 'Umsatzsteuer eingerichtet', onSuccess: onClose })

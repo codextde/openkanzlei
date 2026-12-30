@@ -1,4 +1,4 @@
-import { today } from '../../../core/dates.ts'
+import { formatMonth, today } from '../../../core/dates.ts'
 import { type AbsenceKind, type EmployeeRecord, type RecordInput, zRecord } from '../../../core/payroll/record.ts'
 import { withRetirement } from '../../../core/payroll/partialRetirementHistory.ts'
 import type { Slip } from '../../../core/payroll/slip.ts'
@@ -156,7 +156,8 @@ export function changeEmployee(db: Db, clientId: number, id: number, input: Part
     if (same) db.update('employeeChanges', same.id, { patch: JSON.stringify({ ...JSON.parse(same.patch), ...patch }), note: o.note ?? undefined })
     else db.insert('employeeChanges', { employeeId: id, clientId, validFrom, patch: JSON.stringify(patch), note: o.note, createdAt: new Date().toISOString(), createdBy: o.userId })
     refresh(db, id)
-    recalcFrom(db, clientId, id, Object.keys(patch).some(isDated) ? datedFrom(before, next) : validFrom, o.note ?? 'Stammdaten geändert')
+    // The insurance number stands on the slip and changes no figure of it.
+    if (Object.keys(patch).some((k) => k !== 'svNumber')) recalcFrom(db, clientId, id, Object.keys(patch).some(isDated) ? datedFrom(before, next) : validFrom, o.note ?? 'Stammdaten geändert')
   })
 }
 
@@ -183,6 +184,11 @@ export function recalcFrom(db: Db, clientId: number, employeeId: number, date: s
 /** A month is closed once its run is locked; later changes go into the next run as a correction. */
 export const isLocked = (db: Db, clientId: number, month: string): boolean => db.value("SELECT id FROM payRuns WHERE clientId = ? AND month = ? AND status = 'locked' LIMIT 1", [clientId, month]) !== null
 
+/** What was paid with a month stays there. */
+export function requireOpen(db: Db, clientId: number, month: string): void {
+  if (isLocked(db, clientId, month)) throw new AppError(`Das ist mit ${formatMonth(month)} schon abgerechnet. Änderungen tragen Sie unter „Bewegungsdaten“ ein.`, 'month')
+}
+
 export interface MovementInput {
   employeeId: number
   /** "2026-12" */
@@ -198,7 +204,7 @@ export interface MovementInput {
   cost?: string | null
   text?: string | null
   source?: 'manual' | 'import' | 'hr' | 'travel'
-  /** Unique key of the source per client: "trip:12". The same ref replaces the movement. */
+  /** Unique key of the source per client: "trip:12". The same ref replaces the movement, but never one of another month that is already paid. */
   ref?: string | null
   userId?: number | null
 }
@@ -214,7 +220,9 @@ export function addMovement(db: Db, clientId: number, m: MovementInput): number 
   return db.tx(() => {
     employee(db, clientId, m.employeeId)
     const { userId, ...row } = m
-    if (m.ref) db.run('DELETE FROM payMovements WHERE clientId = ? AND ref = ?', [clientId, m.ref])
+    const old = m.ref ? db.one<{ id: number; month: string }>('SELECT id, month FROM payMovements WHERE clientId = ? AND ref = ?', [clientId, m.ref]) : null
+    if (old && old.month !== m.month) requireOpen(db, clientId, old.month)
+    if (old) db.remove('payMovements', old.id)
     const id = db.insert('payMovements', { ...row, source: m.source ?? 'manual', clientId, createdAt: new Date().toISOString(), createdBy: userId })
     recalcFrom(db, clientId, m.employeeId, `${m.month}-01`, 'Bewegungsdaten geändert')
     return id

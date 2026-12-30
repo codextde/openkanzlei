@@ -66,4 +66,11 @@ export const taxSchema = [
    ALTER TABLE taxDues ADD COLUMN filingId INTEGER REFERENCES filings(id);
    CREATE UNIQUE INDEX taxDuesByVatReturn ON taxDues(vatReturnId);
    CREATE UNIQUE INDEX taxDuesByFiling ON taxDues(filingId);`,
+  // Where a value was read from and what the paper says, so that the return can show both beside the field.
+  'ALTER TABLE taxFieldDocuments ADD COLUMN origin TEXT; ALTER TABLE taxFieldDocuments ADD COLUMN taken;',
+  // Several towns can ask for trade tax of the same quarter. Empty: nobody has said which one, and every other tax.
+  `ALTER TABLE taxDues ADD COLUMN town TEXT NOT NULL DEFAULT '';
+   ALTER TABLE taxAssessments ADD COLUMN town TEXT NOT NULL DEFAULT '';
+   DROP INDEX taxDuesPrepayment;
+   CREATE UNIQUE INDEX taxDuesPrepayment ON taxDues(clientId, tax, year, quarter, town) WHERE kind = 'prepayment';`,
 ]

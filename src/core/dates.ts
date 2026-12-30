@@ -38,6 +38,11 @@ export const weekday = (d: IsoDate): number => toUtc(d).getUTCDay() || 7
 const berlin = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' })
 /** Today in Germany. */
 export const today = (): IsoDate => berlin.format(new Date())
+const berlinClock = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin', dateStyle: 'short', timeStyle: 'medium' })
+/** A stored moment by the clock in Germany, for files that name the time without a zone. */
+export const localTime = (at: Date | string = new Date()): string => berlinClock.format(typeof at === 'string' ? new Date(at) : at).replace(' ', 'T')
+/** The day a stored moment falls on in Germany. */
+export const localDay = (at: string): IsoDate => berlin.format(new Date(at))
 
 export const formatDate = (d: IsoDate | null | undefined): string => (d ? `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(0, 4)}` : '')
 export const monthNames = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'] as const

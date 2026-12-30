@@ -9,6 +9,7 @@ import { api } from '../../api.ts'
 import { useClient } from '../../context.tsx'
 import { Button, cx, DateInput, Dialog, Field, Fields, Form, NumberInput, Segmented, Select, TextArea, TextInput } from '../../kit/index.ts'
 import { Count, FactsForm, Section, Share } from './FactsForm.tsx'
+import { PropertyRateHint } from './Municipal.tsx'
 import { Result } from './Result.tsx'
 import { type Detail, STATES } from './shared.tsx'
 
@@ -112,13 +113,13 @@ export function PropertyDialog({ property, onClose, onSaved }: { property?: Prop
           <>
             <Fields columns={2}>
               <Field label="Art"><Select value={facts.kind} onChange={pickKind} options={KINDS} /></Field>
-              <Field label={byLaw === null ? 'Hebesatz der Gemeinde in %' : 'Hebesatz in %'} hint={byLaw === null ? undefined : `${byLaw} % nach Hamburger Landesrecht`}><NumberInput digits={2} value={rate === null ? byLaw : rate / 100} onChange={(n) => setRate(n === null ? null : Math.round(n * 100))} /></Field>
+              <Field label={byLaw === null ? 'Hebesatz der Gemeinde in %' : 'Hebesatz in %'} hint={byLaw === null ? <PropertyRateHint state={form.state} place={form.place} year={new Date().getFullYear()} kind={facts.kind} value={rate} onTake={setRate} /> : `${byLaw} % nach Hamburger Landesrecht`}><NumberInput digits={2} value={rate === null ? byLaw : rate / 100} onChange={(n) => setRate(n === null ? null : Math.round(n * 100))} /></Field>
             </Fields>
             <div className="flex flex-wrap items-end gap-4">
               <Segmented label="Seit wann" value={kind} onChange={setKind} items={[{ value: 'main', label: 'Bestand am 1.1.2022' }, { value: 'new', label: 'Später entstanden' }]} />
               {kind === 'new' && <Field label="Entstanden am" error={bad('changedOn')}><DateInput value={startedOn} onChange={setStartedOn} reference={today()} /></Field>}
             </div>
-            <FactsForm fresh state={form.state} place={form.place} facts={facts} onChange={setFacts} />
+            <FactsForm fresh state={form.state} place={form.place} parcels={parcels} facts={facts} onChange={setFacts} />
             <Result state={form.state} facts={facts} year={new Date().getFullYear()} rate={rate ?? (byLaw === null ? null : byLaw * 100)} />
           </>
         )}

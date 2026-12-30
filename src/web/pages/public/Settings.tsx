@@ -31,7 +31,7 @@ function StateCard({ clientId, info }: TownScope) {
 export function Settings(scope: TownScope) {
   const { clientId, info } = scope
   const { fee } = info.dunning
-  const [form, setForm] = useState({ materiality: info.config.materiality, reminderFee: info.config.reminderFee, fundsCheck: info.config.fundsCheck, remedy: info.config.remedy, office: info.config.office, enforcement: info.config.enforcement, mayor: info.config.mayor, treasurer: info.config.treasurer, enforcementLaw: info.config.enforcementLaw, enforcementRemedy: info.config.enforcementRemedy, seizureFee: info.config.seizureFee, travelFee: info.config.travelFee, disclosureLaw: info.config.disclosureLaw, saleLaw: info.config.saleLaw, landLaw: info.config.landLaw, disclosureFee: info.config.disclosureFee })
+  const [form, setForm] = useState({ materiality: info.config.materiality, reminderFee: info.config.reminderFee, fundsCheck: info.config.fundsCheck, remedy: info.config.remedy, office: info.config.office, enforcement: info.config.enforcement, mayor: info.config.mayor, treasurer: info.config.treasurer, enforcementLaw: info.config.enforcementLaw, enforcementRemedy: info.config.enforcementRemedy, seizureFee: info.config.seizureFee, travelFee: info.config.travelFee, disclosureLaw: info.config.disclosureLaw, saleLaw: info.config.saleLaw, landLaw: info.config.landLaw, arrestLaw: info.config.arrestLaw, disclosureFee: info.config.disclosureFee })
   const mayCommit = useCan('rewe:commit')
   const save = api.public.saveSettings.useMutation({ success: 'Gespeichert' })
   const set = (change: Partial<typeof form>) => setForm({ ...form, ...change })
@@ -69,6 +69,7 @@ export function Settings(scope: TownScope) {
             <Field label="Rechtsgrundlage der Versteigerung"><TextInput value={form.saleLaw} onChange={(saleLaw) => set({ saleLaw })} /></Field>
             <Field label="Rechtsgrundlage der Sicherungshypothek"><TextInput value={form.landLaw} onChange={(landLaw) => set({ landLaw })} /></Field>
           </Fields>}
+          {info.ownEnforcement.arrest && <Field label="Rechtsgrundlage des Arrests" hint={`Für ${info.stateName} nennt das Programm keine, etwa die Vorschrift des Landes mit § 324 der Abgabenordnung. Leer: diese Maßnahme bleibt gesperrt.`}><TextInput value={form.arrestLaw} onChange={(arrestLaw) => set({ arrestLaw })} /></Field>}
           {(info.ownEnforcement.fee || info.ownEnforcement.travel || info.ownEnforcement.disclosure) && <Fields>
             {info.ownEnforcement.fee && <Field label="Gebühr je Pfändung" hint="Die Kostenordnung des Landes ist nicht im Programm. Leer heißt ohne Gebühr."><MoneyInput value={form.seizureFee} onChange={(seizureFee) => set({ seizureFee })} /></Field>}
             {info.ownEnforcement.disclosure && <Field label="Gebühr der Vermögensauskunft"><MoneyInput value={form.disclosureFee} onChange={(disclosureFee) => set({ disclosureFee })} /></Field>}

@@ -27,7 +27,7 @@ beforeAll(async () => {
     ...s, companyNumber: '99000014', since: '2026-01', insurers: { '15027365': { iban: IBAN, debit: false } }, taxAccount: { iban: IBAN, debit: false },
     publicPay: { ...s.publicPay, fund: 'vbl-west', fundMember: '410 22 08', fundIban: IBAN }, officials: { fundName: 'Versorgungskasse Musterland', fundMember: '4711', fundIban: 'DE02120300000000202051', rates: [{ from: '2026-01', percent: 40 }] },
   })
-  await w.call('payroll.createPerson', at({ record: { ...common, firstName: 'Eva', lastName: 'Kern', insurer: '15027365', svNumber: makeSvNumber('15', '1988-04-02', 'K', '01'), activityKey: '713022421', hazardClass: '310', iban: 'DE75512108001245126199', tariff: newPlace('tvoed-vka', 'E6', 3, '2025-03-01'), week: [7.8, 7.8, 7.8, 7.8, 7.8, 0, 0] } }))
+  await w.call('payroll.createPerson', at({ record: { ...common, firstName: 'Eva', lastName: 'Kern', insurer: '15027365', svNumber: makeSvNumber('15', '1988-04-02', 'K', '01'), activityKey: '713022211', hazardClass: '310', iban: 'DE75512108001245126199', tariff: newPlace('tvoed-vka', 'E6', 3, '2025-03-01'), week: [7.8, 7.8, 7.8, 7.8, 7.8, 0, 0] } }))
   await w.call('payroll.createPerson', at({ record: { ...common, firstName: 'Ole', lastName: 'Brink', kind: 'official', personGroup: '', contributionGroup: '0000', iban: 'DE02120300000000202051', taxIdNumber: '43928377114', privateHealth: 600_00, tariff: { ...newPlace('beamte-nw', 'A 10', 6, '2025-03-01'), fund: false }, week: [8.2, 8.2, 8.2, 8.2, 8.2, 0, 0], official: { career: 'g', partner: 'full', region: 3, aid: 280_00 } } }))
   runId = (await w.call('payroll.approve', at({ month: '2026-07' }))).id
   await w.call('payroll.lock', at({ id: runId }))

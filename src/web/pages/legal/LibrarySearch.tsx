@@ -5,7 +5,7 @@ import { formatDate } from '~/core/dates.ts'
 import { quoteOf } from '~/core/legal/library/place.ts'
 import { api, type Out } from '../../api.ts'
 import { Badge, Button, Callout, Card, DateInput, Empty, Field, Form, Segmented, SearchInput, Spinner } from '../../kit/index.ts'
-import { lawHref } from './lawPlace.ts'
+import { bookHref, commentHref, lawHref } from './lawPlace.ts'
 
 type Result = Out<'legal', 'librarySearch'>
 type Jump = NonNullable<Result['jump']>
@@ -46,7 +46,7 @@ const Hit = ({ href, title, aside, children }: { href: string; title: ReactNode;
 
 export function Results({ text, mayChange, onLoad }: { text: string; mayChange: boolean; onLoad: (slug: string) => Promise<void> }) {
   const [asked, setAsked] = useState(text)
-  const [only, setOnly] = useState<'all' | 'laws' | 'papers' | 'rulings'>('all')
+  const [only, setOnly] = useState<'all' | 'laws' | 'papers' | 'rulings' | 'comments' | 'books'>('all')
   const [chosen, setChosen] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   useEffect(() => {
@@ -56,9 +56,9 @@ export function Results({ text, mayChange, onLoad }: { text: string; mayChange: 
   const { data, error } = api.legal.librarySearch.use(asked.trim() ? { text: asked.trim(), day: chosen } : false)
   if (error) return <Card><Empty title={error.message} /></Card>
   if (!data) return <Spinner label="Sucht" />
-  const { jump, rulings, day } = data
+  const { jump, rulings, day, comments, books } = data
   const groups = [{ id: 'laws' as const, title: 'Gesetze', hits: data.laws.filter((h) => h.kind === 'federal') }, { id: 'papers' as const, title: 'Erlasse, Schreiben und Landesrecht', hits: data.laws.filter((h) => h.kind !== 'federal') }]
-  const kinds = [...groups.filter((g) => g.hits.length).map((g) => ({ value: g.id, label: g.id === 'laws' ? 'Gesetze' : 'Erlasse' })), ...(rulings.length ? [{ value: 'rulings' as const, label: 'Entscheidungen' }] : [])]
+  const kinds = [...groups.filter((g) => g.hits.length).map((g) => ({ value: g.id, label: g.id === 'laws' ? 'Gesetze' : 'Erlasse' })), ...(rulings.length ? [{ value: 'rulings' as const, label: 'Entscheidungen' }] : []), ...(comments.length ? [{ value: 'comments' as const, label: 'Kommentar' }] : []), ...(books.length ? [{ value: 'books' as const, label: 'Werke' }] : [])]
   const place = placeOf(jump, day)
   const load = async (slug: string) => {
     setBusy(true)
@@ -79,6 +79,11 @@ export function Results({ text, mayChange, onLoad }: { text: string; mayChange: 
         <Field label="Stand am" className="w-36"><DateInput value={chosen ?? day} onChange={setChosen} /></Field>
       </div>
       {day && data.without.length > 0 && <Callout tone="warn" title={`Nicht alles gibt es zum ${formatDate(day)}`}>Ohne Fassung für diesen Tag: {data.without.slice(0, 8).join(', ')}{data.without.length > 8 && ` und ${data.without.length - 8} weitere`}. Gesucht wird dort in der nächsten vorhandenen.</Callout>}
+      {comments.length > 0 && (only === 'all' || only === 'comments') && (
+        <Card title="Kanzleikommentar" flush>
+          <ul>{comments.map((n) => <Hit key={n.id} href={commentHref(n.id)} title={<>{n.place} <span className="font-normal">{n.title}</span></>} aside={[n.author, formatDate(n.at.slice(0, 10))].filter(Boolean).join(', ')}><Marked text={n.snippet} words={text} /></Hit>)}</ul>
+        </Card>
+      )}
       {groups.map((g) => g.hits.length > 0 && (only === 'all' || only === g.id) && (
         <Card key={g.id} title={g.title} flush>
           <ul>{g.hits.map((h) => <Hit key={`${h.slug}/${h.path}`} href={lawHref(h.slug, h.path, null, day)} title={<>{quoteOf(h, h.key || null)}{h.title && <span className="font-normal"> {h.title}</span>}</>} aside={h.until && <Badge>galt bis {formatDate(h.until)}</Badge>}>{h.snippet && <Marked text={h.snippet} words={text} />}</Hit>)}</ul>
@@ -89,8 +94,13 @@ export function Results({ text, mayChange, onLoad }: { text: string; mayChange: 
           <ul>{rulings.map((r) => <Hit key={r.id} href={`/urteile/${r.id}`} title={<>{r.court}, {r.fileNumber} <span className="font-normal">{r.title}</span></>} aside={r.full ? formatDate(r.date ?? '') : <Badge>nur Hinweis</Badge>}>{r.full && <Marked text={r.snippet} words={text} />}</Hit>)}</ul>
         </Card>
       )}
+      {books.length > 0 && (only === 'all' || only === 'books') && (
+        <Card title="Verlagswerke" flush>
+          <ul>{books.map((b) => <Hit key={b.id} href={bookHref(b.id)} title={b.label} aside={b.heading.slice(0, 60)}><Marked text={b.snippet} words={text} /></Hit>)}</ul>
+        </Card>
+      )}
       {data.more && <p className="text-sm text-muted">Es gibt mehr Treffer. Ein weiteres Stichwort grenzt sie ein.</p>}
-      {!data.laws.length && !rulings.length && !jump && <Card><Empty title="Nichts gefunden">Gesucht wird in den Gesetzen, Erlassen und Entscheidungen, die Ihre Kanzlei geladen hat. Alle Wörter müssen in derselben Vorschrift stehen; weniger Wörter finden mehr.</Empty></Card>}
+      {!data.laws.length && !rulings.length && !comments.length && !books.length && !jump && <Card><Empty title="Nichts gefunden">Gesucht wird in den Gesetzen, Erlassen und Entscheidungen, die Ihre Kanzlei geladen hat. Alle Wörter müssen in derselben Vorschrift stehen; weniger Wörter finden mehr.</Empty></Card>}
     </>
   )
 }

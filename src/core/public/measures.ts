@@ -64,6 +64,7 @@ export const leastBid = (value: Cents, metal: Cents, least: number | null): Cent
 /** § 866 Abs. 3 ZPO: only above this amount; interest does not count. */
 export const leastMortgage = 750_00
 export const mortgageFee = (rule: Rule, amount: Cents): Cents | null => (rule ? (rule.land.fee ? feeOf(rule.land.fee, amount) : 0) : null)
+export const landSaleFee = (rule: Rule, amount: Cents): Cents | null => (rule ? (rule.land.sale && amount >= (rule.land.sale.from ?? 0) ? feeOf(rule.land.sale, amount) : 0) : null)
 /** Several plots: the claim is divided and each part has to be above the limit (§ 867 Abs. 2 ZPO). */
 export function mortgageProblem(parts: Cents[], total: Cents, interest: Cents): string | null {
   if (total - interest <= leastMortgage) return 'Eine Sicherungshypothek gibt es nur für mehr als 750 € ohne Zinsen (§ 866 Abs. 3 der Zivilprozessordnung).'

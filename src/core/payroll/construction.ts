@@ -1,6 +1,7 @@
 import { type Cents, formatEuro, percentOf, round } from '../money.ts'
 import { type Construction, type ConstructionSettings, type Fund, fundData, fundRates, type Part, parts, type Region, type Staff, winterMoney } from './constructionRates.ts'
-import { type HolidayAccount, type HolidayMonth, holidayPay, splitHolidayPay } from './constructionHoliday.ts'
+import { bonusPercent, type HolidayAccount, holidayLaw, type HolidayMonth, holidayPay, refundPercent, splitHolidayPay } from './constructionHoliday.ts'
+import { halfCovered, painterPay, type PainterNow } from './constructionPainter.ts'
 import type { LineInput } from './lines.ts'
 import type { MonthDays } from './month.ts'
 import { yearParams } from './params.ts'
@@ -69,21 +70,34 @@ export function holidayLines(i: LineInput, warnings: string[]): { lines: PayLine
   const account = i.construction?.holiday
   const away = i.days.states.vacation
   if (!account || !away?.workdays) return { lines: [], hours: 0, pay: null }
+  const fund = i.construction!.settings.fund as Fund
   const push = (base: Cents, extra: Cents, how: string[]) => [
     line(standardWageType('1500'), base, how, { quantity: away.workdays, unit: 'day' }),
-    line(standardWageType('1501'), extra, ['25 % des Urlaubsentgelts (§ 8 Nr. 4.1 BRTV)']),
+    line(standardWageType('1501'), extra, [`${bonusPercent(fund)} % des Urlaubsentgelts (${fund === 'bau' ? '§ 8 Nr. 4.1 BRTV' : holidayLaw(fund)})`]),
   ]
-  if (isYouth(i.employee, account.year)) {
+  if (fund === 'maler') {
+    const now = painterNow(i.employee, i.month)
+    const p = painterPay(account, away.workdays, round(away.hours * hourly(i.employee)))
+    if (p.missing) warnings.push(`Das Konto bei der Malerkasse reicht für ${p.days} von ${away.workdays} Urlaubstagen. Für die übrigen wird nichts gezahlt. Bitte die Vorträge prüfen oder die Tage als unbezahlt erfassen.`)
+    else if (!halfCovered(account, now)) warnings.push('Der erste Urlaub im Jahr setzt voraus, dass das Konto bei der Malerkasse den halben Jahresurlaub deckt.')
+    return { lines: p.pay ? push(p.pay, percentOf(p.pay, bonusPercent(fund)), p.how) : [], hours: away.hours, pay: p }
+  }
+  if (fund === 'bau' && isYouth(i.employee, account.year)) {
     const rate = hourly(i.employee)
     const base = round(away.hours * rate)
     return { lines: push(base, percentOf(base, 25), [`Unter 18 Jahren gilt der Durchschnitt der letzten 13 Wochen: ${away.hours.toLocaleString('de-DE')} Stunden × ${formatEuro(rate)}`]), hours: away.hours, pay: { days: away.workdays, pay: base + percentOf(base, 25), fromLast: 0, payFromLast: 0, missing: 0, how: [] } }
   }
   const pay = holidayPay(account, away.workdays)
   if (pay.missing) warnings.push(`Das Urlaubskonto reicht für ${pay.days} von ${away.workdays} Urlaubstagen. Für die übrigen wird nichts gezahlt. Bitte die Vorträge prüfen oder die Tage als unbezahlt erfassen.`)
-  const { base, extra } = splitHolidayPay(pay.pay)
-  return { lines: pay.pay ? push(base, extra, [...pay.how, 'Davon vier Fünftel Urlaubsentgelt, ein Fünftel zusätzliches Urlaubsgeld']) : [], hours: away.hours, pay }
+  const { base, extra } = splitHolidayPay(pay.pay, fund)
+  return { lines: pay.pay ? push(base, extra, [...pay.how, fund === 'bau' ? 'Davon vier Fünftel Urlaubsentgelt, ein Fünftel zusätzliches Urlaubsgeld' : `Davon ${formatEuro(base)} Urlaubsentgelt und ${bonusPercent(fund)} % davon als zusätzliches Urlaubsgeld`]) : [], hours: away.hours, pay }
 }
 const hourly = (e: Person): Cents => (e.payKind === 'hourly' ? e.salary : weekHours(e) ? round(e.salary / (weekHours(e) * 4.35)) : 0)
+/** Painters: percentage, days and usual pay of a day at this time. */
+export function painterNow(e: Person, month: string): PainterNow {
+  const days = e.week.filter((h) => h > 0).length
+  return { severe: isSevere(e, month), entitled: e.construction?.holidayDays ?? 25, day: days ? round((hourly(e) * weekHours(e)) / days) : 0 }
+}
 
 const winterTypes: Record<string, { rate: Cents; name: string; months: string[] }> = {
   1530: { rate: winterMoney.mehraufwand, name: 'Mehraufwands-Wintergeld', months: Object.keys(winterMoney.stunden) },
@@ -121,6 +135,8 @@ export function fundLines(i: LineInput, lines: PayLine[], short: { nr: string; h
   const { settings: s } = c
   const fund = fundData(c.settings.fund)
   const rates = fundRates(s, i.month)!
+  if (role === 'worker' && fund.brief && !rates.worker.length) warnings.push(`Für die ${fund.name} fehlt der Beitragssatz. Die Kasse nennt ihn nur in ihrem Schreiben: Bitte als eigenen Satz in den Lohn-Einstellungen eintragen.`)
+  if (role === 'worker' && s.fund === 'maler' && !e.construction?.holidayDays) warnings.push('Die Urlaubstage laut Malerkasse fehlen beim Mitarbeiter. Gerechnet ist mit 25 Tagen und 9,5 %.')
   const result: PayLine[] = []
   const employer = (nr: Part, amount: Cents, how: string[]) => void (amount && result.push(line(standardWageType(nr), amount, how)))
   const percent = (nr: Part, base: Cents, rate: number, own = false) => employer(nr, percentOf(base, rate), [`${parts[nr]}: ${number(rate)} % von ${formatEuro(base)}${own ? ', eigener Satz aus den Einstellungen' : ''}`])
@@ -153,7 +169,9 @@ export function fundLines(i: LineInput, lines: PayLine[], short: { nr: string; h
     for (const r of rates.clerkPercent) percent(r.nr, Math.min(base, pensionLimit), r.percent)
   }
   const given = holiday.pay && role === 'worker' ? holiday.pay : null
-  if (given?.pay) result.push(line(standardWageType('5240'), -given.pay, ['Die Kasse erstattet die gezahlte Urlaubsvergütung und verrechnet sie mit den Beiträgen']))
+  const surcharge = refundPercent(s.fund as Fund, i.month)
+  const paid = holiday.lines.reduce((n, l) => n + l.amount, 0)
+  if (given && paid) result.push(line(standardWageType('5240'), -(paid + percentOf(paid, surcharge)), [`Die Kasse erstattet die gezahlte Urlaubsvergütung${surcharge ? ` und ${surcharge} % für Sozialaufwand` : ''}${s.fund === 'bau' ? ' und verrechnet sie mit den Beiträgen' : ''}`]))
 
   const lost = (nr: string) => (short?.nr === nr ? short.hours : 0)
   return {
@@ -163,6 +181,7 @@ export function fundLines(i: LineInput, lines: PayLine[], short: { nr: string; h
       gross: base, levyBase, hours: paidHours(i, lines, holiday.hours, short?.hours ?? 0), rate: hourly(e), days: employmentDays(e, i.days, c.longUnpaid), whole: i.days.whole,
       vacation: given ? { days: given.days, pay: given.pay, fromLast: given.fromLast, payFromLast: given.payFromLast } : { days: i.days.vacation, pay: 0, fromLast: 0, payFromLast: 0 },
       lost: { sick: i.days.states.sickPay?.hours ?? 0, short: lost('6000'), season: lost('6001') },
+      ...(s.fund === 'maler' && role === 'worker' ? { entitled: e.construction?.holidayDays ?? 25, away: { sick: i.days.states.sickPay?.weekdays ?? 0, maternity: i.days.states.maternity?.weekdays ?? 0 } } : {}),
     },
   }
 }

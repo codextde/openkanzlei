@@ -48,6 +48,8 @@ export function splitCsv(text: string, separator: string): string[][] {
   const rows: string[][] = []
   let row: string[] = []
   let cell = ''
+  /** Nothing but blanks in the cell so far. */
+  let blank = true
   let quoted = false
   const clean = text.replace(/^\uFEFF/, '')
   for (let i = 0; i < clean.length; i++) {
@@ -55,16 +57,20 @@ export function splitCsv(text: string, separator: string): string[][] {
     if (quoted) {
       if (c !== '"') cell += c
       else if (clean[i + 1] === '"') (cell += '"'), i++
-      else quoted = false
-    } else if (c === '"' && cell.trim() === '') (cell = ''), (quoted = true)
-    else if (c === separator) row.push(cell.trim()), (cell = '')
+      else (quoted = false), (blank = !cell.trim())
+    } else if (c === '"' && blank) (cell = ''), (quoted = true)
+    else if (c === separator) row.push(cell.trim()), (cell = ''), (blank = true)
     else if (c === '\n' || c === '\r') {
       if (c === '\r' && clean[i + 1] === '\n') i++
       row.push(cell.trim())
       if (row.some(Boolean)) rows.push(row)
       row = []
       cell = ''
-    } else cell += c
+      blank = true
+    } else {
+      cell += c
+      blank &&= !c.trim()
+    }
   }
   row.push(cell.trim())
   if (row.some(Boolean)) rows.push(row)
@@ -122,11 +128,15 @@ export interface CsvTable {
 const same = (a: string, b: string) => plain(a) === plain(b)
 const has = (header: string[], name: string) => header.some((h) => same(h, name))
 
+/** PayPal has the most with some sixty. */
+const mostColumns = 300
+
 /** Finds the header below the lines with account and period that many banks put on top. */
 export function readCsv(text: string): CsvTable {
   if (text.split('\n', 100_001).length > 100_000) throw new StatementError('Die Tabelle hat mehr als 100.000 Zeilen. Bitte in kürzeren Zeiträumen abrufen.')
   const candidates = [';', ',', '\t'].map((separator) => {
-    const rows = splitCsv(text, separator)
+    const all = splitCsv(text, separator)
+    const rows = all.some((r) => r.length > mostColumns) ? [] : all
     const index = rows.slice(0, 30).findIndex((r) => r.filter(Boolean).length >= 3 && words.date.some((w) => has(r, w)) && [...words.amount, ...words.debit, 'Brutto'].some((w) => has(r, w)))
     return { rows, index }
   })
@@ -178,7 +188,8 @@ export const csvSignature = (header: string[]): string => header.map(plain).join
 
 /** Applies the mapping. Rows without a date or an amount are sums and remarks; they are skipped. */
 export function parseCsv(table: CsvTable, mapping: CsvMapping, own: { iban: string | null; currency?: string } = { iban: null }): Statement {
-  const at = (row: string[], column: string | undefined) => (column ? (row[table.header.indexOf(column)] ?? '').trim() : '')
+  const places = new Map(table.header.map((name, i) => [name, i] as const).reverse())
+  const at = (row: string[], column: string | undefined) => (column ? (row[places.get(column) ?? -1] ?? '').trim() : '')
   const lines: (StatementLine & { balance: number | null })[] = []
   let skipped = 0
   const currency = own.currency ?? 'EUR'

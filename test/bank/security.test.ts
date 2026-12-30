@@ -4,9 +4,10 @@ import { zipSync } from 'fflate'
 import type { Client, Permissions, User } from '../../src/server/module.ts'
 import { today } from '../../src/core/dates.ts'
 import { bankDay } from '../../src/core/bank/target.ts'
+import { zipBudget } from '../../src/core/zip.ts'
 import { camtStatement } from '../../src/server/modules/bank/demoStatement.ts'
 import { decryptData, encryptData, post } from '../../src/server/modules/bank/ebics/protocol.ts'
-import { unpack } from '../../src/server/modules/bank/importer.ts'
+import { type Input, unpacked } from '../../src/server/modules/bank/look.ts'
 import { addPayments } from '../../src/server/modules/bank/service.ts'
 import { createSession } from '../../src/server/modules/system/auth.ts'
 import { currentClient, type World, world } from '../helpers.ts'
@@ -265,6 +266,7 @@ describe('Löhne sieht nur, wer Lohn sehen darf', () => {
 
 describe('Archive', () => {
   const big = (mb: number) => new Uint8Array(mb * 1024 * 1024)
+  const unpack = (file: Input) => [...unpacked(file, zipBudget(100, 2000))]
   test('Eine Grenze für alle Archive ineinander', () => {
     const inner = zipSync({ 'a.xml': big(19), 'b.xml': big(19) }, { level: 1 })
     expect(unpack({ name: 'x.zip', bytes: zipSync({ '1.zip': inner, '2.zip': inner }) })).toHaveLength(4)

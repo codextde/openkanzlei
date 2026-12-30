@@ -2,6 +2,7 @@ import { endOfMonth, formatDate, formatMonth, today } from '../../../core/dates.
 import { formatEuro } from '../../../core/money.ts'
 import { payrollAccounts } from '../../../core/payroll/posting.ts'
 import { claimDeadline, durationOf, longestDuration, rowTotal, shortTimeKinds, type ShortTimeKind, type ShortTimeRow, shortTimeRow } from '../../../core/payroll/shortTime.ts'
+import { mergeLists, type ShortTimeList } from '../../../core/payroll/shortTimeRecord.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
 import { finishDeadline, setDeadline } from '../practice/service.ts'
@@ -10,6 +11,8 @@ import { effective } from './effective.ts'
 import { nameOf } from './run.ts'
 import { type Employee, employees } from './service.ts'
 import { ratesFor } from './settings.ts'
+import { claimList } from './shortTimeList.ts'
+import { readStored, zShortTimeList } from './stored.ts'
 
 /** Short-time work of a firm or a department: numbers and time of the approval. */
 export interface ShortTimeCase {
@@ -76,6 +79,8 @@ export interface Claim {
   /** What the claim said when it was handed in, if the wages have changed since. */
   claimed: number | null
   corrected: number
+  /** The list handed in last; missing for claims noted before the program kept it. */
+  list: ShortTimeList | null
   warnings: string[]
 }
 interface StoredClaim {
@@ -84,6 +89,7 @@ interface StoredClaim {
   state: 'submitted' | 'paid'
   amount: number
   corrected: number
+  list: string | null
   submittedAt: string
   paidAt: string | null
   paidAmount: number | null
@@ -96,13 +102,13 @@ function changeOf(e: Employee, month: string): string | null {
   if (!e.end || e.end < `${month}-01`) return null
   return `${{ agreement: 'Aufhebungsvertrag', retirement: 'Altersrente' }[e.endReason as string] ?? 'Kündigung oder Vertragsende'} zum ${formatDate(e.end)}`
 }
-const employedIn = (staff: Employee[], month: string, department: string | null) =>
+export const employedIn = (staff: Employee[], month: string, department: string | null) =>
   staff.filter((e) => e.start <= endOfMonth(`${month}-01`) && (!e.end || e.end >= `${month}-01`) && !['owner', 'official', 'companyPension'].includes(e.kind) && (!department || e.department === department))
 
 /** Claims of a time, one for each month, kind and approved case; months without approval stand alone. */
 export function claims(db: Db, client: Client, from: string, to: string): Claim[] {
   const list = cases(db, client.id)
-  const stored = db.all<StoredClaim>('SELECT caseId, month, state, amount, corrected, submittedAt, paidAt, paidAmount FROM payShortTimeClaims WHERE clientId = ?', [client.id])
+  const stored = db.all<StoredClaim>('SELECT caseId, month, state, amount, corrected, list, submittedAt, paidAt, paidAmount FROM payShortTimeClaims WHERE clientId = ?', [client.id])
   const slips = effective(db, client.id, '2000-01', to)
   const staff = employees(db, client.id, { who: 'active', date: endOfMonth(`${to}-01`) })
   const groups = new Map<string, { month: string; kind: ShortTimeKind; found: ShortTimeCase | null; people: ClaimPerson[] }>()
@@ -125,13 +131,22 @@ export function claims(db: Db, client: Client, from: string, to: string): Claim[
       }
     }
   }
+  // Nobody is left, but a claim went out: it has to be corrected to nothing.
+  for (const row of stored) {
+    const found = list.find((c) => c.id === row.caseId)
+    if (found && row.month >= from && row.month <= to && !groups.has(`${row.month}:${found.kind}:${found.id}`)) groups.set(`${row.month}:${found.kind}:${found.id}`, { month: row.month, kind: found.kind, found, people: [] })
+  }
   return [...groups].map(([key, g]): Claim => {
     const row = g.found ? stored.find((r) => r.caseId === g.found!.id && r.month === g.month) : undefined
     const sum = (pick: (p: ClaimPerson) => number) => g.people.reduce((n, p) => n + pick(p), 0)
     const sums = { hours: sum((p) => p.hours), target: sum((p) => p.figures?.target ?? 0), actual: sum((p) => p.figures?.actual ?? 0), benefit: sum((p) => p.benefit), extra: sum((p) => p.extra.amount), bonus: sum((p) => p.bonus.amount), refund: sum((p) => p.refund), total: sum((p) => p.total) }
+    const people = g.people.sort((a, b) => a.name.localeCompare(b.name, 'de'))
+    const employed = employedIn(staff, g.month, g.found?.department ?? null).length
+    const last = row?.list ? readStored(zShortTimeList, row.list) : null
+    const differs = row !== undefined && (row.amount !== sums.total || (last !== null && mergeLists(last, claimList(db, { month: g.month, kind: g.kind, people, employed }, staff, slips)).differs))
     const claim: Omit<Claim, 'warnings'> = {
-      key, month: g.month, kind: g.kind, case: g.found, people: g.people.sort((a, b) => a.name.localeCompare(b.name, 'de')), employed: employedIn(staff, g.month, g.found?.department ?? null).length, sums, deadline: claimDeadline(g.month, client.state),
-      state: row?.state ?? 'open', submittedAt: row?.submittedAt ?? null, paidAt: row?.paidAt ?? null, paidAmount: row?.paidAmount ?? null, claimed: row && row.amount !== sums.total ? row.amount : null, corrected: row?.corrected ?? 0,
+      key, month: g.month, kind: g.kind, case: g.found, people, employed, sums, list: last, deadline: claimDeadline(g.month, client.state),
+      state: row?.state ?? 'open', submittedAt: row?.submittedAt ?? null, paidAt: row?.paidAt ?? null, paidAmount: row?.paidAmount ?? null, claimed: differs ? row.amount : null, corrected: row?.corrected ?? 0,
     }
     return { ...claim, warnings: warningsOf(claim, (used.get(place(g.found)) ?? []).filter((m) => m <= g.month), staff) }
   }).sort((a, b) => b.month.localeCompare(a.month) || a.kind.localeCompare(b.kind))
@@ -141,7 +156,8 @@ function warningsOf(c: Omit<Claim, 'warnings'>, months: string[], staff: Employe
   const list: string[] = []
   if (!c.case) list.push(c.kind === 'normal' ? `Für ${formatMonth(c.month)} ist keine Bewilligung eingetragen. Kurzarbeitergeld gibt es erst ab dem Monat, in dem die Anzeige bei der Agentur für Arbeit eingeht (§ 99 SGB III).` : 'Für die Saison-Kurzarbeit fehlen noch die Kug-Nummer und die Betriebsnummer.')
   if (c.state === 'open' && c.deadline < today()) list.push(`Die Frist ist am ${formatDate(c.deadline)} abgelaufen. Danach zahlt die Agentur für Arbeit nicht mehr (§ 325 Abs. 3 SGB III).`)
-  if (c.claimed !== null) list.push(`Beantragt sind ${formatEuro(c.claimed)}, die Abrechnung ergibt jetzt ${formatEuro(c.sums.total)}. Bitte einen Korrekturantrag abgeben.`)
+  if (c.claimed !== null) list.push(c.claimed === c.sums.total ? 'Angaben zu Beschäftigten haben sich seit dem Antrag geändert. Bitte einen Korrekturantrag abgeben.' : `Beantragt sind ${formatEuro(c.claimed)}, die Abrechnung ergibt jetzt ${formatEuro(c.sums.total)}. Bitte einen Korrekturantrag abgeben.`)
+  if (c.claimed !== null && c.deadline < today() && c.list && c.people.some((p) => !c.list!.entries.some((e) => e.Identifikation === String(staff.find((s) => s.id === p.employeeId)!.number)))) list.push(`Seit dem ${formatDate(c.deadline)} lassen sich keine weiteren Beschäftigten nachmelden (§ 325 Abs. 3 SGB III).`)
   if (c.people.some((p) => p.hours > 0 && !p.figures)) list.push('Bei einem Teil der Abrechnungen fehlen Soll- und Ist-Entgelt. Bitte diese Monate neu berechnen.')
   if (c.kind !== 'normal') return list
   const duration = durationOf(months)
@@ -164,11 +180,13 @@ const deadlineRef = (caseId: number, month: string) => `kug:${caseId}:${month}`
 /** The claim went to the Agentur für Arbeit; done again after a correction. */
 export function submitClaim(db: Db, client: Client, caseId: number, month: string, date: string, userId: number): void {
   const claim = claimOf(db, client, caseId, month)
+  const now = claimList(db, claim, employees(db, client.id, { who: 'active', date: endOfMonth(`${month}-01`) }), effective(db, client.id, month, month))
+  const list = JSON.stringify(claim.list ? mergeLists(claim.list, now).list : now)
   if (claim.state !== 'open' && claim.claimed === null) throw new AppError('Dieser Antrag ist schon abgegeben.')
   db.run(
-    `INSERT INTO payShortTimeClaims (caseId, clientId, month, state, amount, submittedAt, submittedBy) VALUES (?, ?, ?, 'submitted', ?, ?, ?)
-     ON CONFLICT (caseId, month) DO UPDATE SET state = 'submitted', amount = excluded.amount, corrected = corrected + 1, submittedAt = excluded.submittedAt, submittedBy = excluded.submittedBy`,
-    [caseId, client.id, month, claim.sums.total, date, userId],
+    `INSERT INTO payShortTimeClaims (caseId, clientId, month, state, amount, list, submittedAt, submittedBy) VALUES (?, ?, ?, 'submitted', ?, ?, ?, ?)
+     ON CONFLICT (caseId, month) DO UPDATE SET state = 'submitted', amount = excluded.amount, list = excluded.list, corrected = corrected + 1, submittedAt = excluded.submittedAt, submittedBy = excluded.submittedBy`,
+    [caseId, client.id, month, claim.sums.total, list, date, userId],
   )
   finishDeadline(db, deadlineRef(caseId, month), userId)
 }

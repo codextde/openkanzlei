@@ -55,8 +55,8 @@ export function Valuation(props: Editing) {
             {result.notes.length > 0 && <Callout title="Hinweise"><ul className="list-disc pl-4 grid gap-1">{result.notes.map((n) => <li key={n}>{n}</li>)}</ul></Callout>}
           </div>
         }>
-          {p ? <PropertyForm key={p.id} p={p} r={r.properties[p.id]!} locked={locked} onChange={(c) => set({ properties: replaced(e.properties, p.id, c) })} />
-            : <FarmForm key={f!.id} f={f!} properties={e.properties} locked={locked} onChange={(c) => set({ farms: replaced(e.farms, f!.id, c) })} />}
+          {p ? <PropertyForm key={p.id} p={p} date={e.date} r={r.properties[p.id]!} locked={locked} onChange={(c) => set({ properties: replaced(e.properties, p.id, c) })} />
+            : <FarmForm key={f!.id} f={f!} r={r.farms[f!.id]!} properties={e.properties} locked={locked} onChange={(c) => set({ farms: replaced(e.farms, f!.id, c) })} />}
         </Split>
       </>
     )

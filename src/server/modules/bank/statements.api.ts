@@ -6,7 +6,8 @@ import { AppError, client, type ClientCtx, firm, zCents, zDate, zId } from '../.
 import { visibleClients } from '../../access.ts'
 import { getChart } from '../ledger/chart.ts'
 import { type EntryRow, updateEntry } from '../ledger/service.ts'
-import { type DocumentRow, getDocument, openTo } from '../files/service.ts'
+import { readDoc, requireLink, sightSql } from '../documents/access.ts'
+import type { DocumentRow } from '../files/service.ts'
 import { bankAccounts, bookedSql, freeLedgerAccounts, getBankAccount, loneEntriesSql, reconcile, saveBankAccount, startAt } from './accounts.ts'
 import { bookMany, getTransaction, undoTransaction } from './booking.ts'
 import { checkChain } from './importer.ts'
@@ -153,6 +154,7 @@ export const statementsApi = {
   ),
   book: client('bank:write', { items: z.array(z.object({ id: zId, lines: z.array(zLine).max(60).default([]), entryIds: z.array(zId).max(60).optional(), paymentIds: z.array(zId).max(5000).optional() })).min(1).max(1000) }, (c, i) => {
     needsLedger(c)
+    for (const item of i.items) for (const l of item.lines) requireLink(c, c.clientId, l.documentId)
     return bookMany(c.db, c.clientId, i.items, c.user.id)
   }),
   undo: client('bank:write', { ids: z.array(zId).min(1).max(500) }, (c, i) => {
@@ -181,15 +183,15 @@ export const statementsApi = {
     if (!c.can('belege:read')) return []
     const tx = getTransaction(c.db, c.clientId, i.id)
     return c.db.all<Pick<DocumentRow, 'id' | 'name' | 'title' | 'number' | 'date' | 'partnerName' | 'amount' | 'kind'>>(
-      `SELECT id, name, title, number, date, partnerName, amount, kind FROM documents d WHERE clientId = $clientId AND deletedAt IS NULL AND ${openTo(c.user.id)} AND kind IN ('invoice_in','invoice_out','receipt','contract','letter','other')
+      `SELECT id, name, title, number, date, partnerName, amount, kind FROM documents d WHERE ${sightSql(c)} AND d.deletedAt IS NULL AND kind IN ('invoice_in','invoice_out','receipt','contract','letter','other')
          AND ($search IS NOT NULL AND (name LIKE $search OR title LIKE $search OR number LIKE $search OR partnerName LIKE $search) OR $search IS NULL AND (ABS(amount) = ABS($amount) OR (length(number) >= 4 AND instr($text, number) > 0) OR partnerName = $name))
        ORDER BY ABS(amount) = ABS($amount) DESC, date DESC LIMIT 30`,
       { clientId: c.clientId, amount: tx.amount, text: tx.text, name: tx.name, search: i.search ? `%${i.search}%` : null },
     )
   }),
   attach: client('bank:write', { id: zId, documentId: zId.nullable() }, (c, i) => {
-    getTransaction(c.db, c.clientId, i.id)
-    if (i.documentId) getDocument(c.db, c.clientId, i.documentId)
+    const before = getTransaction(c.db, c.clientId, i.id).documentId
+    if (i.documentId && i.documentId !== before) readDoc(c, i.documentId)
     c.db.run('UPDATE bankTransactions SET documentId = ? WHERE id = ?', [i.documentId, i.id])
     // Bookings that are not locked yet get the receipt as well.
     for (const e of c.db.all<EntryRow>('SELECT * FROM entries WHERE clientId = ? AND origin = ? AND journalNo IS NULL', [c.clientId, `bank:${i.id}`])) updateEntry(c.db, c.clientId, e.id, { ...e, reversal: Boolean(e.reversal), documentId: i.documentId }, c.user.id)

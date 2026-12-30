@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { addDays, formatDate, makeDate, today, year as yearOf } from '../../../core/dates.ts'
+import { addDays, formatDate, localDay, makeDate, today, year as yearOf } from '../../../core/dates.ts'
 import { workingDays } from '../../../core/hr/days.ts'
 import { maternity, parentalLeave } from '../../../core/hr/maternity.ts'
 import { certificateDue } from '../../../core/hr/sick.ts'
@@ -86,7 +86,7 @@ export const leaveApi = {
       sick: a.kind === 'sick' ? { ...sickPayOf(p, all).get(a.id)!, due: certificateDue(a.start, a.end, (d) => isWorkday(d, place), hrSettings(c.client).certificateDays), others: all.filter((x) => x.kind === 'sick' && x.id !== a.id && x.status === 'approved').map((x) => ({ id: x.id, start: x.start, end: x.end, illness: x.illness })) } : null,
       child: a.kind === 'childSick' ? childDays(all, yearOf(a.start)) : null,
       maternity: a.kind === 'maternity' && birth ? maternity({ expected: birth, born: a.data.born, twelveWeeks: a.data.twelveWeeks }) : null,
-      parental: a.kind === 'parental' && a.data.childBorn ? parentalLeave(a.data.childBorn, a.start, a.end, a.data.asked ?? a.createdAt.slice(0, 10)) : null,
+      parental: a.kind === 'parental' && a.data.childBorn ? parentalLeave(a.data.childBorn, a.start, a.end, a.data.asked ?? localDay(a.createdAt)) : null,
       // Others away at the same time matter for the decision.
       sameTime: listAbsences(c.db, c.clientId, { from: a.start, to: a.end, status: ['approved'] }).filter((x) => x.employeeId !== a.employeeId).map((x) => ({ name: person(c.db, c.client, x.employeeId).name, start: x.start, end: x.end })),
     }

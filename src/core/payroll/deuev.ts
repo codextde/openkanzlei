@@ -4,7 +4,8 @@ import type { Place } from '../tax/deadlines.ts'
 import { dueBy } from './due.ts'
 import type { MonthAbsence } from './month.ts'
 import type { AbsenceKind, EmployeeRecord } from './record.ts'
-import type { Slip } from './slip.ts'
+import { seaGroup } from './sea.ts'
+import { accidentPay, type Slip } from './slip.ts'
 
 /** Notifications of an employment after the DEÜV; the numbers are the official reasons (Abgabegründe). */
 export const noticeReasons = {
@@ -50,6 +51,8 @@ export interface NoticeDraft {
   midijob: 0 | 1 | 2
   /** Accident insurance: hours of the year. */
   hours?: number
+  /** End of parental leave: its first day. */
+  leaveFrom?: IsoDate
 }
 
 export interface NoticeInput {
@@ -62,6 +65,8 @@ export interface NoticeInput {
   absences: MonthAbsence[]
   /** Effective pay slips by month. */
   slips: Map<string, Slip>
+  /** Yearly limit of the accident insurance. */
+  accidentCap?: (year: number) => Cents | null
   /** Events before this month are not reported from here. */
   since: string
   /** Last month that is locked: up to here the pay is certain. */
@@ -129,7 +134,7 @@ export function notices(i: NoticeInput): NoticeDraft[] {
   const lastCertain = endOfMonth(`${i.until}-01`)
   const keys = (day: IsoDate) => {
     const e = i.record(day)
-    return { personGroup: e.personGroup, contributionGroup: e.contributionGroup, insurer: i.insurer(e) }
+    return { personGroup: seaGroup(e), contributionGroup: e.contributionGroup, insurer: i.insurer(e) }
   }
   const open = (reason: NoticeReason, day: IsoDate, due = soon(day)) => {
     if (day >= sinceDay && day <= addDays(i.today, 60)) list.push({ reason, start: day, end: null, due, ...keys(day), pay: null, pensionPay: null, midijob: 0 })
@@ -195,7 +200,11 @@ export function notices(i: NoticeInput): NoticeDraft[] {
   for (const a of i.absences) {
     if (a.kind !== 'parental' || first.personGroup === '109') continue
     open('17', a.start)
-    if (a.end <= i.today) open('37', a.end)
+    if (a.end <= i.today) {
+      const before = list.length
+      open('37', a.end)
+      if (list.length > before) list.at(-1)!.leaveFrom = a.start
+    }
   }
   // One-time pay that belongs to December of the previous year.
   for (const [month, s] of i.slips) {
@@ -215,11 +224,11 @@ export function notices(i: NoticeInput): NoticeDraft[] {
   for (const [month, s] of i.slips) {
     const y = Number(month.slice(0, 4))
     const sum = byYear.get(y) ?? { pay: 0, hours: 0, last: month, first: month }
-    byYear.set(y, { pay: sum.pay + s.sv.regular + s.sv.once.total, hours: sum.hours + workedHours(s), last: month > sum.last ? month : sum.last, first: month < sum.first ? month : sum.first })
+    byYear.set(y, { pay: sum.pay + accidentPay(s), hours: sum.hours + workedHours(s), last: month > sum.last ? month : sum.last, first: month < sum.first ? month : sum.first })
   }
   for (const [y, sum] of byYear) {
     const over = `${y}-12` <= i.until || (end !== null && end.slice(0, 4) === String(y) && end.slice(0, 7) <= i.until)
-    if (over && `${y}-12` >= i.since) list.push({ reason: '92', start: `${y}-01-01`, end: `${y}-12-31`, due: `${y + 1}-02-16`, ...keys(end && end < `${y}-12-31` ? end : `${y}-12-31`), pay: euro(sum.pay), pensionPay: null, midijob: 0, hours: Math.round(sum.hours) })
+    if (over && `${y}-12` >= i.since) list.push({ reason: '92', start: `${y}-01-01`, end: `${y}-12-31`, due: `${y + 1}-02-16`, ...keys(end && end < `${y}-12-31` ? end : `${y}-12-31`), pay: euro(Math.min(sum.pay, i.accidentCap?.(y) ?? sum.pay)), pensionPay: null, midijob: 0, hours: Math.round(sum.hours) })
   }
   // Reason 20 is due when the work begins, on whatever day that is.
   return list.map((d) => (d.reason === '20' ? d : { ...d, ...dueBy(d.due, i.place) })).sort((a, b) => a.start.localeCompare(b.start) || a.reason.localeCompare(b.reason))
@@ -227,6 +236,7 @@ export function notices(i: NoticeInput): NoticeDraft[] {
 
 /** Hours really worked, without holidays taken and sick days: for the accident insurance. */
 export function workedHours(s: Slip): number {
+  if ((s.timeCredit && s.timeCredit.used > s.timeCredit.saved) || s.partialRetirement?.phase === 'leave') return 0
   const entered = s.lines.filter((l) => l.unit === 'hour' && l.percent === 100 && l.kind === 'earning' && l.quantity && !/^108/.test(l.nr)).reduce((n, l) => n + l.quantity!, 0)
   const here = 1 - (s.abroad?.foreign ?? 0)
   const hourly = s.lines.some((l) => /^(1010|105\d|106\d)$/.test(l.nr) && l.quantity)

@@ -91,6 +91,7 @@ function utilities(db: Db): void {
     saveUse(db, owner, { year: y, month: n * 3 + 1, energy: 'strom', use: 'betrieb', quantity: pumps, note: 'Wasserwerk, Pumpen' })
     for (const [plate, factor] of buses) saveUse(db, owner, { year: y, month: n * 3 + 1, energy: 'strom', use: 'oepnv', quantity: 0, note: plate, trip: { km: Math.round(14_200 * factor), lineKm: Math.round(12_900 * factor), total: Math.round((n % 3 ? 16_400 : 18_900) * factor) } })
   }
+  for (const [n, diesel] of [6_120, 5_480, 5_310, 6_290].entries()) saveUse(db, owner, { year: y, month: n * 3 + 1, energy: 'diesel', use: 'nahverkehr', quantity: 0, note: 'SHA-SW 64', trip: { km: 15_600, lineKm: 13_900, total: diesel } })
   saveUse(db, owner, { year: y, month: null, energy: 'erdgas', use: 'anlage', quantity: 7_850_000, note: 'Blockheizkraftwerk Freibad und Schule' })
   for (const [part, filed] of [[1, makeDate(y, 4, 22)], [2, makeDate(y, 7, 16)]] as const) {
     fileClaim(db, owner, { year: y, relief: '9b', part, date: filed }, null)
@@ -102,7 +103,7 @@ function dutyChecks(db: Db): void {
   const y = demoYear()
   saveAnswers(db, demoClient(db, 'brandt'), y, { group: 'none', relatedAbroad: false, arrangement: false, foreign: 'none', platform: false, plastic: false, packaging: 'system', packGlass: 0, packPaper: 3.4, packOther: 1.1, ownersReported: true })
   if (makeDate(y + 1, 6, 1) >= today()) bookDuty(db, demoClient(db, 'brandt'), y, 'packaging')
-  saveAnswers(db, demoClient(db, 'nordlicht'), y, { group: 'none', platform: false, plastic: false, packaging: 'none', foreign: 'corporation', foreignShare: 12.5, foreignCost: euro(24_000), foreignListed: false })
+  saveAnswers(db, demoClient(db, 'nordlicht'), y, { group: 'none', platform: true, plastic: false, packaging: 'none', foreign: 'corporation', foreignShare: 12.5, foreignCost: euro(24_000), foreignListed: false })
 }
 
 export function reliefDemo(db: Db): void {

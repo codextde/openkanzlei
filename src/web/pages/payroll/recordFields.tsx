@@ -12,6 +12,8 @@ import { JobFields } from './JobFields.tsx'
 import { InsurerInput } from './parts.tsx'
 import { OfficialFields, OfficialPay, OfficialSocial } from './OfficialFields.tsx'
 import { PensionFields } from './PensionFields.tsx'
+import { SeaFields } from './SeaFields.tsx'
+import { TimeCreditFields } from './TimeCredit.tsx'
 import { PayFields, TariffFields } from './TariffFields.tsx'
 
 export interface FormProps {
@@ -20,6 +22,8 @@ export interface FormProps {
   disabled: boolean
   /** Day the changes apply from. */
   from?: string | null
+  /** Absences, for the time until the next step. */
+  away?: { kind: string; start: string; end: string }[]
 }
 type Key<T> = { [K in keyof EmployeeRecord]-?: EmployeeRecord[K] extends T ? K : never }[keyof EmployeeRecord]
 
@@ -46,6 +50,7 @@ export function PersonFields(p: FormProps) {
         <Day {...p} name="birthDate" label="Geburtsdatum" />
         <Text {...p} name="birthName" label="Geburtsname" />
         <Text {...p} name="birthPlace" label="Geburtsort" />
+        <Field label="Geburtsland" hint="Für die Versicherungsnummer und A1-Anträge"><Select value={r.birthCountry} onChange={(birthCountry) => set({ birthCountry: birthCountry || null })} options={countryOptions(r.birthCountry ?? 'DE')} disabled={disabled} /></Field>
         <Field label="Geschlecht"><Select value={r.sex} onChange={(sex) => set({ sex })} options={sexes} disabled={disabled} /></Field>
         <Field label="Staatsangehörigkeit"><Select value={r.nationality} onChange={(nationality) => set({ nationality })} options={countryOptions(r.nationality)} disabled={disabled} /></Field>
       </Fields>
@@ -63,6 +68,7 @@ export function PersonFields(p: FormProps) {
   )
 }
 
+const givenLabels: Partial<Record<string, string>> = { employer: 'Gekündigt am', employee: 'Gekündigt am', agreement: 'Vertrag geschlossen am', retirement: 'Rente beantragt am' }
 const days = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
 export function ContractFields(p: FormProps) {
   const { r, set, disabled, from } = p
@@ -79,6 +85,7 @@ export function ContractFields(p: FormProps) {
         <Day {...p} name="end" label={retired ? 'Letzte Zahlung' : 'Austritt'} hint={retired ? 'Zum Beispiel der Todestag' : 'Letzter Tag der Beschäftigung'} />
         {r.kind === 'trainee' && <Day {...p} name="trainingFrom" label="Ausbildung begonnen am" hint="Leer: mit dem Eintritt. Danach richtet sich die Mindestvergütung" />}
         {r.end && !retired && <Field label="Grund des Austritts"><Select value={r.endReason} onChange={(endReason) => set({ endReason })} options={endReasons} disabled={disabled} /></Field>}
+        {r.end && !retired && givenLabels[r.endReason ?? ''] && <Day {...p} name="endGiven" label={givenLabels[r.endReason ?? '']!} hint="Für Bescheinigungen und den Antrag auf Kurzarbeitergeld" />}
         {!retired && <><Day {...p} name="limitedUntil" label="Befristet bis" /><Day {...p} name="probationUntil" label="Probezeit bis" /><Text {...p} name="notice" label="Kündigungsfrist" placeholder="4 Wochen zum Monatsende" /></>}
       </Fields>
       {retired ? <PensionFields {...p} /> : <><Fields columns={3}>
@@ -87,7 +94,7 @@ export function ContractFields(p: FormProps) {
         <Field label="Urlaubstage im Jahr"><NumberInput value={r.vacationDays} onChange={(v) => set({ vacationDays: v ?? 0 })} disabled={disabled} /></Field>
       </Fields>
       {official ? <OfficialFields {...p} /> : <><TariffFields {...p} />
-      <PartialRetirementFields {...p} />
+      <div className="flex flex-wrap gap-2 [&>section]:w-full"><PartialRetirementFields {...p} /><TimeCreditFields {...p} /><SeaFields {...p} /></div>
       <ConstructionFields {...p} /></>}
       <Field label="Stunden an den Wochentagen" hint={`${weekHours(r).toLocaleString('de-DE')} Stunden in der Woche`}>
         <div className="grid grid-cols-7 gap-1.5 max-w-[560px]">
@@ -218,6 +225,8 @@ export function SocialFields(p: FormProps) {
       {(insured || retired || (official && r.official?.health === 'voluntary')) && (
         <div className="max-w-[640px]">
           <Switch checked={r.parent} disabled={disabled} onChange={(parent) => set({ parent })} label="Elterneigenschaft nachgewiesen" hint="Dann entfällt der Zuschlag zur Pflegeversicherung" />
+          {insured && !retired && <Switch checked={r.family} disabled={disabled} onChange={(family) => set({ family })} label="Ehegatte, Lebenspartner oder Nachkomme des Arbeitgebers" hint="Steht in der Anmeldung, die Rentenversicherung klärt dann den Status" />}
+          {insured && !retired && <Switch checked={r.seasonal} disabled={disabled} onChange={(seasonal) => set({ seasonal })} label="Saisonarbeitnehmer aus dem Ausland" hint="Für höchstens acht Monate im Jahr, wird in der Anmeldung angegeben" />}
           {insured && <Switch checked={r.otherJobs} disabled={disabled} onChange={(otherJobs) => set({ otherJobs, ...(otherJobs ? {} : { jobs: [] }) })} label="Weitere Beschäftigungen" hint="Zählen für Beitragsgrenzen, Übergangsbereich und Minijob-Grenze zusammen" />}
         </div>
       )}

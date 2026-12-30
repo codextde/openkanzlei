@@ -7,7 +7,8 @@ import { ink, letterPdf } from '../../../pdf.ts'
 import { getClient } from '../../../access.ts'
 import { seal, unseal } from '../../../secrets.ts'
 import { getDocument, readDocument } from '../../files/service.ts'
-import { importFile } from '../importer.ts'
+import { readStatements } from '../../documents/read/extract.ts'
+import { type ImportResult, storeFile, tablesFor } from '../importer.ts'
 import { getRun } from '../runs.ts'
 import { EbicsClient, generateKeys } from './client.ts'
 import { type BankKeys, certificateDigest, keyDigest, keyNumbers, publicKeyOf, spelled, type UserKeys } from './keys.ts'
@@ -70,8 +71,9 @@ const notOffered = (error: unknown) => error instanceof EbicsError && ['090003',
 
 /** Files that cannot be stored yet stay at the bank and come again with the next call. */
 function keep(db: Db, client: Client, label: string, userId: number | null) {
-  return (bytes: Uint8Array) => {
-    const results = importFile(db, client, { name: `${label}-${today()}.zip`, bytes }, { source: 'ebics', userId })
+  return async (bytes: Uint8Array) => {
+    const results: ImportResult[] = []
+    for await (const f of readStatements({ files: [{ name: `${label}-${today()}.zip`, bytes }], tables: tablesFor(db, client, {}) })) results.push(storeFile(db, client, f, { source: 'ebics', userId }))
     const failed = results.flatMap((r) => (r.state === 'account' ? [`Das Konto ${r.iban ?? r.holderAccount ?? ''} ist noch nicht als Bankkonto angelegt.`] : r.state === 'error' ? [`${r.file}: ${r.error}`] : []))
     if (failed.length) throw new AppError([...new Set(failed)].join(' '))
     const done = results.filter((r) => r.state === 'done')

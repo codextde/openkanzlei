@@ -147,7 +147,7 @@ describe('Einkommensteuer von der Anlage bis zum Einspruch', () => {
 
 describe('Steuerkonto', () => {
   test('Vorauszahlungen, Zahlung, Überweisung', async () => {
-    const quarters = await w.call('taxes.prepayments', { clientId: other.id, tax: 'est', year: 2098 })
+    const { quarters } = await w.call('taxes.prepayments', { clientId: other.id, tax: 'est', year: 2098 })
     expect(quarters.map((q: { due: string }) => q.due.slice(5, 7))).toEqual(['03', '06', '09', '12'])
     await w.call('taxes.savePrepayments', { clientId: other.id, tax: 'est', year: 2098, quarters: quarters.map((q: object) => ({ ...q, main: 1_000_00 })) })
     const [first, second] = (await w.call('taxes.account', { clientId: other.id })).dues

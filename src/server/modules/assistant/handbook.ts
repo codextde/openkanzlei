@@ -53,7 +53,7 @@ export function tidyLinks(db: Db, text: string): string {
   const pages = new Set(chapters.flatMap((c) => c.pages.map((p) => p.path)))
   return text.replace(/\[([^\]\n]+)\]\(([^)\s]+)\)/g, (whole, label: string, to: string) => {
     if (/^(konto|buchung|beleg):/.test(to)) return whole
-    const [, kind, target] = /^(gesetz|urteil):(.*)$/.exec(to) ?? []
+    const [, kind, target] = /^(gesetz|urteil|kommentar|werk):(.*)$/.exec(to) ?? []
     if (kind) return inLibrary(db, kind, target!) ? whole : label
     const chapter = /^([a-z0-9-]+)\.md(?:#(.*))?$/.exec(to)
     if (!chapter) return pages.has(to.replace(/\?.*$/, '')) ? whole : label

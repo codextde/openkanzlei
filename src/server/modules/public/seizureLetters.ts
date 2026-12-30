@@ -9,9 +9,9 @@ import { type Case, lawFor, requireCase, ruleOf } from './enforcement.ts'
 import type { SeizureRow } from './seizures.ts'
 
 export const p = (text: Content, bottom = 8): Content => ({ text: text as string, margin: [0, 0, 0, bottom] })
-const numbered = (list: string[]): Content => ({ ol: list, margin: [0, 0, 0, 8] })
-const small = (text: string): Content => ({ text, fontSize: 7.5, color: '#62646b' })
-const address = (x: { street?: string | null; zip?: string | null; city?: string | null }): string => [x.street, [x.zip, x.city].filter(Boolean).join(' ')].filter(Boolean).join(', ')
+export const numbered = (list: string[]): Content => ({ ol: list, margin: [0, 0, 0, 8] })
+export const small = (text: string): Content => ({ text, fontSize: 7.5, color: '#62646b' })
+export const address = (x: { street?: string | null; zip?: string | null; city?: string | null }): string => [x.street, [x.zip, x.city].filter(Boolean).join(' ')].filter(Boolean).join(', ')
 
 /** Day of the notice each claim rests on. */
 export const noticeDates = (b: Books, ids: number[]): Map<number, string> =>
@@ -27,12 +27,12 @@ export function claimTable(b: Books, c: Case): Content {
   ] } }
 }
 
-const objects: Record<SeizureRow['kind'], (s: SeizureRow, debtor: string) => string> = {
+export const seizedClaims: Record<SeizureRow['kind'], (s: Pick<SeizureRow, 'subject'>, debtor: string) => string> = {
   bank: (s, debtor) => `Gepfändet sind alle gegenwärtigen und künftigen Guthaben von ${debtor} auf Konten bei Ihnen${s.subject ? `, besonders auf dem Konto ${s.subject}` : ''}, die Ansprüche auf Auszahlung und Überweisung daraus, auf Auszahlung von Spareinlagen und Festgeld mit den Zinsen und auf Auszahlung eines eingeräumten Kredits, sobald er abgerufen ist.`,
   wage: (s, debtor) => `Gepfändet sind alle gegenwärtigen und künftigen Ansprüche von ${debtor} auf Arbeitseinkommen und andere Bezüge aus dem Arbeits- oder Dienstverhältnis mit Ihnen${s.subject ? ` (Personalnummer ${s.subject})` : ''}, soweit sie nach den §§ 850 bis 850i der Zivilprozessordnung pfändbar sind.`,
   other: (s, debtor) => `Gepfändet ist dieser Anspruch von ${debtor} gegen Sie: ${s.subject}`,
 }
-const questions = (kind: SeizureRow['kind']): string[] => [
+export const holderQuestions = (kind: SeizureRow['kind']): string[] => [
   'Erkennen Sie die Forderung an, und in welcher Höhe zahlen Sie?', 'Machen andere Personen Ansprüche an der Forderung geltend, und welche?', 'Ist die Forderung schon für andere Gläubiger gepfändet, und wegen welcher Ansprüche?',
   ...(kind === 'bank' ? ['Ist für das Konto in den letzten zwölf Monaten nach § 907 der Zivilprozessordnung festgesetzt worden, dass das Guthaben nicht pfändbar ist?', 'Ist das Konto ein Pfändungsschutzkonto oder ein Gemeinschaftskonto? Darf unsere Schuldnerin oder unser Schuldner über ein Gemeinschaftskonto nur zusammen mit anderen verfügen?'] : []),
 ]
@@ -46,12 +46,12 @@ export function holderLetter(b: Books, s: SeizureRow): Promise<Uint8Array> {
   return letterPdf(b.db, { from: sender(b), to: s.holder, date: s.date, subject: 'Pfändungs- und Einziehungsverfügung', facts: [['Verfügung', String(s.nr)], ['Kassenzeichen', formatReference(s.reference)], ['Zustellung', 'förmlich']], content: [
     p('Guten Tag,'),
     p([{ text: debtor.name, bold: true }, `${address(debtor) ? `, ${address(debtor)}` : ''}, schuldet ${named(b.client.name, 'der')} `, { text: formatEuro(s.amount), bold: true }, '. Bis zu diesem Betrag pfänden wir, was Sie ihr oder ihm schulden, und ziehen es ein.'] as unknown as Content),
-    { text: 'Was gepfändet ist', style: 'h2' }, p(objects[s.kind](s, debtor.name)),
+    { text: 'Was gepfändet ist', style: 'h2' }, p(seizedClaims[s.kind](s, debtor.name)),
     { text: 'Was Sie jetzt tun', style: 'h2' },
     p(`Zahlen Sie bis zur Höhe des genannten Betrags nicht mehr an ${debtor.name}. Zahlen Sie stattdessen an uns${b.client.iban ? `, Konto ${b.client.iban}` : ''}, mit dem Kassenzeichen ${formatReference(s.reference)}.`),
     ...(s.kind === 'bank' ? [p(wait ? `Ist ${debtor.name} eine natürliche Person, dürfen Sie das Guthaben erst einen Monat nach der Zustellung dieser Verfügung an uns auszahlen (${wait}).` : 'Schreibt das Gesetz eine Wartezeit vor der Auszahlung vor, halten Sie sie bitte ein.'),
       p(`Führen Sie das Konto als Pfändungsschutzkonto, bleibt der geschützte Betrag frei${account ? ` (${account})` : ''}.`)] : []),
-    { text: 'Was Sie uns erklären', style: 'h2' }, p('Bitte beantworten Sie uns innerhalb von zwei Wochen nach der Zustellung diese Fragen:'), numbered(questions(s.kind)),
+    { text: 'Was Sie uns erklären', style: 'h2' }, p('Bitte beantworten Sie uns innerhalb von zwei Wochen nach der Zustellung diese Fragen:'), numbered(holderQuestions(s.kind)),
     p('Wer sie nicht oder falsch beantwortet, haftet für den Schaden, der dadurch entsteht.', 14),
     ...(rule?.clause ? [p(rule.clause, 14)] : []),
     small(`Rechtsgrundlagen: ${[...new Set(laws)].join('; ')}`),

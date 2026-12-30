@@ -78,7 +78,8 @@ export function tariffMonth(i: TariffInput): TariffMonth | null {
     label: `${t.name}, Gruppe ${e.tariff.group}, ${stepName(t, e.tariff.step)}${t.unit === 'month' && full && full !== weekHours(e) ? `, ${hours(weekHours(e))} von ${hours(full)} Stunden` : ''}`,
     grade: `${e.tariff.group}, ${stepName(t, e.tariff.step)}`,
     calendar: a !== null, allowances, yearly: a && s.yearly ? yearly(i, e, t, warnings) : null, yearlyUsual: percentOf(monthly, usual ?? 0),
-    fund: fund && { rates: fund.rates, restructuring: fund.restructuring, first: e.mainJob && e.taxClass !== 6, payee: { name: fund.name, iban: s.fundIban || null, bic: null, reference: s.fundMember || null, pooled: true } },
+    fund: fund && { rates: fund.rates, restructuring: fund.restructuring, first: e.mainJob && e.taxClass !== 6,
+      above: e.tariff.extraLevy ? 'levy' : s.fund !== 'own' && (t.agreement === 'bund' || t.agreement === 'tvl') ? 'voluntary' : null, payee: { name: fund.name, iban: s.fundIban || null, bic: null, reference: s.fundMember || null, pooled: true } },
     vwl: a && full ? round(((a.vwlEast && east.has(state) && i.month <= a.vwlEast.until ? a.vwlEast.amount : a.vwl) * weekHours(e)) / full) : 0,
     warnings,
   }

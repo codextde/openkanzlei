@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import type { Content, TableCell } from 'pdfmake/interfaces'
-import { addMonths, endOfMonth, formatDate, formatMonth, today, weekday, type IsoDate } from '../../../core/dates.ts'
+import { addMonths, endOfMonth, formatDate, formatMonth, type IsoDate, localDay, today, weekday } from '../../../core/dates.ts'
 import { shareOf } from '../../../core/hr/days.ts'
 import { recordedLate } from '../../../core/hr/worktime.ts'
 import { baseWageType } from '../../../core/payroll/wagetypes.ts'
@@ -10,7 +10,7 @@ import type { Db } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
 import { ink, plainTable, reportPdf } from '../../pdf.ts'
 import { xlsx } from '../../xlsx.ts'
-import { addEmployeeDocument, addMovement, removeMovement } from '../payroll/service.ts'
+import { addEmployeeDocument, addMovement, isLocked, removeMovement } from '../payroll/service.ts'
 import { getSetting } from '../system/settings.ts'
 import { type AbsenceEntry, listAbsences, sickPayOf, spanOf, tellEmployee, tellEmployer } from './absences.ts'
 import { type Employee, person, type Person, staffBetween, toPerson } from './people.ts'
@@ -56,6 +56,7 @@ export function unsignSheet(db: Db, p: Person, month: string): void {
 
 const movementRef = (employeeId: number, month: string, nr: string) => `time:${employeeId}:${month}:${nr}`
 const supplementTypes = { night25: '1200', night40: '1201', sunday50: '1210', holiday125: '1220', holiday150: '1221' } as const
+const handedTypes = (e: Employee): string[] => [...Object.values(supplementTypes), '1100', baseWageType(e)]
 const hours = (minutes: number) => Math.round((minutes / 60) * 100) / 100
 
 /** Hours the employer pays: worked, public holidays and paid time off. */
@@ -101,6 +102,8 @@ export async function approveSheet(db: Db, client: Client, employeeId: number, m
   db.tx(() => {
     if (snapshot(timeMonth(db, p, month)).hash !== snapshot(m).hash) throw new AppError('Die Zeiten haben sich gerade geändert. Bitte noch einmal prüfen.')
     if (paid) db.insert('hrBalances', { clientId: client.id, employeeId, day: endOfMonth(`${month}-01`), minutes: -paid, kind: 'payout', reason: `Ausgezahlt mit ${formatMonth(month)}`, createdAt: now, createdBy: userId })
+    // Of a paid month only what is no longer due goes; payroll corrects the difference.
+    for (const nr of handedTypes(p.e)) if (!lines.some((l) => l.nr === nr)) removeMovement(db, client.id, { ref: movementRef(employeeId, month, nr) })
     for (const l of lines) addMovement(db, client.id, { employeeId, month, nr: l.nr, quantity: l.hours, text: `Zeiterfassung ${formatMonth(month)}`, source: 'hr', ref: movementRef(employeeId, month, l.nr), userId })
     const documentId = addEmployeeDocument(db, client.id, { employeeId, folder: 'Arbeitszeit', visible: true, file: { name: `Stundenzettel ${month} ${p.name}.pdf`, title: `Stundenzettel ${formatMonth(month)}`, mime: 'application/pdf', bytes: pdf, date: endOfMonth(`${month}-01`), source: 'hr', userId } })
     db.run('INSERT INTO hrSheets (clientId, employeeId, month, data, hash, approvedAt, approvedBy, handedAt, documentId) VALUES ($c, $e, $m, $data, $hash, $now, $user, $handed, $doc) ON CONFLICT (employeeId, month) DO UPDATE SET data = $data, hash = $hash, approvedAt = $now, approvedBy = $user, handedAt = $handed, documentId = $doc', {
@@ -117,7 +120,8 @@ export function reopenSheet(db: Db, client: Client, employeeId: number, month: s
     const p = person(db, client, employeeId)
     const sheet = sheetOf(db, employeeId, month)
     if (!sheet) throw new AppError('Dieser Monat ist nicht abgeschlossen.')
-    for (const nr of [...Object.values(supplementTypes), '1100', baseWageType(p.e)]) removeMovement(db, client.id, { ref: movementRef(employeeId, month, nr) })
+    // A paid month keeps its hours until it is approved again, otherwise the next run would take the pay back.
+    if (!isLocked(db, client.id, month)) for (const nr of handedTypes(p.e)) removeMovement(db, client.id, { ref: movementRef(employeeId, month, nr) })
     db.run("DELETE FROM hrBalances WHERE employeeId = ? AND kind = 'payout' AND reason = ?", [employeeId, `Ausgezahlt mit ${formatMonth(month)}`])
     db.remove('hrSheets', sheet.id)
     writeAudit(db, userId, client.id, 'reopen', 'timesheet', `${employeeId}:${month}`, { reason, hash: sheet.hash })
@@ -156,7 +160,7 @@ export function sheetPdf(db: Db, p: Person, m: TimeMonth & { sheet: Sheet | null
     content: [
       { columns: [fact('Vereinbart', m.planned), fact('Gearbeitet', m.worked), fact('Urlaub, Krankheit u. a.', m.credit), fact('Konto vorher', m.before), fact('Konto nachher', m.balance)], margin: [0, 0, 0, 12] },
       { table: { headerRows: 1, widths: [44, 52, 52, 40, 48, 48, '*'], body: [head(['Tag', 'Beginn', 'Ende', 'Pause', 'Arbeit', 'Soll', 'Bemerkung'], [3, 4, 5]), ...rows] }, layout: plainTable, fontSize: 8 },
-      { text: [sheet?.signedAt ? `Bestätigt von ${sheet.signedName} am ${formatDate(sheet.signedAt.slice(0, 10))}. ` : 'Vom Mitarbeiter nicht bestätigt. ', sheet?.approvedAt ? `Abgeschlossen vom Arbeitgeber am ${formatDate(sheet.approvedAt.slice(0, 10))}. ` : '', sheet ? `Prüfsumme ${sheet.hash.slice(0, 16)}` : ''], margin: [0, 10, 0, 0], style: 'muted', fontSize: 8 },
+      { text: [sheet?.signedAt ? `Bestätigt von ${sheet.signedName} am ${formatDate(localDay(sheet.signedAt))}. ` : 'Vom Mitarbeiter nicht bestätigt. ', sheet?.approvedAt ? `Abgeschlossen vom Arbeitgeber am ${formatDate(localDay(sheet.approvedAt))}. ` : '', sheet ? `Prüfsumme ${sheet.hash.slice(0, 16)}` : ''], margin: [0, 10, 0, 0], style: 'muted', fontSize: 8 },
     ],
   })
 }
@@ -184,7 +188,7 @@ export function wageRecords(db: Db, client: Client, from: IsoDate, to: IsoDate, 
     // A correction does not make the first record late.
     let first = s
     while (first.replaces) first = { ...first, ...db.one<{ replaces: number | null; createdAt: string }>('SELECT replaces, createdAt FROM hrShifts WHERE id = ?', [first.replaces])! }
-    const recordedAt = first.createdAt.slice(0, 10)
+    const recordedAt = localDay(first.createdAt)
     return [{ employee: p.e, name: p.name, day: s.day, start: s.start, end: s.end!, pause: s.pause, minutes: s.minutes, recordedAt, late: recordedLate(s.day, recordedAt) }]
   }).sort((a, b) => a.employee.number - b.employee.number || a.start.localeCompare(b.start))
 }

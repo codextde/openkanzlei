@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { formatDate, today, year as yearOf } from '../../../core/dates.ts'
-import { advantages, type BusTrip, declarationDue, electricBus, type Energy, energyLaw, energyRelief, type EnergyRelief, type Firm, needsMonth, partOf, type Period, periodNames, periodRule, reliefDeadline, type ReliefId, reliefIds, reliefOf, usesOf } from '../../../core/tax/reliefs/energy.ts'
+import { advantages, type BusTrip, busUse, declarationDue, type Energy, energyLaw, energyRelief, type EnergyRelief, type Firm, isTransit, needsMonth, partOf, type Period, periodNames, periodRule, reliefDeadline, type ReliefId, reliefIds, reliefOf, usesOf } from '../../../core/tax/reliefs/energy.ts'
 import { firmSizes, type FirmSize } from '../../../core/tax/reliefs/stateAid.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Client, client, zCents, zDate, zId } from '../../module.ts'
@@ -125,11 +125,11 @@ export function saveUse(db: Db, owner: Client, i: UseInput, id?: number): number
   if (i.month === null && needsMonth(i.year, i)) throw new AppError(`${i.year} hat sich der Satz im Laufe des Jahres geändert. Bitte den Monat angeben.`, 'month')
   const relief = reliefOf(i.use)
   if (i.month === null && relief && periodOf(db, owner.id, i.year, relief) !== 'year') throw new AppError(`Der Antrag nach ${energyLaw.reliefs[relief].law} läuft nicht nach dem Kalenderjahr. Bitte den Monat angeben.`, 'month')
-  if (i.trip && i.use !== 'oepnv') throw new AppError('Kilometer gibt es nur für den Nahverkehr.', 'use')
+  if (i.trip && !isTransit(i.use)) throw new AppError('Kilometer gibt es nur für den Nahverkehr.', 'use')
   if (i.trip && i.trip.lineKm > i.trip.km) throw new AppError('Die begünstigten Kilometer können nicht mehr sein als alle Kilometer.', 'lineKm')
   if (id) claimed(db, owner.id, useOf(db, owner.id, id))
   claimed(db, owner.id, i)
-  const quantity = i.trip ? electricBus(i.trip).quantity : i.quantity
+  const quantity = i.trip ? busUse(i.trip).quantity : i.quantity
   if (quantity <= 0) throw new AppError('Menge fehlt', 'quantity')
   const row = { ...i, quantity, trip: i.trip ? JSON.stringify(i.trip) : null, clientId: owner.id }
   if (id) db.update('energyUse', id, row)
@@ -197,17 +197,17 @@ export function withdrawClaim(db: Db, owner: Client, i: ClaimKey): void {
 }
 
 /** Berechnungsbogen C, one vehicle at a time. */
-const busSection = (name: string | null, trip: BusTrip) => {
-  const bus = electricBus(trip)
+const busSection = (name: string | null, trip: BusTrip, energy: Energy) => {
+  const bus = busUse(trip)
   const km = (n: number) => `${n.toLocaleString('de-DE')} km`
-  return section(`Fahrzeug ${name ?? ''}`.trim(), ['Gefahren insgesamt', km(trip.km)], ['Davon begünstigte Fahrten', km(trip.lineKm)], ['Strom insgesamt', quantity(bus.total, 'strom')], ['Durchschnitt je 100 km', `${bus.average.toLocaleString('de-DE', { minimumFractionDigits: 3 })} kWh`], ['Strom für begünstigte Fahrten', quantity(bus.quantity, 'strom')])
+  return section(`Fahrzeug ${name ?? ''}`.trim(), ['Gefahren insgesamt', km(trip.km)], ['Davon begünstigte Fahrten', km(trip.lineKm)], [energy === 'strom' ? 'Strom insgesamt' : 'Getankt insgesamt', quantity(bus.total, energy)], ['Durchschnitt je 100 km', `${bus.average.toLocaleString('de-DE', { minimumFractionDigits: 3 })} ${energyLaw.energies[energy].unit}`], ['Für begünstigte Fahrten', quantity(bus.quantity, energy)])
 }
 export function energyForm(owner: Client, d: EnergyData, r: EnergyRelief): FormSection[] {
   const useName = (id: string) => energyLaw.uses.find((u) => u.id === id)!.label
   return [
     section('Antragsteller', ['Name', owner.name], ['Anschrift', addressOf(owner)], ['Telefon', owner.phone], ['Bankverbindung', owner.iban], ['Unternehmen', energyLaw.firms[d.firm]], ['Entlastungsabschnitt', r.period === 'year' ? `Kalenderjahr ${d.year}` : `${r.span} ${d.year}`]),
     ...r.rows.map((x) => section(`${energyLaw.energies[x.energy].label}: ${useName(x.use)}`, ['Menge', quantity(x.quantity, x.energy)], [`Entlastungssatz je ${energyLaw.energies[x.energy].rateUnit}`, x.rate], ['Betrag', x.amount])),
-    ...(r.id === '9c' ? d.rows.filter((x) => x.trip && (r.part === 0 || partOf(r.period, x.month!) === r.part)).map((x) => busSection(x.note, x.trip!)) : []),
+    ...d.rows.filter((x) => x.trip && reliefOf(x.use) === r.id && (r.part === 0 || partOf(r.period, x.month!) === r.part)).map((x) => busSection(x.note, x.trip!, x.energy)),
     section('Entlastung', ['Summe', r.gross], ['Selbstbehalt', r.deducted || null], ['Entlastungsbetrag', r.amount]),
     section('Dazu gehört', ['Antrag', r.form ? `Vordruck ${r.form}` : r.portal], [energyLaw.selfDeclaration.title, r.selfDeclaration && `Vordruck ${energyLaw.selfDeclaration.form}`], ['Muss beim Hauptzollamt sein bis', formatDate(d.due)]),
   ]

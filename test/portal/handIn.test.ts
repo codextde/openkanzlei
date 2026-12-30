@@ -248,7 +248,7 @@ const taxReturn = async (): Promise<number> => (await w.call('taxes.open', { cli
 /** Routes that take a file but are not a way a client hands papers to the firm: what is there instead. */
 const elsewhere: Record<string, string> = {
   'POST /documents/:clientId/:id/version': 'firm only',
-  'POST /payroll/:clientId/import/movements': 'fills the pay data of the month', 'POST /payroll/:clientId/import/people': 'fills the staff list',
+  'POST /payroll/:clientId/import/movements': 'fills the pay data of the month', 'POST /payroll/:clientId/import/people': 'fills the staff list', 'POST /payroll/:clientId/import/answers': 'fills the staff list',
   'POST /hr/file/:clientId/:employeeId': 'personnel file', 'POST /hr/receipt/:clientId': 'belongs to the trip being written', 'POST /hr/applicant/:clientId/:id': 'file of the applicant', 'POST /hr/me/upload/:job': 'trip or sick note of an employee',
   'POST /bank/:clientId/import': 'becomes the lines of the bank list', 'POST /bank/:clientId/archive': 'archive of the bank', 'POST /public/:clientId/bank': 'becomes the lines of the municipal cash office',
   'POST /cash/:clientId/:bookId/import': 'closings in the cash book', 'POST /cash/:clientId/import': 'archive of the till', 'POST /industry/retail/:clientId/import': 'becomes the settlements',
@@ -256,8 +256,10 @@ const elsewhere: Record<string, string> = {
   'POST /taxes/:clientId/assessment-file': 'assessment that is being entered', 'POST /taxes/:clientId/:id/upload': 'papers of the return', 'POST /elster/:clientId/:id/assessment': 'assessment of the filing', 'POST /elster/:clientId/:id/manual': 'proof of the filing', 'POST /elster/certificate': 'firm only',
   'POST /withholding/:clientId/certificates/:id/file': 'certificate of the contractor', 'POST /assets/:clientId/:id/files': 'papers of the asset', 'POST /opos/:clientId/confirmations/:id/answer': 'balance confirmation',
   'POST /closing/:clientId/:yearId/file': 'papers of the annual accounts', 'POST /closing/:clientId/taxonomy/:version': 'firm only', 'POST /audit/:clientId/papers/:id': 'audit file', 'POST /audit/:clientId/request/:id/answer': 'audit file',
+  'POST /cash/:clientId/archive/:id/lists': 'revocation list beside the export', 'POST /cash/:clientId/archive/:id/root': 'root certificate of the firm', 'POST /reliefs/:clientId/platform-sellers': 'firm only', 'POST /propertyTax/municipal': 'firm only',
+  'POST /public/:clientId/proof/:id': 'proof beside the service', 'POST /public/:clientId/frame': 'becomes the chart of accounts',
   'POST /exchange/:clientId/import': 'becomes postings, checked before', 'POST /assistant/:clientId/ask': 'stores nothing', 'POST /assistant/:clientId/letter.pdf': 'stores nothing',
-  'POST /practice/post': 'firm only', 'POST /practice/papers/:kind/:id': 'firm only', 'POST /legal/matters/:id/documents': 'firm only', 'POST /legal/rulings': 'firm only', 'POST /legal/papers': 'firm only', 'POST /legal/laws/:id/version': 'firm only', 'POST /legal/matters/:id/dictations': 'firm only', 'POST /system/import/:id/:file': 'firm only', 'POST /ledger/charts/import': 'firm only',
+  'POST /practice/post': 'firm only', 'POST /practice/papers/:kind/:id': 'firm only', 'POST /legal/matters/:id/documents': 'firm only', 'POST /legal/messages': 'firm only', 'POST /legal/comments/read': 'firm only', 'POST /legal/books': 'firm only', 'POST /legal/laws/state': 'firm only', 'POST /legal/rulings': 'firm only', 'POST /legal/papers': 'firm only', 'POST /legal/laws/:id/version': 'firm only', 'POST /legal/matters/:id/dictations': 'firm only', 'POST /system/import/:id/:file': 'firm only', 'POST /ledger/charts/import': 'firm only',
 }
 
 describe('nothing a client sends ends up where nobody looks', () => {

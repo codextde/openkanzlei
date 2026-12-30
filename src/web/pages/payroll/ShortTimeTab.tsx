@@ -83,7 +83,7 @@ function CaseForm({ data, value, onClose }: { data: Data; value: Case | null; on
           <Field label={seasonal ? 'Beginn' : 'Bewilligt ab'}><DateInput value={v.start} onChange={(start) => start && set({ start })} /></Field>
           <Field label={seasonal ? 'Ende' : 'Bewilligt bis'} hint={seasonal ? 'Leer: gilt weiter' : undefined}><DateInput value={v.end} onChange={(end) => set({ end })} /></Field>
           <Field label="Kug-Nummer" hint="K und acht Ziffern, steht im Bescheid"><TextInput value={v.kugNumber} onChange={(n) => set({ kugNumber: n || null })} /></Field>
-          <Field label="Arbeitsausfall-Nummer" hint="Beginnt mit AA"><TextInput value={v.caseNumber} onChange={(n) => set({ caseNumber: n || null })} /></Field>
+          <Field label="Arbeitsausfall-Nummer" hint="AA- und bis zu vier Ziffern, steht im Bescheid"><TextInput value={v.caseNumber} onChange={(n) => set({ caseNumber: n || null })} /></Field>
           <Field label="Betriebsnummer"><TextInput value={v.companyNumber} maxLength={8} onChange={(companyNumber) => set({ companyNumber })} /></Field>
         </Fields>
         <Field label="Anschrift der Agentur für Arbeit"><TextArea rows={3} value={v.agency} onChange={(agency) => set({ agency: agency || null })} /></Field>

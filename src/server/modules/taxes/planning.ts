@@ -56,6 +56,8 @@ export interface PrepaymentPlan {
   question?: string
   quarters: PlanQuarter[]
   proposal: PlanQuarter[]
+  /** Several towns ask for the trade tax: the amounts are their sums and have to be set town by town. */
+  shared: boolean
   /** lower: ask for less. raise: the office may ask for more. fits: nothing to do. late: all dates are over. */
   advice: 'lower' | 'raise' | 'fits' | 'late'
   text: string
@@ -224,11 +226,11 @@ function prepaymentPlan(db: Db, owner: Client, tax: PlanTax, year: number, metho
   const found = expectedTax(db, owner, tax, year, method)
   if (!found) return null
   const now = today()
-  const rows = new Map(db.all<DueRow & { paid: number }>("SELECT d.*, (SELECT COUNT(*) FROM taxPayments p WHERE p.dueId = d.id) AS paid FROM taxDues d WHERE clientId = ? AND tax = ? AND year = ? AND kind = 'prepayment'", [owner.id, tax, year]).map((r) => [r.quarter, r]))
+  const rows = Map.groupBy(db.all<DueRow & { paid: number }>("SELECT d.*, (SELECT COUNT(*) FROM taxPayments p WHERE p.dueId = d.id) AS paid FROM taxDues d WHERE clientId = ? AND tax = ? AND year = ? AND kind = 'prepayment'", [owner.id, tax, year]), (r) => r.quarter)
   const quarters = prepayments(tax, year, placeOf(db, owner.id)).map((d, i): PlanQuarter => {
-    const row = rows.get(i + 1)
-    const due = row?.due ?? d.due
-    return { quarter: i + 1, due, fixed: due < now || Boolean(row?.paid), main: row?.main ?? 0, soli: row?.soli ?? 0, church: row?.church ?? 0 }
+    const set = rows.get(i + 1) ?? []
+    const due = set[0]?.due ?? d.due
+    return { quarter: i + 1, due, fixed: due < now || set.some((r) => r.paid), main: sum(set.map((r) => r.main)), soli: sum(set.map((r) => r.soli)), church: sum(set.map((r) => r.church)) }
   })
   const add = (list: Amounts[]): Amounts => ({ main: sum(list.map((q) => q.main)), soli: sum(list.map((q) => q.soli)), church: sum(list.map((q) => q.church)) })
   const set = add(quarters)
@@ -236,7 +238,7 @@ function prepaymentPlan(db: Db, owner: Client, tax: PlanTax, year: number, metho
   const proposal = propose(tax, quarters, found.amounts)
   const open = quarters.some((q) => !q.fixed)
   const step = tax === 'gewst' ? limits.tradePrepaymentQuarter : limits.prepaymentQuarter
-  const plan = { tax, set, expected: found.amounts, difference, basis: found.basis, question: found.question, quarters, proposal }
+  const plan = { tax, set, expected: found.amounts, difference, basis: found.basis, question: found.question, quarters, proposal, shared: new Set([...rows.values()].flat().map((r) => r.town)).size > 1 }
   // § 37 Abs. 3 Satz 3 EStG: 15 months after the end of the year.
   const until = endOfMonth(addMonths(makeDate(year, 12, 1), 15))
   if (Math.abs(difference) < step * 4) return { ...plan, advice: 'fits', text: 'Die festgesetzten Vorauszahlungen passen zur erwarteten Steuer.' }

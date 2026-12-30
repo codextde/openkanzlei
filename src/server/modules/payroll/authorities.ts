@@ -59,7 +59,12 @@ const minus = (a: Groups, b: Groups): Groups => Object.fromEntries([...new Set([
 const plus = (a: Groups, b: Groups): Groups => minus(a, Object.fromEntries(Object.entries(b).map(([k, v]) => [k, -v])))
 
 /** Contributions of a month: locked, or expected from the data so far or from the month before. */
-export type MonthGroups = { groups: Map<string, Groups>; final: boolean }
+export type MonthGroups = {
+  groups: Map<string, Groups>
+  final: boolean
+  /** Contributions of the month before as they are locked, once somebody asked. */
+  before?: Map<string, Groups> | null
+}
 export function monthGroups(db: Db, client: Client, month: string): MonthGroups {
   const settings = payrollSettings(client)
   const last = lastLocked(db, client.id)
@@ -73,13 +78,15 @@ export function monthGroups(db: Db, client: Client, month: string): MonthGroups 
 }
 
 /** Beitragsnachweise of a month, one for each insurer. */
-export function statements(db: Db, client: Client, month: string, { groups, final }: MonthGroups = monthGroups(db, client, month)): StatementView[] {
+export function statements(db: Db, client: Client, month: string, known: MonthGroups = monthGroups(db, client, month)): StatementView[] {
+  const { groups, final } = known
   const settings = payrollSettings(client)
   const rows = new Map(db.all<StatementRow>('SELECT * FROM payStatements WHERE clientId = ? AND month = ?', [client.id, month]).map((r) => [r.insurer, r]))
   const before = nextMonth(month, -1)
   const previous = db.all<StatementRow>('SELECT * FROM payStatements WHERE clientId = ? AND month = ?', [client.id, before])
   const last = lastLocked(db, client.id)
-  const finalBefore = last && before <= last ? contributions(paidIn(db, client.id, before, before)) : null
+  if (known.before === undefined) known.before = last && before <= last ? contributions(paidIn(db, client.id, before, before)) : null
+  const finalBefore = known.before
   const carry = new Map<string, Groups>()
   if (finalBefore) for (const row of previous) carry.set(row.insurer, minus(finalBefore.get(row.insurer) ?? {}, (JSON.parse(row.groups) as Stored).own))
   const dates = { firm: statementDates(month), payer: payerDates(payDate(month, settings.payDay)) }
@@ -160,7 +167,8 @@ export function wageTaxReturnOf(db: Db, client: Client, month: string, withOpen 
   const fields = lsta.forms[year >= 2027 ? '2027' : '2026'].kennzahlen as { kz: string; label: string; type: string }[]
   const { due, statutory } = wageTaxReturn({ year, rhythm: settings.taxRhythm, number }, placeOf(db, client.id))
   return {
-    ...figures, byHand: unplacedWageTax(year, figures.values), period: p.period, label: p.label, due, moved: due === statutory ? null : statutory, complete: Boolean(last && last >= p.to), preview,
+    ...figures, // A yearly settlement can turn the kept tax of a crew negative, which the message does not take.
+    byHand: [...unplacedWageTax(year, figures.values), ...((figures.values['33'] ?? 0) < 0 ? ['33'] : [])], period: p.period, label: p.label, due, moved: due === statutory ? null : statutory, complete: Boolean(last && last >= p.to), preview,
     filing: filing && { id: filing.id, status: filing.status, ticket: filing.ticket, sentAt: filing.sentAt }, outdated: filing !== null && !preview && filing.amount !== figures.total,
     lines: fields.filter((f) => figures.values[f.kz] || ['86', '42', '49', '83'].includes(f.kz)).map((f) => ({ kz: f.kz, label: f.label, amount: figures.values[f.kz] ?? 0, count: f.type === 'count' })),
   }

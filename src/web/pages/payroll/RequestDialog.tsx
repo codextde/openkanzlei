@@ -29,18 +29,19 @@ export function RequestDialog({ data, draft, onClose, onSaved }: { data: Request
   const save = api.payroll.saveRequest.useMutation({ success: 'Gespeichert', onSuccess: (id) => onSaved(kind === 'pension' ? null : id) })
 
   const info = kind === 'pension' ? null : requestKinds[kind]
-  const monthly = !info || info.period === 'months'
+  const monthly = !info || info.period === 'months' || info.period === 'month'
+  const one = info?.period === 'month'
   const person = data.people.find((p) => p.id === employeeId)
   const answers: Answers = kind === 'pension' ? {} : { ...firstAnswers(kind, person ?? { payType: '2', activity: null }, data.firm), ...own }
   const set = (key: string, value: Answers[string]) => setOwn({ ...own, [key]: value })
   const pick = (next: Kind) => {
     setKind(next)
     setOwn({})
-    const months = next === 'pension' || requestKinds[next].period === 'months'
+    const months = next === 'pension' || requestKinds[next].period === 'months' || requestKinds[next].period === 'month'
     if (months !== monthly) (setStart(null), setEnd(null))
   }
-  const from = start ?? (monthly ? recent[1]!.value : null)
-  const to = kind === 'pension' ? from && endOfMonth(from) : monthly ? endOfMonth(end ?? from!) : info!.period === 'day' ? (end && start && end >= start ? end : from) : end
+  const from = start ?? (monthly ? recent[1]!.value : kind === 'work' ? (person?.end ?? null) : null)
+  const to = kind === 'pension' || one ? from && endOfMonth(from) : monthly ? endOfMonth(end ?? from!) : info!.period === 'day' ? (end && start && end >= start ? end : from) : end
   const questions = kind === 'pension' ? [] : asked(kind, answers)
   const checks = questions.filter((q) => q.type === 'yes')
   const first = kind === 'pension' ? from && `${endOfMonth(from)}` : from
@@ -50,13 +51,13 @@ export function RequestDialog({ data, draft, onClose, onSaved }: { data: Request
         <Fields>
           {!draft.id && <Field label="Art"><Select value={kind} onChange={pick} options={titles} /></Field>}
           <Field label="Mitarbeiter"><Select value={employeeId} onChange={setEmployee} options={data.people.map((p) => ({ value: p.id, label: p.name }))} /></Field>
-          {kind === 'pension' ? <Field label={pension.label}><Select value={from!.slice(0, 8) + '01'} onChange={setStart} options={recent} /></Field>
+          {kind === 'pension' || one ? <Field label={info?.label ?? pension.label}><Select value={from!.slice(0, 8) + '01'} onChange={setStart} options={recent} /></Field>
             : monthly ? (
               <>
                 <Field label="Von Monat"><Select value={from!.slice(0, 8) + '01'} onChange={(v) => (setStart(v), end && end < v && setEnd(null))} options={recent} /></Field>
                 <Field label="Bis Monat"><Select value={to!.slice(0, 8) + '01'} onChange={(v) => setEnd(endOfMonth(v))} options={recent.filter((m) => m.value >= from!.slice(0, 7))} /></Field>
               </>
-            ) : <Field label={info!.period === 'range' ? `${info!.label} von` : info!.label}><DateInput value={start} onChange={setStart} /></Field>}
+            ) : <Field label={info!.period === 'range' ? `${info!.label} von` : info!.label}><DateInput value={from} onChange={setStart} /></Field>}
           {info?.period === 'range' && <Field label="Bis"><DateInput value={end} onChange={setEnd} /></Field>}
           {questions.filter((q) => q.type !== 'yes').map((q) => <Field key={q.key} label={q.label} hint={q.hint}><Answer q={q} value={answers[q.key] ?? null} set={(v) => set(q.key, v)} /></Field>)}
         </Fields>
@@ -70,6 +71,7 @@ function Answer({ q, value, set }: { q: Question; value: Answers[string]; set: (
   if (q.type === 'choice') return <Select value={value as string | null} onChange={(v) => set(v || null)} options={q.key === 'sector' ? Object.entries(q.options!).map(([value, label]) => ({ value, label })) : q.options!} />
   if (q.type === 'date') return <DateInput value={value as string | null} onChange={set} />
   if (q.type === 'money') return <MoneyInput value={value as number | null} onChange={set} />
+  if (q.type === 'hours') return <NumberInput digits={2} min={0} max={99} value={value as number | null} onChange={set} />
   if (q.type === 'number') return <NumberInput digits={0} value={value as number | null} onChange={set} />
   return <TextInput value={value as string | null} onChange={(v) => set(v || null)} />
 }

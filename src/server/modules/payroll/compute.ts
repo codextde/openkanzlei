@@ -206,9 +206,10 @@ export class Case {
     const tariff = tariffMonth({ client, settings, tariffs: this.shared.tariffs, history, absences: absent, known: this.known, month, segments, level: other.level })
     const common = { month, employee: e, partial: tariff?.calendar || retirementPhase(e, month) === 'leave' ? 'calendar' : settings.partial, plans, canteen: settings.canteen, year: state, wageType: (nr: string) => this.shared.types.get(nr) } satisfies Partial<LineInput>
     const entries: Entry[] = [...(days.calendar ? recurring.filter(inMonth) : []), ...(other.agreed ? [] : this.#movements.filter((m) => m.month === month && !(other.full && replaced.has(m.nr)) && !(other.level && e.payKind === 'salary' && m.nr === '1010')))]
-    const topUpEntry = other.full || other.agreed ? undefined : entries.find((m) => m.nr === '6031')
-    const top = topUpEntry && sickPayTopUp({ person: this, e, month, days, absences: absent, entry: topUpEntry, table: this.shared.tariffs.find((t) => t.id === e.tariff?.table) })
-    const built = buildLines({ ...common, days, segments, entries, sickTopUp: top?.topUp ?? null, maternity: this.#subsidy(month, days), construction: constructionOf(this, e, month), tariff })
+    const own = recurring.filter((r) => r.nr === '6031' && inMonth(r) && days.calendar)
+    const topUpEntries = other.full || other.agreed ? [] : own.length > 1 ? own : entries.filter((m) => m.nr === '6031').slice(0, 1)
+    const top = topUpEntries.length > 0 && sickPayTopUp({ person: this, e, month, days, absences: absent, entries: topUpEntries, table: this.shared.tariffs.find((t) => t.id === e.tariff?.table) })
+    const built = buildLines({ ...common, days, segments, entries, sickTopUp: top ? top.topUp : null, maternity: this.#subsidy(month, days), construction: constructionOf(this, e, month), tariff })
 
     // A normal month: no absences, no movements, one-time pay spread over the year.
     const normal = buildLines({ ...common, days: monthDays({ ...e, start: `${month}-01`, end: null }, month), segments: [{ from: `${month}-01`, salary: e.salary }], entries: recurring.filter((r) => !r.months), tariff: tariff && { ...tariff, yearly: null, ...(tariff.official ? { official: { ...tariff.official, yearly: null } } : {}), allowances: tariff.allowances.map((a) => ({ ...a, segments: a.segments.slice(-1) })) } }).lines
@@ -221,7 +222,7 @@ export class Case {
     const usual = weekHours(e) || e.payKind === 'salary' ? regularSv + Math.round(yearly / 12) : built.lines.filter((l) => l.kind === 'earning' && l.sv !== 'frei' && l.sv !== 'einmal').reduce((n, l) => n + l.amount, 0)
 
     const insurer = ratesFor(e, month)
-    const warnings = [...built.warnings, ...(top?.warnings ?? []), ...averageHints(days, month, this.#movements), ...commuterProblems(e.commuter, e, month), ...inboundProblems(e.inbound, month), ...abroadWarnings(e, days, built.lines.some((l) => l.sv === 'einmal' && l.amount > 0))]
+    const warnings = [...built.warnings, ...(top ? top.warnings : []), ...averageHints(days, month, this.#movements), ...commuterProblems(e.commuter, e, month), ...inboundProblems(e.inbound, month), ...abroadWarnings(e, days, built.lines.some((l) => l.sv === 'einmal' && l.amount > 0))]
     if (e.personGroup && !insurer && (!foreign || foreign.insured)) warnings.push('Die Krankenkasse fehlt. Gerechnet ist mit dem durchschnittlichen Zusatzbeitrag.')
     // One-time pay is taxed with the pay of the whole year (§ 39b Abs. 3 EStG).
     const first = [...this.known.keys(), month].filter((m) => m.startsWith(`${year}-`)).sort()[0]!
@@ -239,6 +240,8 @@ export class Case {
       usualTaxable: Math.max(0, usualTaxable), usualPay: Math.max(0, usual),
       monthsLeft: Math.max(0, (e.end && e.end.slice(0, 4) < String(year) ? 0 : lastMonth) - Number(month.slice(5))),
       retirementBefore: [...this.known].flatMap(([m, { slip: s }]) => (m < month && s.partialRetirement ? [{ month: m, pay: s.partialRetirement }] : [])),
+      ...(e.sea ? { seaBefore: [...this.known].flatMap(([m, { slip: s }]) => (m < month && m >= e.start.slice(0, 7) && s.sea?.pay ? [{ month: m, pay: s.sea.pay, days: s.sea.days }] : [])).sort((a, b) => a.month.localeCompare(b.month)) } : {}),
+      creditBefore: [...this.known].flatMap(([m, { slip: s }]) => (m < month && s.timeCredit ? [{ month: m, pay: s.timeCredit }] : [])),
       claims: this.claims(month), loans: this.loans(month), lateTaxable, settle: month.endsWith('-12') && !Object.keys(other).length ? this.#settle(year, e) : null, warnings,
     })
     if (built.construction) slip.construction = built.construction

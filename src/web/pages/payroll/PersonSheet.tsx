@@ -16,7 +16,7 @@ import { SocialCertificates } from './SocialCertificates.tsx'
 
 type Tab = 'person' | 'contract' | 'tax' | 'social' | 'pay' | 'slips' | 'files' | 'history'
 /** Which tab a finding belongs to. */
-const tabOf = (field: string): Tab => (/^(tax|factor|child|church|spouse|allow|addition|mainJob|elstam|activePension|car|bike|abroad|commuter|inbound)/.test(field) && field !== 'children' ? 'tax' : /^(sv|insurer|personGroup|contribution|activity|hazard|parent|children|private|pensionFund|otherJobs|jobs|disability)/.test(field) ? 'social' : /^(kind|start|end|limited|salary|netPay|tariff|official|week|vacation|costs|job|construction|minWage|pension|partialRetirement)/.test(field) ? 'contract' : 'person')
+const tabOf = (field: string): Tab => (/^(tax|factor|child|church|spouse|allow|addition|mainJob|elstam|activePension|car|bike|abroad|commuter|inbound)/.test(field) && field !== 'children' ? 'tax' : /^(sv|insurer|personGroup|contribution|activity|hazard|parent|children|private|pensionFund|otherJobs|jobs|disability)/.test(field) ? 'social' : /^(kind|start|end|limited|salary|netPay|tariff|official|week|vacation|costs|job|construction|minWage|pension|partialRetirement|timeCredit|sea$)/.test(field) ? 'contract' : 'person')
 
 export function PersonSheet({ id, onClose }: { id: number; onClose: () => void }) {
   const client = useClient()
@@ -39,7 +39,7 @@ function Loaded({ person: p, onClose }: { person: Person; onClose: () => void })
   const remove = api.payroll.removePerson.useMutation({ success: 'Gelöscht', onSuccess: onClose })
   const r = { ...p.record, ...patch }
   const dirty = Object.entries(patch).some(([k, v]) => JSON.stringify(v) !== JSON.stringify(p.record[k as keyof EmployeeRecord]))
-  const form: FormProps = { r, set: (change) => setPatch({ ...patch, ...change }), disabled: !mayWrite, from }
+  const form: FormProps = { r, set: (change) => setPatch({ ...patch, ...change }), disabled: !mayWrite, from, away: p.away }
   const paid = from && p.lastLocked && from.slice(0, 7) <= p.lastLocked
   const close = async () => {
     if (!dirty || (await confirm({ title: 'Änderungen verwerfen', text: 'Die Eingaben sind noch nicht gespeichert.', action: 'Verwerfen', danger: true }))) onClose()
@@ -60,6 +60,7 @@ function Loaded({ person: p, onClose }: { person: Person; onClose: () => void })
         <Menu trigger={(t) => <Button {...t}>Mehr</Button>} items={[
           p.slips.length > 0 && { label: 'Verdienstbescheinigung', icon: FileText, href: file(client.id, `income/${p.id}`) },
           p.record.partialRetirement?.model === 'block' && p.lastLocked !== null && { label: 'Wertguthaben Altersteilzeit', icon: FileText, href: file(client.id, `retirement/${p.id}?month=${p.lastLocked}`) },
+          p.record.timeCredit && p.lastLocked !== null && { label: 'Wertguthaben', icon: FileText, href: file(client.id, `time-credit/${p.id}?month=${p.lastLocked}`) },
           p.slips.length > 0 && { label: 'Angaben zur Arbeitsbescheinigung', icon: FileText, href: file(client.id, `employer/${p.id}`) },
           mayWrite && { label: 'Vortrag aus anderem Lohnprogramm', onSelect: () => setCarry(true) },
           mayRemove && { label: 'Löschen', icon: Trash2, danger: true, disabled: p.slips.length > 0, onSelect: () => void confirm({ title: `${p.name} löschen`, text: 'Alle Angaben und Bewegungsdaten gehen verloren.', action: 'Löschen', danger: true }).then((ok) => ok && remove.mutate({ clientId: client.id, id: p.id })) },
@@ -133,8 +134,8 @@ function Files({ person: p, mayWrite }: { person: Person; mayWrite: boolean }) {
 }
 
 const labels: Partial<Record<keyof EmployeeRecord, string>> = {
-  firstName: 'Vorname', lastName: 'Nachname', street: 'Straße', zip: 'Postleitzahl', city: 'Ort', email: 'E-Mail', phone: 'Telefon', kind: 'Beschäftigung', start: 'Eintritt', trainingFrom: 'Beginn der Ausbildung', end: 'Austritt', endReason: 'Grund des Austritts', jobTitle: 'Tätigkeit', department: 'Abteilung', payKind: 'Vergütung', salary: 'Gehalt', tariff: 'Einstufung', official: 'Beamter: Laufbahn, Familie, Zulagen', week: 'Arbeitszeit', vacationDays: 'Urlaubstage', costs: 'Kostenstellen',
-  taxMode: 'Besteuerung', taxIdNumber: 'Steuer-ID', taxClass: 'Steuerklasse', factor: 'Faktor', childAllowance: 'Kinderfreibeträge', church: 'Kirchensteuer', spouseChurch: 'Kirche Ehepartner', allowance: 'Freibetrag', addition: 'Hinzurechnung', mainJob: 'Hauptbeschäftigung', elstamDate: 'ELStAM verglichen', activePension: 'Aktivrente', svNumber: 'SV-Nummer', insurer: 'Krankenkasse', personGroup: 'Personengruppe', contributionGroup: 'Beitragsgruppen', activityKey: 'Tätigkeitsschlüssel', hazardClass: 'Gefahrtarifstelle', parent: 'Elterneigenschaft', otherJobs: 'Weitere Beschäftigung', jobs: 'Weitere Beschäftigungen', children: 'Kinder', privateHealth: 'Private Krankenversicherung', privateCare: 'Private Pflegeversicherung', disability: 'Behinderung', pension: 'Betriebsrente', partialRetirement: 'Altersteilzeit', abroad: 'Auslandseinsätze', commuter: 'Grenzgänger', inbound: 'Entsandt nach Deutschland', netPay: 'Nettolohn', iban: 'IBAN', payBy: 'Auszahlung', car: 'Firmenwagen', bike: 'Dienstrad', construction: 'Sozialkasse', minWageGroup: 'Mindestlohn der Branche', notes: 'Notizen',
+  firstName: 'Vorname', lastName: 'Nachname', street: 'Straße', zip: 'Postleitzahl', city: 'Ort', email: 'E-Mail', phone: 'Telefon', kind: 'Beschäftigung', start: 'Eintritt', trainingFrom: 'Beginn der Ausbildung', end: 'Austritt', endReason: 'Grund des Austritts', endGiven: 'Kündigung oder Vereinbarung vom', jobTitle: 'Tätigkeit', department: 'Abteilung', payKind: 'Vergütung', salary: 'Gehalt', tariff: 'Einstufung', official: 'Beamter: Laufbahn, Familie, Zulagen', week: 'Arbeitszeit', vacationDays: 'Urlaubstage', costs: 'Kostenstellen',
+  taxMode: 'Besteuerung', taxIdNumber: 'Steuer-ID', taxClass: 'Steuerklasse', factor: 'Faktor', childAllowance: 'Kinderfreibeträge', church: 'Kirchensteuer', spouseChurch: 'Kirche Ehepartner', allowance: 'Freibetrag', addition: 'Hinzurechnung', mainJob: 'Hauptbeschäftigung', elstamDate: 'ELStAM verglichen', activePension: 'Aktivrente', svNumber: 'SV-Nummer', insurer: 'Krankenkasse', personGroup: 'Personengruppe', contributionGroup: 'Beitragsgruppen', activityKey: 'Tätigkeitsschlüssel', hazardClass: 'Gefahrtarifstelle', family: 'Angehörige des Arbeitgebers', seasonal: 'Saisonarbeit', birthCountry: 'Geburtsland', parent: 'Elterneigenschaft', otherJobs: 'Weitere Beschäftigung', jobs: 'Weitere Beschäftigungen', children: 'Kinder', privateHealth: 'Private Krankenversicherung', privateCare: 'Private Pflegeversicherung', disability: 'Behinderung', pension: 'Betriebsrente', partialRetirement: 'Altersteilzeit', timeCredit: 'Wertguthaben', sea: 'Seefahrt', abroad: 'Auslandseinsätze', commuter: 'Grenzgänger', inbound: 'Entsandt nach Deutschland', netPay: 'Nettolohn', iban: 'IBAN', payBy: 'Auszahlung', car: 'Firmenwagen', bike: 'Dienstrad', construction: 'Sozialkasse', minWageGroup: 'Mindestlohn der Branche', notes: 'Notizen',
 }
 const shown = (key: string, value: unknown): string => {
   if (value === null || value === '') return 'leer'

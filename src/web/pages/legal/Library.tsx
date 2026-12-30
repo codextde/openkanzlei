@@ -6,6 +6,8 @@ import { api } from '../../api.ts'
 import { useMe } from '../../context.tsx'
 import { Badge, Button, Callout, Card, confirm, Empty, Menu, Page, Progress, Spinner, Table, Tabs } from '../../kit/index.ts'
 import { AddLaws, type LibraryData, useLoader } from './AddLaws.tsx'
+import { Books } from './Books.tsx'
+import { Comments } from './Comments.tsx'
 import { lawHref } from './lawPlace.ts'
 import { Results, SearchBar } from './LibrarySearch.tsx'
 import { PaperForm, Papers } from './Papers.tsx'
@@ -13,7 +15,8 @@ import { Rulings } from './Rulings.tsx'
 import { Watches } from './Watches.tsx'
 
 type Law = LibraryData['laws'][number]
-type Tab = 'gesetze' | 'erlasse' | 'urteile' | 'beobachtet'
+const tabs = ['erlasse', 'urteile', 'kommentar', 'werke', 'beobachtet'] as const
+type Tab = 'gesetze' | (typeof tabs)[number]
 const title = 'Gesetze und Urteile'
 const place = (tab: Tab) => (tab === 'gesetze' ? '/gesetze' : `/gesetze?ansicht=${tab}`)
 
@@ -25,7 +28,7 @@ export default function Library() {
   const [adding, setAdding] = useState(false)
   const { data, error } = api.legal.library.use()
   const loader = useLoader()
-  const tab = (['erlasse', 'urteile', 'beobachtet'] as const).find((t) => t === params.get('ansicht')) ?? 'gesetze'
+  const tab = tabs.find((t) => t === params.get('ansicht')) ?? 'gesetze'
   if (error) return <Page title={title}><Card><Empty title={error.message} /></Card></Page>
   if (!data) return <Page title={title}><Spinner /></Page>
   const search = (next: string) => {
@@ -38,8 +41,8 @@ export default function Library() {
       {loader.state && <Card><p className="mb-2">{loader.state.done + 1} von {loader.state.total} Gesetzen wird geladen</p><Progress value={loader.state.done / loader.state.total} /></Card>}
       {text.trim() ? <Results text={text} mayChange={data.mayChange} onLoad={(slug) => loader.add([{ slug, title: '' }])} /> : (
         <>
-          <Tabs value={tab} onChange={(v) => navigate(place(v))} items={[{ value: 'gesetze', label: 'Gesetze', count: data.laws.length }, { value: 'erlasse', label: 'Erlasse und Landesrecht', count: data.papers.length }, { value: 'urteile', label: 'Entscheidungen', count: data.rulings }, { value: 'beobachtet', label: 'Beobachtet', count: data.watches }]} />
-          {tab === 'urteile' ? <Rulings feed={data.feed} mayChange={data.mayChange} /> : tab === 'erlasse' ? <Papers library={data} onAdd={() => setAdding(true)} /> : tab === 'beobachtet' ? <Watches /> : <Laws data={data} busy={Boolean(loader.state)} onAdd={() => setAdding(true)} onLoad={loader.load} />}
+          <Tabs value={tab} onChange={(v) => navigate(place(v))} items={[{ value: 'gesetze', label: 'Gesetze', count: data.laws.length }, { value: 'erlasse', label: 'Erlasse und Landesrecht', count: data.papers.length }, { value: 'urteile', label: 'Entscheidungen', count: data.rulings }, { value: 'kommentar', label: 'Kanzleikommentar', count: data.comments }, { value: 'werke', label: 'Verlagswerke', count: data.books }, { value: 'beobachtet', label: 'Beobachtet', count: data.watches }]} />
+          {tab === 'urteile' ? <Rulings feed={data.feed} mayChange={data.mayChange} /> : tab === 'erlasse' ? <Papers library={data} onAdd={() => setAdding(true)} /> : tab === 'kommentar' ? <Comments chosen={Number(params.get('nr')) || null} /> : tab === 'werke' ? <Books chosen={Number(params.get('werk')) || null} part={Number(params.get('stelle')) || null} /> : tab === 'beobachtet' ? <Watches /> : <Laws data={data} busy={Boolean(loader.state)} onAdd={() => setAdding(true)} onLoad={loader.load} />}
         </>
       )}
       {adding && tab === 'erlasse' && <PaperForm onClose={() => setAdding(false)} />}

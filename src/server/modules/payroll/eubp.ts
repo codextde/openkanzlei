@@ -1,13 +1,14 @@
-import { endOfMonth, formatMonth, today } from '../../../core/dates.ts'
+import { endOfMonth, formatMonth, localDay, localTime, today } from '../../../core/dates.ts'
 import { elsterTaxNumber } from '../../../core/elster/taxnumber.ts'
 import { MINIJOB_CENTER, yearParams } from '../../../core/payroll/params.ts'
 import { checkEubp, type EubpFinding, eubpReceiver, type EubpRecord, type EubpValues, writeRecord } from '../../../core/payroll/eubpFormat.ts'
-import { statementParts, voluntaryParts } from '../../../core/payroll/eubpRules.ts'
-import { personValues, slipValues } from '../../../core/payroll/eubpWages.ts'
+import { personValues, type SlipContext, slipValues } from '../../../core/payroll/eubpWages.ts'
 import { monthDays } from '../../../core/payroll/month.ts'
 import { creditSteps } from '../../../core/payroll/partialRetirement.ts'
+import { type CreditMonth, creditRows, timeCreditState } from '../../../core/payroll/timeCredit.ts'
 import type { Slip } from '../../../core/payroll/slip.ts'
 import type { Db } from '../../db.ts'
+import { statementSums } from '../../../core/payroll/svBuild.ts'
 import { AppError, type Client } from '../../module.ts'
 import { clientSetting, type FiscalYear } from '../clients/index.ts'
 import { getChart } from '../ledger/chart.ts'
@@ -47,11 +48,8 @@ export interface EubpFile {
 const certificateFields = new Set(['PROD-ID', 'MOD-ID'])
 export const isCertificate = (f: EubpFinding) => f.record === 'DSKO' && certificateFields.has(f.field)
 
-/** 17 digits, down to the millisecond, which must not be zero. */
-const stamp = (at: string | Date): string => {
-  const digits = (typeof at === 'string' ? at : at.toISOString()).replace(/\D/g, '').slice(0, 17).padEnd(17, '0')
-  return digits.endsWith('000') ? `${digits.slice(0, 14)}001` : digits
-}
+/** 17 digits of German time, down to the millisecond, which must not be zero. */
+const stamp = (at: string | Date): string => `${localTime(at).replace(/\D/g, '')}${String(new Date(at).getMilliseconds() || 1).padStart(3, '0')}`
 const split = (text: string, size: number): string[] => [text.slice(0, size), text.slice(size, 2 * size), text.slice(2 * size, 3 * size)]
 
 interface Frame {
@@ -91,7 +89,6 @@ interface StoredSlip {
   replaces: number | null
   lockedAt: string
 }
-const statementField: Record<string, keyof typeof statementParts | keyof typeof voluntaryParts> = { '1000': 'kvbeitr1', '3000': 'kvbeitr3', '0001': 'pvbeitr', '0100': 'rvbeitr1', ZBP: 'zbp', '0010': 'avbeitr1', '0300': 'rvbeitr3', '0050': 'insgu', '0020': 'avbeitr2', U1: 'u1', U2: 'u2', '6000': 'kvbeitr6', '0500': 'rvbeitr5', St: 'beitr', '9000': 'kvbeitrf', PVF: 'pvbeitrf', ZBF: 'zbf' }
 /** The same groups in the blocks for estimated and carried contributions. */
 const blockField: Record<string, string> = { '1000': 'kv1', '3000': 'kv3', '0001': 'pv', '0100': 'rv1', ZBP: 'zbp', '0010': 'av1', '0300': 'rv3', '0050': 'inso', '0020': 'av2', U1: 'u1', U2: 'u2', '6000': 'kv6', '0500': 'rv5', St: 'beitr', '9000': 'kvf', PVF: 'pvf', ZBF: 'zbf' }
 const block = (groups: Groups, end: string): EubpValues[] => (Object.values(groups).some(Boolean) ? [Object.fromEntries(Object.entries(groups).map(([code, amount]): [string, number] => [`${blockField[code]}${end}`, amount]))] : [])
@@ -104,12 +101,11 @@ function statementRecords(db: Db, client: Client, months: string[], mandant: str
     if (!s.submittedAt) open++
     const stored = db.value<string>('SELECT groups FROM payStatements WHERE clientId = ? AND insurer = ? AND month = ?', [client.id, s.insurer, month])
     const parts = stored ? (JSON.parse(stored) as Stored) : { own: {}, carry: {} }
-    const amounts = Object.fromEntries(s.groups.map((g) => [statementField[g.code]!, g.amount]))
-    const sum = (fields: object) => Object.keys(fields).reduce((n, k) => n + (amounts[k] ?? 0), 0)
+    const { amounts, zws, sum } = statementSums(s.groups)
     const p = yearParams(Number(month.slice(0, 4))).sv.kv
     const extra = s.insurer === MINIJOB_CENTER ? null : (ratesFor({ personGroup: '101', insurer: s.insurer }, month)?.supplement ?? 0)
     lists.set(s.insurer, [...(lists.get(s.insurer) ?? []), {
-      keart: 0, keinsbn: 0, zrbeg: `${month}-01`, zrend: endOfMonth(`${month}-01`), ...amounts, zws: sum(statementParts), sum: sum(statementParts) + sum(voluntaryParts), dsid: s.ticket,
+      keart: 0, keinsbn: 0, zrbeg: `${month}-01`, zrend: endOfMonth(`${month}-01`), ...amounts, zws, sum, dsid: s.ticket,
       beitrsa: extra === null ? 0 : Math.round((p.allgemein + extra) * 100), beitrsh: extra === null ? 0 : Math.round((p.ermaessigt + extra) * 100), kennzuml: '0', stnr: client.taxNumber,
       dbsc: s.estimated && stored ? block(parts.own, 'schaetz') : [], dbrb: block(parts.carry, 'rest'),
     }])
@@ -126,7 +122,7 @@ function personHistory(db: Db, client: Client, e: Employee, from: string, to: st
   const entries = days.map((day) => {
     const e = recordAt(list, day)
     const near = slips.filter((x) => x.month >= day.slice(0, 7))
-    return personValues(e, { from: day, changedAt: stamp(list.findLast((c, i) => i === 0 || c.validFrom <= day)!.createdAt), state: client.state, midijob: near[0]?.sv.midijob ?? false, lowPay: near[0]?.sv.lowPay ?? false, fund: fundOf(s.publicPay, day.slice(0, 7))?.name ?? null, accident: s.bg })
+    return personValues(e, { from: day, changedAt: stamp(list.findLast((c, i) => i === 0 || c.validFrom <= day)!.createdAt), state: client.state, midijob: near[0]?.sv.midijob ?? false, lowPay: near[0]?.sv.lowPay ?? false, fund: fundOf(s.publicPay, day.slice(0, 7))?.name ?? null, accident: s.bg, average: near[0]?.sea?.average ?? null })
   })
   const same = ({ gltab: _, aenddat: __, ...rest }: EubpValues) => JSON.stringify(rest)
   return entries.filter((v, i) => i === 0 || same(v) !== same(entries[i - 1]!))
@@ -140,6 +136,9 @@ export interface EubpResult {
   hints: string[]
 }
 const PEOPLE_PER_FILE = 500
+
+/** The latest pay slip of every locked month. */
+const allSlips = (db: Db, id: number, to: string) => new Map(db.all<{ month: string; data: string }>("SELECT s.month, s.data FROM payslips s JOIN payRuns r ON r.id = s.runId WHERE s.employeeId = ? AND r.status = 'locked' AND s.payMonth <= ? ORDER BY s.id", [id, to]).map((r) => [r.month, JSON.parse(r.data) as Slip]))
 
 /** Payroll of a period: master data, contribution statements, and every payslip with its corrections. */
 export function wagesFiles(db: Db, client: Client, from: string, to: string): EubpResult {
@@ -168,8 +167,15 @@ export function wagesFiles(db: Db, client: Client, from: string, to: string): Eu
     const credits = new Map<string, number>()
     const retired = paid.filter((p) => p.slip.partialRetirement)
     if (retired.length && e.partialRetirement?.model === 'block') {
-      const all = new Map(db.all<{ month: string; data: string }>("SELECT s.month, s.data FROM payslips s JOIN payRuns r ON r.id = s.runId WHERE s.employeeId = ? AND r.status = 'locked' AND s.payMonth <= ? ORDER BY s.id", [e.id, to]).map((r) => [r.month, JSON.parse(r.data) as Slip]))
+      const all = allSlips(db, e.id, to)
       for (const step of creditSteps([...all].flatMap(([month, slip]) => (slip.partialRetirement ? [{ month, pay: slip.partialRetirement }] : [])), e.partialRetirement)) credits.set(step.month, step.balance)
+    }
+    const savings = new Map<string, NonNullable<SlipContext['saved']>>()
+    const saved: CreditMonth[] = []
+    for (const [m, slip] of e.timeCredit && paid.some((p) => p.slip.timeCredit) ? [...allSlips(db, e.id, to)].sort(([a], [b]) => a.localeCompare(b)) : []) {
+      if (!slip.timeCredit) continue
+      saved.push({ month: m, pay: slip.timeCredit })
+      savings.set(m, { ...timeCreditState(saved, e.timeCredit!.carried), employer: creditRows(saved, e.timeCredit!.carried).at(-1)!.employer })
     }
     const key = { mandant, azvu: String(e.number), vsnr: e.svNumber }
     return [
@@ -184,7 +190,7 @@ export function wagesFiles(db: Db, client: Client, from: string, to: string): Eu
             const rates = ratesFor(slip.person, month)
             return slipValues(slip, {
               payMonth, correction: replaces !== null, calculatedAt: stamp(lockedAt), extraRate: rates?.supplement ?? null, u1Rate: levyRates(s, rates)?.satz ?? null, saxony: state(record) === 'SN', hourly: record.payKind === 'hourly', insurer: slip.person.contributionGroup === '0000' && slip.person.personGroup !== '110' ? null : payTo(slip.person),
-              absences: away, unpaidDays: monthDays(record, month, away).unpaidDays, leaveTaken: [...leave].reduce((n, [m, days]) => (m.slice(0, 4) === month.slice(0, 4) && m <= month ? n + days : n), 0), credit: credits.get(month) ?? 0,
+              absences: away, unpaidDays: monthDays(record, month, away).unpaidDays, leaveTaken: [...leave].reduce((n, [m, days]) => (m.slice(0, 4) === month.slice(0, 4) && m <= month ? n + days : n), 0), credit: credits.get(month) ?? 0, saved: savings.get(month) ?? null,
             })
           }),
         },
@@ -237,7 +243,7 @@ export function booksFile(db: Db, client: Client, fy: FiscalYear): EubpResult {
         'org-id': own, abschlart: '0', kontoart: personal ? '1' : '0', ktonr: b.account, gltab: fy.start, gltbis: fy.end, ktoname: (personal ? partners.get(b.account) : chart.get(b.account)?.name) ?? b.account,
         vwertsoll: Math.max(0, b.opening), vwerthaben: Math.max(0, -b.opening), soll: b.debit, haben: b.credit,
         anbuch: (rows.get(b.account) ?? []).map((r) => ({
-          belegdt: r.date, buchdt: r.createdAt.slice(0, 10), gktonr: r.account === r.main ? r.contra : r.main, buchtext: r.text, belegnr: r.doc1, beleg: r.documentId ? '1' : '0', soll: r.debit || null, haben: r.credit || null,
+          belegdt: r.date, buchdt: localDay(r.createdAt), gktonr: r.account === r.main ? r.contra : r.main, buchtext: r.text, belegnr: r.doc1, beleg: r.documentId ? '1' : '0', soll: r.debit || null, haben: r.credit || null,
           stsatz: r.vatRate === null ? null : Math.round(r.vatRate * 100), stkz: r.vatRole === null || r.vatRate === null ? null : `${r.vatRole === 'in' ? 'Vorsteuer' : 'Umsatzsteuer'} ${r.vatRate} %`,
         })),
       },

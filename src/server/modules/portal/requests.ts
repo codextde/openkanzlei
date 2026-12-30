@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { formatDate, today } from '../../../core/dates.ts'
 import { visibleClients } from '../../access.ts'
 import type { Db } from '../../db.ts'
-import type { DocumentRow } from '../files/service.ts'
+import { type DocumentRow, openNames } from '../files/service.ts'
 import { AppError, type Area, client, type ClientCtx, self, zDate, zId } from '../../module.ts'
 import { acceptAnswer, tieIfClear } from '../documents/asked.ts'
 import { emit } from '../system/webhooks.ts'
@@ -29,14 +29,16 @@ interface RequestRow {
 }
 export type RequestLine = RequestRow & { by: string | null; answeredByName: string | null; files: { documentId: number; name: string; mime: string; status: DocumentRow['status'] }[] }
 
-export function requestsFor(db: Db, clientId: number, areaList: string): RequestLine[] {
+export function requestsFor(c: ClientCtx): RequestLine[] {
+  const { db, clientId } = c
+  const named = openNames(c)
   const rows = db.all<Omit<RequestLine, 'files'>>(
     `SELECT r.*, u.name AS by, a.name AS answeredByName FROM portalRequests r LEFT JOIN users u ON u.id = r.createdBy LEFT JOIN users a ON a.id = r.answeredBy
      WHERE r.clientId = $clientId AND r.status <> 'withdrawn' AND r.area IN (SELECT value FROM json_each($areas)) ORDER BY r.status = 'done', COALESCE(r.due, '9999'), r.id LIMIT 500`,
-    { clientId, areas: areaList },
+    { clientId, areas: readableAreas(db, c.user, clientId) },
   )
   const files = Map.groupBy(db.all<RequestLine['files'][number] & { requestId: number }>('SELECT x.requestId, x.documentId, d.name, d.mime, d.status FROM portalRequestFiles x JOIN portalRequests r ON r.id = x.requestId JOIN documents d ON d.id = x.documentId WHERE r.clientId = ? AND d.deletedAt IS NULL', [clientId]), (f) => f.requestId)
-  return rows.map((r) => ({ ...r, files: files.get(r.id) ?? [] }))
+  return rows.map((r) => ({ ...r, files: (files.get(r.id) ?? []).map((f) => ({ ...f, name: named(f.documentId, f.name) })) }))
 }
 
 export interface MissingItem {
@@ -66,7 +68,7 @@ function requireClientSide(c: ClientCtx): void {
 }
 
 export const requestApi = {
-  requests: client('stammdaten:read', {}, (c) => ({ rows: requestsFor(c.db, c.clientId, readableAreas(c.db, c.user, c.clientId)), missing: c.can('belege:read') ? missingItems(c.db, c.clientId) : [] })),
+  requests: client('stammdaten:read', {}, (c) => ({ rows: requestsFor(c), missing: c.can('belege:read') ? missingItems(c.db, c.clientId) : [] })),
   /** Several questions or documents at once, one per line of the form. */
   ask: client('stammdaten:read', { kind: z.enum(['question', 'document']), area: z.enum(areaNames).default('belege'), titles: z.array(z.string().trim().min(2).max(300)).min(1, 'Was brauchen Sie?').max(50), text: z.string().trim().max(5000).optional(), due: zDate.nullable().default(null) }, (c, i) => {
     requireStaff(c.user)

@@ -5,7 +5,7 @@ import { type MonthAbsence, sickEnds } from '../../../core/payroll/month.ts'
 import { unpaidAbsences } from '../../../core/payroll/kinds.ts'
 import type { EmployeeRecord } from '../../../core/payroll/record.ts'
 import { type Slip, sumLines } from '../../../core/payroll/slip.ts'
-import { pensionable } from '../../../core/payroll/tariffFund.ts'
+import { payLimit, pensionable } from '../../../core/payroll/tariffFund.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
 import { clientSetting, saveClientSetting } from '../clients/index.ts'
@@ -32,9 +32,12 @@ export const saveFundNotice = (db: Db, clientId: number, s: FundNoticeSettings):
 function fundPay(s: Slip, month: string): FundPay {
   const lines = s.person.kind === 'official' ? [] : s.lines.filter((l) => l.payee?.pooled)
   const of = (nr: RegExp, free?: boolean) => sumLines(lines, (l) => nr.test(l.nr) && (free === undefined || (l.tax === 'frei') === free))
+  const pay = lines.length ? pensionable(s.lines, month) : 0
+  const limit = of(/^5142$/) ? payLimit('levy', month, s.lines.some((l) => l.nr === '1450')) : null
   return {
-    pay: lines.length ? pensionable(s.lines, month) : 0, levyFree: of(/^5140$/, true), levyTaxed: of(/^5140$/, false), levyOwn: of(/^5141$/),
+    pay, levyFree: of(/^5140$/, true), levyTaxed: of(/^5140$/, false), levyOwn: of(/^5141$/),
     capital: of(/^5130$/, true), capitalTaxed: of(/^5130$/, false), own: of(/^510[01]$/, true), ownTaxed: of(/^510[01]$/, false), restructuring: of(/^1460$/),
+    above: limit === null ? 0 : Math.max(0, pay - limit), aboveFree: of(/^5142$/, true), aboveTaxed: of(/^5142$/, false),
   }
 }
 

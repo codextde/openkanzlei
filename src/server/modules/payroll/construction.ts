@@ -1,7 +1,8 @@
 import { addMonths, diffDays, endOfMonth, formatMonth } from '../../../core/dates.ts'
-import { type ConstructionInput, type FundMonth, isSevere, roleOf } from '../../../core/payroll/construction.ts'
+import { type ConstructionInput, type FundMonth, isSevere, painterNow, roleOf } from '../../../core/payroll/construction.ts'
 import { type HolidayAccount, holidayAccount, type HolidayCarry, holidayRest } from '../../../core/payroll/constructionHoliday.ts'
-import { fundData } from '../../../core/payroll/constructionRates.ts'
+import { painterAccount, painterRest } from '../../../core/payroll/constructionPainter.ts'
+import { type Fund, fundData, holidayFunds } from '../../../core/payroll/constructionRates.ts'
 import { type Due, dueBy } from '../../../core/payroll/due.ts'
 import type { EmployeeRecord } from '../../../core/payroll/record.ts'
 import type { Slip } from '../../../core/payroll/slip.ts'
@@ -22,11 +23,14 @@ export function carries(db: Db, employeeId: number): Map<number, HolidayCarry> {
   return new Map(db.all<{ year: number; data: string }>('SELECT year, data FROM payHolidayCarry WHERE employeeId = ?', [employeeId]).map((r) => [r.year, JSON.parse(r.data) as HolidayCarry]))
 }
 /** Holiday account of a year from the locked months, up to a month when one is given. */
-function accountOf(slips: [string, Slip][], carry: Map<number, HolidayCarry>, year: number, severe: boolean, before?: string): HolidayAccount {
+function accountOf(slips: [string, Slip][], carry: Map<number, HolidayCarry>, year: number, person: { fund: Fund; e: EmployeeRecord; month: string }, before?: string): HolidayAccount {
   const start = carry.get(year) ?? null
-  const earlier = !start && (carry.has(year - 1) || months(slips, year - 1).length > 0)
-  const rest = earlier ? holidayRest(accountOf(slips, carry, year - 1, severe)) : { days: 0, pay: 0 }
-  return holidayAccount(year, months(slips, year, before), start, rest, severe)
+  const painter = person.fund === 'maler'
+  const own = (y: number, end?: string) => months(slips, y, end).filter((m) => m.fund === person.fund)
+  const earlier = !start && (carry.has(year - 1) || own(year - 1).length > 0 || (painter && (carry.has(year - 2) || own(year - 2).length > 0)))
+  const previous = earlier ? accountOf(slips, carry, year - 1, person) : null
+  const rest = previous ? (painter ? painterRest(previous) : holidayRest(previous)) : { days: 0, pay: 0 }
+  return painter ? painterAccount(year, own(year, before), start, rest, painterNow(person.e, person.month)) : holidayAccount(year, own(year, before), start, rest, isSevere(person.e, person.month), person.fund)
 }
 
 /** What the calculation of a month needs to know about the fund. */
@@ -35,7 +39,7 @@ export function constructionOf(c: Case, e: EmployeeRecord, month: string): Const
   if (settings.fund === 'none' || month < settings.from) return undefined
   const first = `${month}-01`
   const longUnpaid = absences(c.shared.db, c.shared.client.id, { employeeId: c.employee.id }).some((a) => a.kind === 'unpaid' && a.start <= endOfMonth(first) && a.end >= first && diffDays(a.start, a.end) >= 14)
-  const holiday = settings.fund === 'bau' && roleOf(e) === 'worker' ? accountOf([...c.known].map(([m, k]) => [m, k.slip]), carries(c.shared.db, c.employee.id), Number(month.slice(0, 4)), isSevere(e, month), month) : null
+  const holiday = holidayFunds.includes(settings.fund) && roleOf(e) === 'worker' ? accountOf([...c.known].map(([m, k]) => [m, k.slip]), carries(c.shared.db, c.employee.id), Number(month.slice(0, 4)), { fund: settings.fund, e, month }, month) : null
   return { settings, longUnpaid, holiday }
 }
 
@@ -52,13 +56,14 @@ export interface HolidayRow {
 }
 /** Holiday accounts of everybody who takes part, with the locked months of the year. */
 export function holidayAccounts(db: Db, client: Client, year: number): HolidayRow[] {
-  if (payrollSettings(client).construction.fund !== 'bau') return []
+  const { fund } = payrollSettings(client).construction
+  if (fund === 'none' || !holidayFunds.includes(fund)) return []
   const slips = effective(db, client.id, `${year - 2}-01`, `${year}-12`)
   return employees(db, client.id, { who: 'active', date: `${year}-12-31` }).flatMap((e) => {
     if (roleOf(e) !== 'worker' || (e.end && e.end < `${year}-01-01`)) return []
     const carry = carries(db, e.id)
     const own = [...(slips.get(e.id) ?? [])]
-    const of = (y: number) => accountOf(own, carry, y, isSevere(e, `${year}-12`))
+    const of = (y: number) => accountOf(own, carry, y, { fund, e, month: `${year}-12` })
     const [account, before, earlier] = [of(year), of(year - 1), of(year - 2)]
     const sick = [{ year: year - 2, pay: Math.min(earlier.sick, before.lastOpen.pay), until: `${year}-03-31` }, { year: year - 1, pay: Math.min(before.sick, account.lastOpen.pay), until: `${year + 1}-03-31` }].filter((s) => s.pay > 0)
     return [{ id: e.id, number: e.number, name: nameOf(e), account, carry: carry.get(year) ?? null, end: e.end, sick }]

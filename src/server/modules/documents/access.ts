@@ -1,7 +1,7 @@
 import { allowed, loadUser, makeCtx } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type ClientCtx, type Ctx } from '../../module.ts'
-import { type DocumentKind, documentKinds, openTo } from '../files/service.ts'
+import { closedName, type DocumentKind, documentKinds, openTo } from '../files/service.ts'
 import { areaOfKind } from '../portal/service.ts'
 import type { Doc } from './store.ts'
 
@@ -46,6 +46,16 @@ const readsNothing = (filter: string) => filter.startsWith("d.kind IN ('')")
 
 export function requireReadable(c: Ctx, clientId: number, doc: { id: number }): void {
   if (!c.db.value(`SELECT 1 FROM documents d WHERE d.id = $id AND ${sightSql(c, clientId)}`, { id: doc.id, clientId })) throw new AppError('Diesen Beleg gibt es nicht.', undefined, 404)
+}
+
+/** A document that is put behind something has to be one this person may open. A link that was there before may stay. */
+export function requireLink(c: Ctx, clientId: number, id: number | null | undefined, before?: number | null): void {
+  if (id && id !== before) requireReadable(c, clientId, { id })
+}
+/** Names of linked documents reach only people who may open them. */
+export function namesFor(c: Ctx, clientId: number): <T extends string | null>(id: number | null, name: T) => T | string {
+  const sql = `SELECT 1 FROM documents d WHERE d.id = $id AND ${sightSql(c, clientId)}`
+  return (id, name) => (id === null || name === null || c.db.value(sql, { id, clientId }) ? name : closedName)
 }
 
 /** Whether somebody else may open a document, e.g. before it is put in front of them. */

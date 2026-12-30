@@ -1,5 +1,6 @@
 import { add, leafOf, type Mutual, type PositionInfo, type Positions } from '../../../core/costing/consolidation.ts'
 import type { FlowDetails } from '../../../core/costing/groupFlow.ts'
+import type { Holding } from '../../../core/costing/stakeYear.ts'
 import { addDays, addMonths } from '../../../core/dates.ts'
 import { sum } from '../../../core/money.ts'
 import type { Db } from '../../db.ts'
@@ -7,7 +8,9 @@ import type { Client } from '../../module.ts'
 import { type FiscalYear, fiscalYearAt } from '../clients/index.ts'
 import { getChart } from '../ledger/chart.ts'
 import { cashflow, hgbStatement, type StatementNode } from '../reports/service.ts'
+import type { Company } from './consolidation.ts'
 import { positionOf, yearBalances } from './positions.ts'
+import type { Story } from './stakes.ts'
 
 /** An account that stands for another company of the group. */
 export interface Link {
@@ -135,6 +138,17 @@ export function distributedOf(db: Db, client: Client, fy: FiscalYear, from: stri
     .filter((r) => /^(passiva\.A\.(III|IV|RL)|guv\.verwendung)/.test(chart.get(r.account)?.hgb ?? '')).map((r) => r.amount)))
 }
 
+/** How the books of a company are read. A group whose parent keeps its books by other rules brings its own reader. */
+export interface Reader {
+  at: typeof booksAt
+  upTo: typeof trialBalance
+  mutual: typeof mutualOf
+  openingMutual: typeof openingMutual
+  distributed: typeof distributedOf
+  details: typeof addDetails
+  /** Entries for companies held through others that are not wholly owned; takes the part of the result out of the holder's minority. */
+  tiers: (stories: Story[], companies: Company[], holdings: Map<number, Holding>) => Positions
+}
 export const noDetails = (): FlowDetails => ({ written: { intangible: 0, tangible: 0, financial: 0 }, disposed: { intangible: 0, tangible: 0, financial: 0 }, disposalGain: 0, loansTaken: 0, otherLoans: 0, unwinding: { expense: 0, income: 0 }, associates: { change: 0, received: 0 } })
 /** Adds the details of one company in a period. `factor` takes the days before the purchase off again or translates. */
 export function addDetails(d: FlowDetails, db: Db, client: Client, fy: FiscalYear, to: string, skip: Set<string>, factor: number): void {
@@ -153,3 +167,4 @@ export function addDetails(d: FlowDetails, db: Db, client: Client, fy: FiscalYea
   d.unwinding.expense -= of('interestPaid', (p) => p === 'guv.13.az')
   d.unwinding.income += of('interestReceived', (p) => p === 'guv.11.az')
 }
+export const hgbReader: Reader = { at: booksAt, upTo: trialBalance, mutual: mutualOf, openingMutual, distributed: distributedOf, details: addDetails, tiers: () => ({}) }

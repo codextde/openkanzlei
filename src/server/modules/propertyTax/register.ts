@@ -11,10 +11,9 @@ import type { Db } from '../../db.ts'
 import { AppError, type Client, client, zDate, zId } from '../../module.ts'
 import { requireStaff } from '../portal/service.ts'
 import { finishDeadline, setDeadline } from '../practice/service.ts'
-import { checkFacts, states, zFacts, zPlace } from './shapes.ts'
+import { offeredRate } from './municipal.ts'
+import { checkFacts, states, zFacts, zPlace, zTaxYear } from './shapes.ts'
 import { compare, deadlineRef, dues, getProperty, notices, type Property, properties, rates, remissions, statements, yearView } from './store.ts'
-
-export const zTaxYear = z.number().int().min(FIRST_YEAR, `Die neue Grundsteuer gilt ab ${FIRST_YEAR}.`).max(2100)
 
 interface RentLevel { key: string; name: string; level: number }
 const parsed = new Map<string, RentLevel[]>()
@@ -37,7 +36,7 @@ export function registerRow(db: Db, p: Property, year: number) {
   const differs = notices(db, p.id).filter((n) => n.status === 'open' && !compare(db, p, n, known).agrees).length
   return {
     id: p.id, name: p.name, address: [p.street, [p.zip, p.place].filter(Boolean).join(' ')].filter(Boolean).join(', '), state: p.state, model: modelOf(p.state), fileNumber: p.fileNumber, kind, usage: p.usage, soldOn: p.soldOn,
-    value: view.assessment?.value ?? null, base: view.assessment?.base ?? null, rate: view.rate, tax: view.tax,
+    value: view.assessment?.value ?? null, base: view.assessment?.base ?? null, rate: view.rate, tax: view.tax, offered: offeredRate(db, p, view),
     declaration: open && { reason: REASONS[open.reason].label, due: open.due! }, next: next && { due: next.due, amount: next.amount }, differs,
   }
 }

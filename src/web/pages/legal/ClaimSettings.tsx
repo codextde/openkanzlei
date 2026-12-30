@@ -24,7 +24,7 @@ export function ClaimSettings({ claim, onClose }: { claim: ClaimData; onClose: (
           <Field label="Bezeichnung"><TextInput value={form.title} onChange={(v) => set({ title: v })} /></Field>
           <Field label="Schuldner" error={error?.field === 'debtorId' ? error.message : undefined}><Select value={form.debtorId} onChange={(id) => set({ debtorId: Number(id) || null })} options={claim.debtors.map((d) => ({ value: d.id, label: d.name }))} /></Field>
           <Field label="Grund"><TextInput value={form.reason} onChange={(v) => set({ reason: v || null })} /></Field>
-          <Field label="Katalognummer für den Mahnbescheid" hint="Katalog der Mahngerichte von 2009; im Online-Mahnantrag prüfen"><Combobox options={catalogue} value={form.catalogue === null ? '' : String(form.catalogue)} onChange={(v) => set({ catalogue: Number(v) || null })} placeholder="Suchen, z. B. Werkvertrag" /></Field>
+          <Field label="Katalognummer für den Mahnbescheid" hint="Hauptforderungs-Katalog der Mahngerichte"><Combobox options={catalogue} value={form.catalogue === null ? '' : String(form.catalogue)} onChange={(v) => set({ catalogue: Number(v) || null })} placeholder="Suchen, z. B. Werkvertrag" /></Field>
           <Field label="Anrechnung von Zahlungen"><Select value={form.creditOrder} onChange={(v) => set({ creditOrder: v })} options={{ law: 'Kosten, Zinsen, Hauptforderung (§ 367 BGB)', loan: 'Verbraucherdarlehen (§ 497 BGB)' }} /></Field>
         </Fields>
         <section>

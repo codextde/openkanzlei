@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from 'bun:test'
+import { beforeEach, describe, expect, setSystemTime, test } from 'bun:test'
 import { readDatev } from '../../src/core/exchange/datevFile.ts'
 import type { Client } from '../../src/server/module.ts'
 import { commitBatch, deleteEntry, post, reverseEntry, savePartner, updateEntry } from '../../src/server/modules/ledger/service.ts'
@@ -193,4 +193,15 @@ describe('Rechte', () => {
     expect((await call('runExport', { fiscalYearId: year, ...all })).status).toBe(403)
     await expect(send(w, c.id, [{ name: 'a.csv', bytes: await sample('EXTF_Buchungsstapel.csv') }], cookie)).rejects.toThrow('fehlt das Recht')
   })
+})
+
+test('the header names the moment in German time', async () => {
+  post(w.db, c.id, [{ date: '2026-03-02', amount: 11_900, side: 'S', account: '1200', contra: '8400' }])
+  setSystemTime(new Date('2027-01-03T23:30:15Z'))
+  try {
+    const [, bytes] = Object.entries(await exported()).find(([name]) => name.startsWith('EXTF_Buchungsstapel'))!
+    expect(text(bytes).split(';')[5]).toMatch(/^20270104003015/)
+  } finally {
+    setSystemTime()
+  }
 })

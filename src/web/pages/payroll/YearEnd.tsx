@@ -1,5 +1,6 @@
 import { FileText } from 'lucide-react'
 import { formatDate, formatMonth } from '~/core/dates.ts'
+import { formatEuro } from '~/core/money.ts'
 import { api, type Out } from '../../api.ts'
 import { useCan, useClient } from '../../context.tsx'
 import { Badge, Button, Callout, Card, Empty, Money, Output, Spinner, Table } from '../../kit/index.ts'
@@ -41,9 +42,10 @@ export function YearEnd({ year }: { year: number }) {
         <p className="text-muted mt-2">{`Eingestellt: ${modes[s.mode]}. Beschäftigt am Jahresende: ${s.people}.`}{s.done > 0 && ` Erstattet bei ${s.done}.`}</p>
       </Card>
       <DisabilityNotice year={year} />
-      <Card title="Berufsgenossenschaft: Entgelt und Arbeitsstunden" flush actions={data.accident.length > 0 && <Output size="sm" files={[{ label: 'Excel', href: file(client.id, `accident?year=${year}`) }]} />}>
-        <p className="px-4 pb-3 text-muted">{`${data.bg.name || 'Berufsgenossenschaft noch nicht eingetragen'}${data.bg.member ? `, Mitgliedsnummer ${data.bg.member}` : ''}. Lohnnachweis bis ${lastDay(data.dates.accident)}, von Hand im SV-Meldeportal.`}</p>
-        <Table rows={data.accident} rowKey={(r) => r.nr} empty={<Empty title="Noch nichts abgerechnet" />} columns={[
+      <Card title="Berufsgenossenschaft: Entgelt und Arbeitsstunden" flush actions={data.accident.rows.length > 0 && <Output size="sm" files={[{ label: 'Excel', href: file(client.id, `accident?year=${year}`) }]} />}>
+        <p className="px-4 pb-3 text-muted">{`${data.bg.name || 'Berufsgenossenschaft noch nicht eingetragen'}${data.bg.member ? `, Mitgliedsnummer ${data.bg.member}` : ''}. Lohnnachweis bis ${lastDay(data.dates.accident)}, von Hand im SV-Meldeportal. Den geprüften Datensatz finden Sie im Januar und Februar unter Meldungen, Reiter „Dateien“.${data.accident.cap ? ` Je Person zählen höchstens ${formatEuro(data.accident.cap)}.` : ''}`}</p>
+        {data.accident.needsCap && <div className="px-4 pb-3"><Callout tone="warn">Jemand verdient mehr als das Zweifache der Bezugsgröße. Gemeldet wird höchstens der Höchstjahresarbeitsverdienst der Satzung. Bitte in den Lohneinstellungen eintragen.</Callout></div>}
+        <Table rows={data.accident.rows} rowKey={(r) => r.nr} empty={<Empty title="Noch nichts abgerechnet" />} columns={[
           { key: 'nr', label: 'Tarifstelle', width: 110, render: (r) => r.nr || <span className="text-bad">fehlt</span> }, { key: 'name', label: 'Bezeichnung' }, { key: 'people', label: 'Personen', type: 'number', width: 90 }, { key: 'hours', label: 'Stunden', type: 'number', width: 100 }, { key: 'pay', label: 'Entgelt', type: 'money', width: 140, total: true },
           { key: 'fee', label: 'Beitrag, geschätzt', type: 'money', width: 150, wide: true, value: (r) => (r.rate === null ? null : Math.round((r.pay * r.rate) / 1000)) },
         ]} />

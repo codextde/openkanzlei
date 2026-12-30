@@ -1,16 +1,15 @@
-import { createHash } from 'node:crypto'
 import { z } from 'zod'
 import { nameAccount, nameDate } from '../../../core/bank/archive.ts'
-import { decodeText } from '../../../core/bank/csv.ts'
 import { bankOf } from '../../../core/bank/iban.ts'
-import { type Statement, StatementError } from '../../../core/bank/statement.ts'
+import type { Statement } from '../../../core/bank/statement.ts'
 import { addDays, formatDate } from '../../../core/dates.ts'
-import { zipBudget } from '../../../core/zip.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Client, type RouteCtx, zDate } from '../../module.ts'
+import { readStatements } from '../documents/read/extract.ts'
 import { saveDocument } from '../files/service.ts'
 import { type BankAccount, bankAccounts, freeLedgerAccounts, saveBankAccount, startAt } from './accounts.ts'
-import { type Input, parseStatements, storeStatements, unpacked } from './importer.ts'
+import { checkChain, storeStatements } from './importer.ts'
+import type { Input, Seen } from './look.ts'
 
 const zPlan = z.object({
   /** From this day on lines are offered for booking, older ones are only kept. */
@@ -33,30 +32,19 @@ export interface ArchiveResult {
   problems: ArchiveOverview['problems']
 }
 
-type Content = { statements: Statement[] } | { pdf: true }
-function contentOf(file: Input): Content {
-  if (/\.pdf$/i.test(file.name)) return { pdf: true }
-  if (!/\.(xml|sta|mta|mt940|940|txt|csv|c5[234])$|^[^.]+$/i.test(file.name)) throw new AppError('Dieses Format lässt sich hier nicht einlesen.')
-  const statements = parseStatements(decodeText(file.bytes))
-  if (!statements) throw new AppError('Tabellen bitte einzeln einlesen, weil ihre Spalten zugeordnet werden.')
-  if (statements.some((s) => !s.iban)) throw new AppError('Das Konto hat keine IBAN. Bitte einzeln einlesen und das Konto dabei wählen.')
-  return { statements }
-}
-
+type Read = { statements: Statement[] } | { pdf: true }
 /** Goes through all files, one after the other, and lets other requests in between. */
-async function each(files: Input[], run: (file: Input, content: Content) => void): Promise<ArchiveOverview['problems']> {
+async function each(files: Input[], run: (file: Seen, content: Read) => void): Promise<ArchiveOverview['problems']> {
   const problems: ArchiveOverview['problems'] = []
-  const budget = zipBudget(500, 10_000)
-  for (const upload of files) {
-    for (const file of unpacked(upload, budget)) {
-      try {
-        run(file, contentOf(file))
-      } catch (error) {
-        if (!(error instanceof StatementError || error instanceof AppError)) throw error
-        problems.push({ file: file.name, error: error.message })
-      }
-      await Bun.sleep(0)
+  for await (const file of readStatements({ files, tables: null })) {
+    try {
+      if ('statements' in file.content || 'pdf' in file.content) run(file, file.content)
+      else if ('error' in file.content) problems.push({ file: file.name, error: file.content.error })
+    } catch (error) {
+      if (!(error instanceof AppError)) throw error
+      problems.push({ file: file.name, error: error.message })
     }
+    await Bun.sleep(0)
   }
   return problems.sort((a, b) => a.file.localeCompare(b.file))
 }
@@ -109,14 +97,16 @@ export async function importArchive(db: Db, client: Client, files: Input[], plan
       done.set(s.accountId, row)
     }
   })
-  for (const id of done.keys()) setStart(db, id, plan.from)
+  for (const [id, { name }] of done) {
+    setStart(db, id, plan.from)
+    for (const s of checkChain(db, id)) if (s.short) problems.push({ file: `${name}, Auszug vom ${formatDate(s.toDate!)}`, error: s.gap! })
+  }
   return { accounts: [...done.values()].sort((a, b) => a.id - b.id), documents, skipped, problems }
 }
 
 /** Statements as PDF are kept as documents, named after their account and day where the file name says so. */
-function filePdf(db: Db, client: Client, file: Input, accounts: BankAccount[], userId: number): boolean {
-  const sha = createHash('sha256').update(file.bytes).digest('hex')
-  if (db.value('SELECT 1 FROM documents WHERE clientId = ? AND sha = ? AND deletedAt IS NULL', [client.id, sha])) return false
+function filePdf(db: Db, client: Client, file: Seen, accounts: BankAccount[], userId: number): boolean {
+  if (db.value('SELECT 1 FROM documents WHERE clientId = ? AND sha = ? AND deletedAt IS NULL', [client.id, file.sha])) return false
   const account = nameAccount(file.name, accounts)
   const date = nameDate(file.name)
   const title = account ? `Kontoauszug ${account.name}${date ? ` vom ${formatDate(date)}` : ''}` : file.name.replace(/\.pdf$/i, '')

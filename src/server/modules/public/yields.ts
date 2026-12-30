@@ -1,7 +1,6 @@
 import { z } from 'zod'
 import { endOfMonth, formatDate, formatMonth, today, year as yearOf } from '../../../core/dates.ts'
 import { type Cents, sum } from '../../../core/money.ts'
-import { vatAccounts } from '../../../core/public/vat.ts'
 import { bookLimits, type BusinessKind, businessKinds, dueAfter, judgeLoss, type LossReason, lossReasons, yieldLimits, type YieldResult, type YieldYear, yieldsOf, yieldTax } from '../../../core/public/yields.ts'
 import { nextWorkday } from '../../../core/tax/deadlines.ts'
 import { getClient } from '../../access.ts'
@@ -12,6 +11,7 @@ import { kstFigures, onBusinessFacts } from '../taxes/corporate.ts'
 import { body, type Books, booksOf, isPublic, placeOfClient, profileOf, requireProduct } from './base.ts'
 import { type Activity, activities, activityView, auditBooks, openActivity, requireActivity } from './businesses.ts'
 import { orderTax } from './vat.ts'
+import { requireVatAccounts } from './vatAccounts.ts'
 
 /** What was entered for a year; everything else comes from the books. */
 interface Entered extends Omit<YieldYear, 'balance' | 'turnover' | 'equity' | 'certified'> {
@@ -95,7 +95,7 @@ export const informBusinesses = (): void =>
   onBusinessFacts((db, client, year) => {
     const townId = db.value<number>('SELECT clientId FROM publicActivities WHERE booksId = ?', [client.id])
     const town = townId ? getClient(db, townId) : null
-    if (!town || !isPublic(town) || !profileOf(town)) return null
+    if (!town || !isPublic(town) || !profileOf(db, town)) return null
     const b = booksOf(db, town)
     const a = activities(b).find((x) => x.booksId === client.id)!
     const hiddenLoss = a.lasting === true && a.lossReason !== null && (a.lossReason === 'none' || !a.lossSelf)
@@ -162,7 +162,7 @@ export function orderYield(b: Books, id: number, i: { year: number; month: strin
   const { a, row } = monthly(b, id, i.year, i.month)
   requireProduct(b, i.product)
   if (activities(b).some((x) => x.booksId && x.products.includes(i.product))) throw new AppError('Die Steuer schuldet die Gemeinde, nicht der Betrieb. Bitte wählen Sie ein Produkt, das zu keinem Betrieb gehört.', 'product')
-  return b.db.tx(() => orderTax(b, { purpose: `capital:${a.id}:${i.month}:${row.orders.length + 1}`, amount: row.toOrder, account: vatAccounts[b.profile.state]!.capital, product: i.product, text: `Kapitalertragsteuer ${formatMonth(i.month)}, ${a.name}`.slice(0, 200), date: day, due: row.due }))
+  return b.db.tx(() => orderTax(b, { purpose: `capital:${a.id}:${i.month}:${row.orders.length + 1}`, amount: row.toOrder, account: requireVatAccounts(b.profile).capital, product: i.product, text: `Kapitalertragsteuer ${formatMonth(i.month)}, ${a.name}`.slice(0, 200), date: day, due: row.due }))
 }
 
 export const yieldsApi = {

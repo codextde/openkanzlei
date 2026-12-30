@@ -6,7 +6,7 @@ import { round, sum } from '../../../core/money.ts'
 import { getClient } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import { type FiscalYear, fiscalYearAt } from '../clients/index.ts'
-import { booksAt, type CompanyBooks, distributedOf, rolled, trialBalance } from './companyBooks.ts'
+import { type CompanyBooks, hgbReader, rolled } from './companyBooks.ts'
 import { type Group, type Member, type Step, yearEarlier } from './members.ts'
 
 interface Sums {
@@ -64,6 +64,7 @@ export const netOf = (v: Valued): number => under(v.euro.positions, (id) => isEq
 const plain = (equity: number): Worth => ({ equity, currency: 0 })
 
 type Books = CompanyBooks & { fy: FiscalYear | null }
+const reader = (m: Member) => m.books ?? hgbReader
 /** § 308a HGB; the equity keeps the rate of the first purchase. */
 function inEuro(m: Member, books: Books, rates: { closing: number; average: number } | null): Valued {
   const own: Sums = { positions: books.positions, overdraft: books.overdraft }
@@ -95,10 +96,10 @@ function withoutEarly(p: Positions, early: Positions, average = 1): Positions {
 /** Books on a day, null when they are empty. What was earned before the first purchase was bought with the company. */
 function booksOn(db: Db, m: Member, day: string): Books | null {
   const client = getClient(db, m.clientId)
-  const books = booksAt(db, client, day)
+  const books = reader(m).at(db, client, day)
   if (!books || !Object.keys(books.positions).length) return null
   if (day < m.acquired) return { ...books, positions: rolled(books.positions) }
-  return books.fy && m.acquired > books.fy.start ? { ...books, positions: withoutEarly(books.positions, trialBalance(db, client, books.fy, addDays(m.acquired, -1)).positions) } : books
+  return books.fy && m.acquired > books.fy.start ? { ...books, positions: withoutEarly(books.positions, reader(m).upTo(db, client, books.fy, addDays(m.acquired, -1)).positions) } : books
 }
 const valued = (db: Db, m: Member, day: string, end: string, rate: number | null = null): Valued | null => {
   const books = booksOn(db, m, day)
@@ -115,7 +116,7 @@ function booksBefore(db: Db, m: Member, step: Step, end: string): Valued | null 
   const eve = addDays(step.day, -1)
   const before = booksOn(db, m, eve)
   const fy = before ? null : fiscalYearAt(db, m.clientId, step.day)
-  const first = fy && trialBalance(db, getClient(db, m.clientId), fy, step.day)
+  const first = fy && reader(m).upTo(db, getClient(db, m.clientId), fy, step.day)
   const books = before ?? (first && { ...first, positions: rolled(first.positions), fy })
   return books && inEuro(m, books, step.id ? ratesOn(db, m, eve, end, step.rate) : { closing: m.equityRate, average: m.equityRate })
 }
@@ -159,7 +160,7 @@ export function storyOf(db: Db, group: Group, m: Member, end: string): Story {
     const opening = fresh ? story.events.at(-1)!.books : valued(db, m, addDays(from, -1), end)
     const finish = worth ?? (books ? worthOf(books.euro.positions) : start)
     const result = books ? income(books.euro.positions) : 0
-    const paid = books?.fy ? round(distributedOf(db, getClient(db, m.clientId), books.fy, from, to) / books.average) : 0
+    const paid = books?.fy ? round(reader(m).distributed(db, getClient(db, m.clientId), books.fy, from, to) / books.average) : 0
     return { stake, from, to, start: fresh ? start : opening ? worthOf(opening.euro.positions) : { ...finish, equity: finish.equity - result }, end: finish, result, paid, books, opening }
   }
   const equitySpan = (step: Step, stake: Stake, to: string, worth: Worth | null, paidBefore: number): StakeSpan => {
@@ -174,7 +175,7 @@ export function storyOf(db: Db, group: Group, m: Member, end: string): Story {
       const books = valued(db, m, to, end)
       if (books?.fy) {
         const early = from > books.fy.start ? income(booksOn(db, m, eve)?.positions ?? {}) : 0
-        found = { equity: worth?.equity ?? netOf(books), result: round((income(books.own.positions) - early) / books.average), paid: round(distributedOf(db, getClient(db, m.clientId), books.fy, from > books.fy.start ? from : books.fy.start, to) / books.average) }
+        found = { equity: worth?.equity ?? netOf(books), result: round((income(books.own.positions) - early) / books.average), paid: round(reader(m).distributed(db, getClient(db, m.clientId), books.fy, from > books.fy.start ? from : books.fy.start, to) / books.average) }
       } else if (worth && opening !== null && !story.unknown.includes(to)) {
         const paid = paidBefore - sum(earlier.map((s) => s.paid))
         found = { equity: worth.equity, result: worth.equity - opening + paid, paid }

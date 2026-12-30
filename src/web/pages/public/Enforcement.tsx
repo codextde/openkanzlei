@@ -1,13 +1,16 @@
-import { Footprints, Gavel } from 'lucide-react'
+import { ChevronDown, Footprints, Gavel } from 'lucide-react'
 import { useState } from 'react'
 import { formatDate } from '~/core/dates.ts'
 import { api, type Out } from '../../api.ts'
 import { useCan } from '../../context.tsx'
-import { Badge, Button, Callout, Card, Empty, Table } from '../../kit/index.ts'
+import { Badge, Button, Callout, Card, Empty, Menu, Table } from '../../kit/index.ts'
+import { OrderArrestDialog } from './ArrestDialogs.tsx'
+import { Arrests } from './Arrests.tsx'
 import { CaseSheet } from './CaseSheet.tsx'
 import { Disclosures } from './Disclosures.tsx'
 import { Errands, SendDialog } from './Errands.tsx'
 import { Goods } from './Goods.tsx'
+import { LandCaseDialog, LandCases } from './LandCases.tsx'
 import { Mortgages } from './Mortgages.tsx'
 import { Requests } from './Requests.tsx'
 import { Seizures } from './Seizures.tsx'
@@ -33,13 +36,17 @@ export function Enforcement(scope: TownScope) {
   const [selected, setSelected] = useState<Set<string | number>>(new Set())
   const [shown, setShown] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
+  const [asking, setAsking] = useState<'arrest' | 'claim' | null>(null)
   const may = useCan('bank:write') && hasRole(info, 'cash')
   const current = cases?.find((c) => c.reference === shown)
   return (
     <>
       <CashOnly info={info} />
       {!info.enforcementLaw && <Callout tone="warn" title={`Das Vollstreckungsrecht von ${info.stateName} ist nicht im Programm`}>Bitte tragen Sie unter Gemeinde, Einstellungen die Rechtsgrundlage und Ihre Gebühren ein. Vorher lässt sich nicht pfänden.</Callout>}
-      <Card title={`Fälle am ${formatDate(day)}`} flush actions={may && <Button size="sm" look="primary" icon={Footprints} disabled={!selected.size} onClick={() => setSending(true)}>Außendienst beauftragen</Button>}>
+      <Card title={`Fälle am ${formatDate(day)}`} flush actions={may && <>
+        {(info.further.arrest || info.further.land) && <Menu trigger={(props) => <Button size="sm" icon={ChevronDown} {...props}>Weitere Schritte</Button>} items={[info.further.arrest && { label: 'Arrest anordnen', onSelect: () => setAsking('arrest') }, info.further.land && { label: 'Zur Zwangsversteigerung anmelden', onSelect: () => setAsking('claim') }]} />}
+        <Button size="sm" look="primary" icon={Footprints} disabled={!selected.size} onClick={() => setSending(true)}>Außendienst beauftragen</Button>
+      </>}>
         <Table<Case>
           rows={cases} rowKey={(c) => c.reference} onRow={(c) => setShown(c.reference)} height={420} selection={may ? { selected, onChange: setSelected, disabled: (c) => c.civil || !c.sums.total || c.errands > 0 } : undefined}
           columns={[
@@ -55,8 +62,12 @@ export function Enforcement(scope: TownScope) {
       <Goods scope={scope} may={may} />
       <Disclosures scope={scope} may={may} />
       <Mortgages scope={scope} may={may} />
+      <LandCases scope={scope} may={may} />
+      <Arrests scope={scope} may={may} />
       <Requests scope={scope} may={may} />
       {current && <CaseSheet scope={scope} found={current} may={may} onClose={() => setShown(null)} />}
+      {asking === 'arrest' && <OrderArrestDialog scope={scope} onClose={() => setAsking(null)} />}
+      {asking === 'claim' && <LandCaseDialog scope={scope} onClose={() => setAsking(null)} />}
       {sending && <SendDialog scope={scope} references={[...selected].map(String)} onClose={() => { setSending(false); setSelected(new Set()) }} />}
     </>
   )
