@@ -89,7 +89,9 @@ Some last steps belong to authorities or other companies. The program prepares e
 
 ## Before you rely on it
 
-This is version 0.1, and nobody has used it in a real firm yet. The calculations are tested against official figures where they exist: the wage tax tables of the BMF, the BMF calculators for income tax and inheritance tax, the KoSIT validator for e-invoices, the public taxonomy for the E-Bilanz. Run it beside your present software first and compare.
+This is version 0.2, and nobody has used it in a real firm yet. The calculations are tested against official figures where they exist: the wage tax tables of the BMF, the BMF calculators for income tax and inheritance tax, the KoSIT validator for e-invoices, the public taxonomy for the E-Bilanz. Run it beside your present software first and compare.
+
+**Don't pay real wages with version 0.2 yet.** On 30 December 2026 we compared the payroll part with the full requirements the social insurance sets for payroll programs (version 2027.1). Ordinary cases are right; special cases are not all: changes within a month, short-time work with later bonuses, voluntary members whose employer pays the whole contribution, pensions paid by the quarter, and several certificates and reports. The fixes come with version 0.3.
 
 Texts for contracts, letters and notices are templates and no legal advice.
 

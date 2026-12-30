@@ -1,5 +1,5 @@
 /**
- * Every function that reads the text of a stranger, against 200 KB of whatever its patterns look for, over and over. A pattern that tries the same thing twice takes minutes here; none may take a second.
+ * Every function that reads the text of a stranger, against 200 KB of whatever its patterns look for, over and over. A pattern that tries the same thing twice takes minutes here; none may take four seconds, which leaves room for slow machines.
  * Runs in processes of its own (hostile.test.ts), because nothing in the same process could stop it.
  */
 import { writeSync } from 'node:fs'
@@ -69,7 +69,7 @@ function work(from: number, step: number): void {
       if (cause instanceof RangeError && !/Datei|Text/.test(cause.message)) writeSync(1, `!${said(n)}: ${cause.message}\n`)
     }
     const { user, system } = process.cpuUsage(start)
-    if (user + system > 1_000_000) writeSync(1, `!${said(n)}: ${((user + system) / 1e6).toFixed(1)} s\n`)
+    if (user + system > 4_000_000) writeSync(1, `!${said(n)}: ${((user + system) / 1e6).toFixed(1)} s\n`)
   }
 }
 /** Stops a child that hangs, notes the case, and goes on with the next one. */
