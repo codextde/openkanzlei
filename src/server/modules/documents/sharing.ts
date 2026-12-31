@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { allowed, colleague, isChief, known, loadUser, visibleClients, writeAudit } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import { AppError, client, type Ctx, firm, self, zId } from '../../module.ts'
+import { checkJson } from '../../rows.ts'
 import { notify } from '../portal/service.ts'
 import { mayRead, readDoc, requireStaff } from './access.ts'
 import type { Doc } from './store.ts'
@@ -79,6 +80,7 @@ export const sharingApi = {
     if (!groupsOf(c).some((g) => g.id === i.id)) throw new AppError('Diese Gruppe gibt es nicht.', undefined, 404)
     const used = c.db.value<number>("SELECT COUNT(*) FROM documentAccess WHERE kind = 'group' AND refId = ?", [i.id]) ?? 0
     if (used > 0) throw new AppError(`Diese Gruppe schützt ${used === 1 ? 'ein Dokument' : `${used} Dokumente`}. Bitte dort zuerst andere Personen eintragen.`)
+    checkJson(c.db, 'Umlauf', 'documentFlows', 'stages', 'archived = 0')
     const flows = c.db.all<{ name: string }>("SELECT f.name FROM documentFlows f WHERE f.archived = 0 AND EXISTS (SELECT 1 FROM json_each(f.stages) s, json_each(json_extract(s.value, '$.groups')) g WHERE g.value = ?)", [i.id])
     if (flows.length > 0) throw new AppError(`Der Umlauf „${flows[0]!.name}“ braucht diese Gruppe noch.`)
     c.audit('delete', 'documentGroup', i.id)

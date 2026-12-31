@@ -1,6 +1,6 @@
 # Roadmap
 
-As of 30 December 2026, version 0.3. This page says what comes next and what waits for others. It names no dates we cannot keep.
+As of 31 December 2026, version 0.4. This page says what comes next and what waits for others. It names no dates we cannot keep.
 
 ## Rules
 

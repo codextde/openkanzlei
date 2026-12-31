@@ -10,6 +10,7 @@ import { formatMinutes } from '../../../core/practice/schedule.ts'
 import { qrSvg } from '../../../core/qr.ts'
 import type { Db } from '../../db.ts'
 import type { Client } from '../../module.ts'
+import { readRow } from '../../rows.ts'
 import { ink, letterPdf, plainTable } from '../../pdf.ts'
 import { type FirmProfile, getSetting } from '../system/settings.ts'
 import { clientFees, feeSettings } from './feeData.ts'
@@ -17,7 +18,7 @@ import { type InvoiceRow, linesOf, type LineRow } from './fees.ts'
 import { type Address, clientAddress, letterValues } from './letters.ts'
 
 const names = { invoice: 'Rechnung', advance: 'Vorschussrechnung', credit: 'Rechnungskorrektur' } as const
-export const recipientOf = (row: InvoiceRow, client: Client): Address => (row.recipient ? (JSON.parse(row.recipient) as Address) : clientAddress(client))
+export const recipientOf = (row: InvoiceRow, client: Client): Address => (row.recipient ? (readRow('Rechnung der Kanzlei', row, (r) => JSON.parse(r.recipient!) as Address)) : clientAddress(client))
 const deductionsOf = (db: Db, id: number) => db.all<{ number: string; date: string; net: number; vat: number }>('SELECT a.number, a.date, d.net, d.vat FROM feeDeductions d JOIN feeInvoices a ON a.id = d.advanceId WHERE d.invoiceId = ? ORDER BY a.date', [id])
 const cancelled = (db: Db, row: InvoiceRow) => (row.cancels ? db.one<{ number: string; date: string }>('SELECT number, date FROM feeInvoices WHERE id = ?', [row.cancels]) : null)
 

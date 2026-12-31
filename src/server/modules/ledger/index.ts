@@ -3,7 +3,7 @@ import { taxKeys } from '../../../core/ledger/taxkeys.ts'
 import { expand } from '../../../core/ledger/expand.ts'
 import type { Account } from '../../../core/ledger/types.ts'
 import { type VatCode, vatRules } from '../../../core/vat/codes.ts'
-import { AppError, client, defineModule, zCents, zDate, zId } from '../../module.ts'
+import { AppError, client, defineModule, zCents, zDate, zId, zMonth } from '../../module.ts'
 import { fiscalYear } from '../clients/index.ts'
 import { requireLink } from '../documents/access.ts'
 import { checkFunctions, checkTyped, visibleAccounts } from './accounts.ts'
@@ -101,7 +101,7 @@ export default defineModule({
         [c.clientId, i.fiscalYearId],
       ),
     ),
-    createBatch: client('rewe:write', { month: z.string().regex(/^\d{4}-\d\d$/), name: z.string().trim().min(1).max(60) }, (c, i) => ({ id: openBatch(c.db, c.clientId, `${i.month}-01`, 'manual', c.user.id, i.name) })),
+    createBatch: client('rewe:write', { month: zMonth, name: z.string().trim().min(1).max(60) }, (c, i) => ({ id: openBatch(c.db, c.clientId, `${i.month}-01`, 'manual', c.user.id, i.name) })),
     deleteBatch: client('rewe:write', { id: zId }, (c, i) => {
       if (c.db.value('SELECT id FROM entries WHERE batchId = ? LIMIT 1', [i.id])) throw new AppError('In dem Stapel sind noch Buchungen.')
       c.audit('delete', 'batch', i.id)
@@ -109,7 +109,7 @@ export default defineModule({
     }),
     commitBatch: client('rewe:commit', { id: zId }, (c, i) => ({ entries: commitBatch(c.db, c.clientId, i.id, c.user.id) })),
     /** Locks everything of the year up to a month. */
-    commitUntil: client('rewe:commit', { fiscalYearId: zId, month: z.string().regex(/^\d{4}-\d\d$/) }, (c, i) => {
+    commitUntil: client('rewe:commit', { fiscalYearId: zId, month: zMonth }, (c, i) => {
       const ids = c.db.all<{ id: number }>("SELECT id FROM batches WHERE clientId = ? AND fiscalYearId = ? AND status = 'open' AND start <= ? ORDER BY start, id", [c.clientId, i.fiscalYearId, `${i.month}-01`])
       return { batches: ids.length, entries: ids.reduce((n, b) => n + commitBatch(c.db, c.clientId, b.id, c.user.id), 0) }
     }),

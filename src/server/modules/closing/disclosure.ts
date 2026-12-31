@@ -9,6 +9,7 @@ import { publication } from '../../../core/tax/deadlines.ts'
 import { el, xml, type XmlNode } from '../../../core/xml.ts'
 import { getClient } from '../../access.ts'
 import type { Db } from '../../db.ts'
+import { Failures } from '../../jobs.ts'
 import { AppError, type Client, legalForms } from '../../module.ts'
 import { renderPdf } from '../../pdf.ts'
 import { type FiscalYear, fiscalYears } from '../clients/index.ts'
@@ -73,11 +74,17 @@ export function publicityDeadlines(db: Db, client: Client, fy: FiscalYear): void
 }
 /** Every day for the year that ended last: the third large date in a row passes without anybody pressing a button. */
 export function findPublicityDuties(db: Db): void {
+  const failed = new Failures('Fristen der Rechnungslegung nach dem PublG')
   for (const id of db.all<{ id: number }>("SELECT id FROM clients WHERE archived = 0 AND profitMethod = 'bilanz'").map((r) => r.id)) {
-    const client = getClient(db, id)
-    const last = fiscalYears(db, id).find((y) => y.end < today())
-    if (last && last.end > addDays(today(), -366) && publicityDuty(db, client, last)) publicityDeadlines(db, client, last)
+    try {
+      const client = getClient(db, id)
+      const last = fiscalYears(db, id).find((y) => y.end < today())
+      if (last && last.end > addDays(today(), -366) && publicityDuty(db, client, last)) publicityDeadlines(db, client, last)
+    } catch (error) {
+      failed.add(id, error)
+    }
   }
+  failed.report(db)
 }
 
 export interface Disclosed {

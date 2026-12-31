@@ -8,7 +8,7 @@ import { isVatCode, vatRules } from '../../../../core/vat/codes.ts'
 import { ossCountry } from '../../../../core/vat/oss.ts'
 import { type Db, json } from '../../../db.ts'
 import { AppError, type Client } from '../../../module.ts'
-import { readRows } from '../../../rows.ts'
+import { readRow, readRows } from '../../../rows.ts'
 import type { FiscalYear } from '../../clients/index.ts'
 import { getChart } from '../../ledger/chart.ts'
 import { deleteEntry, getEntry, post, reverseEntry } from '../../ledger/service.ts'
@@ -56,7 +56,7 @@ export const settlementsOf = (db: Db, clientId: number, fy: FiscalYear): Settlem
 function stored(db: Db, clientId: number, id: number): Stored & { settlement: Settlement } {
   const row = db.one<Stored & { rows: string; payouts: string }>('SELECT * FROM retailSettlements WHERE id = ? AND clientId = ?', [id, clientId])
   if (!row) throw new AppError('Diese Abrechnung gibt es nicht.', undefined, 404)
-  return { ...row, settlement: { platform: row.platform, payoutId: row.payoutId, date: row.date, from: row.start, to: row.end, currency: row.currency, total: row.total, rows: json(row.rows, []), payouts: json(row.payouts, []) } }
+  return readRow('Abrechnung', row, () => ({ ...row, settlement: { platform: row.platform, payoutId: row.payoutId, date: row.date, from: row.start, to: row.end, currency: row.currency, total: row.total, rows: json(row.rows, []), payouts: json(row.payouts, []) } }))
 }
 
 function linesOf(db: Db, client: Client, shop: Shop, s: Settlement): Line[] {
@@ -108,7 +108,7 @@ export function settlementDetail(db: Db, client: Client, id: number) {
   const chart = getChart(db, client)
   const s = row.settlement
   const lines = linesOf(db, client, shop, s)
-  const entries = liveEntries(db, client.id, json<number[]>(row.entryIds, [])).map((entryId) => getEntry(db, client.id, entryId))
+  const entries = liveEntries(db, client.id, readRow('Abrechnung', row, () => json<number[]>(row.entryIds, []))).map((entryId) => getEntry(db, client.id, entryId))
   const clearing = shop.clearing[row.platform]
   const { settlement: _, entryIds: __, ...plain } = row
   return {

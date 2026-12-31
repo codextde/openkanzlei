@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { addDays, addMonths, daysInMonth, diffDays, endOfMonth, formatDate, formatMonth, makeDate, month, today, year } from '../../../core/dates.ts'
 import { getClient } from '../../access.ts'
 import { type Db, json } from '../../db.ts'
+import { Failures } from '../../jobs.ts'
 import { mailReady } from '../../mail.ts'
 import { AppError, type Client, zDate } from '../../module.ts'
 import { readRows } from '../../rows.ts'
@@ -101,14 +102,20 @@ export async function runSubscription(db: Db, client: Client, s: Subscription, u
 /** Job: every client, every subscription that is due; several times when the program was off for long. */
 export async function runDue(db: Db, day = today()): Promise<number> {
   let count = 0
+  const failed = new Failures('Abo-Rechnungen')
   for (const { id, clientId } of db.all<{ id: number; clientId: number }>('SELECT s.id, s.clientId FROM subscriptions s JOIN clients c ON c.id = s.clientId WHERE s.active = 1 AND s.nextDate <= ? AND c.archived = 0 ORDER BY s.nextDate, s.id', [day])) {
-    const client = getClient(db, clientId)
-    for (let i = 0; i < 24; i++) {
-      const s = getSubscription(db, clientId, id)
-      if (!s.active || s.nextDate > day) break
-      await runSubscription(db, client, s, null)
-      count++
+    try {
+      const client = getClient(db, clientId)
+      for (let i = 0; i < 24; i++) {
+        const s = getSubscription(db, clientId, id)
+        if (!s.active || s.nextDate > day) break
+        await runSubscription(db, client, s, null)
+        count++
+      }
+    } catch (error) {
+      failed.add(clientId, error)
     }
   }
+  failed.report(db)
   return count
 }

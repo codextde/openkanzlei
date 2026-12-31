@@ -3,6 +3,7 @@ import { openZip, type ZipBudget, zipBudget, ZipError } from '../../../core/zip.
 import { writeAudit } from '../../access.ts'
 import { type Db, json } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
+import { readRow } from '../../rows.ts'
 import { type DocumentKind, type DocumentRow, saveBytes, saveDocument } from '../files/service.ts'
 import { outlook, parseMail, readable, typeOf } from './mime.ts'
 import { parseMsg } from './msg.ts'
@@ -50,9 +51,9 @@ export interface DocData {
   /** What a person said about the payment; counts more than what was read. */
   payment?: { state: PaymentState; date: string | null; by: 'client' | 'firm' }
   /** What the client says about the posting proposal, one account per line of it. */
-  suggestion?: { accounts: string[]; note: string | null; by: number; at: string }
+  suggestion?: { accounts: string[]; note: string | null; by: number | null; at: string }
   /** The client is done with the data. */
-  handedOver?: { by: number; at: string }
+  handedOver?: { by: number | null; at: string }
   /** Somebody of the firm has worked on the data. */
   touched?: boolean
 }
@@ -61,7 +62,7 @@ export type PaymentState = keyof typeof paymentStates
 /** How the document was paid: what a person says, otherwise what stands on it. */
 export const paidBy = (data: DocData): Exclude<PaymentState, 'open'> | null => (data.payment ? (data.payment.state === 'open' ? null : data.payment.state) : (data.reading?.paid ?? null))
 
-export const dataOf = (doc: Pick<DocumentRow, 'data'>): DocData => json<DocData>(doc.data, {})
+export const dataOf = (doc: Pick<DocumentRow, 'data'>): DocData => readRow('Dokument', doc, (d) => json<DocData>(d.data, {}))
 export const setData = (db: Db, id: number, data: DocData): void => void db.update('documents', id, { data: JSON.stringify(data) })
 
 export const voucherKinds: DocumentKind[] = ['invoice_in', 'invoice_out', 'receipt', 'cash']

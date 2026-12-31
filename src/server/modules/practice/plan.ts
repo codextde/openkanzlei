@@ -5,6 +5,7 @@ import { annualReturn, type Delivery, nextWorkday, objectionDeadline } from '../
 import { getClient, visibleClients } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import { type Client, firm, zDate, zId } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { clientSetting, fiscalYears, saveClientSetting } from '../clients/index.ts'
 import { publicityDuty } from '../closing/publicity.ts'
 import { farmDeadline, paysTradeTax } from '../taxes/incomeKind.ts'
@@ -66,13 +67,10 @@ const zOptions = z.object({
 export const planApi = {
   /** What a year would bring per client, before anything is entered. */
   planPreview: firm('kanzlei:read', { year: z.number().int().min(2020).max(2100) }, (c, i) =>
-    visibleClients(c.db, c.user, 'kanzlei:read')
-      .map((id) => getClient(c.db, id))
-      .filter((row) => !row.archived)
-      .map((row) => {
-        const list = plannedFor(c.db, row, i.year)
-        return { id: row.id, number: row.number, name: row.name, total: list.length, fresh: list.filter((d) => d.due >= today() && !known(c.db, d.ref)).length, kinds: [...new Set(list.map((d) => d.kind))] }
-      }),
+    readRows('Mandant', visibleClients(c.db, c.user, 'kanzlei:read').map((id) => getClient(c.db, id)).filter((row) => !row.archived), (row) => {
+      const list = plannedFor(c.db, row, i.year)
+      return { id: row.id, number: row.number, name: row.name, total: list.length, fresh: list.filter((d) => d.due >= today() && !known(c.db, d.ref)).length, kinds: [...new Set(list.map((d) => d.kind))] }
+    }),
   ),
   planOf: firm('kanzlei:read', { clientId: zId, year: z.number().int().min(2020).max(2100) }, (c, i) => {
     mustSee(c, i.clientId, 'read')

@@ -4,7 +4,7 @@ import { computeGewst, type GewstInput, type GewstResult } from '../../../core/t
 import { computeKst, isUntaxed, type KstInput, type KstResult, type Participation } from '../../../core/tax/kst.ts'
 import { taxDuties } from '../../../core/tax/legalForms.ts'
 import type { ContinuedLoss, ShareChange } from '../../../core/tax/kst/shareChange.ts'
-import { type Db, json } from '../../db.ts'
+import type { Db } from '../../db.ts'
 import type { Client } from '../../module.ts'
 import type { FiscalYear } from '../clients/index.ts'
 import { bodyView, putStatus, type Status, statusInput } from './bodyTax.ts'
@@ -20,7 +20,7 @@ import { paysTradeTax } from './incomeKind.ts'
 import { interestFigures, type InterestFigures } from './interest.ts'
 import { lossWarnings, suggestLoss } from './lossForward.ts'
 import { openStatus } from './states.ts'
-import { dataOf, findReturn, isDone, prepaidFor, type ReturnRow } from './store.ts'
+import { dataOf, filedDataOf, findReturn, isDone, prepaidFor, type ReturnRow } from './store.ts'
 import { controlOf, groupWarnings, membersOf, profitWithMembers, refusedShare, sharesOfMember, suggestMembers, suggestTradeMembers } from './taxGroup.ts'
 
 export const suggest = (list: Suggestions, group: string, field: string, value: Value | undefined, source: string): void => {
@@ -31,7 +31,10 @@ const accounts = (...values: BookValue[]) => {
   return `Buchführung, ${list.length === 1 ? 'Konto' : 'Konten'} ${list.slice(0, 4).join(', ')}${list.length > 4 ? ' und weitere' : ''}`
 }
 /** A filed return speaks for itself; before that the books and other returns fill the gaps. */
-export const filedReader = (row: ReturnRow | null, form: Reader['form']): Reader | null => (row && isDone(row) && row.filedData ? new Reader(form, json(row.filedData, {})) : null)
+export const filedReader = (row: ReturnRow | null, form: Reader['form']): Reader | null => {
+  const data = filedDataOf(row)
+  return data && new Reader(form, data)
+}
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Corporation tax

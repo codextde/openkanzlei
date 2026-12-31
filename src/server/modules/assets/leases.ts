@@ -4,7 +4,7 @@ import type { LoanTerms, RemainingTerms } from '../../../core/assets/loan.ts'
 import { addMonths } from '../../../core/dates.ts'
 import { type Cents, round, sum } from '../../../core/money.ts'
 import { type Db, json } from '../../db.ts'
-import { AppError, client, zCents, zDate, zId } from '../../module.ts'
+import { AppError, client, withOlderDays, zCents, zDate, zId } from '../../module.ts'
 import { readRows } from '../../rows.ts'
 import { type FiscalYear, fiscalYear } from '../clients/index.ts'
 import { requireLink } from '../documents/access.ts'
@@ -54,7 +54,7 @@ export type LeaseInput = z.input<typeof zLease>
 export type Lease = Omit<z.output<typeof zLease>, 'terms'> & { id: number; terms: LeaseTerms; assetId: number | null; loanId: number | null }
 
 export const loadLeases = (db: Db, clientId: number): Lease[] =>
-  readRows('Leasingvertrag', db.all<Omit<Lease, 'terms'> & { terms: string }>('SELECT * FROM leases WHERE clientId = ? ORDER BY start DESC, id DESC', [clientId]), (r) => ({ ...r, terms: zTerms.parse(json(r.terms, {})) }))
+  readRows('Leasingvertrag', db.all<Omit<Lease, 'terms'> & { terms: string }>('SELECT * FROM leases WHERE clientId = ? ORDER BY start DESC, id DESC', [clientId]), (r) => ({ ...r, terms: withOlderDays(() => zTerms.parse(json(r.terms, {}))) }))
 function getLease(db: Db, clientId: number, id: number): Lease {
   const found = loadLeases(db, clientId).find((l) => l.id === id)
   if (!found) throw new AppError('Diesen Leasingvertrag gibt es nicht.', undefined, 404)

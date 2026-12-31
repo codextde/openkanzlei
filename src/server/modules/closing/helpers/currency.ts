@@ -3,7 +3,7 @@ import { type ForeignValue, valueForeign } from '../../../../core/closing/curren
 import { addMonths, formatDate } from '../../../../core/dates.ts'
 import { type Cents, sum } from '../../../../core/money.ts'
 import type { Account } from '../../../../core/ledger/types.ts'
-import { zCents, zDate } from '../../../module.ts'
+import { withOlderDays, zCents, zDate } from '../../../module.ts'
 import { bankAccounts } from '../../bank/accounts.ts'
 import { foreignPositions, rateOn } from '../../bank/rates.ts'
 import { previousYear } from '../../reports/data.ts'
@@ -71,7 +71,7 @@ function lastYear(s: HelperScope) {
 }
 
 export function currencyLines(s: HelperScope, own: Partial<CurrencyInput>): { lines: CurrencyLine[]; rates: CurrencyRate[] } {
-  const input = zInput.parse(own)
+  const input = withOlderDays(() => zInput.parse(own))
   const target = (key: AccountKey) => closingAccount(s.client, s.chart, key)
   const nextYear = addMonths(s.fy.end, 12)
   type Raw = Omit<CurrencyLine, 'long' | 'lasting' | 'value'>

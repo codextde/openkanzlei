@@ -45,6 +45,11 @@ describe('pay in the transfer company', () => {
     expect(slip.sv.levies).toBe(0)
     expect(on.claims).toBe(0)
   })
+  test('pay by the hour: typed hours of work do not make the month shorter, and the run says so', () => {
+    const p = moved({ payKind: 'hourly', salary: 25_00 })
+    expect(p.lock('2026-09', [{ nr: '1010', quantity: 16 }]).slip.warnings.filter((t) => t.includes('16 Arbeitsstunden'))).toHaveLength(1)
+    expect(p.lock('2026-10', [{ nr: '1010', quantity: 16 }, { nr: '6006', quantity: 160 }]).slip.warnings.filter((t) => t.includes('Arbeitsstunden'))).toEqual([])
+  })
   test('67 % with a child', () => {
     expect(moved({ childAllowance: 0.5 }).lock('2026-09').line('6006')!.amount).toBe(1_787_67)
   })
@@ -223,10 +228,11 @@ describe('several units of one carrier', () => {
 })
 
 describe('the checklist (§ 111 SGB III)', () => {
-  const all = { agreed: '2026-07-20', advised: '2026-06-10', reported: '2026-08-24', licensedUntil: '2028-12-31', quality: false }
+  const all = { agreed: '2026-07-20', advised: '2026-06-10', reported: '2026-08-24', licensedUntil: '2028-12-31', quality: false, finished: null }
   const list = (conditions: object, people: Parameters<typeof transferChecks>[1] = [{ name: 'Vogt, Ina', transfer }]) => transferChecks({ start: '2026-09-01', end: '2027-08-31', conditions: { ...all, ...conditions } }, people, '2026-09-10')
   const state = (conditions: object, key: string) => list(conditions).find((c) => c.key === key)!.state
   test('all in time', () => expect(list({}).filter((c) => c.state !== 'done').map((c) => c.key)).toEqual(['report']))
+  test('the final report is open until its day is entered', () => expect([state({}, 'report'), state({ finished: '2027-09-20' }, 'report')]).toEqual(['open', 'done']))
   test('advice comes before the agreement (Abs. 1 Nr. 4)', () => {
     expect([state({ advised: null }, 'advised'), state({ advised: '2026-07-21' }, 'advised')]).toEqual(['open', 'failed'])
   })

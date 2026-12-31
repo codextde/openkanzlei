@@ -4,7 +4,7 @@ import { addMonths, formatDate, formatMonth, today } from '../../../core/dates.t
 import { bonusOf, reached } from '../../../core/hr/goals.ts'
 import { formatEuro } from '../../../core/money.ts'
 import type { Db } from '../../db.ts'
-import { AppError, client, zCents, zDate, zId } from '../../module.ts'
+import { AppError, client, zCents, zDate, zId, zMonth } from '../../module.ts'
 import { ink, plainTable, renderPdf } from '../../pdf.ts'
 import { addEmployeeDocument, addMovement, employees, isLocked, removeMovement } from '../payroll/service.ts'
 import { tellEmployee } from './absences.ts'
@@ -156,7 +156,7 @@ export const talkApi = {
     return { pdf: null }
   }),
   /** Hands the bonus to payroll as wage type 2030, or takes it back while the month is open. */
-  payGoals: client('lohn:write', { employeeId: zId, year: zYear, month: z.string().regex(/^\d{4}-\d\d$/).nullable() }, (c, i) => {
+  payGoals: client('lohn:write', { employeeId: zId, year: zYear, month: zMonth.nullable() }, (c, i) => {
     const p = person(c.db, c.client, i.employeeId)
     const bonus = bonusRow(c.db, c.clientId, p.e.id, i.year)
     const ref = `goal:${p.e.id}:${i.year}`

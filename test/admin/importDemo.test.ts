@@ -4,11 +4,12 @@ import { getClient } from '../../src/server/access.ts'
 import type { Db } from '../../src/server/db.ts'
 import type { Client, User } from '../../src/server/module.ts'
 import { checkPending } from '../../src/server/modules/cash/devices.ts'
+import { storedPath } from '../../src/server/modules/files/service.ts'
 import { openArchive } from '../../src/server/modules/system/importArchive.ts'
 import { taken } from '../../src/server/modules/system/importRules.ts'
 import { columnsOf } from '../../src/server/modules/system/importRows.ts'
 import { type ImportResult, readClient } from '../../src/server/modules/system/importRun.ts'
-import { clientTables, type ScopedTable, storedPath } from '../../src/server/modules/system/scope.ts'
+import { clientTables, type ScopedTable } from '../../src/server/modules/system/scope.ts'
 import { noJson, shapes } from '../../src/server/modules/system/shapes/index.ts'
 import { unseal } from '../../src/server/secrets.ts'
 import { world } from '../helpers.ts'
@@ -149,6 +150,17 @@ test('every page of the richest client opens as it did before', async () => {
   const before = await pages(old, boss, client.id)
   expect(await pages(next, next.one<User>('SELECT * FROM users')!, result.id)).toEqual(before)
   expect(Object.values(before).filter((x) => x === 'opens').length).toBeGreaterThan(150)
+})
+
+test('a second move: what the first one brought in, an export gives out and the next firm takes', async () => {
+  const third = (await world()).db
+  const me = next.one<User>('SELECT * FROM users')!
+  for (const { client, result } of moved) {
+    const { id } = await readClient(third, openArchive([await exported(next, me, getClient(next, result.id))]), { number: client.number, userId: 1, rehearse: false })
+    expect(books(third, id)).toEqual(books(next, result.id))
+  }
+  expect(third.all('PRAGMA foreign_key_check')).toEqual([])
+  rmSync(third.dir, { recursive: true, force: true })
 })
 
 /** Where two texts part, with a little around it. */

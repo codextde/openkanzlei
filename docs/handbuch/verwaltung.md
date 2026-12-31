@@ -208,6 +208,8 @@ Ihr Änderungsprotokoll liegt danach bei den Belegen im Ordner „Übernahme“.
 ### Häufige Fehler
 - **Die Versionen passen nicht zusammen.** Bringen Sie beide Installationen auf denselben Stand. Lassen Sie den Auszug danach neu herunterladen.
 - **Ein Teil fehlt.** Brechen Sie ab und wählen Sie alle Teile zusammen aus.
+- **Das Programm nennt einen Tag, den es nicht gibt.** Frühere Versionen nahmen auch den 31. Februar an. Der Mandant wird trotzdem eingelesen. Berichtigen Sie danach das Datum an der genannten Stelle.
+- **Ein Eintrag ist beschädigt.** Das Programm nennt ihn und liest nichts ein. Die andere Kanzlei muss ihn erst berichtigen, siehe [Meldung „Nicht lesbar“](sicherung.md#meldung-nicht-lesbar).
 - **Die andere Kanzlei nutzt ein anderes Programm.** Dann nehmen Sie den [Umzug aus einem anderen Programm](datenaustausch.md).
 
 ## Doppelt angelegte Mandanten zusammenführen

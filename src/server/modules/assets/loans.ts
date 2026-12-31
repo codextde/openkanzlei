@@ -4,7 +4,7 @@ import { addDays, diffDays } from '../../../core/dates.ts'
 import type { EntryInput } from '../../../core/ledger/types.ts'
 import { type Cents, sum } from '../../../core/money.ts'
 import { type Db, json } from '../../db.ts'
-import { AppError, client, type Client, zCents, zDate, zId } from '../../module.ts'
+import { AppError, client, type Client, withOlderDays, zCents, zDate, zId } from '../../module.ts'
 import { readRows } from '../../rows.ts'
 import { type FiscalYear, fiscalYear, fiscalYearAt } from '../clients/index.ts'
 import { requireLink } from '../documents/access.ts'
@@ -46,7 +46,7 @@ export type LoanInput = z.input<typeof zLoan>
 export type Loan = z.output<typeof zLoan> & { id: number }
 
 export const loadLoans = (db: Db, clientId: number): Loan[] =>
-  readRows('Darlehen', db.all<Omit<Loan, 'terms'> & { terms: string }>('SELECT * FROM loans WHERE clientId = ? ORDER BY name', [clientId]), (r) => ({ ...r, terms: zLoanTerms.parse(json(r.terms, {})) }))
+  readRows('Darlehen', db.all<Omit<Loan, 'terms'> & { terms: string }>('SELECT * FROM loans WHERE clientId = ? ORDER BY name', [clientId]), (r) => ({ ...r, terms: withOlderDays(() => zLoanTerms.parse(json(r.terms, {}))) }))
 function getLoan(db: Db, clientId: number, id: number): Loan {
   const found = loadLoans(db, clientId).find((l) => l.id === id)
   if (!found) throw new AppError('Dieses Darlehen gibt es nicht.', undefined, 404)

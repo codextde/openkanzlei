@@ -204,13 +204,13 @@ Die Abrechnung kürzt den Lohn um die Stunden und zahlt das Geld mit Lohnart 607
 Verlieren Mitarbeiter durch eine Betriebsänderung ihre Stelle, können sie für höchstens zwölf Monate in eine Transfergesellschaft wechseln. Die Agentur für Arbeit zahlt dort Transfer-Kurzarbeitergeld (§ 111 SGB III). Meist fallen alle Stunden aus.
 
 1. Öffnen Sie unter [Meldungen](/m/:id/lohn-meldungen) den Reiter „Kurzarbeit“, klicken Sie auf „Kurzarbeit“ und wählen Sie als „Art“ „Transfer-Kurzarbeitergeld“.
-2. Tragen Sie Namen, Beginn, Ende und „TK-Nummer“ ein, dazu die Tage von Beratung, Einigung und Anzeige und die Zulassung des Trägers. Die Karte „Voraussetzungen“ zeigt danach, was noch fehlt.
+2. Tragen Sie Namen, Beginn, Ende und „TK-Nummer“ ein, dazu die Tage von Beratung, Einigung und Anzeige und die Zulassung des Trägers. Die Karte „Voraussetzungen“ zeigt danach, was noch fehlt. Am Ende kommt „Abschlussbericht abgegeben am“ dazu.
 3. Öffnen Sie bei jedem [Mitarbeiter](/m/:id/mitarbeiter) den Reiter „Vertrag“ und klicken Sie auf „Transfergesellschaft“. Tragen Sie Beginn, Ende, „Arbeitsuchend gemeldet am“ und „Profiling am“ ein.
 4. Rechnen Sie den Monat ab. Danach steht im Reiter „Kurzarbeit“ der Antrag mit der Abrechnungsliste. Er geht denselben Weg wie bei der Kurzarbeit, auch die Frist von drei Monaten ist gleich.
 
 ### Was das Programm dabei tut
 
-- Es nimmt alle Arbeitsstunden des Monats als ausgefallen und zahlt dafür das Geld mit Lohnart 6006. Urlaub und Feiertage zahlt der Betrieb. Wird einmal gearbeitet, erfassen Sie die Ausfallstunden selbst mit 6006.
+- Es nimmt alle Arbeitsstunden des Monats als ausgefallen und zahlt dafür das Geld mit Lohnart 6006. Urlaub und Feiertage zahlt der Betrieb. Wird einmal gearbeitet, erfassen Sie die Ausfallstunden selbst mit 6006. Das Programm erinnert daran, wenn bei Stundenlohn Arbeitsstunden erfasst sind.
 - **Feiertage:** Nach dem Gesetz steht nur Lohn in Höhe des Kurzarbeitergelds zu (§ 2 Abs. 2 EFZG). Sagt der Vertrag nicht mehr zu, stellen Sie „Lohn an Feiertagen“ um. Das Programm rechnet auf diesen Lohn die üblichen Beiträge, auch den Teil des Mitarbeiters. Liegt so ein Feiertag in einer Krankheit, holt es ihn nicht aus der Umlage U1 zurück.
 - **Beiträge** auf 80 % des ausgefallenen Lohns trägt der Betrieb allein. Eine Aufstockung erfassen Sie mit 6010. Sie ist steuerpflichtig und bleibt beitragsfrei, solange sie mit dem Kurzarbeitergeld 80 % des ausgefallenen Lohns nicht übersteigt.
 - **Krankheit:** Wer in der Transfergesellschaft krank wird, bekommt das Geld weiter, solange auch der Lohn weiterliefe. Wer schon davor krank war, bekommt Krankengeld mit Lohnart 6002. Das Programm nennt Ihnen die Stunden.
@@ -256,7 +256,7 @@ Ein Krankenhaus oder eine Stadt kann Mitarbeiter in zwei Kassen haben oder zwei 
 2. Wählen Sie beim [Mitarbeiter](/m/:id/mitarbeiter) im Reiter „Vertrag“ unter „Zusatzversorgung“ die Kasse. Wer keine andere hat, ist bei der ersten der Liste versichert.
 3. Für einen Wechsel ändern Sie die Auswahl und speichern sie ab dem Tag des Wechsels. Wechseln alle, klicken Sie in der Liste der Kassen auf den Pfeil und wählen unter „Mitarbeiter umstellen“ die neue Kasse und den Tag.
 
-- **Wechsel mitten im Monat:** Das laufende Entgelt teilt das Programm nach den bezahlten Tagen und dem Gehalt dieser Tage. Eine Einmalzahlung gehört zur neuen Kasse. Die Abrechnung nennt bei jeder Zeile die Kasse.
+- **Wechsel mitten im Monat:** Das gilt auch für „Nicht versichert“: Umlage und Beitrag fallen nur für die Tage mit einer Kasse an. Das laufende Entgelt teilt das Programm nach den bezahlten Tagen und dem Gehalt dieser Tage. Eine Einmalzahlung gehört zur neuen Kasse. Die Abrechnung nennt bei jeder Zeile die Kasse.
 - **Steuer und Beiträge:** Der steuerfreie Betrag (§ 3 Nr. 56 und Nr. 63 EStG), die Pauschalsteuer und der Freibetrag der Sozialversicherung gelten für alle Kassen zusammen einmal.
 - **Zahlung und Listen:** Jede Kasse bekommt eine eigene Zahlung. In den Lohnauswertungen wählen Sie die Kasse über den Listen aus.
 - **Jahresmeldung:** Jede Kasse bekommt eine eigene Datei mit den Zeiten bei ihr. Der Wechsel steht dort als Abmeldung.
@@ -396,7 +396,7 @@ Unständig beschäftigt ist, wer für einzelne Tage kommt: Jeder Einsatz dauert 
 
 1. Legen Sie die Person unter [Mitarbeiter](/m/:id/mitarbeiter) mit der Beschäftigung „Unständig beschäftigt (einzelne Einsätze)“ an. Zahlen Sie nach Stunden, tragen Sie auch den „Stundenlohn, wenn es einen festen gibt“ ein.
 2. Wählen Sie im Reiter „Sozialversicherung“ die Personengruppe. 118 (berufsmäßig) gilt, wenn alle kurzen Einsätze zusammen in dem Monat deutlich mehr Lohn und Zeit ausmachen als die übrige Arbeit der Person. Als Richtwert nehmen die Krankenkassen 20 Prozent mehr. Sonst gilt 117. Prüfen Sie das jeden Kalendermonat.
-3. Tragen Sie in den [Bewegungsdaten](/m/:id/bewegungsdaten) unter „Einsätze“ die Tage, die Stunden und den Lohn ein. Bleibt „Letzter Tag“ leer, ist es ein Tag. Bleibt „Lohn“ leer, zählt der Stundenlohn.
+3. Tragen Sie in den [Bewegungsdaten](/m/:id/bewegungsdaten) unter „Einsätze“ die Tage, die Stunden und den Lohn ein. Bleibt „Letzter Tag“ leer, ist es ein Tag. Bleibt „Lohn“ leer, zählt der Stundenlohn. Eine „Kostenstelle“ gilt für diesen Einsatz.
 4. Geben Sie den Monat frei wie sonst. Ohne Einsatz entsteht für die Person keine Abrechnung.
 
 Tage hintereinander zählen als ein Einsatz. Geht er über das Monatsende, teilt das Programm Stunden und Lohn nach Tagen auf.
@@ -407,7 +407,7 @@ Tage hintereinander zählen als ein Einsatz. Geht er über das Monatsende, teilt
 - **Krankengeld:** Ohne eigene Erklärung haben beide keinen Anspruch, deshalb beginnt die Beitragsgruppe mit 3. Hat die Person bei ihrer Kasse Krankengeld gewählt, tragen Sie vorn die 1 ein.
 - **Mehrere Betriebe in einem Monat:** Tragen Sie die anderen unter „Weitere Beschäftigungen“ mit Beginn und Ende ein. Liegt alles zusammen über der Grenze, zählt jeder Teil im Verhältnis. Nennt die Krankenkasse das Entgelt aller Beschäftigungen, gilt ihre Zahl.
 - **Umlagen:** U2 und Insolvenzgeldumlage, keine U1.
-- **Lohnsteuer:** Jeder Einsatz wird für seine Kalendertage nach der Tagestabelle versteuert. Bei einem hohen Tageslohn ist das viel. Der Ausgleich kommt mit der Steuererklärung.
+- **Lohnsteuer:** Jeder Einsatz wird für seine Kalendertage nach der Tagestabelle versteuert. Bei einem hohen Tageslohn ist das viel. Der Ausgleich kommt mit der Steuererklärung. Einen Lohnsteuer-Jahresausgleich im Dezember macht das Programm hier nicht (§ 42b EStG).
 - **Pauschal mit 25 Prozent:** Wählen Sie im Reiter „Steuer“ „Kurzfristig, 25 % pauschal“. Über 19 € in der Stunde hält das Programm die Abrechnung an, über 150 € am Tag warnt es (§ 40a EStG).
 - **Meldungen:** Bei 118 fasst eine Abmeldung alle Einsätze zusammen, zwischen denen höchstens drei Wochen liegen. Sie entsteht deshalb erst nach drei Wochen. Bei 117 bekommt jeder Einsatz seine eigene Meldung. Ist die Sofortmeldung Pflicht, steht sie je Einsatz bereit.
 - **Hinweis für die Person:** Wer berufsmäßig so arbeitet, muss Beginn und Ende dieser Arbeit selbst der Krankenkasse melden. Darauf muss der Betrieb hinweisen (§ 199 Abs. 1 SGB V). Der Satz steht auf der Abrechnung.

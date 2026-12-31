@@ -2,8 +2,9 @@ import { allocate, type Cents, percentOf, sum } from '../../../core/money.ts'
 import { sumLines } from '../../../core/payroll/slip.ts'
 import type { Tariff } from '../../../core/payroll/tariff.ts'
 import { agreement } from '../../../core/payroll/tariffData.ts'
-import { type Db, json } from '../../db.ts'
+import type { Db } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
+import { readRow } from '../../rows.ts'
 import { effective } from './effective.ts'
 import { nameOf } from './run.ts'
 import { addMovement, type Change, changes, type Employee, employees, isLocked, recordAt, removeMovement, requireOpen } from './service.ts'
@@ -51,7 +52,10 @@ export interface BonusView {
   /** The month it was paid with is locked. */
   settled: boolean
 }
-const stored = (db: Db, clientId: number, year: number) => json<Partial<BonusPool> | null>(db.value<string>('SELECT data FROM payBonusPools WHERE clientId = ? AND year = ?', [clientId, year]), null)
+const stored = (db: Db, clientId: number, year: number): Partial<BonusPool> | null => {
+  const row = db.one<{ data: string }>('SELECT data FROM payBonusPools WHERE clientId = ? AND year = ?', [clientId, year])
+  return row && readRow(`Topf der leistungsorientierten Bezahlung ${year}`, row, (r) => JSON.parse(r.data) as Partial<BonusPool>)
+}
 const leftOver = (db: Db, client: Client, year: number): Cents => {
   if (!stored(db, client.id, year)?.month) return 0
   const before = bonusPool(db, client, year)

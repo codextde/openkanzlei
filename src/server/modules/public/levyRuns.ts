@@ -3,6 +3,7 @@ import { formatMonth } from '../../../core/dates.ts'
 import { json } from '../../db.ts'
 import { taxed } from '../../../core/public/vat.ts'
 import { AppError, zDate, zId } from '../../module.ts'
+import { readRow, readRows } from '../../rows.ts'
 import { post } from '../ledger/service.ts'
 import { body, type Books, effectiveDay, nameOf, requireOfficer, yearOf } from './base.ts'
 import { type Draft, draftNotices } from './assess.ts'
@@ -42,7 +43,7 @@ export interface Notice {
 }
 
 /** References in a run that waits for its release: they do not go into a second one. */
-const waiting = (b: Books): Set<string> => new Set(b.db.all<{ data: string }>("SELECT data FROM publicLevyRuns WHERE clientId = ? AND status = 'draft'", [b.clientId]).flatMap((r) => json<Draft[]>(r.data, []).map((d) => d.reference)))
+const waiting = (b: Books): Set<string> => new Set(readRows('Bescheidlauf', b.db.all<{ id: number; data: string }>("SELECT id, data FROM publicLevyRuns WHERE clientId = ? AND status = 'draft'", [b.clientId]), (r) => json<Draft[]>(r.data, []).map((d) => d.reference)).flat())
 
 export function prepareLevies(b: Books, i: { kind: 'annual' | 'change'; year: number; date: string; references?: string[] }): number {
   yearOf(b, i.date)
@@ -96,7 +97,7 @@ export const levyRunsApi = {
   levyRun: body('steuern:read', { id: zId }, (c, i) => {
     const run = requireLevyRun(c, i.id)
     const names = new Map(c.db.all<{ id: number; name: string }>('SELECT id, name FROM partners WHERE clientId = ?', [c.clientId]).map((p) => [p.id, p.name]))
-    return { ...zRunView(c, run), notices: json<Draft[]>(run.data, []).map((d) => ({ ...d, name: names.get(d.partnerId) ?? '' })) }
+    return { ...zRunView(c, run), notices: readRow('Bescheidlauf', run, (r) => json<Draft[]>(r.data, [])).map((d) => ({ ...d, name: names.get(d.partnerId) ?? '' })) }
   }),
   /** Differences between objects and notices, so that nobody has to remember what changed. */
   pending: body('steuern:read', { year: z.number().int(), date: zDate }, (c, i) => {

@@ -1,6 +1,7 @@
-import { allowed, loadUser } from '../../access.ts'
+import { allowed, getClient, loadUser } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Area, type Permission, type User } from '../../module.ts'
+import { clientSetting } from '../clients/index.ts'
 import { type DocumentKind, getDocument } from '../files/service.ts'
 import { substitutesOf } from '../system/service.ts'
 
@@ -41,10 +42,9 @@ export function requestApproval(db: Db, r: ApprovalInput): number {
     const doc = r.documentId ? getDocument(db, r.clientId, r.documentId) : null
     const area = r.area ?? refAreas[r.ref.split(':')[0]!] ?? (doc ? areaOfKind(doc.kind) : 'steuern')
     withdrawApproval(db, r.ref)
-    const settings = db.value<number>("SELECT json_extract(settings, '$.portal.approvers') FROM clients WHERE id = ?", [r.clientId])
     const id = db.insert('approvals', {
       clientId: r.clientId, ref: r.ref, area, title: r.title, message: r.message, documentId: doc?.id, sha: doc?.sha, due: r.due,
-      needed: Math.max(1, r.needed ?? settings ?? 1), requestedBy: r.userId, requestedAt: new Date().toISOString(),
+      needed: Math.max(1, r.needed ?? clientSetting(getClient(db, r.clientId), 'portal', { approvers: 1 }).approvers), requestedBy: r.userId, requestedAt: new Date().toISOString(),
     })
     for (const userId of approvers(db, r.clientId, area)) addNotice(db, userId, { clientId: r.clientId, title: `Bitte freigeben: ${r.title}`, href: `/m/${r.clientId}/freigaben/${id}` })
     return id

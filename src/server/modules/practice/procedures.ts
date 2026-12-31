@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import type { Db } from '../../db.ts'
 import { AppError, firm, type LegalForm, legalForms } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { type Procedure, type ProcedureStep, standardProcedures } from '../../../core/practice/procedures.ts'
 import { mustLeadFirm } from './rights.ts'
 
@@ -24,11 +25,11 @@ export interface ProcedureView extends Procedure {
 
 /** The firm's manual: our procedures, replaced by the firm's version where it made one. */
 export function procedures(db: Db): ProcedureView[] {
-  const own = new Map(db.all<ProcedureRow>('SELECT * FROM procedures').map((r) => [r.key, r]))
   const view = (r: ProcedureRow): ProcedureView => ({ key: r.key, name: r.name, area: r.area, description: r.description ?? '', steps: JSON.parse(r.steps) as ProcedureStep[], version: r.version, own: true, archived: Boolean(r.archived), changedAt: r.changedAt })
-  const standard = standardProcedures.map((p): ProcedureView => (own.has(p.key) ? view(own.get(p.key)!) : { ...p, version: 1, own: false, archived: false, changedAt: null }))
+  const own = new Map(readRows('Kapitel des Kanzleihandbuchs', db.all<ProcedureRow>('SELECT * FROM procedures'), (r) => [r.key, view(r)]))
+  const standard = standardProcedures.map((p): ProcedureView => own.get(p.key) ?? { ...p, version: 1, own: false, archived: false, changedAt: null })
   const keys = new Set(standardProcedures.map((p) => p.key))
-  return [...standard, ...[...own.values()].filter((r) => !keys.has(r.key)).map(view)]
+  return [...standard, ...[...own.values()].filter((r) => !keys.has(r.key))]
 }
 
 export function procedure(db: Db, key: string): ProcedureView {

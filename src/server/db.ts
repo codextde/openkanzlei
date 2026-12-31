@@ -1,6 +1,7 @@
 import { Database, type SQLQueryBindings } from 'bun:sqlite'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { refuseHalf } from './rows.ts'
 
 export type Value = string | number | bigint | boolean | null | undefined | Uint8Array
 export type Params = Record<string, Value> | Value[]
@@ -87,7 +88,9 @@ export class Db {
     this.raw.run(depth === 0 ? 'BEGIN IMMEDIATE' : `SAVEPOINT ${name}`)
     this.#depth = depth + 1
     try {
+      const before = depth === 0 ? this.value('SELECT total_changes()') : null
       const result = fn()
+      if (depth === 0 && this.value('SELECT total_changes()') !== before) refuseHalf()
       this.raw.run(depth === 0 ? 'COMMIT' : `RELEASE ${name}`)
       return result
     } catch (error) {
@@ -110,5 +113,10 @@ export class Db {
 
 export const json = <T>(text: unknown, fallback: T): T => {
   if (typeof text !== 'string' || text === '') return fallback
-  return JSON.parse(text) as T
+  try {
+    return JSON.parse(text) as T
+  } catch {
+    // The words of SQLite, so that app.ts knows both.
+    throw new SyntaxError('malformed JSON')
+  }
 }

@@ -4,7 +4,7 @@ import { calculatePrice, type PriceInput } from '../../../core/costing/overhead.
 import { percentOf, round } from '../../../core/money.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Client, client, zCents, zId } from '../../module.ts'
-import { readRows } from '../../rows.ts'
+import { readRow, readRows } from '../../rows.ts'
 import { type FiscalYear, fiscalYear, fiscalYears } from '../clients/index.ts'
 import { centerList, productionCenters, zPeriod } from './centers.ts'
 import { costLines, costSettings, costView, directKind } from './lines.ts'
@@ -130,7 +130,7 @@ export interface Calculation {
 export function getCalculation(db: Db, clientId: number, id: number): Calculation {
   const row = db.one<Omit<Calculation, 'data'> & { data: string }>('SELECT id, name, data, updatedAt FROM priceCalculations WHERE id = ? AND clientId = ?', [id, clientId])
   if (!row) throw new AppError('Diese Kalkulation gibt es nicht.')
-  return { ...row, data: JSON.parse(row.data) as PriceInput }
+  return { ...row, data: readRow('Kalkulation', row, (r) => JSON.parse(r.data) as PriceInput) }
 }
 
 export const unitApi = {

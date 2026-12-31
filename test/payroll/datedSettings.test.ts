@@ -215,11 +215,19 @@ describe('the levy ends with the insolvency, whatever happens to the settings', 
     })
     test('an event that is gone again is known from the log', () => {
       const p = make()
-      store(p, { insolvency: false, before: [] })
+      store(p, { insolvency: false, before: [entry(p, '2026-06', true), entry(p, '2026-07', false)] })
       writeAudit(db, 1, p.client.id, 'create', 'payrollEvent', 'insolvency', { day: '2026-07-16', ended: 0 })
       writeAudit(db, 1, p.client.id, 'delete', 'payrollEvent', 'insolvency')
       db.raw.run(move)
       expect(due(p, '2026-07')).toEqual([6_00])
+    })
+    test('whoever never paid the levy keeps that, also after a mistake that was taken out', () => {
+      const p = make()
+      store(p, { insolvency: false, before: [] })
+      writeAudit(db, 1, p.client.id, 'create', 'payrollEvent', 'insolvency', { day: '2026-07-16', ended: 0 })
+      writeAudit(db, 1, p.client.id, 'delete', 'payrollEvent', 'insolvency')
+      db.raw.run(move)
+      expect(due(p, '2026-07')).toEqual([0])
     })
     test('who pays no levy without an insolvency, and a municipality, keep that', () => {
       const [p, town] = [make(), make()]

@@ -3,6 +3,7 @@ import type { PackId } from '../../../core/industry/types.ts'
 import type { Db } from '../../db.ts'
 import { json } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
+import { readRow } from '../../rows.ts'
 import { registerAccounts, unregisterAccounts } from '../ledger/accounts.ts'
 import { getChart } from '../ledger/chart.ts'
 
@@ -15,7 +16,7 @@ export function requirePack(db: Db, clientId: number, pack: PackId): void {
 
 export const packSettings = <T extends object>(db: Db, clientId: number, pack: PackId, fallback: T): T => ({
   ...fallback,
-  ...json<Partial<T>>(db.value<string>('SELECT settings FROM industryPacks WHERE clientId = ? AND pack = ?', [clientId, pack]) ?? '{}', {}),
+  ...readRow(`Einstellungen zu „${packOf(pack).name}“`, { settings: db.value<string>('SELECT settings FROM industryPacks WHERE clientId = ? AND pack = ?', [clientId, pack]) }, (r) => json<Partial<T>>(r.settings, {})),
 })
 export function savePackSettings(db: Db, clientId: number, pack: PackId, settings: object): void {
   requirePack(db, clientId, pack)

@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { addMonths, formatDate, makeDate, monthsBetween, today, year } from '../../../core/dates.ts'
 import { colleague, getClient, visibleClients } from '../../access.ts'
 import { AppError, type Client, type Ctx, firm, fileResponse, legalForms, type RouteCtx, zDate, zId } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { ink, reportPdf } from '../../pdf.ts'
 import { clientSetting, saveClientSetting } from '../clients/index.ts'
 import { type DocumentRow, readDocument, requireOpen, saveDocument } from '../files/service.ts'
@@ -111,20 +112,17 @@ export function overview(c: Ctx, archived = false): ClientOverview[] {
   const tasks = by<{ n: number }>("SELECT clientId, COUNT(*) AS n FROM firmTasks WHERE status <> 'done' AND clientId IS NOT NULL GROUP BY clientId")
   const deadlines = by<{ due: string }>("SELECT clientId, MIN(due) AS due FROM deadlines WHERE status = 'open' AND clientId IS NOT NULL GROUP BY clientId")
   const visible = new Set(visibleClients(db, c.user, 'kanzlei:read'))
-  return db
-    .all<Client>('SELECT * FROM clients WHERE archived = ? ORDER BY number', [archived])
-    .filter((row) => visible.has(row.id))
-    .map((row) => {
-      const { tags, leadId } = crmOf(row)
-      const check = aml.get(row.id)
-      const poa = papers.get(row.id)?.filter((p) => p.kind === 'poa') ?? []
-      return {
-        id: row.id, number: row.number, name: row.name, legalForm: legalForms[row.legalForm], city: row.city, email: row.email, phone: row.phone, contact: row.contact, since: row.since, archived: Boolean(row.archived), tags, leadId, lead: (leadId && staff.get(leadId)) || null,
-        aml: !check ? 'missing' : check.renewAt <= now ? 'due' : 'ok', renewAt: check?.renewAt ?? null, risk: check?.risk ?? null,
-        poa: poa.length === 0 ? 'missing' : poa.some((p) => !p.validUntil || p.validUntil >= now) ? 'ok' : 'expired', contract: papers.get(row.id)?.some((p) => p.kind === 'engagement') ?? false,
-        openTasks: tasks.get(row.id)?.n ?? 0, nextDeadline: deadlines.get(row.id)?.due ?? null,
-      }
-    })
+  return readRows('Mandant', db.all<Client>('SELECT * FROM clients WHERE archived = ? ORDER BY number', [archived]).filter((row) => visible.has(row.id)), (row) => {
+    const { tags, leadId } = crmOf(row)
+    const check = aml.get(row.id)
+    const poa = papers.get(row.id)?.filter((p) => p.kind === 'poa') ?? []
+    return {
+      id: row.id, number: row.number, name: row.name, legalForm: legalForms[row.legalForm], city: row.city, email: row.email, phone: row.phone, contact: row.contact, since: row.since, archived: Boolean(row.archived), tags, leadId, lead: (leadId && staff.get(leadId)) || null,
+      aml: !check ? 'missing' : check.renewAt <= now ? 'due' : 'ok', renewAt: check?.renewAt ?? null, risk: check?.risk ?? null,
+      poa: poa.length === 0 ? 'missing' : poa.some((p) => !p.validUntil || p.validUntil >= now) ? 'ok' : 'expired', contract: papers.get(row.id)?.some((p) => p.kind === 'engagement') ?? false,
+      openTasks: tasks.get(row.id)?.n ?? 0, nextDeadline: deadlines.get(row.id)?.due ?? null,
+    }
+  })
 }
 
 /** The next time this day comes round, and how many years it will be. */

@@ -2,6 +2,7 @@ import type { ClaimEntry } from '../../../core/legal/claim.ts'
 import type { TitleKind } from '../../../core/legal/labels.ts'
 import type { LimitationKind, Suspension } from '../../../core/legal/periods.ts'
 import type { Db } from '../../db.ts'
+import { readRow } from '../../rows.ts'
 
 export interface ClaimRow {
   id: number
@@ -32,5 +33,5 @@ export interface Plan {
   first: string
   monthly: number
 }
-export const suspensionsOf = (row: Pick<ClaimRow, 'suspensions'>): Suspension[] => JSON.parse(row.suspensions) as Suspension[]
+export const suspensionsOf = (row: Pick<ClaimRow, 'suspensions'>): Suspension[] => readRow('Forderung', row, (r) => JSON.parse(r.suspensions) as Suspension[])
 export const claimEntries = (db: Db, claimId: number) => db.all<ClaimEntry>('SELECT id, date, kind, text, amount, interest, rate, interestFrom, credit, costKind FROM legalClaimEntries WHERE claimId = ? ORDER BY date, id', [claimId])

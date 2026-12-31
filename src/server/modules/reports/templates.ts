@@ -1,7 +1,7 @@
 import type { CustomDefinition } from '../../../core/reports/custom.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
-import { readRows } from '../../rows.ts'
+import { readRow, readRows } from '../../rows.ts'
 import { chartKey } from '../ledger/chart.ts'
 
 export interface Template {
@@ -14,7 +14,7 @@ export interface Template {
   updatedAt: string
 }
 type Row = Omit<Template, 'definition'> & { definition: string }
-const read = (row: Row): Template => ({ ...row, definition: JSON.parse(row.definition) as CustomDefinition })
+const read = (row: Row): Template => ({ ...row, definition: readRow('Eigener Bericht', row, (r) => JSON.parse(r.definition) as CustomDefinition) })
 
 /** Own reports of the client and those of the firm that fit the chart. */
 export const templatesFor = (db: Db, client: Client): Template[] =>

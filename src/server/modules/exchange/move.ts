@@ -3,6 +3,7 @@ import { formatDate, today } from '../../../core/dates.ts'
 import { compareBalances, type Difference } from '../../../core/exchange/compare.ts'
 import { type Db, json } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
+import { readRow } from '../../rows.ts'
 import { letterPdf, plainTable } from '../../pdf.ts'
 import { type FiscalYear, fiscalYear, fiscalYears } from '../clients/index.ts'
 import { getChart } from '../ledger/chart.ts'
@@ -23,7 +24,7 @@ export interface MoveState {
 const start: MoveState = { source: 'datev', firstYear: null, skipped: [], oldFirm: { name: '', street: '', zip: '', city: '' }, finishedAt: null }
 export const getMove = (db: Db, clientId: number): MoveState | null => {
   const text = db.value<string>('SELECT state FROM exchangeMoves WHERE clientId = ?', [clientId])
-  return text ? { ...start, ...json<Partial<MoveState>>(text, {}) } : null
+  return text ? { ...start, ...readRow('Stand der Übernahme', { text }, () => json<Partial<MoveState>>(text, {})) } : null
 }
 export function saveMove(db: Db, clientId: number, change: Partial<MoveState>): MoveState {
   const state = { ...start, ...getMove(db, clientId), ...change }
@@ -131,7 +132,7 @@ export function compareYear(db: Db, client: Client, yearId: number): Comparison 
   if (!control) return { control: null, differences: [], same: 0 }
   const chart = getChart(db, client)
   const ours = new Map([...balances(db, client.id, fy, { to: control.asOf })].filter(([nr]) => chart.get(nr)?.kind !== 'carry').map(([nr, b]) => [nr, { name: chart.get(nr)?.name ?? '', balance: b.balance }]))
-  const theirs = json<[string, string, number][]>(control.rows, []).map(([account, name, balance]) => ({ account, name, balance }))
+  const theirs = readRow('Vergleichsliste', control, (r) => json<[string, string, number][]>(r.rows, [])).map(([account, name, balance]) => ({ account, name, balance }))
   const { rows: _, ...about } = control
   return { control: about, ...compareBalances(theirs, ours) }
 }

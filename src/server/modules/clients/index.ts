@@ -2,7 +2,9 @@ import { z } from 'zod'
 import { addDays, addMonths, isDate, today, year } from '../../../core/dates.ts'
 import { allowed, getClient, levelsAt, visibleClients, writeAudit } from '../../access.ts'
 import { type Db, json } from '../../db.ts'
+import { Failures } from '../../jobs.ts'
 import { AppError, areas, type Client, client, corporations, defineModule, firm, legalForms, self, zDate, zId } from '../../module.ts'
+import { readRow } from '../../rows.ts'
 import { putAtSite } from '../system/sites.ts'
 import { emit } from '../system/webhooks.ts'
 import { concernedByVat } from '../vat/concerned.ts'
@@ -68,19 +70,25 @@ export function openYears(db: Db, day = today()): number {
   const due = db.all<{ clientId: number }>(`
     SELECT f.clientId FROM fiscalYears f JOIN clients c ON c.id = f.clientId WHERE c.archived = 0
     GROUP BY f.clientId HAVING MAX(f."end") BETWEEN ? AND ? AND (c.until IS NULL OR c.until > MAX(f."end"))`, [addDays(day, -92), day])
-  return db.tx(() => {
-    let opened = 0
-    for (const { clientId } of due) {
-      const [last, before] = fiscalYears(db, clientId)
-      if (!last) continue
-      const start = addDays(last.end, 1)
-      const usual = !before || addMonths(last.start, 12) === start || last.end.slice(5) === before.end.slice(5)
-      if (!usual || json<{ yearRemoved?: string }>(getClient(db, clientId).settings, {}).yearRemoved === start) continue
-      writeAudit(db, null, clientId, 'create', 'fiscalYear', addFiscalYear(db, clientId, start))
-      opened++
+  const failed = new Failures('Neues Wirtschaftsjahr')
+  let opened = 0
+  for (const { clientId } of due) {
+    try {
+      db.tx(() => {
+        const [last, before] = fiscalYears(db, clientId)
+        if (!last) return
+        const start = addDays(last.end, 1)
+        const usual = !before || addMonths(last.start, 12) === start || last.end.slice(5) === before.end.slice(5)
+        if (!usual || settingsOf(getClient(db, clientId)).yearRemoved === start) return
+        writeAudit(db, null, clientId, 'create', 'fiscalYear', addFiscalYear(db, clientId, start))
+        opened++
+      })
+    } catch (error) {
+      failed.add(clientId, error)
     }
-    return opened
-  })
+  }
+  failed.report(db)
+  return opened
 }
 
 export const fiscalYears = (db: Db, clientId: number) => db.all<FiscalYear>('SELECT * FROM fiscalYears WHERE clientId = ? ORDER BY start DESC', [clientId])
@@ -96,7 +104,8 @@ export function fiscalYearAt(db: Db, clientId: number, date: string): FiscalYear
 }
 
 /** Per-client options of a module, stored under its own key in clients.settings. */
-export const clientSetting = <T>(c: Client, key: string, fallback: T): T => ({ ...fallback, ...(json<Record<string, unknown>>(c.settings, {})[key] as T) })
+export const clientSetting = <T>(c: Client, key: string, fallback: T): T => ({ ...fallback, ...(settingsOf(c)[key] as T) })
+export const settingsOf = (c: Pick<Client, 'name' | 'number' | 'settings'>): Record<string, unknown> => readRow(`Einstellungen von ${c.name} (${c.number})`, { settings: c.settings }, (r) => json<Record<string, unknown>>(r.settings, {}))
 export function saveClientSetting(db: Db, clientId: number, key: string, value: unknown): void {
   db.run('UPDATE clients SET settings = json_set(settings, $path, json($value)) WHERE id = $id', { path: `$."${key.replace(/"/g, '')}"`, value: JSON.stringify(value), id: clientId })
 }
@@ -139,8 +148,8 @@ export default defineModule({
       const access = levelsAt(c.db, c.user, i.clientId)
       if (!row || Object.values(access).every((l) => l === 'none')) throw new AppError('Diesen Mandanten gibt es nicht.', undefined, 404)
       // Settings belong to their modules, which show them only with the right for their area.
-      const { settings, notes, ...client } = row
-      const portal = json<{ portal?: { approvers?: number; seats?: number } }>(settings, {}).portal ?? {}
+      const { settings: _, notes, ...client } = row
+      const portal = (settingsOf(row).portal ?? {}) as { approvers?: number; seats?: number }
       return { ...client, notes: c.user.kind === 'staff' ? notes : null, approvers: portal.approvers ?? 1, seats: portal.seats ?? 10, vatExtension: Boolean(row.vatExtension), archived: Boolean(row.archived), corporation: corporations.includes(row.legalForm), vat: concernedByVat(c.db, row.id).has(row.id), fiscalYears: fiscalYears(c.db, row.id), access }
     }),
     nextNumber: firm('stammdaten:write', {}, (c) => (c.db.value<number>('SELECT MAX(number) FROM clients') ?? 10000) + 1),

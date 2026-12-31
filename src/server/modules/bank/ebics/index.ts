@@ -2,6 +2,7 @@ import type { Content } from 'pdfmake/interfaces'
 import { z } from 'zod'
 import { addDays, formatDate, today } from '../../../../core/dates.ts'
 import type { Db } from '../../../db.ts'
+import { Failures } from '../../../jobs.ts'
 import { AppError, type Client, client, fileResponse, type RouteCtx, zDate, zId } from '../../../module.ts'
 import { ink, letterPdf } from '../../../pdf.ts'
 import { getClient } from '../../../access.ts'
@@ -113,10 +114,13 @@ async function fetchStatements(db: Db, row: EbicsRow, userId: number | null, ran
 
 /** Daily job. One bank out of order does not stop the others. */
 export async function fetchAll(db: Db): Promise<void> {
+  const failed = new Failures('Abholen der Kontoauszüge')
   for (const row of db.all<EbicsRow>("SELECT e.* FROM bankEbics e JOIN clients c ON c.id = e.clientId WHERE e.state = 'ready' AND e.daily = 1 AND c.archived = 0"))
     await fetchStatements(db, row, null).catch((error) => {
-      if (!(error instanceof AppError)) throw error
+      // What the bank answered stands in the log of the connection.
+      if (!(error instanceof AppError)) failed.add(row.clientId, error)
     })
+  failed.report(db)
 }
 
 const id35 = (label: string) => z.string().trim().min(1, `${label} fehlt`).max(35).regex(/^[A-Za-z0-9,=]+$/, `${label}: nur Buchstaben und Ziffern`)

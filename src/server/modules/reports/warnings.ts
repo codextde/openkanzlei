@@ -7,6 +7,7 @@ import { checkLimits, defaultLimits, type Finding, type WarningFacts, type Warni
 import { periodAt } from '../../../core/vat/periods.ts'
 import { visibleClients } from '../../access.ts'
 import { type Db, json } from '../../db.ts'
+import { Failures } from '../../jobs.ts'
 import { AppError, type Client, client, firm, zId, zMonth } from '../../module.ts'
 import { readRows } from '../../rows.ts'
 import { clientSetting, type FiscalYear, fiscalYearAt, saveClientSetting } from '../clients/index.ts'
@@ -156,20 +157,30 @@ export function checkAll(db: Db, day = today()): void {
   const last = lastFullMonth(day)
   const months = [0, -1, -2].map((n) => addMonths(`${last}-01`, n).slice(0, 7))
   const news: News[] = []
+  const failed = new Failures('Frühwarnung aus den Kennzahlen')
   try {
     for (const c of db.all<Client>("SELECT * FROM clients WHERE archived = 0 AND legalForm <> 'privat'")) {
-      if (!warningSettings(c).active) continue
-      const known = new Map(db.all<{ month: string; locked: number }>('SELECT month, locked FROM reportChecks WHERE clientId = ?', [c.id]).map((r) => [r.month, r.locked]))
-      const due = months.filter((month) => {
-        const { entries, open } = stateOf(db, c.id, month)
-        const early = open > 0 && month === last && Number(day.slice(8)) < 15
-        return entries > 0 && !early && !known.get(month) && (!known.has(month) || open === 0) && fiscalYearAt(db, c.id, `${month}-01`) !== null
-      })
-      const first = [...known.keys()].sort()[0]
-      for (const month of first ? due.filter((m) => m >= first).reverse() : due.slice(0, 1)) db.tx(() => checkMonth(db, c, month, (own) => void news.push(...own)))
+      try {
+        checkClient(c)
+      } catch (error) {
+        failed.add(c.id, error)
+      }
     }
   } finally {
     tellFirm(db, news)
+  }
+  failed.report(db)
+
+  function checkClient(c: Client): void {
+    if (!warningSettings(c).active) return
+    const known = new Map(db.all<{ month: string; locked: number }>('SELECT month, locked FROM reportChecks WHERE clientId = ?', [c.id]).map((r) => [r.month, r.locked]))
+    const due = months.filter((month) => {
+      const { entries, open } = stateOf(db, c.id, month)
+      const early = open > 0 && month === last && Number(day.slice(8)) < 15
+      return entries > 0 && !early && !known.get(month) && (!known.has(month) || open === 0) && fiscalYearAt(db, c.id, `${month}-01`) !== null
+    })
+    const first = [...known.keys()].sort()[0]
+    for (const month of first ? due.filter((m) => m >= first).reverse() : due.slice(0, 1)) db.tx(() => checkMonth(db, c, month, (own) => void news.push(...own)))
   }
 }
 
@@ -179,9 +190,10 @@ const zLimits = z.object({ reach: z.number().min(0).max(36).nullable(), plan: zP
 export const warningsApi = {
   /** People of the client see what was sent to them, in the words meant for them. */
   warnings: client('rewe:read', {}, (c): { settings: WarningSettings | null; firm: WarningLimits | null; checks: WarningCheck[] } => {
-    const checks = readRows('Prüfung der Frühwarnung', c.db.all<CheckRow>('SELECT * FROM reportChecks WHERE clientId = ? ORDER BY month DESC LIMIT 24', [c.clientId]), read)
-    if (c.user.kind === 'staff') return { settings: warningSettings(c.client), firm: firmLimits(c.db), checks }
-    return { settings: null, firm: null, checks: checks.filter((x) => x.clientAt).map((x) => ({ ...x, doneAt: null, note: null, findings: x.findings.map((f) => ({ ...f, text: f.forClient })) })) }
+    const staff = c.user.kind === 'staff'
+    const checks = readRows('Prüfung der Frühwarnung', c.db.all<CheckRow>(`SELECT * FROM reportChecks WHERE clientId = ? ${staff ? '' : 'AND clientAt IS NOT NULL'} ORDER BY month DESC LIMIT 24`, [c.clientId]), read)
+    if (staff) return { settings: warningSettings(c.client), firm: firmLimits(c.db), checks }
+    return { settings: null, firm: null, checks: checks.map((x) => ({ ...x, doneAt: null, note: null, findings: x.findings.map((f) => ({ ...f, text: f.forClient })) })) }
   }),
   saveWarnings: client('rewe:write', { active: z.boolean(), toClient: z.boolean(), limits: zLimits.nullable() }, (c, i) => {
     requireStaff(c.user)
@@ -211,9 +223,9 @@ export const warningsApi = {
   /** The last check of every client. */
   firmWarnings: firm('rewe:read', {}, (c) => {
     const ids = visibleClients(c.db, c.user, 'rewe:read')
-    const rows = new Map(c.db.all<CheckRow>('SELECT r.* FROM reportChecks r WHERE r.month = (SELECT MAX(month) FROM reportChecks WHERE clientId = r.clientId)').map((r) => [r.clientId, read(r)]))
+    const rows = new Map(readRows('Prüfung der Kennzahlen', c.db.all<CheckRow>('SELECT r.* FROM reportChecks r WHERE r.month = (SELECT MAX(month) FROM reportChecks WHERE clientId = r.clientId)').filter((r) => ids.includes(r.clientId)), (r) => [r.clientId, read(r)]))
     const clients = c.db.all<Client>("SELECT * FROM clients WHERE archived = 0 AND legalForm <> 'privat' ORDER BY number").filter((x) => ids.includes(x.id))
-    return { limits: firmLimits(c.db), clients: clients.map((x) => ({ id: x.id, number: x.number, name: x.name, active: warningSettings(x).active, own: warningSettings(x).limits !== null, check: rows.get(x.id) ?? null })) }
+    return { limits: firmLimits(c.db), clients: readRows('Mandant', clients, (x) => ({ id: x.id, number: x.number, name: x.name, active: warningSettings(x).active, own: warningSettings(x).limits !== null, check: rows.get(x.id) ?? null })) }
   }),
   saveFirmLimits: firm('kanzlei:write', { limits: zLimits }, (c, i) => {
     setSetting(c.db, 'reports.limits', i.limits)

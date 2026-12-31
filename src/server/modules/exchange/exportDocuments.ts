@@ -7,6 +7,7 @@ import { sum } from '../../../core/money.ts'
 import { vatRules } from '../../../core/vat/codes.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
+import { readRow } from '../../rows.ts'
 import { documentKinds, type DocumentRow, limitedNote, readDocument } from '../files/service.ts'
 import { getChart } from '../ledger/chart.ts'
 import type { EntryRow, Partner } from '../ledger/service.ts'
@@ -126,6 +127,6 @@ export function packagePart(db: Db, client: Client, exportId: number, index: num
   const file = (JSON.parse(row?.files ?? '[]') as { name: string; ids: number[] }[])[index]
   if (!row || !file) throw new AppError('Diese Datei gibt es nicht.', undefined, 404)
   const wanted = new Set(file.ids)
-  const all = planPackage(db, client, { ...(JSON.parse(row.options) as DocumentQuery), onlyNew: false }).parts.flatMap((p) => p.documents)
+  const all = planPackage(db, client, { ...(readRow('Ausgabe von Belegen', row, (r) => JSON.parse(r.options) as DocumentQuery)), onlyNew: false }).parts.flatMap((p) => p.documents)
   return { name: file.name, entries: packageEntries(db, client, { documents: all.filter((d) => wanted.has(d.doc.id)), bytes: 0 }, localTime(row.createdAt), receiverNumbers(db, client)) }
 }

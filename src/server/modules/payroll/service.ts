@@ -8,6 +8,7 @@ import { paidSince } from '../../../core/payroll/pensionRhythm.ts'
 import type { Slip } from '../../../core/payroll/slip.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
+import { readRow, readRows } from '../../rows.ts'
 import { type DocumentRow, getDocument, type NewDocument, openTo, saveDocument } from '../files/service.ts'
 import { datedFields, datedFrom } from './abroad.ts'
 import { payrollSettings } from './settings.ts'
@@ -48,7 +49,7 @@ export interface Change {
 }
 type StoredChange = Omit<Change, 'patch'> & { patch: string }
 
-const parse = (row: StoredChange): Change => ({ ...row, patch: JSON.parse(row.patch) as Change['patch'] })
+const parse = (row: StoredChange): Change => readRow('Änderung der Stammdaten', row, (r) => ({ ...r, patch: JSON.parse(r.patch) as Change['patch'] }))
 /** Every change of the master data, in the order they apply, with the pay that follows from a pay table. */
 export const changes = (db: Db, employeeId: number): Change[] => withRetirement(paidHistory(db, employeeId, db.all<StoredChange>('SELECT * FROM employeeChanges WHERE employeeId = ? ORDER BY validFrom, id', [employeeId]).map(parse)))
 
@@ -83,15 +84,9 @@ function isAsked(e: Employee, date: string, who: EmployeeQuery['who'] = 'employe
 }
 export function employees(db: Db, clientId: number, q: EmployeeQuery = {}): Employee[] {
   const date = q.date ?? today()
-  const lists = new Map<number, Change[]>()
-  for (const row of db.all<StoredChange>('SELECT * FROM employeeChanges WHERE clientId = ? ORDER BY validFrom, id', [clientId])) {
-    const list = lists.get(row.employeeId)
-    if (list) list.push(parse(row))
-    else lists.set(row.employeeId, [parse(row)])
-  }
-  return db
-    .all<EmployeeRow>(`SELECT ${columns} FROM employees WHERE clientId = ? ORDER BY number`, [clientId])
-    .map((row) => toEmployee(row, withRetirement(paidHistory(db, row.id, lists.get(row.id) ?? [])), date))
+  const lists = Map.groupBy(db.all<StoredChange>('SELECT * FROM employeeChanges WHERE clientId = ? ORDER BY validFrom, id', [clientId]), (row) => row.employeeId)
+  // Somebody with a broken change is left out of the page: the record without it would be a wrong one.
+  return readRows('Mitarbeiter', db.all<EmployeeRow>(`SELECT ${columns} FROM employees WHERE clientId = ? ORDER BY number`, [clientId]), (row) => toEmployee(row, withRetirement(paidHistory(db, row.id, (lists.get(row.id) ?? []).map(parse))), date))
     .filter((e) => isAsked(e, date, q.who))
 }
 
@@ -435,12 +430,11 @@ export interface LockedSlip {
 }
 /** Every locked pay slip whose month, run or payday lies between two months, in the order they were paid. */
 export const lockedSlips = (db: Db, clientId: number, from: string, to: string): LockedSlip[] =>
-  db
-    .all<Omit<LockedSlip, 'slip' | 'before'> & { data: string; old: string | null }>(
+  readRows('Lohnabrechnung', db.all<Omit<LockedSlip, 'slip' | 'before'> & { data: string; old: string | null }>(
       `SELECT s.employeeId, e.number, s.month, s.payMonth, r.payDate, r.lockedAt, s.data, b.data AS old FROM payslips s JOIN payRuns r ON r.id = s.runId JOIN employees e ON e.id = s.employeeId LEFT JOIN payslips b ON b.id = s.replaces
        WHERE s.clientId = $clientId AND r.status = 'locked' AND (s.month BETWEEN $from AND $to OR s.payMonth BETWEEN $from AND $to OR substr(r.payDate, 1, 7) BETWEEN $from AND $to) ORDER BY s.payMonth, r.no, e.number, s.month`,
-      { clientId, from, to })
-    .map(({ data, old, ...r }) => ({ ...r, slip: JSON.parse(data) as Slip, before: old ? (JSON.parse(old) as Slip) : null }))
+      { clientId, from, to }),
+    ({ data, old, ...r }) => ({ ...r, slip: JSON.parse(data) as Slip, before: old ? (JSON.parse(old) as Slip) : null }))
 
 /** Years with submitted social security notices, newest first. The employee gets those marked `complete`. */
 export const socialCertificates = (db: Db, clientId: number, employeeId: number | null = null) => socialCertificateRows(db, clientId, employeeId)

@@ -5,6 +5,7 @@ import { vatRhythm, vatSpecialPrepayment } from '../../../core/tax/deadlines.ts'
 import { periodAt, periodLabel, periodRange } from '../../../core/vat/periods.ts'
 import { getClient } from '../../access.ts'
 import type { Db } from '../../db.ts'
+import { Failures } from '../../jobs.ts'
 import type { Client } from '../../module.ts'
 import type { FilingStatus } from '../elster/service.ts'
 import { finishDeadline, setDeadline } from '../practice/service.ts'
@@ -114,6 +115,14 @@ export function noteDeadlines(db: Db, client: Client): void {
   if (client.vatExtension && vatRhythmOf(client, special) === 'month' && !filedReturn(db, id, 'sva', String(special))) set('ustva', `Sondervorauszahlung ${special}`, vatSpecialPrepayment(special, 0, client.state as State).due, `ustsva:${id}:${special}`)
 }
 export function noteAllDeadlines(db: Db): void {
-  for (const { id } of db.all<{ id: number }>("SELECT id FROM clients WHERE archived = 0 AND (vatPeriod IN ('month','quarter') OR vatMethod <> 'none')")) db.tx(() => noteDeadlines(db, getClient(db, id)))
+  const failed = new Failures('Fristen der Umsatzsteuer')
+  for (const { id } of db.all<{ id: number }>("SELECT id FROM clients WHERE archived = 0 AND (vatPeriod IN ('month','quarter') OR vatMethod <> 'none')")) {
+    try {
+      db.tx(() => noteDeadlines(db, getClient(db, id)))
+    } catch (error) {
+      failed.add(id, error)
+    }
+  }
+  failed.report(db)
 }
 

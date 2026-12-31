@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { isDate, isDayForm } from '../core/dates.ts'
 import type { Db } from './db.ts'
 import './validation.ts'
 
@@ -142,7 +143,7 @@ export interface Proc<I = unknown, O = unknown> {
   permission?: Permission
   input: z.ZodType
   run: (ctx: never, input: never) => O | Promise<O>
-  /** Only reads, where the permission does not say so: a broken row is left out and named, see rows.ts. */
+  /** Whether it only reads, where the permission says something else: a broken row is left out and named then, see rows.ts. */
   reads?: boolean
   /** Types only: what the browser sends and gets. */
   types?: { input: I; output: O }
@@ -204,8 +205,23 @@ export interface Module {
 
 export const defineModule = <M extends Module>(module: M): M => module
 
-export const zDate = z.string().regex(/^\d{4}-\d\d-\d\d$/, 'Datum fehlt')
-export const zMonth = z.string().regex(/^\d{4}-\d\d$/)
+let seen: ((day: string) => void) | null = null
+/**
+ * Reads what is stored already. Before 0.4 a day such as 31 February was taken; with it the rest must stay readable.
+ * `note` hears of each one. Only for reading at once, not across an await.
+ */
+export function withOlderDays<T>(read: () => T, note: (day: string) => void = () => {}): T {
+  const before = seen
+  seen = note
+  try {
+    return read()
+  } finally {
+    seen = before
+  }
+}
+export const isRealDay = (day: string): boolean => isDate(day) || (seen !== null && isDayForm(day) && (seen(day), true))
+export const zDate = z.string().regex(/^\d{4}-\d\d-\d\d$/, 'Datum fehlt').refine(isRealDay, 'Diesen Tag gibt es nicht.')
+export const zMonth = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Diesen Monat gibt es nicht.')
 export const zCents = z.number().int()
 export const zId = z.number().int().positive()
 

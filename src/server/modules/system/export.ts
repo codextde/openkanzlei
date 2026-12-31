@@ -4,14 +4,15 @@ import { formatDate, today, year } from '../../../core/dates.ts'
 import { allowed, isChief, writeAudit } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Area, areas, type Client, type Ctx, type Level, type RouteCtx, type User } from '../../module.ts'
+import { checkJson, jsonAt } from '../../rows.ts'
 import { clientSetting } from '../clients/index.ts'
 import { readableKinds, sightSql } from '../documents/access.ts'
-import { type DocumentRow, limitedNote, openTo, readDocument } from '../files/service.ts'
+import { type DocumentRow, isSha, limitedNote, openTo, readDocument, storedPath } from '../files/service.ts'
 import { peopleOf } from '../portal/service.ts'
 import { type Cell, csv } from './csv.ts'
 import { moveView, papersSql } from './moves.ts'
 import { outsideTables } from './outsideTables.ts'
-import { clientTables, type ScopedTable, storedFiles, storedPath } from './scope.ts'
+import { clientTables, type ScopedTable, storedFiles } from './scope.ts'
 import { type FirmProfile, getSetting } from './settings.ts'
 import { checkNumber, extraName, manifestName, type TransferFile, transferFiles, transferFolder } from './transfer.ts'
 
@@ -59,6 +60,7 @@ export async function exportPlan(c: Ctx, client: Client): Promise<Plan> {
   const hidden = `SELECT d.id FROM documents d WHERE d.clientId = $clientId AND NOT ${openTo(user.id)}`
   const tables = (outside ? outsideView(all, mine) : all).map((t) => (t.table === 'documents' ? { ...t, where: `(${t.where}) AND id NOT IN (${hidden})` } : t.table.startsWith('document') && t.columns.includes('documentId') ? { ...t, where: `(${t.where}) AND documentId NOT IN (${hidden})` } : t))
   const params = { clientId: client.id, areas: JSON.stringify(mine), userId: user.id }
+  if (outside) checkJson(db, 'Dokument', 'documents', 'data', 'clientId = $clientId', { clientId: client.id })
   const documents = outside && !mine.includes('belege') ? [] : db.all<DocumentRow>(`SELECT * FROM documents d WHERE clientId = $clientId AND deletedAt IS NULL AND ${outside ? `(${sightSql(c, client.id)} OR ${ownPapers(c, client.id, all, mine)})` : openTo(user.id)} ORDER BY id`, params)
   const volumes: DocumentRow[][] = [[]]
   let size = 0
@@ -71,7 +73,7 @@ export async function exportPlan(c: Ctx, client: Client): Promise<Plan> {
   // Other tables name the checksum of a limited document too; its bytes stay here all the same.
   const listed = new Set([...documents.map((d) => d.sha), ...db.all<{ sha: string }>(`SELECT sha FROM documents WHERE id IN (${hidden}) UNION SELECT sha FROM documentVersions WHERE documentId IN (${hidden})`, { clientId: client.id }).map((d) => d.sha)])
   const logo = outside && mine.includes('auftrag') ? clientSetting<{ logo?: { sha: string } | null }>(client, 'invoicing', {}).logo?.sha : undefined
-  for (const sha of outside ? (logo ? [logo] : []) : storedFiles(db, tables, client.id)) {
+  for (const sha of outside ? (logo && isSha(logo) ? [logo] : []) : storedFiles(db, tables, client.id)) {
     if (listed.has(sha) || !existsSync(storedPath(db, sha))) continue
     const file = { sha, size: statSync(storedPath(db, sha)).size }
     if (size + file.size > volumeSize || (volumes.at(-1)!.length + extras.at(-1)!.length) >= volumeFiles) (volumes.push([]), extras.push([]), (size = 0))
@@ -85,7 +87,7 @@ export async function exportPlan(c: Ctx, client: Client): Promise<Plan> {
 
 /** SQL: assessments, filings and contracts of the client that the firm has filed without sharing them. */
 const ownPapers = (c: Ctx, clientId: number, all: ScopedTable[], mine: Area[]): string =>
-  `(d.internal = 0 AND json_extract(d.data, '$.confidential') IS NOT 1 AND d.kind IN (${readableKinds(c, clientId).map((k) => `'${k}'`).join(',') || "''"}) AND ${openTo(c.user.id)} AND (d.kind = 'assessment' OR d.id IN (${papersSql(all, mine)})))`
+  `(d.internal = 0 AND ${jsonAt('d.data', '$.confidential', '1')} IS NOT 1 AND d.kind IN (${readableKinds(c, clientId).map((k) => `'${k}'`).join(',') || "''"}) AND ${openTo(c.user.id)} AND (d.kind = 'assessment' OR d.id IN (${papersSql(all, mine)})))`
 
 const safeName = (name: string) => name.normalize('NFC').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').slice(-120)
 const documentPath = (d: DocumentRow) => `belege/${year(d.date ?? d.createdAt.slice(0, 10))}/${d.id}-${safeName(d.name)}`

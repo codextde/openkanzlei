@@ -1,9 +1,9 @@
 import { z } from 'zod'
 import { formatDate, today } from '../../../core/dates.ts'
 import { getClient, writeAudit } from '../../access.ts'
-import { type Db, json } from '../../db.ts'
+import type { Db } from '../../db.ts'
 import { admin, AppError, type Client } from '../../module.ts'
-import type { FiscalYear } from '../clients/index.ts'
+import { type FiscalYear, settingsOf } from '../clients/index.ts'
 import { forgetChart } from '../ledger/chart.ts'
 import { nextPartnerAccount, type Partner } from '../ledger/service.ts'
 import { feeSettings } from '../practice/feeData.ts'
@@ -261,7 +261,7 @@ export async function mergeClients(db: Db, o: { from: number; into: number; user
       if (staying.has(table)) continue
       const info = columnsOf(db, table)
       for (const c of info) if (c.name !== 'clientId' && targetOf(table, c) === 'clients') db.run(`UPDATE ${quoted(table)} SET ${quoted(c.name)} = ? WHERE ${quoted(c.name)} = ?`, [target.id, source.id])
-      const inside = Object.entries(rules).filter(([place, rule]) => rule === 'clients' && place.startsWith(`${table}.`)).map(([place]) => /\.(\w+):(\w+)/.exec(place)!)
+      const inside = Object.entries(rules).filter(([place, rule]) => rule === 'clients' && place.startsWith(`${table}.`) && place.includes(':')).map(([place]) => /\.(\w+):(\w+)/.exec(place)!)
       for (const [, column, key] of inside) for (const row of db.all<Row>(`SELECT * FROM ${quoted(table)} WHERE ${quoted(column!)} LIKE ?`, [`%"${key}":${source.id}%`])) {
         const next = translate(table, info, { row, find, peek: () => null, unknown: (text) => text })
         if (next[column!] !== row[column!]) db.run(`UPDATE ${quoted(table)} SET ${quoted(column!)} = ? WHERE id = ?`, [next[column!]!, row.id!])
@@ -274,8 +274,8 @@ export async function mergeClients(db: Db, o: { from: number; into: number; user
     const open = db.run("UPDATE approvals SET status = 'withdrawn' WHERE clientId = ? AND status = 'open'", [source.id]).changes
     if (open) result.hints.push(`${plural(open, 'Eine offene Freigabe-Anfrage wird', 'offene Freigabe-Anfragen werden')} zurückgezogen. Bitte neu anfordern.`)
 
-    const settings = json<Record<string, unknown>>(target.settings, {})
-    const theirs = json<Record<string, unknown>>(db.value<string>('SELECT settings FROM clients WHERE id = ?', [source.id])!, {})
+    const settings = settingsOf(target)
+    const theirs = settingsOf(source)
     result.settings = Object.keys(theirs).filter((k) => !(k in settings))
     for (const [key, label] of Object.entries(masterLabels)) {
       const value = source[key as keyof Client]

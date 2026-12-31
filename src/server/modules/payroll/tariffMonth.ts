@@ -6,7 +6,7 @@ import { type EmployeeRecord, weekHours } from '../../../core/payroll/record.ts'
 import { type Slip, sumLines } from '../../../core/payroll/slip.ts'
 import { type AgreementKey, allowancesOn, fullHours, stepName, type Tariff } from '../../../core/payroll/tariff.ts'
 import { agreement, yearlyPercent } from '../../../core/payroll/tariffData.ts'
-import type { FundPart, TariffMonth } from '../../../core/payroll/tariffLines.ts'
+import type { FundGap, FundPart, TariffMonth } from '../../../core/payroll/tariffLines.ts'
 import { countsForYearly, missingMonths, yearlyBase, yearlyMonths } from '../../../core/payroll/tariffYearly.ts'
 import type { Client } from '../../module.ts'
 import { officialMonth } from './officialMonth.ts'
@@ -32,18 +32,19 @@ const placed = (e: EmployeeRecord): e is Placed => Boolean(e.tariff)
 const east = new Set(['BB', 'MV', 'SN', 'ST', 'TH'])
 const hours = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 2 })
 
-/** The pension funds of a month. A change counts from its day; whoever is insured at the end of the month was so from its beginning. */
-function fundParts(i: TariffInput, e: Placed, t: Tariff, last: string, warnings: string[]): FundPart[] {
+/** The pension funds of a month. A change counts from its day, also one to or from no fund at all. */
+function fundParts(i: TariffInput, e: Placed, t: Tariff, last: string, warnings: string[]): (FundPart | FundGap)[] {
   // Insured from the 17th birthday (§ 2 Abs. 1 ATV).
   if (e.birthDate && addMonths(e.birthDate, 17 * 12) > last) return []
   const [s, first] = [i.settings.publicPay, `${i.month}-01`]
-  if (!fundFor(s, e.tariff)) return []
-  const list: { from: string; fund: PensionFund }[] = []
+  const list: { from: string; fund: PensionFund | null }[] = []
   for (const from of [first, ...i.history.map((c) => c.validFrom).filter((d) => d > first && d <= last)]) {
     const fund = fundFor(s, recordAt(i.history, from).tariff)
-    if (fund && fund !== list.at(-1)?.fund) list.push({ from: list.length ? from : first, fund })
+    if (!list.length || fund !== list.at(-1)!.fund) list.push({ from, fund })
   }
-  const parts = list.flatMap(({ from, fund }, n): FundPart[] => {
+  if (list.every((x) => !x.fund)) return []
+  const parts = list.flatMap(({ from, fund }, n): (FundPart | FundGap)[] => {
+    if (!fund) return [{ key: null, from }]
     const name = fundTitle(fund)
     const until = list[n + 1] ? addDays(list[n + 1]!.from, -1) : e.end && e.end < last ? e.end : last
     const now = ratesIn(fund, i.month)

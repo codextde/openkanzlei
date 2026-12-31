@@ -5,7 +5,7 @@ import { type DatevFile, type Header, readDatev } from '../../../core/exchange/d
 import { isTableKind, type Mapping, signature, tableKinds } from '../../../core/exchange/tableWords.ts'
 import { type Db, json } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
-import { readRows } from '../../rows.ts'
+import { readRow, readRows } from '../../rows.ts'
 import { readBytes, saveBytes } from '../files/service.ts'
 import type { Described } from './importSet.ts'
 import { type Looked, sheetIn } from './look.ts'
@@ -76,7 +76,8 @@ export interface ImportRow {
   undoneAt: string | null
 }
 type Raw = Omit<ImportRow, 'info' | 'options' | 'result'> & { info: string; options: string; result: string | null }
-const parse = (r: Raw): ImportRow => ({ ...r, info: json(r.info, {}), options: { ...defaultOptions, ...json<Partial<ImportOptions>>(r.options, {}) }, result: json(r.result, null) })
+const parse = (r: Raw): ImportRow =>
+  readRow('Eingelesene Datei', r, () => ({ ...r, info: json(r.info, {}), options: { ...defaultOptions, ...json<Partial<ImportOptions>>(r.options, {}) }, result: json(r.result, null) }))
 const columns = 'id, clientId, package, position, kind, name, sha, info, options, status, done, total, result, error, createdAt, createdBy, finishedAt, undoneAt'
 
 export function getImport(db: Db, clientId: number, id: number): ImportRow {

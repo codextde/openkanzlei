@@ -4,6 +4,7 @@ import { taxDuties } from '../../../core/tax/legalForms.ts'
 import { taxOffice } from '../../../core/elster/taxnumber.ts'
 import type { Db } from '../../db.ts'
 import type { Client } from '../../module.ts'
+import { jsonText } from '../../rows.ts'
 import { bookFigures, fiscalYearsOf } from './books.ts'
 import { gewstFigures, suggest } from './corporate.ts'
 import { farmBooks, ownProfit } from './farmBooks.ts'
@@ -29,7 +30,7 @@ export const officeName = (nr: string | null): string => (nr ? (taxOffice(nr)?.n
 /** Private clients whose income tax return takes its profit from the books of this one, with another tax office. */
 export const ownersElsewhere = (db: Db, c: Client): { id: number; name: string; taxOffice: string }[] =>
   !c.taxOffice || !mayAssess(db, c) ? [] : db.all(
-    `SELECT DISTINCT o.id, o.name, o.taxOffice FROM taxReturns r JOIN clients o ON o.id = r.clientId, json_each(r.data) g, json_each(g.value) i
+    `SELECT DISTINCT o.id, o.name, o.taxOffice FROM taxReturns r JOIN clients o ON o.id = r.clientId, json_each(${jsonText('r.data')}) g, json_each(g.value) i
      WHERE r.kind = 'est' AND o.id <> $id AND o.taxOffice IS NOT NULL AND o.taxOffice <> '' AND o.taxOffice <> $office AND (g.key LIKE 'business:%' OR g.key LIKE 'farm:%') AND json_extract(i.value, '$.values.client') = $id`, { id: c.id, office: c.taxOffice })
 
 export const firstOwner = (c: Client): Data => ({ owner: [{ id: only, values: {} }] })

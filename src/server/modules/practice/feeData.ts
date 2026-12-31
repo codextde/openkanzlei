@@ -4,6 +4,7 @@ import { taxDuties } from '../../../core/tax/legalForms.ts'
 import type { Db } from '../../db.ts'
 import { json } from '../../db.ts'
 import type { Client } from '../../module.ts'
+import { readRow } from '../../rows.ts'
 import { clientSetting } from '../clients/index.ts'
 import { getSetting } from '../system/settings.ts'
 import { standingOf } from '../taxes/bodyTax.ts'
@@ -64,7 +65,7 @@ export function feeClient(db: Db, client: Client, year: number): FeeClient {
 }
 
 export const servicesOf = (db: Db, e: Pick<EngagementRow, 'kind' | 'year'> & { services: string }, c: Client): PlannedService[] => {
-  const own = json<PlannedService[]>(e.services, [])
+  const own = readRow(`Leistungen eines Auftrags ${e.year}`, e, (r) => json<PlannedService[]>(r.services, []))
   return own.length ? own : defaultServices(e.kind, feeClient(db, c, e.year))
 }
 

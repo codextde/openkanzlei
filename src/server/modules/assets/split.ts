@@ -1,6 +1,7 @@
 import { allocate, type Cents, round, sum } from '../../../core/money.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
+import { checkJson } from '../../rows.ts'
 import { bookedKey, type DueSource } from './due.ts'
 import { trackOptions } from './register.ts'
 import { addEvent, getAsset } from './store.ts'
@@ -111,6 +112,7 @@ export function joinPart(db: Db, clientId: number, child: Asset): void {
       db.remove('assetBookings', b.id)
     } else db.update('assetBookings', b.id, { refId: child.parentId })
   }
+  checkJson(db, 'Vorgang an einer Anlage', 'assetEvents', 'data', "clientId = $clientId AND assetId = $id AND type = 'split'", { clientId, id: child.parentId! })
   db.run("DELETE FROM assetEvents WHERE clientId = ? AND assetId = ? AND type = 'split' AND json_extract(data, '$.childId') = ?", [clientId, child.parentId, child.id])
   db.run('DELETE FROM assets WHERE id = ? AND clientId = ?', [child.id, clientId])
 }

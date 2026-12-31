@@ -4,6 +4,7 @@ import { type DutyFacts, duties, dutiesChecked, type DutyId, dutyIds, dutyInfo, 
 import { formatEuro } from '../../../core/money.ts'
 import { type Db, json } from '../../db.ts'
 import { AppError, type Client, client, zDate } from '../../module.ts'
+import { readRow } from '../../rows.ts'
 import { fiscalYears } from '../clients/index.ts'
 import { bwa, bwaRow, lastMonth } from '../reports/service.ts'
 import { vatRows } from '../vat/service.ts'
@@ -18,7 +19,7 @@ const lasting = new Set<string>(['group', 'foreignUnit', 'relatedAbroad', 'platf
 /** What was answered for the year, or what still holds from the year before. */
 function answersOf(db: Db, clientId: number, year: number): DutyFacts {
   const row = db.one<{ year: number; data: string }>('SELECT year, data FROM dutyAnswers WHERE clientId = ? AND year <= ? ORDER BY year DESC LIMIT 1', [clientId, year])
-  const answers = json<DutyFacts>(row?.data, {})
+  const answers = row ? readRow(`Antworten zu den Meldepflichten ${row.year}`, row, (r) => json<DutyFacts>(r.data, {})) : {}
   return row?.year === year ? answers : Object.fromEntries(Object.entries(answers).filter(([key]) => lasting.has(key)))
 }
 

@@ -2,8 +2,9 @@ import { z } from 'zod'
 import { addDays, today } from '../../../core/dates.ts'
 import { isChief, madeHere, writeAudit } from '../../access.ts'
 import { type Db, json } from '../../db.ts'
+import { Failures } from '../../jobs.ts'
 import { AppError, client, type Ctx, firm, self, type User, zId } from '../../module.ts'
-import { readRows } from '../../rows.ts'
+import { readRow, readRows } from '../../rows.ts'
 import { type DocumentKind, documentKinds } from '../files/service.ts'
 import { notify, tell } from '../portal/service.ts'
 import { mayRead, readDoc, requireStaff, sightAllSql } from './access.ts'
@@ -152,12 +153,19 @@ export function autoRun(db: Db, documentId: number): void {
 /** Once a day: whatever is due or waits longer than three days. */
 export function remindRuns(db: Db): void {
   const limit = new Date(Date.now() - 3 * 86_400_000).toISOString()
+  const failed = new Failures('Erinnerung an offene Umläufe')
   for (const s of db.all<StepRow & { documentId: number }>("SELECT s.*, r.documentId FROM documentRunSteps s JOIN documentRuns r ON r.id = s.runId JOIN documents d ON d.id = r.documentId WHERE s.status = 'open' AND d.deletedAt IS NULL AND (COALESCE(s.remindedAt, s.openedAt) < ? OR (s.due <= ? AND substr(COALESCE(s.remindedAt, s.openedAt), 1, 10) < s.due))", [limit, today()])) {
     const doc = db.one<Doc>('SELECT * FROM documents WHERE id = ?', [s.documentId])!
-    const taken = new Set(votesOf(db, s.id).map((v) => v.forUserId ?? v.userId))
-    tell(db, json<number[]>(s.people, []).filter((id) => !taken.has(id)), { clientId: doc.clientId!, title: `Erinnerung, ${s.name}: ${label(doc)}`, text: s.due && s.due < today() ? 'Die Frist ist schon vorbei.' : undefined, href: page(doc) }, (id) => mayRead(db, id, doc))
-    db.update('documentRunSteps', s.id, { remindedAt: new Date().toISOString() })
+    try {
+      const people = readRow('Stufe eines Umlaufs', s, (r) => JSON.parse(r.people) as number[])
+      const taken = new Set(votesOf(db, s.id).map((v) => v.forUserId ?? v.userId))
+      tell(db, people.filter((id) => !taken.has(id)), { clientId: doc.clientId!, title: `Erinnerung, ${s.name}: ${label(doc)}`, text: s.due && s.due < today() ? 'Die Frist ist schon vorbei.' : undefined, href: page(doc) }, (id) => mayRead(db, id, doc))
+      db.update('documentRunSteps', s.id, { remindedAt: new Date().toISOString() })
+    } catch (error) {
+      failed.add(doc.clientId!, error)
+    }
   }
+  failed.report(db)
 }
 
 export interface RunView {

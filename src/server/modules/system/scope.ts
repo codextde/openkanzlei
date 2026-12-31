@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
-import { join } from 'node:path'
 import type { Db } from '../../db.ts'
 import type { Module } from '../../module.ts'
+import { isSha, storedPath } from '../files/service.ts'
 
 export interface ScopedTable {
   table: string
@@ -54,15 +54,12 @@ export async function clientTables(db: Db): Promise<ScopedTable[]> {
 /** How many migration steps each module has done: two installations with the same levels have the same tables. */
 export const migrationLevels = (db: Db): Record<string, number> => Object.fromEntries(db.all<{ module: string; n: number }>('SELECT module, COUNT(*) AS n FROM migrations GROUP BY module ORDER BY module').map((r) => [r.module, r.n]))
 
-/** Where the bytes with this SHA-256 lie. */
-export const storedPath = (db: Db, sha: string): string => join(db.dir, 'files', sha.slice(0, 2), sha)
-
 /** Every stored file of a client, also old versions of documents, logos and handed-over packages. */
 export function storedFiles(db: Db, tables: ScopedTable[], clientId: number): string[] {
   const named = tables.filter((t) => t.columns.includes('sha')).map((t) => `SELECT sha FROM ${quoted(t.table)} WHERE sha IS NOT NULL AND (${t.where})`)
   const found = new Set(db.all<{ sha: string }>(named.join(' UNION '), { clientId }).map((r) => r.sha))
   for (const [sha] of (db.value<string>('SELECT settings FROM clients WHERE id = ?', [clientId]) ?? '').matchAll(/\b[0-9a-f]{64}\b/g)) found.add(sha)
-  return [...found].filter((sha) => /^[0-9a-f]{64}$/.test(sha) && existsSync(storedPath(db, sha))).sort()
+  return [...found].filter((sha) => isSha(sha) && existsSync(storedPath(db, sha))).sort()
 }
 
 /** Of these files, the ones no row of the installation names any more. */

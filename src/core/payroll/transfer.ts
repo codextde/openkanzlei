@@ -50,10 +50,14 @@ export function transferLoss(e: EmployeeRecord, month: string, days: MonthDays, 
   const own = transferMonth(e, month, days, absences, place)
   const entered = (nr: string) => entries.filter((m) => m.nr === nr)
   if (!own || entered('6006').length) return { lost: null, warnings: own || !entered('6006').length ? [] : ['Transfer-Kurzarbeitergeld: Die Zeit in der Transfergesellschaft fehlt beim Mitarbeiter.'] }
+  const worked = entries.filter((m) => m.nr === '1010').reduce((n, m) => n + (m.quantity ?? 0), 0)
   const insurer = entered('6002').reduce((n, m) => n + (m.quantity ?? 0), 0)
   return {
     lost: { ...own, hours: Math.max(0, own.hours - insurer), sick: Math.max(0, own.sick - insurer) },
-    warnings: own.before && !insurer && /^[19]/.test(e.contributionGroup) ? [`Krank seit der Zeit vor dem Übergang: Diese Stunden zahlt die Krankenkasse. Bitte ${own.before.toLocaleString('de-DE')} Stunden mit der Lohnart 6002 erfassen (§ 47b Abs. 4 SGB V).`] : [],
+    warnings: [
+      ...(worked && e.payKind === 'hourly' && own.hours > insurer ? [`Transfer-Kurzarbeitergeld: ${worked.toLocaleString('de-DE')} Arbeitsstunden sind erfasst, trotzdem zählen alle Stunden des Monats als ausgefallen. Bitte die Ausfallstunden selbst mit der Lohnart 6006 erfassen.`] : []),
+      ...(own.before && !insurer && /^[19]/.test(e.contributionGroup) ? [`Krank seit der Zeit vor dem Übergang: Diese Stunden zahlt die Krankenkasse. Bitte ${own.before.toLocaleString('de-DE')} Stunden mit der Lohnart 6002 erfassen (§ 47b Abs. 4 SGB V).`] : []),
+    ],
   }
 }
 
@@ -96,8 +100,10 @@ export interface TransferConditions {
   licensedUntil: IsoDate | null
   /** The firm runs the unit itself and has a system of quality. */
   quality: boolean
+  /** The final report has gone to the Agentur für Arbeit. */
+  finished: IsoDate | null
 }
-export const noConditions: TransferConditions = { agreed: null, advised: null, reported: null, licensedUntil: null, quality: false }
+export const noConditions: TransferConditions = { agreed: null, advised: null, reported: null, licensedUntil: null, quality: false, finished: null }
 
 export interface TransferCheck {
   key: string
@@ -107,7 +113,7 @@ export interface TransferCheck {
 }
 /** The conditions of § 111 SGB III as a list, with what is still missing on a day. */
 export function transferChecks(unit: { start: IsoDate; end: IsoDate; conditions: TransferConditions }, people: { name: string; transfer: Transfer | null }[], day: IsoDate): TransferCheck[] {
-  const { agreed, advised, reported, licensedUntil, quality } = unit.conditions
+  const { agreed, advised, reported, licensedUntil, quality, finished } = unit.conditions
   const check = (key: string, label: string, state: TransferCheck['state'], note: string | null = null): TransferCheck => ({ key, label, state, note })
   const dated = (key: string, label: string, date: IsoDate | null, failed: string | null = null) => check(key, label, failed ? 'failed' : date ? 'done' : 'open', failed ?? (date ? formatDate(date) : 'Der Tag fehlt.'))
   const missing = (key: string, label: string, fits: (t: Transfer) => boolean) => {
@@ -119,9 +125,9 @@ export function transferChecks(unit: { start: IsoDate; end: IsoDate; conditions:
     dated('advised', 'Beratung durch die Agentur für Arbeit vor der Entscheidung über Interessenausgleich und Sozialplan', advised, advised && agreed && advised > agreed ? `Die Beratung am ${formatDate(advised)} kam nach der Einigung am ${formatDate(agreed)}.` : null),
     dated('agreed', 'Einigung über die Betriebsänderung und die Transfergesellschaft', agreed),
     dated('reported', 'Anzeige über den Arbeitsausfall bei der Agentur für Arbeit', reported, reported && reported.slice(0, 7) > unit.start.slice(0, 7) ? `Eingegangen am ${formatDate(reported)}: Geld gibt es erst ab ${formatMonth(reported.slice(0, 7))} (§ 99 Abs. 2 SGB III).` : null),
-    quality && !licensedUntil ? check('quality', 'Eigenes System zur Sicherung der Qualität', 'done') : dated('quality', 'Zulassung des Trägers der Transfergesellschaft (§ 178 SGB III)', licensedUntil, licensedUntil && licensedUntil < unit.end ? `Sie gilt nur bis ${formatDate(licensedUntil)}, die Transfergesellschaft läuft bis ${formatDate(unit.end)}.` : null),
+    quality && !licensedUntil ? check('quality', 'Eigenes System zur Sicherung der Qualität', 'done') : licensedUntil && licensedUntil >= unit.end ? check('quality', 'Zulassung des Trägers der Transfergesellschaft (§ 178 SGB III)', 'done', `Gilt bis ${formatDate(licensedUntil)}`) : dated('quality', 'Zulassung des Trägers der Transfergesellschaft (§ 178 SGB III)', licensedUntil, licensedUntil && `Sie gilt nur bis ${formatDate(licensedUntil)}, die Transfergesellschaft läuft bis ${formatDate(unit.end)}.`),
     missing('registered', 'Alle vor dem Übergang arbeitsuchend gemeldet', (t) => t.registered !== null && t.registered <= t.start),
     missing('profiled', 'Alle mit Profiling', (t) => t.profiled !== null && t.profiled <= addMonths(t.start, 1)),
-    check('report', 'Abschlussbericht an die Agentur für Arbeit', 'open', `${day > final ? 'Er war fällig bis' : 'Fällig bis'} ${formatDate(final)}`),
+    finished ? check('report', 'Abschlussbericht an die Agentur für Arbeit', 'done', `Abgegeben am ${formatDate(finished)}`) : check('report', 'Abschlussbericht an die Agentur für Arbeit', 'open', `${day > final ? 'Er war fällig bis' : 'Fällig bis'} ${formatDate(final)}`),
   ]
 }

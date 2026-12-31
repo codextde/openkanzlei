@@ -13,7 +13,7 @@ import { emptyMinimumTax, type MinimumTax } from '../../../core/tax/reliefs/mini
 import { emptyPlatform, nextPlatformFile, type Platform, platformFile, platformProblems, type PlatformSent } from '../../../core/tax/reliefs/platform.ts'
 import { type Db, json } from '../../db.ts'
 import { AppError, type Client, client, zId } from '../../module.ts'
-import { readRows } from '../../rows.ts'
+import { readRow, readRows } from '../../rows.ts'
 import { fiscalYears } from '../clients/index.ts'
 import { shareholders } from '../closing/service.ts'
 import { getChart } from '../ledger/chart.ts'
@@ -104,7 +104,7 @@ export function loadReport<K extends ReportKind>(db: Db, c: Client, kind: K, yea
   if (id && !row) throw new AppError('Diese Meldung gibt es nicht.', undefined, 404)
   if (!row) return { id: null, year, kind, version: 0, data: fresh(db, c, kind, year), files: [] }
   // The full calculation of the minimum tax came later than the first reports.
-  const data = { ...(kind === 'mintax' && { globe: emptyGlobe() }), ...(JSON.parse(row.data) as ReportData[K]) } as ReportData[K]
+  const data = { ...(kind === 'mintax' && { globe: emptyGlobe() }), ...readRow(`Meldung ${row.year}`, row, (r) => JSON.parse(r.data) as ReportData[K]) } as ReportData[K]
   return { ...row, kind, data, files: db.all<DutyFile>('SELECT id, seq, name, createdAt FROM dutyFiles WHERE reportId = ? ORDER BY seq DESC', [row.id]) }
 }
 

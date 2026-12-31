@@ -137,6 +137,13 @@ describe('wage tax of each job', () => {
     expect([slip.days.tax, slip.taxable.regular]).toEqual([4, 2_400_00])
     expect(slip.how.wage!.some((t) => t.startsWith('03.03.2026 bis 05.03.2026'))).toBe(true)
   })
+  test('no settlement of the year in December: every job is an employment of its own (§ 42b Abs. 1 Satz 1 EStG)', () => {
+    const p = worker({ taxIdNumber: '47039488351' }, { yearSettlement: 'always' })
+    const months = Array.from({ length: 12 }, (_, n) => `2026-${String(n + 1).padStart(2, '0')}`)
+    const slips = months.map((m) => p.lock(m, [`${m}-03`, `${m}-04`, 16, 1_500_00]).slip)
+    expect(slips.at(-1)!.tax.regular.wage).toBeGreaterThan(0)
+    expect(slips.at(-1)!.payout).toBe(slips[10]!.payout)
+  })
   test('25 % flat, with the limits of § 40a Abs. 1 and 4 EStG', () => {
     const { slip } = worker({ taxMode: 'flat25' }).lock('2026-03', ['2026-03-03', '2026-03-08', 48, 900_00])
     expect(slip.tax.flat).toMatchObject([{ nr: '1060', rate: 25, base: 900_00, wage: 225_00 }])

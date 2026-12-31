@@ -1,6 +1,7 @@
 import { type CaseInputs, type CaseKind, caseKinds } from '../../../core/advisory/cases.ts'
 import type { Db } from '../../db.ts'
 import { AppError, client, type Client, zId } from '../../module.ts'
+import { readRow } from '../../rows.ts'
 import { z } from 'zod'
 import { bookYears, ratingOf, suggest, unusual } from './books.ts'
 import { schemas, zKind } from './schema.ts'
@@ -22,7 +23,7 @@ export type AnyCase = { [K in CaseKind]: Omit<CaseRow, 'kind' | 'input'> & { kin
 export function getCase(db: Db, clientId: number, id: number): AnyCase {
   const row = db.one<CaseRow & { person: string | null }>('SELECT c.*, u.name AS person FROM advisoryCases c LEFT JOIN users u ON u.id = c.updatedBy WHERE c.id = ? AND c.clientId = ?', [id, clientId])
   if (!row) throw new AppError('Diese Berechnung gibt es nicht.', undefined, 404)
-  return { ...row, input: JSON.parse(row.input) } as AnyCase
+  return readRow('Berechnung', row, (r) => ({ ...r, input: JSON.parse(r.input) }) as AnyCase)
 }
 
 function checked(kind: CaseKind, input: unknown): unknown {

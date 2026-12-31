@@ -103,6 +103,21 @@ Das hilft, wenn ein Mandant versehentlich gelöscht wurde und die übrigen Daten
 
 Der Mandant kommt als neuer Mandant an. Zugänge, Rechte und Bankverbindungen richten Sie neu ein. Lassen Sie die zweite Installation nicht länger laufen als nötig. Sie holt sonst selbst Umsätze und E-Mails ab.
 
+## Meldung „Nicht lesbar“
+
+Ein Eintrag in der Datenbank ist beschädigt. Meist liegt das am Datenträger, oder jemand hat die Datenbank mit einem anderen Programm geändert. Die Meldung nennt den Eintrag mit Art, Datum und Nummer.
+
+- **Auf einer Seite** fehlt nur dieser Eintrag, auch in ihren Summen. Alles andere wird gezeigt.
+- **Beim Speichern, Übermitteln und Ausgeben** hält das Programm an. So geht keine Zahl hinaus, in der etwas fehlt.
+- **Aufgaben im Hintergrund** laufen für die übrigen Mandanten weiter. Die Administration bekommt einen Hinweis, bei welchen Mandanten etwas fehlt.
+
+1. Schreiben Sie die Meldung ab. Notieren Sie, seit wann sie erscheint.
+2. Klicken Sie im [Systemstatus](/verwaltung/status) auf „Alles prüfen“. Findet das Programm mehr Fehler, prüfen Sie zuerst den Datenträger.
+3. Spielen Sie eine ältere Sicherung in einen neuen Ordner zurück, siehe [Daten zurückspielen](sicherung.md#daten-zurueckspielen). Sehen Sie dort nach, ob der Eintrag lesbar ist.
+4. Einen einfachen Eintrag geben Sie danach neu ein. Fehlt mehr, holen Sie den [einzelnen Mandanten zurück](sicherung.md#einen-einzelnen-mandanten-zurueckholen). Was seit der Sicherung dazukam, erfassen Sie noch einmal.
+
+Ändern Sie nichts von Hand in der Datenbank. Festgeschriebene Buchungen passen sonst nicht mehr zu ihrer Prüfsumme.
+
 ## Daten mit Docker zurückspielen
 
 1. Beenden Sie das Programm mit `docker compose down`. Das Volume mit den alten Daten bleibt erhalten.

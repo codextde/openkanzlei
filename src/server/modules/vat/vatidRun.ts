@@ -3,6 +3,7 @@ import { addMonths, today } from '../../../core/dates.ts'
 import { ossCountries } from '../../../core/vat/oss.ts'
 import { getClient } from '../../access.ts'
 import { type Db, json } from '../../db.ts'
+import { Failures } from '../../jobs.ts'
 import { AppError, type Client } from '../../module.ts'
 import { readRows } from '../../rows.ts'
 import { notify } from '../portal/service.ts'
@@ -117,17 +118,23 @@ function plan(db: Db): void {
   const firm = firmRhythm(db)
   const active = addMonths(today(), -12)
   const stuck = new Date(Date.now() - 7 * 86_400_000).toISOString()
+  const failed = new Failures('Prüfung der USt-IdNr. der Kunden')
   for (const { id } of db.all<{ id: number }>("SELECT id FROM clients WHERE archived = 0 AND vatId <> '' ORDER BY number")) {
-    const client = getClient(db, id)
-    const wanted = vatSettings(client).idCheck
-    const every = wanted === 'firm' ? firm : wanted
-    if (every === 'off' || !ownVatId(client)) continue
-    const old = addMonths(today(), -months[every])
-    const rows = customerNumbers(db, client).rows.filter((r) => r.state !== 'form' && !r.waiting && (r.lastAt !== null || r.createdAt >= active) && (!r.check || r.check.service !== 'evatr' || r.check.at.slice(0, 10) <= old))
-    // What got no answer five times rests for a week.
-    const resting = new Set(db.all<{ vatId: string }>('SELECT vatId FROM vatIdQueue WHERE clientId = ? AND createdAt > ?', [id, stuck]).map((q) => q.vatId))
-    db.tx(() => put(db, id, rows.filter((r) => !resting.has(r.vatId)).map((r) => r.vatId), true, null))
+    try {
+      const client = getClient(db, id)
+      const wanted = vatSettings(client).idCheck
+      const every = wanted === 'firm' ? firm : wanted
+      if (every === 'off' || !ownVatId(client)) continue
+      const old = addMonths(today(), -months[every])
+      const rows = customerNumbers(db, client).rows.filter((r) => r.state !== 'form' && !r.waiting && (r.lastAt !== null || r.createdAt >= active) && (!r.check || r.check.service !== 'evatr' || r.check.at.slice(0, 10) <= old))
+      // What got no answer five times rests for a week.
+      const resting = new Set(db.all<{ vatId: string }>('SELECT vatId FROM vatIdQueue WHERE clientId = ? AND createdAt > ?', [id, stuck]).map((q) => q.vatId))
+      db.tx(() => put(db, id, rows.filter((r) => !resting.has(r.vatId)).map((r) => r.vatId), true, null))
+    } catch (error) {
+      failed.add(id, error)
+    }
   }
+  failed.report(db)
 }
 /** The next run looks again at once, not tomorrow. */
 export const replan = (db: Db): void => setSetting(db, 'vat.idPlanned', '')

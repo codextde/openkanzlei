@@ -1,5 +1,6 @@
 import { z } from 'zod'
-import { isDate } from '../../../../core/dates.ts'
+import { isRealDay } from '../../../module.ts'
+import { isSha } from '../../files/service.ts'
 import type { Row } from '../importRows.ts'
 
 /** What a JSON column must hold, so that the program can read it. A function where it depends on the row. Keys nobody knows are no fault. */
@@ -10,7 +11,9 @@ export const text = z.string()
 export const num = z.number()
 export const cents = z.number().int()
 export const yes = z.boolean()
-export const day = z.string().refine(isDate, 'Ein Datum gibt es nicht.')
+export const day = z.string().refine(isRealDay, 'Ein Datum gibt es nicht.')
+/** Checksum of a stored file. It becomes a path. */
+export const sha = z.string().refine(isSha, 'Eine Prüfsumme stimmt nicht.')
 export const ids = z.array(z.number().int())
 export const words = z.array(text)
 /** Has to be JSON; whoever reads it takes any. */

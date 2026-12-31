@@ -1,12 +1,11 @@
 import { createHash } from 'node:crypto'
-import { rmSync } from 'node:fs'
-import { join } from 'node:path'
 import { formatDate, makeDate, today, year } from '../../../core/dates.ts'
 import type { Db } from '../../db.ts'
 import { json } from '../../db.ts'
 import { AppError, type Client, type RouteCtx, fileResponse } from '../../module.ts'
 import { ink, plainTable, renderPdf } from '../../pdf.ts'
 import { clientSetting } from '../clients/index.ts'
+import { forgetBytes } from '../files/service.ts'
 import { hasAccess } from './admission.ts'
 import { backupSettings } from './backup.ts'
 import { requireAdmin } from './firm.ts'
@@ -79,7 +78,7 @@ export async function deleteClient(db: Db, client: Client, userId: number): Prom
     const previous = db.value<string>('SELECT hash FROM deletions ORDER BY id DESC LIMIT 1') ?? ''
     return db.insert('deletions', { ...row, hash: link(previous, row) })
   })
-  for (const sha of orphans) rmSync(join(db.dir, 'files', sha.slice(0, 2), sha), { force: true })
+  forgetBytes(db, orphans)
   return id
 }
 

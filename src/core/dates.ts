@@ -5,6 +5,8 @@ const toUtc = (d: IsoDate) => new Date(`${d}T00:00:00Z`)
 const fromUtc = (d: Date): IsoDate => d.toISOString().slice(0, 10)
 
 export const isDate = (text: string): boolean => /^\d{4}-\d\d-\d\d$/.test(text) && !Number.isNaN(toUtc(text).getTime()) && fromUtc(toUtc(text)) === text
+/** Has the form of a day, but may be one the month does not have, such as 31 February. */
+export const isDayForm = (text: string): boolean => /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(text)
 export const year = (d: IsoDate): number => Number(d.slice(0, 4))
 export const month = (d: IsoDate): number => Number(d.slice(5, 7))
 export const day = (d: IsoDate): number => Number(d.slice(8, 10))

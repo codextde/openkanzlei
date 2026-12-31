@@ -8,7 +8,7 @@ import { FIRST_YEAR, hamburgRate } from '../../../core/tax/property/tables.ts'
 import type { Assessment, Facts } from '../../../core/tax/property/types.ts'
 import { type Db, json } from '../../db.ts'
 import { AppError } from '../../module.ts'
-import { readRows } from '../../rows.ts'
+import { readRow, readRows } from '../../rows.ts'
 
 interface PropertyRow {
   id: number
@@ -35,7 +35,7 @@ export interface Notice { id: number; propertyId: number; kind: NoticeKind; year
 export interface Due { id: number; propertyId: number; year: number; due: string; amount: Cents; paidOn: string | null }
 export interface Remission { id: number; propertyId: number; year: number; input: RemissionInput; reason: string; tax: Cents; amount: Cents; due: string; filedOn: string | null; granted: Cents | null }
 
-const read = (row: PropertyRow): Property => ({ ...row, parcels: json<Parcel[]>(row.parcels, []), owners: json<Owner[]>(row.owners, []) })
+const read = (row: PropertyRow): Property => readRow('Grundstück', row, (r) => ({ ...r, parcels: json<Parcel[]>(r.parcels, []), owners: json<Owner[]>(r.owners, []) }))
 
 export function getProperty(db: Db, clientId: number, id: number): Property {
   const row = db.one<PropertyRow>('SELECT * FROM landProperties WHERE id = ? AND clientId = ?', [id, clientId])

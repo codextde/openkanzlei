@@ -1,5 +1,5 @@
 import type { TableCell } from 'pdfmake/interfaces'
-import { addDays, formatDate, today } from '../../../core/dates.ts'
+import { addDays, formatDate, isDate, today } from '../../../core/dates.ts'
 import type { Db } from '../../db.ts'
 import { AppError, fileResponse, type RouteCtx } from '../../module.ts'
 import { notify } from '../portal/service.ts'
@@ -16,7 +16,7 @@ const states = { open: 'offen', check: 'zweite Prüfung', done: 'erledigt', void
 async function dayList(c: RouteCtx): Promise<Response> {
   inOffice(c)
   const day = c.url.searchParams.get('day') ?? today()
-  if (!/^\d{4}-\d\d-\d\d$/.test(day)) throw new AppError('Das Datum stimmt nicht.')
+  if (!isDate(day)) throw new AppError('Das Datum stimmt nicht.')
   const userId = Number(c.url.searchParams.get('userId')) || null
   const rows = c.db.all<DeadlineView>(`${deadlineSql} WHERE ${inSight('d.clientId', 'd.userId, d.createdBy')} AND d.status IN ('open','check') AND (d.due <= $week OR d.notice <= $day) AND ($userId IS NULL OR d.userId = $userId) ORDER BY d.due, c.number`, { seen: seen(c), day, week: addDays(day, 7), userId })
   const sections: [string, DeadlineView[]][] = [

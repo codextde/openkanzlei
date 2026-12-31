@@ -4,6 +4,7 @@ import { addDays, addMonths, formatDate, today } from '../../../core/dates.ts'
 import personal from '../../../data/personal.json' with { type: 'json' }
 import { getClient, writeAudit } from '../../access.ts'
 import type { Db } from '../../db.ts'
+import { Failures } from '../../jobs.ts'
 import { mailReady, sendMail } from '../../mail.ts'
 import { AppError, type Client, client, type User, zDate, zId } from '../../module.ts'
 import { letterPdf } from '../../pdf.ts'
@@ -96,15 +97,21 @@ export function takeOverApplicant(db: Db, clientId: number, joinerId: number, em
 /** Daily job: the period after the decision is over. */
 export function eraseOldApplicants(db: Db, day = today()): number {
   let count = 0
+  const failed = new Failures('Löschen alter Bewerbungen')
   for (const { clientId } of db.all<{ clientId: number }>('SELECT DISTINCT clientId FROM hrApplicants WHERE decided IS NOT NULL')) {
-    const c = getClient(db, clientId)
-    if (clientHold(c)) continue
-    for (const a of listApplicants(db, c)) {
-      if (!a.until || a.until >= day) continue
-      eraseApplicant(db, clientId, a.id, null, 'Frist nach der Entscheidung abgelaufen (§ 15 Abs. 4 AGG, § 61b ArbGG)')
-      count++
+    try {
+      const c = getClient(db, clientId)
+      if (clientHold(c)) continue
+      for (const a of listApplicants(db, c)) {
+        if (!a.until || a.until >= day) continue
+        eraseApplicant(db, clientId, a.id, null, 'Frist nach der Entscheidung abgelaufen (§ 15 Abs. 4 AGG, § 61b ArbGG)')
+        count++
+      }
+    } catch (error) {
+      failed.add(clientId, error)
     }
   }
+  failed.report(db)
   return count
 }
 

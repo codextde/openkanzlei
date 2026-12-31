@@ -6,6 +6,7 @@ import { holidays, isWorkday } from '../../../core/tax/deadlines.ts'
 import { atSite, leads } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Ctx, firm, zCents, zDate, zId } from '../../module.ts'
+import { readRow } from '../../rows.ts'
 import type { EngagementRow } from './engagements.ts'
 import { absenceKinds } from './kinds.ts'
 import { placeOf } from './place.ts'
@@ -58,7 +59,7 @@ export function ensureActivities(db: Db): void {
 const usualProfile = { week: [480, 480, 480, 480, 480, 0, 0], hourlyRate: 9500, costRate: 5500, target: 75, vacationDays: 30 }
 export function profileOf(db: Db, userId: number): Profile {
   const row = db.one<Omit<Profile, 'week'> & { week: string }>('SELECT * FROM staffProfiles WHERE userId = ?', [userId])
-  return row ? { ...row, week: JSON.parse(row.week) as number[] } : { userId, ...usualProfile }
+  return row ? { ...row, week: readRow('Arbeitszeit', row, (r) => JSON.parse(r.week) as number[]) } : { userId, ...usualProfile }
 }
 
 /** Agreed rate of the engagement, otherwise the person's. */

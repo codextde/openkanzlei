@@ -5,6 +5,7 @@ import { notShipped, shipped, type StateProfile, states } from '../../../core/pu
 import { colleague } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Client, client, zCents, zId } from '../../module.ts'
+import { checkJson } from '../../rows.ts'
 import { fiscalYears } from '../clients/index.ts'
 import { registerAccounts, unregisterAccounts } from '../ledger/accounts.ts'
 import { forgetChart, standardChart } from '../ledger/chart.ts'
@@ -125,6 +126,7 @@ export const setupApi = {
   removeProduct: body('rewe:write', { id: zId }, (c, i) => {
     const p = c.db.one<{ nr: string }>('SELECT nr FROM publicProducts WHERE id = ? AND clientId = ?', [i.id, c.clientId])
     if (!p) throw new AppError('Dieses Produkt gibt es nicht.')
+    checkJson(c.db, 'Tätigkeit', 'publicActivities', 'products', 'clientId = $clientId', { clientId: c.clientId })
     const used = ['SELECT 1 FROM entries WHERE clientId = ? AND cost1 = ? LIMIT 1', 'SELECT 1 FROM publicBudgetLines WHERE clientId = ? AND product = ? LIMIT 1', 'SELECT 1 FROM publicOrders WHERE clientId = ? AND product = ? LIMIT 1', 'SELECT 1 FROM publicTariffs WHERE clientId = ? AND product = ? LIMIT 1', 'SELECT 1 FROM publicAssets WHERE clientId = ? AND product = ? LIMIT 1', 'SELECT 1 FROM publicVatKeys WHERE clientId = ? AND product = ? LIMIT 1', 'SELECT 1 FROM publicActivities, json_each(products) WHERE clientId = ? AND value = ? LIMIT 1'].some((sql) => c.db.value(sql, [c.clientId, p.nr]))
     if (c.config.vat?.product === p.nr) throw new AppError('Auf dieses Produkt gehen die Zahlungen der Umsatzsteuer. Bitte wählen Sie dort zuerst ein anderes.')
     if (used) throw new AppError('Zu diesem Produkt gibt es Ansätze oder Buchungen. Sie können es auf „nicht mehr verwendet“ stellen.')

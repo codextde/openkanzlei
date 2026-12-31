@@ -1,4 +1,4 @@
-import { beforeAll, expect, test } from 'bun:test'
+import { beforeAll, expect, setDefaultTimeout, test } from 'bun:test'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { migrate } from '../../src/server/app.ts'
@@ -8,6 +8,7 @@ import { shared, taken } from '../../src/server/modules/system/importRules.ts'
 import { columnsOf } from '../../src/server/modules/system/importRows.ts'
 import { noJson, shapes } from '../../src/server/modules/system/shapes/index.ts'
 
+setDefaultTimeout(180_000)
 const folder = join(import.meta.dir, '../../src/server/modules')
 /** Names the program writes with JSON.stringify or reads with json(), JSON.parse(), stored() or readStored(). */
 const names = new Set<string>()

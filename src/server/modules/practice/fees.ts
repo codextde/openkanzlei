@@ -7,6 +7,7 @@ import { periodLabel } from '../../../core/practice/schedule.ts'
 import { getClient, visibleClients } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Client, type Ctx, firm, zCents, zDate, zId, zMonth } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import type { EngagementRow } from './engagements.ts'
 import { autoValue, clientFees, feeSettings, isBilled, lastMonth, monthSpan, openMonths, orderedOf, servicesOf } from './feeData.ts'
 import { monthlyKinds } from './kinds.ts'
@@ -202,14 +203,14 @@ const settled = (r: InvoiceView): InvoiceView => (r.kind === 'credit' ? { ...r, 
 export const feeApi = {
   /** Everything ready to be billed, per client. */
   unbilled: firm('kanzlei:read', { until: zMonth.optional() }, (c, i) =>
-    visibleClients(c.db, c.user, 'kanzlei:read').flatMap((id) => {
+    readRows('Mandant', visibleClients(c.db, c.user, 'kanzlei:read').map((id) => getClient(c.db, id)), (client) => {
+      const { id } = client
       const p = propose(c.db, id, i.until ?? lastMonth())
       if (p.lines.length === 0 && p.expenses.length === 0) return []
-      const client = getClient(c.db, id)
       if (client.archived) return []
       const lines = p.lines.map(computeLine)
       return [{ clientId: id, number: client.number, name: client.name, net: sum(lines.map((l) => l.amount)) + sum(p.expenses.map((x) => x.amount)) + postage(lines).amount, items: lines.map((l) => l.text), hours: p.timeIds.length, warnings: lines.flatMap((l) => l.warnings).length, payment: clientFees(client).payment }]
-    }),
+    }).flat(),
   ),
   createInvoice: firm('kanzlei:write', { clientId: zId, kind: z.enum(['invoice', 'advance']).default('invoice'), engagementIds: z.array(zId).optional(), until: zMonth.optional(), empty: z.boolean().default(false), advance: z.object({ text: z.string().trim().min(3).max(300), amount: zCents.positive() }).optional() }, (c, i) => {
     mustSee(c, i.clientId)

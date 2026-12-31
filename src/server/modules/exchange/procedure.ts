@@ -6,7 +6,7 @@ import { type Answers, asked, buildDocument, changesBetween, type Facts, missing
 import { isChief, levelsAt, loadUser, writeAudit } from '../../access.ts'
 import { type Db, json } from '../../db.ts'
 import { AppError, areas, client, type Client, fileResponse, legalForms, type Permissions, type RouteCtx, zDate } from '../../module.ts'
-import { readRows } from '../../rows.ts'
+import { readRow, readRows } from '../../rows.ts'
 import { plainTable, reportPdf } from '../../pdf.ts'
 import { fiscalYears } from '../clients/index.ts'
 import { getDocument, readDocument, saveDocument } from '../files/service.ts'
@@ -81,8 +81,8 @@ interface Version {
   by: string | null
 }
 const versions = (db: Db, clientId: number) => db.all<Version>('SELECT p.*, u.name AS "by" FROM procedureDocs p LEFT JOIN users u ON u.id = COALESCE(p.finalBy, p.createdBy) WHERE p.clientId = ? ORDER BY p.version DESC', [clientId])
-const answersOf = (v: Version | undefined): Answers => json<Answers>(v?.answers, {})
-const sectionsOf = (v: Version) => buildDocument(json<Facts>(v.facts, null as never), answersOf(v))
+const answersOf = (v: Version | undefined): Answers => (v ? readRow('Verfahrensdokumentation', v, () => json<Answers>(v.answers, {})) : {})
+const sectionsOf = (v: Version) => buildDocument(readRow('Verfahrensdokumentation', v, () => json<Facts>(v.facts, null as never)), answersOf(v))
 
 async function finish(db: Db, client: Client, validFrom: string, userId: number): Promise<{ version: number }> {
   const facts = gatherFacts(db, client)

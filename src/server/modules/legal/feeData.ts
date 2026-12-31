@@ -4,6 +4,7 @@ import type { FeeSource } from '../../../core/legal/assessment.ts'
 import type { CostRiskInput } from '../../../core/legal/costs.ts'
 import { frameAreas, frameFees, type FrameInput, frameStages } from '../../../core/legal/frameFees.ts'
 import { zCents } from '../../module.ts'
+import { readRow } from '../../rows.ts'
 
 export interface FeeRow {
   id: number
@@ -29,5 +30,5 @@ export const zRisk = z.object({
   value, value2: value.nullable().optional(), value3: value.nullable().optional(), preCourt: z.number().min(0).max(2.5), settlement: z.boolean(), vatOwn: z.number().min(0).max(30), vatOther: z.number().min(0).max(30), clients: z.number().int().min(1).max(50), opponents: z.number().int().min(1).max(50), evidence: amount, labour: z.boolean(),
 }) satisfies z.ZodType<CostRiskInput>
 /** The calculation behind a row; none for the cost risk. */
-export const sourceOf = (row: Pick<FeeRow, 'kind' | 'input'>): FeeSource | null => (row.kind === 'risk' ? null : ({ kind: row.kind, input: JSON.parse(row.input) } as FeeSource))
+export const sourceOf = (row: Pick<FeeRow, 'kind' | 'input'>): FeeSource | null => (row.kind === 'risk' ? null : ({ kind: row.kind, input: readRow('Gebührenrechnung', row, (r) => JSON.parse(r.input)) } as FeeSource))
 export const feesOf = (s: FeeSource, vatPercent = s.input.vatPercent): RvgResult => (s.kind === 'rvg' ? rvg({ ...s.input, vatPercent }) : frameFees({ ...s.input, vatPercent: vatPercent ?? 0 }))

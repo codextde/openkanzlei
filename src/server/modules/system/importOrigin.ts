@@ -45,8 +45,22 @@ interface Locked {
 /** Gives locked entries the numbers back they were locked with. Entries locked here stay as they are. */
 export function asLocked(origins: Origin[]): <T extends Locked>(entry: T) => T {
   if (origins.length === 0) return (entry) => entry
-  const authors = new Map<object, (number | null)[]>()
-  const list = (year: Origin['locked'][string]) => authors.get(year) ?? authors.set(year, year.authors.flatMap(([n, person]) => Array<number | null>(n).fill(person))).get(year)!
+  /** Up to which journal number each person goes. The counts come from the file and may be any, so nothing is laid out by them. */
+  const ends = new Map<object, number[]>()
+  const endsOf = (year: Origin['locked'][string]) => {
+    let last = 0
+    return ends.get(year) ?? ends.set(year, year.authors.map(([n]) => (last += n))).get(year)!
+  }
+  const authorOf = (year: Origin['locked'][string], journalNo: number): number | null => {
+    const list = endsOf(year)
+    let [low, high] = [0, list.length]
+    while (low < high) {
+      const middle = (low + high) >> 1
+      if (list[middle]! < journalNo) low = middle + 1
+      else high = middle
+    }
+    return year.authors[low]?.[1] ?? null
+  }
   return (entry) => {
     const { journalNo, fiscalYearId } = entry
     const origin = journalNo === null ? undefined : origins.find((o) => (o.locked[fiscalYearId]?.through ?? 0) >= journalNo)
@@ -55,7 +69,7 @@ export function asLocked(origins: Origin[]): <T extends Locked>(entry: T) => T {
       const now = (entry as Record<string, unknown>)[column]
       return [column, typeof now === 'number' ? now - (origin.shift[table] ?? 0) : now]
     }))
-    return { ...entry, ...before, createdBy: list(origin.locked[fiscalYearId]!)[journalNo! - 1] ?? null, ...origin.kept[`${fiscalYearId}:${journalNo}`] }
+    return { ...entry, ...before, createdBy: authorOf(origin.locked[fiscalYearId]!, journalNo!), ...origin.kept[`${fiscalYearId}:${journalNo}`] }
   }
 }
 export const lockedEntries = (db: Db, clientId: number) => asLocked(originsOf(db, clientId))

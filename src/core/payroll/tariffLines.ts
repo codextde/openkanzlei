@@ -1,4 +1,4 @@
-import { formatDate, type IsoDate } from '../dates.ts'
+import { addDays, formatDate, type IsoDate } from '../dates.ts'
 import { allocate, formatEuro, percentOf, round, type Cents } from '../money.ts'
 import type { LineInput, Plan } from './lines.ts'
 import { type OfficialMonth, officialLines } from './officialLines.ts'
@@ -18,6 +18,12 @@ export interface FundPart {
   above: LimitKind | null
 }
 
+/** Days of a month without a pension fund, from the first of them. */
+export interface FundGap {
+  key: null
+  from: IsoDate
+}
+
 /** What a pay table adds to a month: allowances, Jahressonderzahlung, pension fund, savings. */
 export interface TariffMonth {
   /** Table, group, step and hours in words. */
@@ -31,8 +37,8 @@ export interface TariffMonth {
   yearly: { percent: number; base: { amount: Cents; how: string } | null; missing: number; parental: number; /** Part for a training in the same year, before the job. */ training?: { percent: number; base: Cents; months: number } } | null
   /** Expected Jahressonderzahlung of a normal year. */
   yearlyUsual: Cents
-  /** Pension funds, each from its first day in the month: more than one when the fund changes inside it. */
-  funds: FundPart[]
+  /** Pension funds, each from its first day in the month: more than one entry when the fund changes, begins or ends inside it. */
+  funds: (FundPart | FundGap)[]
   /** First job: the levies have their tax-free and flat-taxed parts. */
   first: boolean
   /** Employer's share of a savings contract. */
@@ -77,7 +83,7 @@ function yearlyLine(i: LineInput, lines: PayLine[]): PayLine | null {
 const withSavings = (plans: Plan[], share: Cents): Plan[] => plans.map((p) => (p.kind === 'vwl' && !p.employer && share ? { ...p, employer: Math.min(share, p.employee), employee: Math.max(0, p.employee - share) } : p))
 
 /** Pay each fund counts: regular pay by the paid days and what they earned, one-time pay for the fund of the day it is paid. */
-function sharedPay(i: LineInput, parts: FundPart[], lines: PayLine[], base: Cents): Cents[] {
+function sharedPay(i: LineInput, parts: (FundPart | FundGap)[], lines: PayLine[], base: Cents): Cents[] {
   if (parts.length < 2) return [base]
   const regular = Math.min(base, pensionable(lines.filter((l) => l.sv !== 'einmal'), i.month))
   const paid = [...i.days.paidDates]
@@ -87,25 +93,27 @@ function sharedPay(i: LineInput, parts: FundPart[], lines: PayLine[], base: Cent
 
 function levyLines(i: LineInput, lines: PayLine[], yearly: PayLine | null): { lines: PayLine[]; plans: Plan[] } {
   const { funds = [], first = true } = i.tariff ?? {}
-  if (!funds.length) return { lines: [], plans: [] }
+  if (!funds.some((f) => f.key !== null)) return { lines: [], plans: [] }
   const p = yearParams(Number(i.month.slice(0, 4)))
   const all = [...lines, ...(yearly ? [yearly] : [])]
   const whole = pensionable(all, i.month)
   if (!whole) return { lines: [], plans: [] }
-  const several = funds.length > 1
-  const parts = sharedPay(i, funds, all, whole).map((base, n) => {
-    const fund = funds[n]!
+  const several = funds.filter((f) => f.key !== null).length > 1
+  const parts = sharedPay(i, funds, all, whole).flatMap((base, n) => {
+    const [fund, next] = [funds[n]!, funds[n + 1]]
+    if (fund.key === null) return []
+    const time = [...(n ? [`ab ${formatDate(fund.from)}`] : []), ...(next ? [`bis ${formatDate(addDays(next.from, -1))}`] : [])].join(' ')
     const of = (rate: number) => round((base * rate) / 100)
     const limit = fund.above && payLimit(fund.above, i.month, yearly !== null || lines.some((l) => l.nr === '1450'))
     const excess = limit === null ? 0 : round((Math.max(0, whole - limit) * base) / whole)
     const rule = fund.above && limitRule(fund.above)
     const more = rule ? percentOf(excess, rule.percent) : 0
     const extra = fund.above === 'levy' ? more : 0
-    return {
+    return [{
       ...fund, base, of, more, extra, payee: { ...fund.payee, fund: { key: fund.key, pay: base, above: extra ? excess : 0 } },
       moreHow: rule && limit !== null ? `${rule.percent} % von ${formatEuro(excess)} über dem Grenzbetrag von ${formatEuro(limit)} (${rule.law})` : '',
-      what: `Zusatzversorgungspflichtiges Entgelt ${formatEuro(base)}${several ? ` von ${formatEuro(whole)}, ${n ? `ab ${formatDate(fund.from)}` : `bis zum Wechsel der Kasse am ${formatDate(funds[1]!.from)}`}` : ''}`,
-    }
+      what: `Zusatzversorgungspflichtiges Entgelt ${formatEuro(base)}${time ? ` von ${formatEuro(whole)}, ${time}` : ''}`,
+    }]
   })
   const plans = parts.flatMap(({ rates, payee, of, above, more }): Plan[] => [
     ...(rates.capital || rates.capitalOwn ? [{ id: 0, kind: 'fund' as const, provider: payee.name, contract: payee.reference, employee: of(rates.capitalOwn), employer: of(rates.capital), iban: payee.iban, bic: payee.bic, pooled: true, fund: payee.fund }] : []),

@@ -33,7 +33,7 @@ export function mimeMessage(mail: Mail, from: string): string {
   const address = from.match(/<([^>]+)>/)?.[1] ?? from
   const parts = [
     `Content-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${lines(mail.text)}`,
-    ...(mail.attachments ?? []).map((a) => `Content-Type: ${a.mime}; name="${word(safe(a.name))}"\r\nContent-Disposition: attachment; filename*=UTF-8''${encodeURIComponent(a.name)}\r\nContent-Transfer-Encoding: base64\r\n\r\n${lines(a.bytes)}`),
+    ...(mail.attachments ?? []).map((a) => `Content-Type: ${safe(a.mime)}; name="${word(safe(a.name))}"\r\nContent-Disposition: attachment; filename*=UTF-8''${encodeURIComponent(a.name)}\r\nContent-Transfer-Encoding: base64\r\n\r\n${lines(a.bytes)}`),
   ]
   return [
     `From: ${mail.fromName ? `${word(safe(mail.fromName))} <${address}>` : from}`, `To: ${safe(mail.to)}`, ...(mail.replyTo ? [`Reply-To: ${safe(mail.replyTo)}`] : []), `Subject: ${word(safe(mail.subject))}`,

@@ -7,7 +7,7 @@ import { standardWageType } from '../../../core/payroll/wagetypes.ts'
 import { writeAudit } from '../../access.ts'
 import { type Db, json } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
-import { readRows } from '../../rows.ts'
+import { readRow, readRows } from '../../rows.ts'
 import { addPayments } from '../bank/service.ts'
 import { fiscalYearAt } from '../clients/index.ts'
 import { saveDocument } from '../files/service.ts'
@@ -82,7 +82,7 @@ interface TripRow extends Omit<Trip, 'days' | 'overnight'> {
   overnight: number
   result: string | null
 }
-const toTrip = ({ clientId: _, result: __, ...row }: TripRow): Trip => ({ ...row, overnight: Boolean(row.overnight), days: json<TripDay[]>(row.days, []) })
+const toTrip = ({ clientId: _, result: __, ...row }: TripRow): Trip => ({ ...row, overnight: Boolean(row.overnight), days: readRow('Reise', row, (r) => json<TripDay[]>(r.days, [])) })
 
 export const listTrips = (db: Db, clientId: number, q: { employeeId?: number; from?: string; to?: string; status?: Trip['status'][] } = {}): Trip[] =>
   readRows('Reise', db.all<TripRow>(
@@ -288,7 +288,7 @@ export function rejectTrip(db: Db, client: Client, id: number, reason: string, u
 /** The approved result as it was then, otherwise calculated now. */
 export function shownResult(db: Db, clientId: number, trip: Trip): TripResult {
   const stored = db.value<string>('SELECT result FROM hrTrips WHERE id = ?', [trip.id])
-  return stored && trip.status === 'approved' ? json<TripResult>(stored, tripResult(db, clientId, trip)) : tripResult(db, clientId, trip)
+  return stored && trip.status === 'approved' ? readRow('Reise', { ...trip, stored }, (r) => JSON.parse(r.stored) as TripResult) : tripResult(db, clientId, trip)
 }
 /** Month a trip is paid with by default: the first one that is not closed. */
 export function nextPayMonth(db: Db, clientId: number, from: IsoDate = today()): string {

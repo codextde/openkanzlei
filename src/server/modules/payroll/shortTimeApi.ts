@@ -19,7 +19,7 @@ const zCase = z.object({
   start: zDate,
   end: zDate.nullable(),
   note: text(500),
-  conditions: z.object({ agreed: zDate.nullable(), advised: zDate.nullable(), reported: zDate.nullable(), licensedUntil: zDate.nullable(), quality: z.boolean() }).nullable().default(null),
+  conditions: z.object({ agreed: zDate.nullable(), advised: zDate.nullable(), reported: zDate.nullable(), licensedUntil: zDate.nullable(), quality: z.boolean(), finished: zDate.nullable().default(null) }).nullable().default(null),
 })
 const claim = { caseId: zId, month: zMonth }
 

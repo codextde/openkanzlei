@@ -4,9 +4,10 @@ import { associationReport, type AssociationResult } from '../../../core/audit/a
 import { isAudit, type Position, positions } from '../../../core/audit/programme.ts'
 import { type CooperativeFacts, cooperativeScope, type FoundationRule, foundationRule, programmeOf, specialPositions } from '../../../core/audit/special.ts'
 import { formatDate } from '../../../core/dates.ts'
-import { type Db, json } from '../../db.ts'
+import type { Db } from '../../db.ts'
 import { AppError, type Client, fileResponse, type RouteCtx, zDate } from '../../module.ts'
 import { reportPdf } from '../../pdf.ts'
+import { readRows } from '../../rows.ts'
 import { type FiscalYear, fiscalYear } from '../clients/index.ts'
 import { noteAnswers } from '../closing/facts.ts'
 import { entityAt } from '../closing/publicity.ts'
@@ -27,9 +28,9 @@ export const zAssociation = z.object({
 
 /** The latest audit by law before this year, as its steps show it. */
 function lastAudit(db: Db, fy: FiscalYear): { kind: CooperativeFacts['last']; result: AssociationResult | null } {
-  const file = db.one<{ id: number; plan: string }>("SELECT f.id, f.plan FROM auditFiles f JOIN fiscalYears y ON y.id = f.fiscalYearId WHERE f.clientId = ? AND y.end < ? AND f.finishedAt IS NOT NULL AND f.plan ->> 'purpose' = 'statutory' ORDER BY y.end DESC LIMIT 1", [fy.clientId, fy.start])
+  const file = readRows('Prüfungsakte', db.all<{ id: number; plan: string }>('SELECT f.id, f.plan FROM auditFiles f JOIN fiscalYears y ON y.id = f.fiscalYearId WHERE f.clientId = ? AND y.end < ? AND f.finishedAt IS NOT NULL ORDER BY y.end DESC', [fy.clientId, fy.start]), (f) => ({ id: f.id, plan: JSON.parse(f.plan) as Plan })).find((f) => f.plan.purpose === 'statutory')
   if (!file) return { kind: 'none', result: null }
-  return { kind: db.value("SELECT 1 FROM auditSteps WHERE fileId = ? AND position = 'coopManagement' LIMIT 1", [file.id]) ? 'full' : 'simple', result: json<Plan>(file.plan, null as never).association ?? null }
+  return { kind: db.value("SELECT 1 FROM auditSteps WHERE fileId = ? AND position = 'coopManagement' LIMIT 1", [file.id]) ? 'full' : 'simple', result: file.plan.association ?? null }
 }
 function cooperativeOf(db: Db, client: Client, fy: FiscalYear, plan: Plan) {
   const view = sizeOf(db, client, fy)!

@@ -4,7 +4,7 @@ import { makeReference, plainReference, references } from '../../../core/public/
 import { json } from '../../db.ts'
 import type { SalesVat } from '../../../core/public/vat.ts'
 import { AppError, zDate, zId } from '../../module.ts'
-import { readRows } from '../../rows.ts'
+import { readRow, readRows } from '../../rows.ts'
 import { body, type Books, requirePartner, requireProduct } from './base.ts'
 import { items } from './items.ts'
 import { personId, zOrder } from './orders.ts'
@@ -71,7 +71,7 @@ export interface Rate {
   law: string | null
 }
 
-const row = (o: Omit<LevyObject, 'data'> & { data: string }): LevyObject => ({ ...o, data: json<ObjectData>(o.data, {}) })
+const row = (o: Omit<LevyObject, 'data'> & { data: string }): LevyObject => readRow('Abgabenobjekt', o, () => ({ ...o, data: json<ObjectData>(o.data, {}) }))
 export const objects = (b: Books, reference?: string): LevyObject[] => readRows('Abgabenobjekt', b.db.all<Omit<LevyObject, 'data'> & { data: string }>('SELECT * FROM publicObjects WHERE clientId = ? AND (? IS NULL OR reference = ?) ORDER BY reference, id', [b.clientId, reference, reference]), row)
 export const bases = (b: Books): Basis[] => b.db.all<Basis>('SELECT * FROM publicBases WHERE clientId = ? ORDER BY year', [b.clientId])
 export const tariffs = (b: Books): Tariff[] => b.db.all<Tariff>('SELECT * FROM publicTariffs WHERE clientId = ? ORDER BY levy, key', [b.clientId])

@@ -2,7 +2,7 @@ import { missingNumbers } from '../../../core/cash/export.ts'
 import { formatEuro } from '../../../core/money.ts'
 import type { Db } from '../../db.ts'
 import { json } from '../../db.ts'
-import { readRows } from '../../rows.ts'
+import { jsonText, readRows } from '../../rows.ts'
 import type { Comparison } from './devices.ts'
 
 export const tillChecks = {
@@ -178,7 +178,7 @@ const voidText = `CASE WHEN r.type = 'AVBelegabbruch' THEN 'Abgebrochen, bevor b
   ELSE CASE WHEN r.void THEN 'Storno' ELSE 'Rückgabe' END || COALESCE((SELECT ' zu Beleg ' || o.number FROM tillReceipts o JOIN tillClosings oc ON oc.id = o.closingId WHERE o.uid = r.voids AND oc.registerId = c.registerId LIMIT 1), CASE WHEN r.voids IS NULL THEN ' ohne Verweis auf einen Beleg' ELSE ', der Beleg ' || r.voids || ' ist nicht geladen' END) END`
 const struckText = `(SELECT group_concat(l.text || ' ' || replace(printf('%.2f', l.gross / 100.0), '.', ',') || ' EUR', ', ') FROM tillLines l WHERE l.receiptId = r.id AND l.void = 1)`
 /** A receipt over 0.00 with amounts in it, like a redeemed voucher, is none. */
-const empty = `r.gross = 0 AND NOT EXISTS (SELECT 1 FROM json_each(r.taxes) t WHERE json_extract(t.value, '$.gross') <> 0)`
+const empty = `r.gross = 0 AND NOT EXISTS (SELECT 1 FROM json_each(${jsonText('r.taxes', '[]')}) t WHERE json_extract(t.value, '$.gross') <> 0)`
 const duration = `(julianday(r."end") - julianday(r.start)) * 1440`
 
 export function runTillChecks(db: Db, clientId: number, options: CheckOptions = {}): CheckResult[] {

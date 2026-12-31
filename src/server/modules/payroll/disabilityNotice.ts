@@ -3,6 +3,7 @@ import { payrollYears, yearParams } from '../../../core/payroll/params.ts'
 import { type EmployeeRecord, employmentKinds, fullName, weekHours } from '../../../core/payroll/record.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
+import { readRow, readRows } from '../../rows.ts'
 import { finishDeadline, setDeadline } from '../practice/service.ts'
 import { type Group, isCompanyNumber, type LevyAmounts, levy, noProof, type Proof, type Workplace, workplace } from '../../../core/payroll/disabilityNotice.ts'
 import { lastLocked } from './run.ts'
@@ -88,8 +89,8 @@ export function disabilityYear(db: Db, client: Client, year: number) {
   const [from, to] = [`${year}-01-01`, `${year}-12-31`]
   const settings = payrollSettings(client)
   const row = yearRow(db, client.id, year)
-  const input: YearInput = { months: {}, reference: null, ...JSON.parse(row?.data ?? '{}') }
-  const proofs = new Map(db.all<{ employeeId: number; data: string }>('SELECT employeeId, data FROM payDisabilityProofs WHERE clientId = ?', [client.id]).map((r) => [r.employeeId, { ...noProof, ...(JSON.parse(r.data) as Partial<Proof>) }]))
+  const input: YearInput = { months: {}, reference: null, ...(row && readRow(`Angaben zur Ausgleichsabgabe ${year}`, row, (r) => JSON.parse(r.data ?? '{}') as Partial<YearInput>)) }
+  const proofs = new Map(readRows('Nachweis der Schwerbehinderung, Mitarbeiter', db.all<{ id: number; data: string }>('SELECT employeeId AS id, data FROM payDisabilityProofs WHERE clientId = ?', [client.id]), (r) => [r.id, { ...noProof, ...(JSON.parse(r.data) as Partial<Proof>) }]))
   const away = Map.groupBy(absences(db, client.id, { from, to }).filter((a) => a.kind === 'parental' || a.kind === 'unpaid'), (a) => a.employeeId)
   const staff = employees(db, client.id, { who: 'active', date: to }).filter((e) => e.start <= to && (!e.end || e.end >= from)).map((e) => {
     const history = changes(db, e.id)

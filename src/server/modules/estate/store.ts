@@ -6,7 +6,7 @@ import { dutiesOf } from '../../../core/tax/estate/duties.ts'
 import { complete, emptyAcquirer, emptyEstate, type Estate, type Later, type Person } from '../../../core/tax/estate/types.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Client, client, zDate, zId } from '../../module.ts'
-import { jsonAt, readRows } from '../../rows.ts'
+import { jsonAt, readRow, readRows } from '../../rows.ts'
 import { requireStaff } from '../portal/service.ts'
 import { officeAddress } from '../practice/letters.ts'
 import { placeOf } from '../practice/plan.ts'
@@ -33,7 +33,7 @@ export interface CaseView extends Omit<Row, 'input' | 'tracked'> {
 const select = 'SELECT c.*, u.name AS person FROM estateCases c LEFT JOIN users u ON u.id = c.updatedBy'
 /** The day of filing is kept beside the document: only who may file can set it. */
 const view = (db: Db, { input, tracked, ...row }: Row): CaseView => {
-  const e = complete(JSON.parse(input) as Estate)
+  const e = complete(readRow('Erbfall', { ...row, input }, (r) => JSON.parse(r.input) as Estate))
   const later = db.all<Omit<Later, 'reinvested'> & { reinvested: number }>('SELECT id, kind, who, asset, date, percent, amount, reinvested, notified FROM estateLater WHERE caseId = ? ORDER BY date, id', [row.id]).map((l) => ({ ...l, reinvested: Boolean(l.reinvested) }))
   return { ...row, tracked: Boolean(tracked), input: { ...e, filing: { ...e.filing, filed: row.filedOn } }, later }
 }

@@ -2,6 +2,7 @@ import { type ReactNode, useContext, useLayoutEffect, useRef, useState } from 'r
 import { createPortal } from 'react-dom'
 import { Download, FileSpreadsheet, FileText } from 'lucide-react'
 import { type ExportColumn, exportCell, fileTitle, listCsv, listXlsx } from '~/core/listExport.ts'
+import { mustBeWhole } from '../api.ts'
 import { ClientContext } from '../context.tsx'
 import { Button } from './basics.tsx'
 import { Menu, type MenuItem } from './overlay.tsx'
@@ -54,6 +55,7 @@ export function TableExport<T>({ columns, rows, all, valueOf, rowClass }: Props<
     const name = fileTitle([heading(near.closest('[role=dialog], dialog')) ?? heading(document.querySelector('main')), words(heading(near.closest('section'))), client])
     setBusy(true)
     try {
+      mustBeWhole()
       const list = all ? await all() : rows
       if (list.length > mostRows) throw tooLong(list.length)
       setJob({ kind, name, rows: list })

@@ -3,7 +3,8 @@ import type { Book, EntryInput } from '../../../../core/ledger/types.ts'
 import type { Cents } from '../../../../core/money.ts'
 import { writeAudit } from '../../../access.ts'
 import { type Db, json } from '../../../db.ts'
-import { AppError, type Client } from '../../../module.ts'
+import { AppError, type Client, withOlderDays } from '../../../module.ts'
+import { readRow } from '../../../rows.ts'
 import type { FiscalYear } from '../../clients/index.ts'
 import { type Chart, getChart } from '../../ledger/chart.ts'
 import { balances, deleteEntry, post } from '../../ledger/service.ts'
@@ -168,8 +169,9 @@ export function bookDrafts(s: HelperScope, helper: string, plan: Plan, userId: n
   })
 }
 export function workInput<I>(db: Db, fy: FiscalYear, helper: string, schema: z.ZodType<I, any>): I {
-  const stored = json<unknown>(db.value<string>('SELECT input FROM closingWork WHERE fiscalYearId = ? AND helper = ?', [fy.id, helper]) ?? '{}', {})
-  const parsed = schema.safeParse(stored)
+  const row = db.one<{ input: string }>('SELECT input FROM closingWork WHERE fiscalYearId = ? AND helper = ?', [fy.id, helper])
+  const stored = row ? readRow(`Eingaben einer Abschlusshilfe, ${fy.name}`, row, (r) => json<unknown>(r.input, {})) : {}
+  const parsed = withOlderDays(() => schema.safeParse(stored))
   return parsed.success ? parsed.data : schema.parse({})
 }
 export function saveWorkInput(db: Db, fy: FiscalYear, helper: string, input: unknown, userId: number | null): void {

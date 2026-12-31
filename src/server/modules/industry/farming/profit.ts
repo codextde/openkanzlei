@@ -7,6 +7,7 @@ import { type ProfitMethod, profitMethods, splitProfit } from '../../../../core/
 import { type Cents, sum } from '../../../../core/money.ts'
 import { type Db, json } from '../../../db.ts'
 import { type Client, partnerships, zCents, zDate } from '../../../module.ts'
+import { readRow } from '../../../rows.ts'
 import { type FiscalYear, fiscalYears } from '../../clients/index.ts'
 import { getChart } from '../../ledger/chart.ts'
 import { balances } from '../../ledger/service.ts'
@@ -47,7 +48,7 @@ function farmAlone(db: Db, client: Client, fy: FiscalYear): { result: Cents; oth
 function yearFigures(db: Db, client: Client, fy: FiscalYear) {
   const row = db.one<{ method: ProfitMethod; manual: string }>('SELECT method, manual FROM farmAverages WHERE clientId = ? AND fiscalYearId = ?', [client.id, fy.id])
   const method = row?.method ?? 'books'
-  const manual = { ...noFigures, ...json<Partial<Manual>>(row?.manual ?? '{}', {}) }
+  const manual = { ...noFigures, ...(row && readRow(`Angaben zum Gewinn nach Durchschnittssätzen ${fy.name}`, row, (r) => json<Partial<Manual>>(r.manual, {}))) }
   const land = landSums(parcelsOf(db, client.id), areaDay(fy))
   const herds = herdView(db, client, fy)
   const { books, optedOut } = farmSettings(db, client.id)

@@ -2,6 +2,7 @@ import { createHmac } from 'node:crypto'
 import { z } from 'zod'
 import { type Db, json } from '../../db.ts'
 import { admin, AppError, type Job } from '../../module.ts'
+import { jsonText } from '../../rows.ts'
 import { seal, unseal } from '../../secrets.ts'
 import { newToken } from './auth.ts'
 import { checkTarget, postOutside } from './outside.ts'
@@ -22,15 +23,15 @@ const pause = (attempts: number) => 2 ** (attempts - 1) * 60_000
 
 /** Notes an event for all webhooks that listen. Called inside the transaction of the change, sent afterwards. */
 export function emit(db: Db, event: WebhookEvent, clientId: number | null, data: Record<string, unknown>): void {
-  for (const hook of db.all<{ id: number }>('SELECT id FROM webhooks WHERE active = 1 AND EXISTS (SELECT 1 FROM json_each(events) WHERE value = ?)', [event])) {
+  for (const hook of db.all<{ id: number }>(`SELECT id FROM webhooks WHERE active = 1 AND EXISTS (SELECT 1 FROM json_each(${jsonText('events', '[]')}) WHERE value = ?)`, [event])) {
     db.insert('webhookDeliveries', { webhookId: hook.id, clientId, event, data: JSON.stringify(data), at: new Date().toISOString() })
   }
 }
 
 /** Entries come in hundreds; they are collected into one message per client until it is sent. */
 export function emitEntry(db: Db, clientId: number, entryId: number): void {
-  for (const hook of db.all<{ id: number }>("SELECT id FROM webhooks WHERE active = 1 AND EXISTS (SELECT 1 FROM json_each(events) WHERE value = 'entry.posted')")) {
-    const open = db.one<{ id: number; count: number }>("SELECT id, json_array_length(data, '$.entryIds') AS count FROM webhookDeliveries WHERE webhookId = ? AND clientId = ? AND event = 'entry.posted' AND status = 'waiting' AND attempts = 0 ORDER BY id DESC LIMIT 1", [hook.id, clientId])
+  for (const hook of db.all<{ id: number }>(`SELECT id FROM webhooks WHERE active = 1 AND EXISTS (SELECT 1 FROM json_each(${jsonText('events', '[]')}) WHERE value = 'entry.posted')`)) {
+    const open = db.one<{ id: number; count: number }>("SELECT id, json_array_length(data, '$.entryIds') AS count FROM webhookDeliveries WHERE webhookId = ? AND json_valid(data) AND clientId = ? AND event = 'entry.posted' AND status = 'waiting' AND attempts = 0 ORDER BY id DESC LIMIT 1", [hook.id, clientId])
     if (open && open.count < 500) db.run("UPDATE webhookDeliveries SET data = json_insert(data, '$.entryIds[#]', ?) WHERE id = ?", [entryId, open.id])
     else db.insert('webhookDeliveries', { webhookId: hook.id, clientId, event: 'entry.posted', data: JSON.stringify({ entryIds: [entryId] }), at: new Date().toISOString() })
   }

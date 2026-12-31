@@ -7,7 +7,7 @@ import { paperOf } from '../../../core/tax/notices/paper.ts'
 import { readTradeData } from '../../../core/tax/notices/tradeData.ts'
 import { type Db, json } from '../../db.ts'
 import { AppError, type Client, client, type ClientCtx, zCents, zDate, zId } from '../../module.ts'
-import { readRows } from '../../rows.ts'
+import { readRow, readRows } from '../../rows.ts'
 import { namesFor, readDoc, requireLink } from '../documents/access.ts'
 import { getDocument } from '../files/service.ts'
 import { requireStaff } from '../portal/service.ts'
@@ -196,7 +196,7 @@ function withTown(lines: Line[], amounts: ReadAssessment['amounts'], text: strin
 
 function view(c: ClientCtx, row: AssessmentRow) {
   const { outcome } = template(c.db, c.client, row.kind, row.year)
-  const lines = json<Line[]>(row.lines, [])
+  const lines = readRow('Steuerbescheid', row, (r) => json<Line[]>(r.lines, []))
   const found = differences(lines, marginalRateOf(outcome, row.kind))
   // The return adds up all towns, a notice is about one.
   const towns = row.kind === 'gewst' ? lines.filter(townLine) : []

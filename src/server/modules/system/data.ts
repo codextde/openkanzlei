@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { getClient } from '../../access.ts'
 import { admin, AppError, areas, type Client, client, type RouteCtx } from '../../module.ts'
 import { seal, unseal } from '../../secrets.ts'
-import { saveClientSetting } from '../clients/index.ts'
+import { clientSetting, saveClientSetting } from '../clients/index.ts'
 import { backupFile, type BackupRow, backupSettings, type BackupSettings, checkFolder, createBackup, instructions, testBackup, type RestoreReport } from './backup.ts'
 import { deleteClient, deletions, retention } from './deletion.ts'
 import { exportPlan } from './export.ts'
@@ -10,6 +10,7 @@ import { requireAdmin } from './firm.ts'
 import { confirmPerson } from './security.ts'
 import { setSetting } from './settings.ts'
 import { type Db, json } from '../../db.ts'
+import { jsonAt } from '../../rows.ts'
 
 /** Backups, export and deletion of client data. */
 export const dataApi = {
@@ -48,7 +49,7 @@ export const dataApi = {
   retentions: admin({}, (c) =>
     c.db
       .all<Client & { size: number; documents: number }>('SELECT c.*, COALESCE(d.size, 0) AS size, COALESCE(d.n, 0) AS documents FROM clients c LEFT JOIN (SELECT clientId, SUM(size) AS size, COUNT(*) AS n FROM documents WHERE deletedAt IS NULL GROUP BY clientId) d ON d.clientId = c.id ORDER BY number')
-      .map((row) => ({ id: row.id, number: row.number, name: row.name, archived: Boolean(row.archived), end: row.until, size: row.size, documents: row.documents, ...retention(c.db, row), hold: String((json<{ privacy?: { hold?: string } }>(row.settings, {}).privacy?.hold) ?? '') })),
+      .map((row) => ({ id: row.id, number: row.number, name: row.name, archived: Boolean(row.archived), end: row.until, size: row.size, documents: row.documents, ...retention(c.db, row), hold: clientSetting(row, 'privacy', { hold: '' }).hold })),
   ),
   setHold: admin({ clientId: z.number(), hold: z.string().trim().max(300) }, (c, i) => {
     getClient(c.db, i.clientId)
@@ -74,7 +75,7 @@ export const dataApi = {
 
 /** The numbers of the last exports this person has made. Shown here, because a changed file could bring a number of its own. */
 const checksOf = (db: Db, clientId: number, userId: number): { at: string; check: string }[] =>
-  db.all("SELECT at, json_extract(data, '$.check') AS \"check\" FROM auditLog WHERE clientId = ? AND userId = ? AND action = 'seal' AND entity = 'clientArchive' ORDER BY id DESC LIMIT 3", [clientId, userId])
+  db.all(`SELECT at, ${jsonAt('data', '$.check')} AS "check" FROM auditLog WHERE clientId = ? AND userId = ? AND action = 'seal' AND entity = 'clientArchive' ORDER BY id DESC LIMIT 3`, [clientId, userId])
 
 /** GET /system/backups/:id: the encrypted archive. */
 export function backupDownload(c: RouteCtx): Response {

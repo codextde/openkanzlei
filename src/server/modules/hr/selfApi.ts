@@ -90,8 +90,9 @@ export const selfApi = {
     const day = today()
     const s = hrSettings(p.client)
     const colleagues = employees(c.db, p.client.id, { who: 'staff' })
+    // Only the days: nothing else of a colleague is read, and nothing of it can stop this page.
     const team = s.teamCalendar
-      ? listAbsences(c.db, p.client.id, { from: day, to: addDays(day, 60), status: ['approved'] }).flatMap((a) => {
+      ? c.db.all<{ id: number; employeeId: number; start: string; end: string }>('SELECT id, employeeId, start, "end" FROM hrAbsences WHERE clientId = ? AND status = \'approved\' AND start <= ? AND "end" >= ? ORDER BY start, id', [p.client.id, addDays(day, 60), day]).flatMap((a) => {
           const e = colleagues.find((x) => x.id === a.employeeId && x.id !== p.e.id)
           return e ? [{ id: a.id, name: fullName(e), start: a.start < day ? day : a.start, end: a.end }] : []
         })

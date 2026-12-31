@@ -7,6 +7,7 @@ import { madeHere, ofSite, visibleClients, writeAudit } from '../../access.ts'
 import { type Db, json } from '../../db.ts'
 import { type Mail, mailReady, sendMail } from '../../mail.ts'
 import { AppError, type Client, type Ctx, firm, legalForms, zId } from '../../module.ts'
+import { readRow } from '../../rows.ts'
 import { clientSetting } from '../clients/index.ts'
 import { type FirmProfile, getSetting } from '../system/settings.ts'
 import type { ContactRow, CrmSettings } from './crm.ts'
@@ -132,7 +133,7 @@ export const mailingApi = {
   /** The mail to oneself, before it goes to everybody. */
   testMailing: firm('kanzlei:write', { id: zId }, async (c, i) => {
     const m = load(c, i.id)
-    const { to } = recipientsOf(candidates(c.db, visibleClients(c.db, c.user, 'kanzlei:read'), m.purpose, JSON.parse(m.filter) as MailingFilter), m.purpose, [])
+    const { to } = recipientsOf(candidates(c.db, visibleClients(c.db, c.user, 'kanzlei:read'), m.purpose, readRow('Rundschreiben', m, (r) => JSON.parse(r.filter) as MailingFilter)), m.purpose, [])
     if (!to[0]) throw new AppError('Es ist noch niemand ausgewählt.')
     await sendMail(c.db, { ...envelope(c.db), to: c.user.email, subject: `Probe: ${m.subject}`, text: compose(c.db, { ...m, base: null }, { ...to[0], token: null }) })
     return { to: c.user.email }
@@ -142,7 +143,7 @@ export const mailingApi = {
     const m = load(c, i.id)
     if (m.status !== 'draft') throw new AppError('Dieses Rundschreiben ist schon unterwegs.')
     if (!mailReady(c.db)) throw new AppError('Es ist noch kein Postausgang eingerichtet (Verwaltung, E-Mail).')
-    const filter = JSON.parse(m.filter) as MailingFilter
+    const filter = readRow('Rundschreiben', m, (r) => JSON.parse(r.filter) as MailingFilter)
     const { to, out } = recipientsOf(candidates(c.db, visibleClients(c.db, c.user, 'kanzlei:read'), m.purpose, filter), m.purpose, filter.without)
     if (to.length === 0) throw new AppError('Niemand auf der Liste darf diese E-Mail bekommen.')
     if (to.length !== i.expected) throw new AppError(`Inzwischen wären es ${to.length} Empfänger statt ${i.expected}. Bitte die Liste noch einmal ansehen.`)

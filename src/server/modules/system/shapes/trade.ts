@@ -58,7 +58,7 @@ import { zPlan as zReliefPlan } from '../../public/reliefs.ts'
 import { zRow as zRequested } from '../../public/requests.ts'
 import { zDeclaration, zHolder } from '../../public/seizures.ts'
 import { zReceiver } from '../../public/services.ts'
-import { any, by, cents, day, ids, is, keysOf, num, text, words, yes, type Shapes } from './shape.ts'
+import { any, by, cents, day, ids, is, keysOf, num, sha, text, words, yes, type Shapes } from './shape.ts'
 
 const zCheckResult = z.object({ key: keysOf(checkNames), looked: num, unit: text })
 
@@ -245,8 +245,8 @@ export const trade = {
       chart: text, accountLength: num, kind: num, title: text, from: text.nullable(), to: text.nullable(), client: num, locked: yes, yearStart: text, consultant: num, sign: text, version: num,
     }).optional(),
     rows: num.optional(), columns: z.array(text).optional(), examples: z.array(z.array(text)).optional(), files: num.optional(), why: text.optional(),
-    gobd: z.object({ index: text, url: text, name: text, supplier: text, own: yes, from: text.nullable(), to: text.nullable() }).optional(),
-    list: z.object({ sha: text, name: text, gobd: z.object({ index: text, url: text, name: text, supplier: text, own: yes, from: text.nullable(), to: text.nullable() }).optional() }).optional(),
+    gobd: z.object({ index: sha, url: text, name: text, supplier: text, own: yes, from: text.nullable(), to: text.nullable() }).optional(),
+    list: z.object({ sha, name: text, gobd: z.object({ index: sha, url: text, name: text, supplier: text, own: yes, from: text.nullable(), to: text.nullable() }).optional() }).optional(),
   })),
   'exchangeImports.options': is<Partial<ImportOptions>>()(z.object({
     accounts: z.record(text, z.object({ map: text.optional(), like: text.optional(), name: text.optional() })).optional(), keys: z.record(text, text).optional(), leaveOut: z.array(num).optional(),

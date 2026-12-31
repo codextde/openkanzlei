@@ -5,7 +5,7 @@ import { mulDiv } from '../../../core/tax/est.ts'
 import { objectionDeadline } from '../../../core/tax/deadlines.ts'
 import { type Db, json } from '../../db.ts'
 import { AppError, client, defineModule, fileResponse, zCents, zDate, zId } from '../../module.ts'
-import { readRows } from '../../rows.ts'
+import { readRow, readRows } from '../../rows.ts'
 import { requireStaff } from '../portal/service.ts'
 import { officeAddress } from '../practice/letters.ts'
 import { placeOf } from '../practice/place.ts'
@@ -48,7 +48,7 @@ export default defineModule({
     get: client('steuern:read', { id: zId }, (c, i) => {
       const { clientId: _, input, report, ...row } = getCharge(c.db, c.clientId, i.id)
       return {
-        ...row, input: json<ChargeInput | null>(input, null)!, report: json<Report | null>(report, null)!,
+        ...readRow('Berechnung', { ...row, input, report }, (r) => ({ ...r, input: json<ChargeInput | null>(r.input, null)!, report: json<Report | null>(r.report, null)! })),
         letters: c.db.all<{ id: number; kind: LetterKind; documentId: number; date: string }>('SELECT id, kind, documentId, date FROM chargeLetters WHERE chargeId = ? ORDER BY id DESC', [row.id]),
       }
     }),

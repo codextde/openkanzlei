@@ -18,7 +18,7 @@ const all = () => Object.keys(moveTables)
 /** Fields that stay with the old firm. Notes and people do so by their name. */
 const internal = new Set(
   `clients.archived clients.siteId portalMessages.internal portalRequests.ref portalRequests.remindedAt approvals.remindedAt
-  documents.internal documents.deletedAt documents.deleteReason documents.readState documents.readTries documents.typeId documents.engagementId documents.duplicateOf documents.lockedAt documents.lockNote documents.finalAt documents.hold documents.holdAt documents.limited documents.version
+  documents.internal documents.deletedAt documents.deleteReason documents.readState documents.readTries documents.typeId documents.engagementId documents.duplicateOf documents.lockedAt documents.lockNote documents.finalAt documents.hold documents.holdAt documents.limited documents.version taxReturns.groupParent
   bankPayments.approvedHash bankPayments.releaseRef bankPayments.fourEyes filings.envelope filings.error filings.hints filingAssessments.postId taxReturns.due hrAbsences.illness hrApplicants.joinerId publicActivities.booksId`.split(/\s+/),
 )
 

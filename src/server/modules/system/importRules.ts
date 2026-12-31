@@ -149,6 +149,7 @@ export const columns: Record<string, Rule> = {
   'publicPaymentRuns.lines:itemId': 'publicItems', 'publicReliefs.items': 'publicItems', 'publicReminders.items:id': 'publicItems', 'publicRequests.claims:items': 'publicItems',
   'publicDisclosures.feeItemId': 'publicItems', 'publicLandCases.feeItemId': 'publicItems', 'publicSales.paymentId': 'publicPayments', 'publicSettlements.paymentId': 'publicPayments', 'publicSettlements.runId': 'publicPaymentRuns', 'publicSettlements.pairId': 'publicSettlements',
   'taxReturns.data:client': 'clients', 'taxReturns.filedData:client': 'clients', 'taxReturns.data:parent': 'clients', 'taxReturns.filedData:parent': 'clients',
+  'taxReturns.groupParent': 'clients',
   // What was handed in, compared digit by digit with today: [payment, party, …].
   'withholdingReturns.lines': (v, a) => JSON.stringify((JSON.parse(String(v)) as [number, number, ...unknown[]][]).map(([payment, party, ...rest]) => [a.find('withholdingPayments', payment), a.find('withholdingParties', party), ...rest])),
 }

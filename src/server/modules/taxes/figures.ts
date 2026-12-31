@@ -1,7 +1,7 @@
 import { type Cents, sum } from '../../../core/money.ts'
 import type { TaxStep } from '../../../core/tax/est.ts'
 import type { InterestResult } from '../../../core/tax/interestLimit.ts'
-import { type Db, json } from '../../db.ts'
+import type { Db } from '../../db.ts'
 import type { Client } from '../../module.ts'
 import { gewstFigures, kstFigures } from './corporate.ts'
 import type { ContributionResult } from './contribution.ts'
@@ -11,7 +11,7 @@ import { formOf } from './forms/index.ts'
 import { Reader } from './forms/types.ts'
 import type { Allocation, PartnerShare } from './partners.ts'
 import { requestFigures } from './requests.ts'
-import { dataOf, isDone, type ReturnRow } from './store.ts'
+import { dataOf, filedOutcomeOf, isDone, type ReturnRow } from './store.ts'
 
 /** What a return comes to, in one shape for every tax. */
 export interface Outcome {
@@ -63,7 +63,7 @@ function estView(o: EstOutcome, forward: Cents): Outcome {
 
 /** Current figures of a return. A filed one keeps the figures it went out with. */
 export function figuresOf(db: Db, client: Client, row: ReturnRow): Figures {
-  const filed = isDone(row) ? json<Outcome | null>(row.filedResult, null) : null
+  const filed = filedOutcomeOf(row)
   if (row.kind === 'est') {
     if (filed || !isEstYear(row.year)) return { reader: estReader(db, client, row.year, row), outcome: filed }
     const { reader, outcome } = estFigures(db, client, row.year, row)

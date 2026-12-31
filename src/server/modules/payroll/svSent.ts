@@ -1,9 +1,11 @@
+import type { z } from 'zod'
 import type { Cents } from '../../../core/money.ts'
 import type { FieldValues } from '../../../core/payroll/recordFormat.ts'
 import { checkSvFile } from '../../../core/payroll/svRecords.ts'
 import type { AuditProcedure } from '../../../core/payroll/transport/procedures.ts'
 import { below, readXml, textBelow, type XmlRead } from '../../../core/payroll/xmlSchema.ts'
 import type { Db } from '../../db.ts'
+import { readRows } from '../../rows.ts'
 import { readStored, zAbout, zFileContent } from './stored.ts'
 import type { FileProcedure } from './svFiles.ts'
 
@@ -39,19 +41,21 @@ export interface SentRecord {
   /** Moment the file was written, German time. */
   sentAt: string
 }
+/** Broken text is no answer: the file would vanish from the list of what was sent, and go out a second time. */
+const whole = <T>(shape: z.ZodType<T>, text: string): T | null => (JSON.parse(text), readStored(shape, text))
 type Written = { id: number; receiver: string; content: string; createdAt: string }
 
 /** Records of every file written, sent or not, oldest first: an answer names one of them. */
 export const writtenRecords = (db: Db, clientId: number, procedure: FileProcedure | null = null): SentRecord[] =>
-  db.all<Written>(`SELECT id, receiver, content, createdAt FROM payFiles WHERE clientId = $clientId AND ($procedure IS NULL OR procedure = $procedure) ORDER BY id`, { clientId, procedure })
-    .flatMap((f) => (readStored(zFileContent, f.content) ?? []).map((r) => ({ id: r.id, who: r.who, title: r.title, about: r.about ?? null, fileId: f.id, receiver: f.receiver, sentAt: f.createdAt })))
+  readRows('Datei an die Sozialversicherung', db.all<Written>(`SELECT id, receiver, content, createdAt FROM payFiles WHERE clientId = $clientId AND ($procedure IS NULL OR procedure = $procedure) ORDER BY id`, { clientId, procedure }),
+    (f) => (whole(zFileContent, f.content) ?? []).map((r) => ({ id: r.id, who: r.who, title: r.title, about: r.about ?? null, fileId: f.id, receiver: f.receiver, sentAt: f.createdAt }))).flat()
 
 /** Copies of what went out as real data and was not turned away. */
 const out = "FROM svSent r JOIN svSendings s ON s.id = r.sendingId JOIN payFiles f ON f.id = s.fileId WHERE r.clientId = $clientId AND s.test = 0 AND s.state <> 'refused'"
 /** Records that are on their way or arrived, oldest first. */
 export const sentRecords = (db: Db, clientId: number, procedure: FileProcedure | null, since = ''): SentRecord[] =>
-  db.all<Omit<SentRecord, 'about'> & { about: string | null }>(`SELECT r.record AS id, r.who, r.title, r.about, s.fileId, f.receiver, s.createdAt AS sentAt ${out} AND r.freedAt IS NULL AND ($procedure IS NULL OR f.procedure = $procedure) AND s.createdAt >= $since ORDER BY r.id`, { clientId, procedure, since })
-    .map((r) => ({ ...r, about: r.about === null ? null : readStored(zAbout, r.about) }))
+  readRows('Gesendeter Datensatz', db.all<Omit<SentRecord, 'about'> & { about: string | null }>(`SELECT r.record AS id, r.who, r.title, r.about, s.fileId, f.receiver, s.createdAt AS sentAt ${out} AND r.freedAt IS NULL AND ($procedure IS NULL OR f.procedure = $procedure) AND s.createdAt >= $since ORDER BY r.id`, { clientId, procedure, since }),
+    (r) => ({ ...r, about: r.about === null ? null : whole(zAbout, r.about) }))
 /** Applications a communication server has taken, by personnel number and moment of entry, with the moment they were sent. */
 export const receipts = (db: Db, clientId: number): Map<string, string> =>
   new Map(db.all<{ key: string; at: string }>(`SELECT json_extract(r.about, '$.number') || '|' || json_extract(r.about, '$.createdAt') AS key, s.createdAt AS at ${out} AND s.state = 'accepted' AND s.trackingId IS NOT NULL AND r.freedAt IS NULL AND json_extract(r.about, '$.what') = 'request' ORDER BY r.id`, { clientId }).map((r) => [r.key, r.at]))

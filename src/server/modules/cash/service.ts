@@ -3,7 +3,7 @@ import type { SalesCase } from '../../../core/cash/report.ts'
 import type { Db } from '../../db.ts'
 import { json } from '../../db.ts'
 import { AppError } from '../../module.ts'
-import { readRows } from '../../rows.ts'
+import { readRow, readRows } from '../../rows.ts'
 import { type CheckOptions, type CheckResult, runTillChecks } from './checks.ts'
 import { type DeviceReport, deviceReport } from './devices.ts'
 import type { TillFile } from './archive.ts'
@@ -102,7 +102,7 @@ export function tillClosings(db: Db, clientId: number, span: Pick<ReceiptFilter,
 type ReceiptRow = Omit<ArchivedReceipt, 'taxes' | 'payments' | 'void'> & { taxes: string; payments: string; void: number }
 const table = 'FROM tillReceipts r JOIN tillClosings c ON c.id = r.closingId JOIN tillRegisters g ON g.id = c.registerId'
 const fields = 'r.id, c.registerId, g.name AS register, c.number AS closing, c.date, r.uid, r.number, r.type, r.name, r.void, r.voids, r.start, r."end", r.operator, r.gross, r.cash, r.discount, r.taxes, r.payments, r.place, r.note, r.tseNumber, r.tseCounter, r.tseError'
-const parse = (r: ReceiptRow): ArchivedReceipt => ({ ...r, void: Boolean(r.void), taxes: json(r.taxes, []), payments: json(r.payments, []) })
+const parse = (r: ReceiptRow): ArchivedReceipt => readRow('Kassenbeleg', r, () => ({ ...r, void: Boolean(r.void), taxes: json(r.taxes, []), payments: json(r.payments, []) }))
 function filtered(clientId: number, f: ReceiptFilter): { where: string; params: Record<string, string | number> } {
   const conditions = ['c.clientId = $clientId']
   const params: Record<string, string | number> = { clientId }

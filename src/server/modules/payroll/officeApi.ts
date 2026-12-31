@@ -11,6 +11,7 @@ import { accidentOffices } from '../../../core/payroll/svBuild.ts'
 import { getClient, visibleClients } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import { AppError, client, firm, zDate, zId, zMonth } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { saveClientSetting } from '../clients/index.ts'
 import { placeOf } from '../practice/place.ts'
 import { refundDecisions } from './answers.ts'
@@ -227,8 +228,8 @@ export const officeApi = {
 
   /** All clients with payroll in one month: who still has to be calculated, reported, paid. */
   firmMonth: firm('lohn:read', { month: zMonth }, (c, i) =>
-    visibleClients(c.db, c.user, 'lohn:read').flatMap((id) => {
-      const cl = getClient(c.db, id)
+    readRows('Mandant', visibleClients(c.db, c.user, 'lohn:read').map((id) => getClient(c.db, id)), (cl) => {
+      const { id } = cl
       if (cl.archived) return []
       const people = employees(c.db, id, { who: 'active', date: `${i.month}-28` }).filter((e) => e.start <= `${i.month}-31` && (!e.end || e.end >= `${i.month}-01`))
       const own = runs(c.db, id).filter((r) => r.month === i.month)
@@ -242,7 +243,7 @@ export const officeApi = {
         id, number: cl.number, name: cl.name, people: people.length, status: run?.status ?? ('open' as const), corrected: own.length > 1, behind: Boolean(last && nextMonth(last) < i.month), stops, gross: sums?.gross ?? null, payout: sums?.payout ?? null,
         statements: statementCount(c.db, id, people, i.month), notices: openNotices(c.db, id), tax: tax ? (tax.filing?.status ?? 'open') : null, taxTotal: tax?.total ?? null, paid: Boolean(run?.paidAt), statementDue: statementDates(i.month).due,
       }]
-    }),
+    }).flat(),
   ),
   /** Small summary for the client's overview. */
   card: client('lohn:read', {}, (c) => {

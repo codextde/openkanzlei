@@ -1,6 +1,7 @@
 import type { Db } from './db.ts'
 import { json } from './db.ts'
 import { type Area, AppError, areas, type Client, type Ctx, type Level, levelRank, type Permission, type Permissions, type User } from './module.ts'
+import { jsonAt } from './rows.ts'
 
 interface UserRow {
   id: number
@@ -77,7 +78,7 @@ export function known(user: User, users = 'users'): string {
   if (user.siteId === null) return '1'
   const site = Number(user.siteId)
   const looksAfter = Object.entries(work).map(([table, column]) => `EXISTS (SELECT 1 FROM ${table} w JOIN clients s ON s.id = w.clientId WHERE w.${column} = ${users}.id AND s.siteId = ${site})`)
-  return `(${atSite(user, users)} OR (${users}.siteId IS NULL AND (${[...looksAfter, `EXISTS (SELECT 1 FROM clients s WHERE s.siteId = ${site} AND json_extract(s.settings, '$."practice.crm".leadId') = ${users}.id)`].join(' OR ')})))`
+  return `(${atSite(user, users)} OR (${users}.siteId IS NULL AND (${[...looksAfter, `EXISTS (SELECT 1 FROM clients s WHERE s.siteId = ${site} AND ${jsonAt('s.settings', '$."practice.crm".leadId')} = ${users}.id)`].join(' OR ')})))`
 }
 
 /** Whether `user` is the head of this person: of everybody, or of the people of the own site. */

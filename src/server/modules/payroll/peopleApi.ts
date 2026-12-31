@@ -7,6 +7,7 @@ import { countProblem } from '../../../core/payroll/wagetypes.ts'
 import { getClient } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import { AppError, client, zCents, zDate, zId } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { type ReportCarry, saveCarry, zCarry } from './carry.ts'
 import type { Carry, ClaimRow, LoanRow, PlanRow, Recurring } from './compute.ts'
 import { planDebtorStatement } from './debtorStatement.ts'
@@ -91,7 +92,7 @@ export const peopleApi = {
       away: absences(c.db, c.clientId, { employeeId: i.id }).map((a) => ({ kind: a.kind, start: a.start, end: a.end })),
       documents: employeeDocuments(c.db, c.clientId, i.id, c.user.id).map((d) => ({ id: d.id, name: d.name, mime: d.mime, folder: d.folder, createdAt: d.createdAt, expires: d.expires })),
       slips: payslips(c.db, c.clientId, i.id), folders: employeeFolders,
-      carry: c.db.all<{ year: number; data: string }>('SELECT year, data FROM payCarry WHERE employeeId = ? ORDER BY year DESC', [i.id]).map((r) => ({ year: r.year, data: JSON.parse(r.data) as Carry & ReportCarry })),
+      carry: readRows('Lohnvortrag', c.db.all<{ year: number; data: string }>('SELECT year, data FROM payCarry WHERE employeeId = ? ORDER BY year DESC', [i.id]), (r) => ({ year: r.year, data: JSON.parse(r.data) as Carry & ReportCarry })),
       recalc: c.db.all<{ month: string; reason: string }>('SELECT month, reason FROM payRecalc WHERE employeeId = ? ORDER BY month', [i.id]),
     }
   }),

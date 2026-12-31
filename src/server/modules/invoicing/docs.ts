@@ -7,6 +7,7 @@ import type { Invoice, Party } from '../../../core/einvoice/types.ts'
 import { isUnit } from '../../../core/einvoice/units.ts'
 import { type Db, json } from '../../db.ts'
 import { AppError, type Client, zDate, zId } from '../../module.ts'
+import { readRow } from '../../rows.ts'
 import type { Partner } from '../ledger/service.ts'
 import { creditLimits } from '../opos/service.ts'
 import { type Language, type OutputFormat, settingsOf } from './settings.ts'
@@ -112,8 +113,9 @@ export function getDoc(db: Db, clientId: number, id: number): SalesDoc {
   const row = db.one<SalesDocRow>('SELECT * FROM salesDocs WHERE id = ? AND clientId = ?', [id, clientId])
   if (!row) throw new AppError('Dieses Dokument gibt es nicht.', undefined, 404)
   const partner = row.status === 'draft' && row.partnerId ? getPartner(db, clientId, row.partnerId) : null
+  const kept = readRow('Rechnung oder Angebot', row, () => ({ buyer: json<Partial<Party>>(row.buyer, {}), advances: json<Advance[]>(row.advances, []), entryIds: json<number[]>(row.entryIds, []) }))
   return {
-    ...row, grossPrices: Boolean(row.grossPrices), buyer: partner ? partyOf(partner) : { name: '', ...json<Partial<Party>>(row.buyer, {}) }, advances: json<Advance[]>(row.advances, []), entryIds: json<number[]>(row.entryIds, []),
+    ...row, grossPrices: Boolean(row.grossPrices), buyer: partner ? partyOf(partner) : { name: '', ...kept.buyer }, advances: kept.advances, entryIds: kept.entryIds,
     lines: db.all('SELECT id, type, articleId, articleNumber, name, details, quantity, unit, unitPrice, discountPercent, rate, costCenter, rootLineId, net FROM salesLines WHERE docId = ? ORDER BY position', [id]),
   }
 }

@@ -7,6 +7,7 @@ import { payDataRecord } from '../../../core/payroll/svXml.ts'
 import type { State } from '../../../core/tax/est.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
+import { checkJson, jsonAt } from '../../rows.ts'
 import { type AnswerContext, type Of, type View, view } from './answerParts.ts'
 import { effective } from './effective.ts'
 import { refreshNotices } from './notices.ts'
@@ -50,14 +51,20 @@ export function mustBePlausible(file: AnswerFile): void {
 
 const ends = (d: PayDataRequest): IsoDate => endOfMonth(`${d.months.at(-1)}-01`)
 const worksAt = (e: Pick<Employee, 'start' | 'end'>, day: IsoDate) => e.start <= day && (!e.end || e.end >= day)
-const answering = (db: Db, clientId: number, id: string, use: string) => db.one<{ id: number; employeeId: number; state: string }>("SELECT id, employeeId, state FROM payRequests WHERE clientId = ? AND kind = ? AND json_extract(data, '$.reference') = ? ORDER BY id DESC", [clientId, requestKindOf(use), id])
+const answering = (db: Db, clientId: number, id: string, use: string) => {
+  checkJson(db, 'Antrag oder Bescheinigung', 'payRequests', 'data', 'clientId = $clientId', { clientId })
+  return db.one<{ id: number; employeeId: number; state: string }>(`SELECT id, employeeId, state FROM payRequests WHERE clientId = ? AND kind = ? AND ${jsonAt('data', '$.reference')} = ? ORDER BY id DESC`, [clientId, requestKindOf(use), id])
+}
 const asked57 = (db: Db, employeeId: number, end: IsoDate) => db.value<number>("SELECT id FROM payRequests WHERE employeeId = ? AND kind = 'pension' AND \"end\" = ?", [employeeId, end])
 
 /** A notice that reports the pay up to this day, whether it was `before` the request. */
-const reported = (db: Db, employeeId: number, day: IsoDate, requested: IsoDate) => db.one<{ reason: string; before: number }>(
-  "SELECT reason, state = 'submitted' AND submittedAt < ? AS before FROM payNotices n WHERE employeeId = ? AND cancels IS NULL AND state <> 'replaced' AND json_extract(data, '$.end') >= ? AND NOT EXISTS (SELECT 1 FROM payNotices c WHERE c.cancels = n.id) ORDER BY before DESC, reason = '57' DESC",
-  [requested, employeeId, day],
-)
+const reported = (db: Db, employeeId: number, day: IsoDate, requested: IsoDate) => {
+  checkJson(db, 'Meldung zur Sozialversicherung', 'payNotices', 'data', 'employeeId = $employeeId', { employeeId })
+  return db.one<{ reason: string; before: number }>(
+    `SELECT reason, state = 'submitted' AND submittedAt < ? AS before FROM payNotices n WHERE employeeId = ? AND cancels IS NULL AND state <> 'replaced' AND ${jsonAt('data', '$.end')} >= ? AND NOT EXISTS (SELECT 1 FROM payNotices c WHERE c.cancels = n.id) ORDER BY before DESC, reason = '57' DESC`,
+    [requested, employeeId, day],
+  )
+}
 /** Why there can be no notice 57 for this day: the job was over, everything is reported, or there was no pay. Null as long as it can come. */
 function against57(db: Db, client: Client, e: Pick<Employee, 'id' | 'end'>, day: IsoDate, requested: IsoDate): string | null {
   if (e.end && e.end < day) return '14'

@@ -73,6 +73,33 @@ describe('two funds in one month', () => {
   })
 })
 
+describe('insurance that begins or ends inside a month', () => {
+  const paid = (slip: { lines: { nr: string; amount: number }[] }) => ['5140', '5141'].map((nr) => slip.lines.filter((l) => l.nr === nr).reduce((n, l) => n + l.amount, 0))
+  // Half of 3,000.00: 5.49 % of 1,500.00 = 82.35, 1.81 % = 27.15.
+  test('not insured from the 16th: the first half bears the levy, with one fund and with two', async () => {
+    for (const funds of [[west], [west, town]]) {
+      const p = await clerk(funds)
+      await p.use(false, '2026-06-16')
+      expect(paid(p.lock('2026-06').slip)).toEqual([82_35, 27_15])
+      expect(paid(p.lock('2026-07').slip)).toEqual([0, 0])
+    }
+  })
+  test('insured from the 16th: the second half', async () => {
+    const p = await clerk([west], { fund: false })
+    await p.use(true, '2026-06-16')
+    expect(paid(p.lock('2026-06').slip)).toEqual([82_35, 27_15])
+  })
+  test('months without a fund stand in no notice: it ends for another reason (29), and the next fund begins with its first day', async () => {
+    const p = await clerk([west, town], { start: '2026-01-01' })
+    await p.use(false, '2026-02-01')
+    await p.use('k2', '2026-04-01')
+    for (const m of ['01', '02', '03', '04']) p.lock(`2026-${m}`)
+    const times = async (fund: string) => (await w.call('payroll.fundNotice', { clientId: p.clientId, year: 2026, fund })).rows.map((r: { left: unknown; sections: { from: string; to: string }[] }) => [r.sections[0]!.from, r.sections.at(-1)!.to, r.left])
+    expect(await times('k1')).toEqual([['2026-01-01', '2026-01-31', { on: '2026-01-31', reason: '29' }]])
+    expect(await times('k2')).toEqual([['2026-04-01', '2026-04-30', null]])
+  })
+})
+
 describe('change from a day on', () => {
   test('a day in a closed month corrects it, the notices end and begin with the change', async () => {
     const p = await clerk([west, town], { start: '2026-01-01' })

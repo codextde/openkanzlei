@@ -5,6 +5,7 @@ import { json } from '../../db.ts'
 import { AppError, type Client, client, firm, type Permissions, self, type User } from '../../module.ts'
 import { forgetChart } from '../ledger/chart.ts'
 import { shareChart } from '../ledger/ownCharts.ts'
+import { settingsOf } from './index.ts'
 import { z } from 'zod'
 
 export interface TaxNumberCheck {
@@ -63,7 +64,7 @@ export const setupApi = {
     const accounts = i.accounts ? c.db.run('INSERT OR IGNORE INTO accountOverrides (clientId, nr, name, basedOn, props, hidden) SELECT ?, nr, name, basedOn, props, hidden FROM accountOverrides WHERE clientId = ?', [c.clientId, from.id]).changes : 0
     const costCenters = i.costCenters ? c.db.run('INSERT OR IGNORE INTO costCenters (clientId, dimension, nr, name, active) SELECT ?, dimension, nr, name, active FROM costCenters WHERE clientId = ? AND active = 1', [c.clientId, from.id]).changes : 0
     if (i.options && sameChart) {
-      const options = Object.fromEntries(Object.entries(json<Record<string, unknown>>(from.settings, {})).filter(([key]) => habits.includes(key)))
+      const options = Object.fromEntries(Object.entries(settingsOf(from)).filter(([key]) => habits.includes(key)))
       c.db.run('UPDATE clients SET settings = json_patch(json(?), settings) WHERE id = ?', [JSON.stringify(options), c.clientId])
     }
     forgetChart(c.db, c.clientId)

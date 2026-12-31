@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { pad } from '../../../core/dates.ts'
 import { getClient } from '../../access.ts'
 import type { Db } from '../../db.ts'
-import { AppError, type Ctx, firm, zCents, zDate, zId } from '../../module.ts'
+import { AppError, type Ctx, firm, zCents, zDate, zId, zMonth } from '../../module.ts'
 import { type Billing, billingKinds, type EngagementKind, engagementKinds, type EngagementState, engagementStates, monthlyKinds } from './kinds.ts'
 import { hectaresOf } from '../../../core/practice/fee.ts'
 import { autoValue, orderedOf, servicesOf } from './feeData.ts'
@@ -187,7 +187,7 @@ export const engagementApi = {
       }),
     }))
   }),
-  setMonth: firm('kanzlei:write', { id: zId, month: z.string().regex(/^\d{4}-\d\d$/), status: z.enum(['waiting', 'working', 'done', 'none']).nullable(), note: z.string().trim().max(200).nullable().optional() }, (c, i) => {
+  setMonth: firm('kanzlei:write', { id: zId, month: zMonth, status: z.enum(['waiting', 'working', 'done', 'none']).nullable(), note: z.string().trim().max(200).nullable().optional() }, (c, i) => {
     load(c, i.id)
     c.db.run('DELETE FROM engagementMonths WHERE engagementId = ? AND month = ?', [i.id, i.month])
     if (i.status) c.db.insert('engagementMonths', { engagementId: i.id, month: i.month, status: i.status, note: i.note, changedAt: new Date().toISOString(), changedBy: c.user.id })

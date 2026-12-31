@@ -4,6 +4,7 @@ import type { PayLine, Slip } from '../../../core/payroll/slip.ts'
 import { type FundRates, fundRates, funds } from '../../../core/payroll/tariffData.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
+import { checkJson, jsonText } from '../../rows.ts'
 import { saveClientSetting } from '../clients/index.ts'
 import { changeEmployee, type Employee, employees } from './service.ts'
 import { payrollSettings, type PayrollSettings, type PensionFund } from './settings.ts'
@@ -35,7 +36,8 @@ export function fundUse(db: Db, c: Client): Map<string, { paid: boolean; people:
   const list = payrollSettings(c).publicPay.funds
   const use = new Map(list.map((f) => [f.id, { paid: false, people: 0 }]))
   for (const e of employees(db, c.id)) { const fund = fundFor({ funds: list }, e.tariff); if (fund) use.get(fund.id)!.people += 1 }
-  const paid = db.all<{ key: string | null }>("SELECT DISTINCT json_extract(l.value, '$.payee.fund.key') AS key FROM payslips s, json_each(s.data, '$.lines') l WHERE s.clientId = ? AND json_extract(l.value, '$.nr') IN ('1460','5100','5101','5130','5140','5141','5142') AND json_extract(l.value, '$.payee.pooled') = 1", [c.id])
+  checkJson(db, 'Lohnabrechnung', 'payslips', 'data', 'clientId = $clientId', { clientId: c.id })
+  const paid = db.all<{ key: string | null }>(`SELECT DISTINCT json_extract(l.value, '$.payee.fund.key') AS key FROM payslips s, json_each(${jsonText('s.data')}, '$.lines') l WHERE s.clientId = ? AND json_extract(l.value, '$.nr') IN ('1460','5100','5101','5130','5140','5141','5142') AND json_extract(l.value, '$.payee.pooled') = 1`, [c.id])
   for (const { key } of paid) { const fund = use.get(key ?? list[0]?.id ?? ''); if (fund) fund.paid = true }
   return use
 }

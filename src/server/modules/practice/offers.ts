@@ -7,6 +7,7 @@ import { getClient, writeAudit } from '../../access.ts'
 import { type Db, json } from '../../db.ts'
 import { mailReady, sendMail } from '../../mail.ts'
 import { AppError, type Client, type Ctx, fileResponse, firm, type RouteCtx, zCents, zDate, zId } from '../../module.ts'
+import { readRow, readRows } from '../../rows.ts'
 import { ink, letterPdf, plainTable } from '../../pdf.ts'
 import { type DocumentRow, readDocument, saveDocument } from '../files/service.ts'
 import { type Approval, approvers, notify, onApprovalAnswered, requestApproval } from '../portal/service.ts'
@@ -93,7 +94,7 @@ function render(db: Db, o: OfferRow): Promise<Uint8Array> {
   ].filter((n): n is string => Boolean(n))
   const greeting = letterValues(db, client, '').anrede!
   return letterPdf(db, {
-    to: JSON.parse(o.recipient) as Address, date: o.date, subject: `${o.title}`, facts: [['Angebot', o.number], ...(client ? [['Mandant', String(client.number)] as [string, string]] : [])],
+    to: readRow('Angebot', o, (r) => JSON.parse(r.recipient) as Address), date: o.date, subject: `${o.title}`, facts: [['Angebot', o.number], ...(client ? [['Mandant', String(client.number)] as [string, string]] : [])],
     content: { fontSize: 10, stack: [
       { stack: [letterContent(`${greeting},\n\n${o.intro}`)].flat() },
       { table: { headerRows: 1, widths: ['*', 80, 55], dontBreakRows: true, body: [[{ text: 'Leistung', style: 'th' }, { text: 'Betrag netto', style: 'th', alignment: 'right' }, { text: '', style: 'th' }], ...body] }, layout: plainTable, margin: [0, 4, 0, 6] },
@@ -125,7 +126,7 @@ function order(c: Ctx, o: OfferRow, clientId: number, i: { year: number; start: 
 }
 
 export const offerApi = {
-  offers: firm('kanzlei:read', { clientId: zId.optional() }, (c, i) => c.db.all<OfferView>(`${view} WHERE ${inSight('o.clientId', 'o.createdBy')} AND ($clientId IS NULL OR o.clientId = $clientId) ORDER BY o.date DESC, o.id DESC LIMIT 2000`, { seen: seen(c), clientId: i.clientId }).map(({ lines: _, ...o }) => ({ ...o, name: (JSON.parse(o.recipient) as Address).name }))),
+  offers: firm('kanzlei:read', { clientId: zId.optional() }, (c, i) => readRows('Angebot', c.db.all<OfferView>(`${view} WHERE ${inSight('o.clientId', 'o.createdBy')} AND ($clientId IS NULL OR o.clientId = $clientId) ORDER BY o.date DESC, o.id DESC LIMIT 2000`, { seen: seen(c), clientId: i.clientId }), ({ lines: _, ...o }) => ({ ...o, name: (readRow('Angebot', o, (r) => JSON.parse(r.recipient) as Address)).name }))),
   offer: firm('kanzlei:read', { id: zId }, (c, i) => {
     load(c, i.id, 'read')
     const { lines, recipient, ...o } = c.db.one<OfferView>(`${view} WHERE o.id = ?`, [i.id])!
@@ -174,7 +175,7 @@ export const offerApi = {
     if (i.channel === 'email') await sendMail(c.db, { to: i.to!, subject: `${o.title} (${o.number})`, text: `Guten Tag,\n\nanbei unser Angebot. Es gilt bis zum ${formatDate(o.validUntil)}.\n\n${own.name}`, fromName: own.name, replyTo: own.email, attachments: [{ name, mime: 'application/pdf', bytes }] })
     c.db.tx(() => {
       const now = new Date().toISOString()
-      const address = JSON.parse(o.recipient) as Address
+      const address = readRow('Angebot', o, (r) => JSON.parse(r.recipient) as Address)
       const documentId = saveDocument(c.db, { clientId: o.clientId, name, mime: 'application/pdf', bytes, kind: 'contract', status: 'filed', title: `${o.title} (${o.number})`, date: today(), partnerName: address.name, source: 'practice', userId: c.user.id })
       c.db.insert('postItems', { direction: 'out', date: today(), clientId: o.clientId, kind: 'contract', channel: i.channel, partner: address.name, address: o.recipient, email: i.to ?? o.email, subject: `${o.title} (${o.number})`, status: 'done', documentId, userId: c.user.id, sentAt: now, doneAt: now, doneBy: c.user.id, createdAt: now, createdBy: c.user.id })
       c.db.update('offers', o.id, { status: 'sent', sentAt: now, documentId, email: i.to ?? o.email })

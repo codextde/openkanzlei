@@ -9,7 +9,7 @@ import type { BusinessKind, LossReason } from '../../../core/public/yields.ts'
 import { getClient, writeAudit } from '../../access.ts'
 import { type Db, json } from '../../db.ts'
 import { AppError, type Client, type Ctx, type Permission, zId } from '../../module.ts'
-import { readRows } from '../../rows.ts'
+import { readRow, readRows } from '../../rows.ts'
 import { type FiscalYear, fiscalYearAt } from '../clients/index.ts'
 import { getChart } from '../ledger/chart.ts'
 import { post } from '../ledger/service.ts'
@@ -61,7 +61,7 @@ export interface Activity {
   lossSelf: boolean
   lossNote: string | null
 }
-const read = (r: Row): Activity => ({ ...r, products: json(r.products, []), accounts: json(r.accounts, []), mapping: json(r.mapping, {}), sovereign: Boolean(r.sovereign), assets: Boolean(r.assets), lease: Boolean(r.lease), competition: Boolean(r.competition), lasting: r.lasting === null ? null : Boolean(r.lasting), lossSelf: Boolean(r.lossSelf) })
+const read = (r: Row): Activity => readRow('Tätigkeit', r, () => ({ ...r, products: json(r.products, []), accounts: json(r.accounts, []), mapping: json(r.mapping, {}), sovereign: Boolean(r.sovereign), assets: Boolean(r.assets), lease: Boolean(r.lease), competition: Boolean(r.competition), lasting: r.lasting === null ? null : Boolean(r.lasting), lossSelf: Boolean(r.lossSelf) }))
 export const activities = (b: Books): Activity[] => readRows('Tätigkeit', b.db.all<Row>('SELECT * FROM publicActivities WHERE clientId = ? ORDER BY name', [b.clientId]), read)
 export function requireActivity(b: Books, id: number): Activity {
   const row = b.db.one<Row>('SELECT * FROM publicActivities WHERE id = ? AND clientId = ?', [id, b.clientId])

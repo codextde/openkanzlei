@@ -5,7 +5,7 @@ import { wornBy } from '../../../core/public/assets.ts'
 import { calculateFee, type FeeInput } from '../../../core/public/feeCalculation.ts'
 import { json } from '../../db.ts'
 import { AppError, zCents, zId } from '../../module.ts'
-import { readRows } from '../../rows.ts'
+import { readRow, readRows } from '../../rows.ts'
 import { centerCosts } from '../costing/service.ts'
 import { post } from '../ledger/service.ts'
 import { assets, grants, grantWear, wearOf } from './assets.ts'
@@ -68,7 +68,7 @@ interface CalcRow {
 function requireCalc(b: Books, id: number): Omit<CalcRow, 'data'> & { data: FeeInput } {
   const row = b.db.one<CalcRow>('SELECT * FROM publicFeeCalcs WHERE id = ? AND clientId = ?', [id, b.clientId])
   if (!row) throw new AppError('Diese Kalkulation gibt es nicht.', undefined, 404)
-  return { ...row, data: json<FeeInput>(row.data, {} as FeeInput) }
+  return { ...row, data: readRow('Gebührenkalkulation', row, (r) => json<FeeInput>(r.data, {} as FeeInput)) }
 }
 
 /** Charges of a year against the costs of the year: the over-cover goes back to the payers in the time the state gives. */

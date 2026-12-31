@@ -9,6 +9,7 @@ import { ossSplit } from '../../../core/vat/oss.ts'
 import { parsePeriod, periodLabel, periodRange, periodsOf, type Rhythm } from '../../../core/vat/periods.ts'
 import { type Db, json } from '../../db.ts'
 import { AppError, type Client, type Ctx } from '../../module.ts'
+import { readRow } from '../../rows.ts'
 import { clientSetting } from '../clients/index.ts'
 import { type Chart, getChart } from '../ledger/chart.ts'
 
@@ -183,7 +184,7 @@ export interface ReturnRow<F = Record<string, number>> {
   note: string | null
   createdAt: string
 }
-const parse = <F>(row: Record<string, unknown>): ReturnRow<F> => ({ ...(row as unknown as ReturnRow<F>), figures: json<F>(row.figures, {} as F), options: json(row.options, {}), corrected: Boolean(row.corrected) })
+const parse = <F>(row: Record<string, unknown>): ReturnRow<F> => readRow('Umsatzsteuer-Meldung', row, () => ({ ...(row as unknown as ReturnRow<F>), figures: json<F>(row.figures, {} as F), options: json(row.options, {}), corrected: Boolean(row.corrected) }))
 
 /** Every version of the returns of a client, oldest first. */
 export const returnsOf = <F = Record<string, number>>(db: Db, clientId: number, kind: ReturnKind, periods: string): ReturnRow<F>[] =>

@@ -1,9 +1,10 @@
 import { z } from 'zod'
 import { formatDate, today, year as yearOf } from '../../../core/dates.ts'
 import { type Cents, sum } from '../../../core/money.ts'
+import { getClient } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Client, client, type ClientCtx, type Ctx, fileResponse, type RouteCtx, zCents, zDate, zId } from '../../module.ts'
-import { saveClientSetting } from '../clients/index.ts'
+import { clientSetting, saveClientSetting } from '../clients/index.ts'
 import { typeOf } from '../documents/mime.ts'
 import { readFile } from '../documents/read/extract.ts'
 import { contextFor } from '../documents/reader.ts'
@@ -20,7 +21,7 @@ import { getReturn, isDone, logReturn, type ReturnRow } from './store.ts'
 
 /** Private persons may start a year alone; for a business the firm decides. */
 export const mayCollect = (db: Db, c: Client): boolean =>
-  kindsFor(db, c).includes('est') && Boolean(db.value<number>("SELECT json_extract(settings, '$.taxCollect.on') FROM clients WHERE id = ?", [c.id]) ?? (c.legalForm === 'privat'))
+  kindsFor(db, c).includes('est') && clientSetting(getClient(db, c.id), 'taxCollect', { on: c.legalForm === 'privat' }).on
 
 function requireCollecting(c: Ctx, owner: Client): void {
   if (c.user.kind === 'staff' ? !c.can('steuern:write', owner.id) : !mayCollect(c.db, owner)) throw new AppError(c.user.kind === 'staff' ? 'Dafür fehlt das Recht.' : 'Ihre Kanzlei hat das Sammeln von Belegen hier nicht freigeschaltet.')

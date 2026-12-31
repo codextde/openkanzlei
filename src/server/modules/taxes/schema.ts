@@ -1,3 +1,7 @@
+/** What counts of a corporation tax return: what was handed in, otherwise what stands in it now. */
+const counts = (row: string) => `CASE WHEN ${row}.status IN ('filed','assessed') AND ${row}.filedData IS NOT NULL THEN ${row}.filedData ELSE ${row}.data END`
+const parentIn = (row: string) => `CASE json_type(${counts(row)}, '$.control[0].values.parent') WHEN 'integer' THEN json_extract(${counts(row)}, '$.control[0].values.parent') END`
+
 export const taxSchema = [
   `CREATE TABLE taxReturns (
      id INTEGER PRIMARY KEY, clientId INTEGER NOT NULL REFERENCES clients(id), year INTEGER NOT NULL, kind TEXT NOT NULL CHECK (kind IN ('est','kst','gewst','fest','other')), title TEXT NOT NULL DEFAULT '',
@@ -73,4 +77,10 @@ export const taxSchema = [
    ALTER TABLE taxAssessments ADD COLUMN town TEXT NOT NULL DEFAULT '';
    DROP INDEX taxDuesPrepayment;
    CREATE UNIQUE INDEX taxDuesPrepayment ON taxDues(clientId, tax, year, quarter, town) WHERE kind = 'prepayment';`,
+  // The parent a company names in its return, beside the JSON: a return that breaks later still says whose tax it belongs to. -1: could not be read when this column came.
+  `ALTER TABLE taxReturns ADD COLUMN groupParent INTEGER;
+   UPDATE taxReturns SET groupParent = CASE WHEN json_valid(${counts('taxReturns')}) THEN ${parentIn('taxReturns')} ELSE -1 END WHERE kind = 'kst';
+   CREATE TRIGGER taxReturnsParentNew AFTER INSERT ON taxReturns WHEN NEW.kind = 'kst' AND json_valid(${counts('NEW')}) BEGIN UPDATE taxReturns SET groupParent = ${parentIn('NEW')} WHERE id = NEW.id; END;
+   CREATE TRIGGER taxReturnsParent AFTER UPDATE OF data, filedData, status ON taxReturns WHEN NEW.kind = 'kst' AND json_valid(${counts('NEW')}) BEGIN UPDATE taxReturns SET groupParent = ${parentIn('NEW')} WHERE id = NEW.id; END;
+   CREATE INDEX taxReturnsByParent ON taxReturns(groupParent) WHERE groupParent IS NOT NULL;`,
 ]

@@ -75,10 +75,10 @@ export const subsidyApi = {
   /** Whom to call about a programme. */
   subsidyClients: firm('beratung:read', { id: zId }, (c, i) => {
     const p = programme(c.db, i.id)
-    return visibleClients(c.db, c.user, 'beratung:read').map((id) => getClient(c.db, id)).filter((k) => !k.archived && k.legalForm !== 'privat').flatMap((k) => {
+    return readRows('Mandant', visibleClients(c.db, c.user, 'beratung:read').map((id) => getClient(c.db, id)).filter((k) => !k.archived && k.legalForm !== 'privat'), (k) => {
       const { fit, reasons } = matchProgramme(p, profileOf(c, k), today())
       return fit === 'no' ? [] : [{ clientId: k.id, name: k.name, fit, open: reasons.map((r) => r.text) }]
-    }).sort((a, b) => order[a.fit] - order[b.fit])
+    }).flat().sort((a, b) => order[a.fit] - order[b.fit])
   }),
   /** A task two weeks before the deadline, or in a week. */
   subsidyTask: client('beratung:write', { id: zId }, (c, i) => {

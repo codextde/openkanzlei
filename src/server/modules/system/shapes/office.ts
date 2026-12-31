@@ -50,7 +50,11 @@ const said = z.union([yes, text, num]).nullable().optional()
 const refs = z.record(text, text)
 const zValue: z.ZodType<XmlValue> = z.lazy(() => z.union([text, num, z.null(), z.literal(false), zNode, z.array(zValue)]))
 const zNode: z.ZodType<XmlNode> = z.object({ tag: text, attrs: z.record(text, z.union([text, num]).nullish()), children: z.array(zValue) })
-const zReturn = is<Data>()(z.record(text, z.array(z.object({ id: text, values: z.record(text, z.union([yes, text, num]).nullable()) }))))
+/** The figures of these clients are read. Anything else than a number would get past the new numbers and still mean one. */
+const isClient = (value: unknown) => value === undefined || value === null || typeof value === 'number'
+const zReturn = is<Data>()(z.record(text, z.array(z.object({
+  id: text, values: z.record(text, z.union([yes, text, num]).nullable()).refine((v) => isClient(v.client) && isClient(v.parent), 'Die Nummer eines Mandanten muss eine Zahl sein.'),
+}))))
 
 /** The office: staff, taxes, planning, reliefs, land and legal matters. */
 export const office = {

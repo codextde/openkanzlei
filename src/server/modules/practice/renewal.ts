@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { formatDate, monthNames, today, year as yearOf } from '../../../core/dates.ts'
 import { visibleClients, writeAudit } from '../../access.ts'
 import type { Db } from '../../db.ts'
+import { Failures } from '../../jobs.ts'
 import { firm, zId } from '../../module.ts'
 import { notify } from '../portal/service.ts'
 import { getSetting, setSetting } from '../system/settings.ts'
@@ -50,11 +51,20 @@ export function renewDue(db: Db, now = today()): number {
   const to = Number(now.slice(5, 7)) >= renewalSettings(db).month ? yearOf(now) + 1 : yearOf(now)
   const rows = db.all<EngagementRow>(
     `SELECT e.* FROM engagements e JOIN clients c ON c.id = e.clientId WHERE e.renews = 1 AND e.year = $from AND c.archived = 0 AND (c."until" IS NULL OR c."until" >= $start) ORDER BY e.parentId IS NOT NULL, e.id`, { from: to - 1, start: `${to}-01-01` })
-  const created = db.tx(() => rows.flatMap((e) => renewEngagement(db, e, to, { userId: null }) ?? []))
-  if (created.length === 0) return 0
+  const failed = new Failures('Aufträge für das neue Jahr')
+  const created = rows.flatMap((e) => {
+    try {
+      return db.tx(() => renewEngagement(db, e, to, { userId: null })) ?? []
+    } catch (error) {
+      failed.add(e.clientId, error)
+      return []
+    }
+  })
+  if (created.length === 0) return (failed.report(db), 0)
   writeAudit(db, null, null, 'renew', 'engagement', null, { to, created: created.length })
   const title = created.length === 1 ? `Ein Auftrag für ${to} ist übernommen` : `${created.length} Aufträge für ${to} sind übernommen`
   for (const { userId } of db.all<{ userId: number }>("SELECT id AS userId FROM users WHERE kind = 'staff' AND active = 1 AND role IN ('admin','partner')")) notify(db, { userId, title, href: '/auftraege' })
+  failed.report(db)
   return created.length
 }
 

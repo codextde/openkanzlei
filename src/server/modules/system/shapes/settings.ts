@@ -33,7 +33,7 @@ import type { Payees } from '../../taxes/account.ts'
 import type { FormerForm } from '../../taxes/formChange.ts'
 import type { Settings } from '../../taxes/incomeKind.ts'
 import type { VatSettings } from '../../vat/service.ts'
-import { cents, day, is, keysOf, num, text, yes, type Shapes } from './shape.ts'
+import { cents, day, is, keysOf, num, sha, text, yes, type Shapes } from './shape.ts'
 
 const zPayee = z.object({ name: text, iban: text, bic: text })
 const zDunningLevel = z.object({ title: text, text: text, days: num, payWithin: num, fee: num, interest: yes })
@@ -75,7 +75,7 @@ const options: Record<string, z.ZodObject | z.ZodRecord> = {
     rules: z.partialRecord(z.enum(fileFolders), z.object({ from: z.enum(['date', 'leaving']), years: num })),
     audit: z.object({ on: day, until: day }).nullable(),
   })),
-  invoicing: zInvoicing,
+  invoicing: zInvoicing.extend({ logo: z.object({ sha, mime: text }).nullable() }),
   liquidity: is<LiquiditySettings>()(z.object({ creditLine: num, minimum: num, delay: num, discount: yes, plan: yes })),
   opos: is<OposSettings>()(z.object({
     termDays: num, levels: z.tuple([zDunningLevel, zDunningLevel, zDunningLevel]), interestFrom: z.enum(['due', 'law']), flatFeeLevel: num, minAmount: num, generalPercent: num,

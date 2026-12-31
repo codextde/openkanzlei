@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { addDays, formatDate, today } from '../../../core/dates.ts'
+import { addDays, formatDate, isDate, today } from '../../../core/dates.ts'
 import { type HearingKind, hearingKinds } from '../../../core/legal/labels.ts'
 import { type ComputedPeriod, computePeriod, periodRule, type PeriodRule } from '../../../core/legal/periods.ts'
 import type { State } from '../../../core/tax/est.ts'
@@ -10,7 +10,7 @@ import { mustBeStaff } from '../practice/rights.ts'
 import { addDeadline, deadlineFeed, setDeadline } from '../practice/service.ts'
 import { desk, legalSettings, type MatterRow, openMatter, partOf } from './base.ts'
 
-const zTime = z.string().regex(/^\d{4}-\d\d-\d\dT([01]\d|2[0-3]):[0-5]\d$/, 'Datum und Uhrzeit fehlen')
+const zTime = z.string().regex(/^\d{4}-\d\d-\d\dT([01]\d|2[0-3]):[0-5]\d$/, 'Datum und Uhrzeit fehlen').refine((s) => isDate(s.slice(0, 10)), 'Diesen Tag gibt es nicht.')
 const zHearing = { at: zTime, kind: z.enum(Object.keys(hearingKinds) as [HearingKind, ...HearingKind[]]), place: z.string().trim().max(200).nullable(), userId: zId.nullable(), note: z.string().trim().max(2000).nullable() }
 
 /** Periods of one event: the one chosen and the one that hangs on it (appeal and its grounds). */

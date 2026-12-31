@@ -2,7 +2,7 @@ import type { Content, TableCell } from 'pdfmake/interfaces'
 import { formatDate } from '../../../core/dates.ts'
 import { formatCents } from '../../../core/money.ts'
 import type { Db } from '../../db.ts'
-import { AppError, type Client, fileResponse, type RouteCtx } from '../../module.ts'
+import { AppError, type Client, fileResponse, type RouteCtx, zDate } from '../../module.ts'
 import { moneyCell, plainTable, reportPdf } from '../../pdf.ts'
 import { type Sheet, xlsx, xlsxMime } from '../../xlsx.ts'
 import { type FiscalYear, fiscalYear } from '../clients/index.ts'
@@ -27,7 +27,7 @@ interface Range {
 function range(c: RouteCtx): Range {
   const client = c.requireClient(Number(c.params.clientId), 'rewe:read')
   const year = fiscalYear(c.db, client.id, Number(c.url.searchParams.get('year')))
-  const day = (name: string, fallback: string) => (/^\d{4}-\d\d-\d\d$/.test(c.url.searchParams.get(name) ?? '') ? c.url.searchParams.get(name)! : fallback)
+  const day = (name: string, fallback: string) => zDate.catch(fallback).parse(c.url.searchParams.get(name))
   return { client, year, from: day('from', year.start), to: day('to', year.end) }
 }
 

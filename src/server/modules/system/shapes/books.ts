@@ -62,7 +62,7 @@ export const books = {
     }).optional(),
     autoKind: yes.optional(), mail: z.object({ from: text, subject: text, date: text }).optional(), error: text.optional(),
     payment: z.object({ state: keysOf(paymentStates), date: text.nullable(), by: z.enum(['client', 'firm']) }).optional(),
-    suggestion: z.object({ accounts: z.array(text), note: text.nullable(), by: num, at: text }).optional(), handedOver: z.object({ by: num, at: text }).optional(), touched: yes.optional(),
+    suggestion: z.object({ accounts: z.array(text), note: text.nullable(), by: num.nullable(), at: text }).optional(), handedOver: z.object({ by: num.nullable(), at: text }).optional(), touched: yes.optional(),
   })),
   'bookingTemplates.entry': is<Partial<LineTemplate>>()(z.object({
     vatId: text.nullable().optional(), country: text.nullable().optional(), amount: cents.optional(), currency: text.nullable().optional(), text: text.nullable().optional(), serviceDate: text.nullable().optional(),

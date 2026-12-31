@@ -8,6 +8,7 @@ import { getClient, writeAudit } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import { mailReady, sendMail } from '../../mail.ts'
 import { AppError, type Client, type Ctx, fileResponse, firm, type RouteCtx, zCents, zDate, zId } from '../../module.ts'
+import { readRow } from '../../rows.ts'
 import { type DocumentKind, type DocumentRow, openNames, readDocument, requireOpen, saveDocument } from '../files/service.ts'
 import { type FirmProfile, getSetting } from '../system/settings.ts'
 import { channels, postKinds, taxKinds } from './kinds.ts'
@@ -112,7 +113,7 @@ export function createLetter(db: Db, d: Draft): number {
   })
 }
 
-const addressOf = (post: PostRow): Address => ({ name: post.partner, ...(post.address ? (JSON.parse(post.address) as Address) : {}) })
+const addressOf = (post: PostRow): Address => ({ name: post.partner, ...(post.address ? readRow('Schreiben', post, (r) => JSON.parse(r.address!) as Address) : {}) })
 const letterBytes = (db: Db, post: PostRow, date = post.date) => {
   const client = post.clientId ? getClient(db, post.clientId) : null
   return renderLetter(db, { to: addressOf(post), date, subject: post.subject, facts: client ? [['Mandant', String(client.number)], ...(client.taxNumber && post.partner.startsWith('Finanzamt') ? [['Steuernummer', client.taxNumber] as [string, string]] : [])] : [], body: post.body ?? '' })

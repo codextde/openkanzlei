@@ -1,8 +1,36 @@
 import type { Db } from './db.ts'
-import type { Job, Module } from './module.ts'
+import { AppError, type Job, type Module } from './module.ts'
+import { notify } from './modules/portal/service.ts'
 import { getSetting, setSetting } from './modules/system/settings.ts'
 
 const running = new Set<string>()
+
+/** For a job that goes through the clients: one that fails must not keep the others waiting. `report` at the end names those that failed. */
+export class Failures {
+  #why = new Map<number, string>()
+  /** `work`: what is not done for them, "Die Fristen der Umsatzsteuer". */
+  constructor(readonly work: string) {}
+
+  add(clientId: number, error: unknown): void {
+    console.error(this.work, clientId, error)
+    this.#why.set(clientId, error instanceof AppError ? error.message : 'Der Fehler steht im Protokoll des Servers.')
+  }
+
+  /** Tells the administration, at most once a week the same, and lets the job count as failed. */
+  report(db: Db): void {
+    if (!this.#why.size) return
+    const text = [...this.#why].map(([id, why]) => {
+      const c = db.one<{ name: string; number: number }>('SELECT name, number FROM clients WHERE id = ?', [id])
+      return `${c ? `${c.name} (${c.number})` : `Mandant ${id}`}: ${why}`
+    }).join('\n')
+    const title = `${this.work}: ${this.#why.size === 1 ? 'Ein Mandant fehlt' : `${this.#why.size} Mandanten fehlen`}`
+    const lastWeek = new Date(Date.now() - 7 * 86_400_000).toISOString()
+    for (const { id } of db.all<{ id: number }>("SELECT id FROM users WHERE kind = 'staff' AND role = 'admin' AND active = 1")) {
+      if (!db.value('SELECT 1 FROM notices WHERE userId = ? AND title = ? AND text = ? AND createdAt > ?', [id, title, text, lastWeek])) notify(db, { userId: id, title, text, href: '/verwaltung/status' })
+    }
+    throw new AppError(`${title}. ${text}`)
+  }
+}
 
 /** Runs one job and notes how it went, for the system status. Returns the error text. */
 export async function runJob(db: Db, job: Pick<Job, 'run'> & { key: string }): Promise<string | null> {

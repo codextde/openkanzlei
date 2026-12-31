@@ -21,7 +21,10 @@ import { noteReject } from './returns.ts'
 import { insertPayment } from './service.ts'
 import { bankSettings } from './settings.ts'
 
-const paymentsOf = (db: Db, clientId: number, runId: number) => readRows('Zahlung', db.all<Parameters<typeof toPayment>[0]>(`${paymentSql} WHERE p.runId = ? AND p.clientId = ? ORDER BY p.id`, [runId, clientId]), toPayment)
+type Stored = Parameters<typeof toPayment>[0]
+/** Without the right for payroll only the sum of the wages is shown: what they pay is not read, so a broken one is not named either. */
+const paymentFor = (payroll: boolean) => (r: Stored) => toPayment(payroll || !isWage(r) ? r : { ...r, items: '[]' })
+const paymentsOf = (db: Db, clientId: number, runId: number, payroll: boolean) => readRows('Zahlung', db.all<Stored>(`${paymentSql} WHERE p.runId = ? AND p.clientId = ? ORDER BY p.id`, [runId, clientId]), paymentFor(payroll))
 
 const purposes = ['supplier', 'salary', 'tax', 'social', 'customer', 'other'] as const
 const shorten = (max: number) => z.string().trim().max(max)
@@ -89,12 +92,13 @@ export const paymentsApi = {
   }),
 
   payments: client('bank:read', { state: z.enum(['list', 'done']).default('list') }, (c, i) => {
-    const rows = readRows('Zahlung', c.db.all<Parameters<typeof toPayment>[0] & { byName: string | null; approvedName: string | null }>(
+    const payroll = c.can('lohn:read')
+    const rows = readRows('Zahlung', c.db.all<Stored & { byName: string | null; approvedName: string | null }>(
         `SELECT x.*, u.name AS byName, v.name AS approvedName FROM (${paymentSql} WHERE p.clientId = ? AND ${i.state === 'list' ? "p.status IN ('open','approved')" : "p.status = 'exported'"}) x
          LEFT JOIN users u ON u.id = x.createdBy LEFT JOIN users v ON v.id = x.approvedBy ORDER BY x.date ${i.state === 'list' ? '' : 'DESC'}, x.id LIMIT 2000`,
         [c.clientId],
-      ), (r) => ({ ...toPayment(r), byName: r.byName, approvedName: r.approvedName }))
-    const seen = split(rows, c.can('lohn:read'))
+      ), (r) => ({ ...paymentFor(payroll)(r), byName: r.byName, approvedName: r.approvedName }))
+    const seen = split(rows, payroll)
     const checks = i.state === 'list' ? checkPayments(c.db, c.clientId, seen.rows) : new Map()
     const groups = Map.groupBy(seen.wages, (p) => `${p.date}|${p.status}`)
     return {
@@ -165,7 +169,7 @@ export const paymentsApi = {
     ).map((run) => ({ ...run, readable: readable(c, run) })),
   ),
   run: client('bank:read', { id: zId }, (c, i) => {
-    const seen = split(paymentsOf(c.db, c.clientId, i.id), c.can('lohn:read'))
+    const seen = split(paymentsOf(c.db, c.clientId, i.id, c.can('lohn:read')), c.can('lohn:read'))
     return { run: getRun(c.db, c.clientId, i.id), payments: seen.rows, wages: seen.hidden }
   }),
   cancelRun: client('bank:commit', { id: zId, note: shorten(200).default('Datei zurückgenommen') }, (c, i) => {
@@ -209,7 +213,7 @@ export const paymentRoutes = {
   'GET /bank/:clientId/runs/:id/list': async (c: RouteCtx) => {
     const client = c.requireClient(Number(c.params.clientId), 'bank:read')
     const run = getRun(c.db, client.id, Number(c.params.id))
-    const seen = split(paymentsOf(c.db, client.id, run.id), c.can('lohn:read', client.id))
+    const seen = split(paymentsOf(c.db, client.id, run.id, c.can('lohn:read', client.id)), c.can('lohn:read', client.id))
     return pdf(await listPdf(c.db, client, runTitle(run), seen.rows, `Datei ${run.messageId}, ${run.count} Zahlungen`, seen.hidden), `${run.messageId}.pdf`)
   },
   /** The file itself. Whoever may see the payments may load it, also without the right for documents. */

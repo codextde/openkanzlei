@@ -115,13 +115,20 @@ export function fundNotice(db: Db, c: Client, year: number, fundId: string): { f
       const paid = [...months].filter(([m]) => m >= time.from.slice(0, 7) && m <= time.to.slice(0, 7))
       for (const [m] of paid) months.delete(m)
       const sections = fundSections({ periods: fundPeriods(time.from, time.to, dayState(e, list, topped)), months: new Map(paid), fictive, children, system })
-      const left = time.next ? { on: time.to, reason: changeReason(fund, time.next) } : over
+      const left = time.next ? { on: time.to, reason: changeReason(fund, time.next) } : time.ended ? { on: time.to, reason: '29' } : over
       return paid.length ? [{ key: `${e.id}:${n}`, id: e.id, number: e.number, label: nameOf(e), insured, name: { firstName: e.firstName, lastName: e.lastName }, sections, left, missing: insured ? null : 'Versicherungsnummer der Kasse' }] : []
     })
   })
   return { fund: fund.id, rows, settings }
 }
 
+/** `ended`: the insurance ended while the job goes on, for no fund (Anlage 1, 29) or for the next one. */
+interface FundTime {
+  from: IsoDate
+  to: IsoDate
+  next: PensionFund | null
+  ended: boolean
+}
 interface FundTimes {
   list: Change[]
   funds: PensionFund[]
@@ -131,20 +138,26 @@ interface FundTimes {
   to: IsoDate
 }
 /** Runs of days with one fund, and the fund that follows. The slips say whose a month was, the master data divide one with two funds and tell of the months to come. */
-function timesWith({ list, funds, id, slips, from, to }: FundTimes): { from: IsoDate; to: IsoDate; next: PensionFund | null }[] {
-  if (funds.length < 2) return [{ from, to, next: null }]
+function timesWith({ list, funds, id, slips, from, to }: FundTimes): FundTime[] {
   const steps = list.map((x) => ({ from: x.validFrom, key: fundFor({ funds }, recordAt(list, x.validFrom).tariff)?.id ?? null }))
+  const planned = (d: IsoDate) => (steps.findLast((s) => s.from <= d) ?? steps[0])?.key ?? null
   const paid = new Map([...slips].map(([m, s]) => [m, funds.filter((f) => linesTo(s, f.id, funds[0]!.id).length).map((f) => f.id)]))
-  const keyOn = (d: IsoDate) => { const keys = paid.get(d.slice(0, 7)) ?? []; return keys.length === 1 ? keys[0]! : ((steps.findLast((s) => s.from <= d) ?? steps[0])?.key ?? null) }
-  const result: { from: IsoDate; to: IsoDate; next: PensionFund | null }[] = []
+  const keyOn = (d: IsoDate): string | null => {
+    const [keys, key] = [paid.get(d.slice(0, 7)) ?? [], planned(d)]
+    if (keys.length !== 1) return key
+    // The one fund of the month, unless the insurance began or ended inside it.
+    const begun = [`${d.slice(0, 7)}-01`, ...steps.map((s) => s.from).filter((x) => x.startsWith(d.slice(0, 7)))]
+    return key === null && begun.some((x) => planned(x) === keys[0]) ? null : keys[0]!
+  }
+  const result: FundTime[] = []
   // One day more: a change on the first of January ends the insurance on the last day of the year.
   for (let d = from; d <= addDays(to, 1); d = addDays(d, 1)) {
     const key = keyOn(d)
     const run = result.at(-1)?.to === addDays(d, -1) ? result.at(-1) : undefined
-    if (key !== null && key !== id) { if (run) run.next = funds.find((f) => f.id === key) ?? null }
+    if (key !== id) { if (run && !run.ended) Object.assign(run, { ended: true, next: funds.find((f) => f.id === key) ?? null }) }
     else if (d > to) break
-    else if (run) run.to = d
-    else result.push({ from: d, to: d, next: null })
+    else if (run && !run.ended) run.to = d
+    else result.push({ from: d, to: d, next: null, ended: false })
   }
   return result
 }

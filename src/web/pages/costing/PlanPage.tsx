@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { CheckCircle2, LineChart, Plus, RefreshCw, Trash2 } from 'lucide-react'
 import type { ScenarioName } from '~/core/costing/plan.ts'
-import { api } from '../../api.ts'
+import { api, type ApiError } from '../../api.ts'
 import { useCan, useClient, usePeriod } from '../../context.tsx'
 import { Badge, Button, Callout, Card, confirm, Dialog, Empty, Field, Fields, Form, Menu, Page, Segmented, Select, Spacer, Spinner, Tabs, TextInput, toast, Toolbar } from '../../kit/index.ts'
 import { ExportMenu } from './shared.tsx'
@@ -76,7 +76,8 @@ function Editor({ id, plans, onChoose, onCreate }: { id: number; plans: { id: nu
   }
   const refresh = async () => {
     if (!(await confirm({ title: 'Vorjahr und Anfangsbilanz neu laden?', text: 'Die Zahlen kommen dann aus dem heutigen Stand der Buchführung. Ihre Annahmen bleiben.', action: 'Neu laden' }))) return
-    const fresh = await api.costing.freshBase.call({ clientId: client.id, id })
+    const fresh = await api.costing.freshBase.call({ clientId: client.id, id }).catch((e: ApiError) => toast(e.message, 'bad'))
+    if (!fresh) return
     view.setData(fresh)
     toast('Zahlen neu geladen. Bitte die Planung speichern.')
   }

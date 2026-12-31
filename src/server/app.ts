@@ -29,6 +29,9 @@ export function migrate(db: Db, modules: Record<string, Module>): void {
 const reply = (data: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(data ?? null), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...headers } })
 
+/** A broken row is left out and named; what is worked out without it is still never saved, see refuseHalf(). */
+const readsOnly = (proc: Proc) => proc.reads ?? proc.permission?.endsWith(':read') ?? false
+
 function compile(pattern: string) {
   const [method, path] = pattern.split(' ') as [string, string]
   const names: string[] = []
@@ -90,8 +93,9 @@ export function createApp({ db, modules, webDir, secure = () => false }: AppOpti
     if ((proc.access === 'admin' && user.role !== 'admin') || (proc.access === 'siteAdmin' && user.role !== 'admin' && !user.siteAdmin)) return reply({ error: 'Das darf nur die Administration.' }, 403)
     if (proc.access === 'firm' && (user.kind !== 'staff' || !allowed(db, user, proc.permission!))) return reply({ error: 'Dafür fehlt das Recht.' }, 403)
     const broken = new Set<string>()
-    const inTx = (fn: () => unknown) => (proc.reads || proc.permission?.endsWith(':read') ? unreadable.run(broken, () => db.tx(fn)) : db.tx(fn))
-    const answer = (result: unknown) => reply(result, 200, broken.size ? { 'x-openkanzlei-unreadable': encodeURIComponent(JSON.stringify([...broken].slice(0, 20))) } : {})
+    const inTx = (fn: () => unknown) => (readsOnly(proc) ? unreadable.run(broken, () => db.tx(fn)) : db.tx(fn))
+    // At most 20 names, a header has its limits; the last line says how many more there are.
+    const answer = (result: unknown) => reply(result, 200, broken.size ? { 'x-openkanzlei-unreadable': encodeURIComponent(JSON.stringify([...[...broken].slice(0, 20), ...(broken.size > 20 ? [`${broken.size - 20} weitere`] : [])])) } : {})
     if (proc.access === 'client') {
       if (!allowed(db, user, proc.permission!, input.clientId)) return reply({ error: 'Dafür fehlt das Recht.' }, 403)
       const { clientId, ...rest } = input
@@ -181,6 +185,8 @@ export function createApp({ db, modules, webDir, secure = () => false }: AppOpti
       if (error instanceof LedgerError) return reply({ error: error.message, field: error.field }, 400)
       if (error instanceof Error && /festgeschrieben/.test(error.message)) return reply({ error: error.message }, 409)
       console.error(url.pathname, error)
+      // A broken row that no reading place has named.
+      if (error instanceof Error && error.message === 'malformed JSON') return reply({ error: 'Nicht lesbar: ein gespeicherter Eintrag, ohne den es hier nicht weitergeht. Welcher es ist, steht im Protokoll des Servers. Eine ältere Datensicherung kann ihn noch enthalten.' }, 409)
       return reply({ error: 'Da ist auf dem Server etwas schiefgegangen. Der Fehler steht im Protokoll.' }, 500)
     }
   }
@@ -197,7 +203,12 @@ function openapi(modules: Record<string, Module>) {
           description: proc.permission ? `Recht: ${proc.permission}` : `Zugriff: ${proc.access}`,
           security: proc.access === 'public' ? [] : [{ token: [] }],
           requestBody: { content: { 'application/json': { schema: z.toJSONSchema(proc.input, { unrepresentable: 'any', io: 'input' }) } } },
-          responses: { 200: { description: 'Ergebnis', content: { 'application/json': {} } } },
+          responses: {
+            200: {
+              description: 'Ergebnis', content: { 'application/json': {} },
+              ...(readsOnly(proc) && { headers: { 'x-openkanzlei-unreadable': { description: 'Nur wenn Einträge nicht lesbar sind und im Ergebnis fehlen: ihre Namen als JSON-Liste, mit encodeURIComponent geschrieben.', schema: { type: 'string' } } } }),
+            },
+          },
         },
       }
     }

@@ -3,9 +3,11 @@ import { ArrowDown, ArrowUp } from 'lucide-react'
 import { csvText } from '~/core/csv.ts'
 import { formatDate } from '~/core/dates.ts'
 import { formatCents } from '~/core/money.ts'
+import { mustBeWhole } from '../api.ts'
 import { Spinner } from './basics.tsx'
 import { cx } from './cx.ts'
 import { saveBlob, TableExport } from './export.tsx'
+import { toast } from './toast.tsx'
 
 export interface Column<T> {
   key: string
@@ -164,6 +166,11 @@ export function Table<T>({ rows, columns, rowKey, onRow, current, selection, emp
 
 /** Saves rows as CSV that a German Excel opens directly. */
 export function downloadCsv(name: string, header: string[], rows: (string | number | null | undefined)[][]) {
+  try {
+    mustBeWhole()
+  } catch (error) {
+    return toast((error as Error).message, 'bad')
+  }
   const line = (cells: (string | number | null | undefined)[]) => cells.map((c) => (typeof c === 'number' ? String(c).replace('.', ',') : csvText(String(c ?? '')))).join(';')
   saveBlob(name, new Blob([`\ufeff${[line(header), ...rows.map(line)].join('\r\n')}`], { type: 'text/csv' }))
 }

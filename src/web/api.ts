@@ -54,6 +54,12 @@ const watch = (changed: () => void) => cache.subscribe(notifyManager.batchCalls(
 const onPage = () => (unreadable.size ? [...new Set(cache.findAll({ type: 'active' }).flatMap((q) => unreadable.get(q.queryHash) ?? []))].join('\n') : '')
 /** Those missing on the page that is open. */
 export const useUnreadable = (): string[] => useSyncExternalStore(watch, onPage).split('\n').filter(Boolean)
+const refusal = (names: string[]) => new ApiError(`Nicht lesbar: ${names.join('; ')}. ${names.length === 1 ? 'Ohne diesen Eintrag geht es hier nicht weiter. Eine ältere Datensicherung kann ihn' : 'Ohne diese Einträge geht es hier nicht weiter. Eine ältere Datensicherung kann sie'} noch enthalten.`, 409)
+/** Before a file is made from what the page shows: a row it had to leave out would be missing there without a word. */
+export function mustBeWhole(): void {
+  const names = onPage()
+  if (names) throw refusal(names.split('\n'))
+}
 
 async function request(path: string, init: RequestInit, queryKey?: unknown[]): Promise<unknown> {
   const response = await fetch(`/api/${path}`, { credentials: 'same-origin', ...init }).catch(() => {
@@ -61,8 +67,11 @@ async function request(path: string, init: RequestInit, queryKey?: unknown[]): P
   })
   const body = (await response.json().catch(() => null)) as { error?: string; field?: string } | null
   const missing = response.headers.get('x-openkanzlei-unreadable')
-  if (queryKey && missing) unreadable.set(hashKey(queryKey), JSON.parse(decodeURIComponent(missing)) as string[])
+  const names = missing ? (JSON.parse(decodeURIComponent(missing)) as string[]) : null
+  if (queryKey && names) unreadable.set(hashKey(queryKey), names)
   else if (queryKey) unreadable.delete(hashKey(queryKey))
+  // No page shows what is missing: the answer goes into a form or a file.
+  else if (names) throw refusal(names)
   if (response.ok) return body
   if (response.status === 401 && !path.startsWith('system.')) void queryClient.invalidateQueries({ queryKey: ['system', 'me'] })
   throw new ApiError(body?.error ?? 'Das hat nicht geklappt.', response.status, body?.field)

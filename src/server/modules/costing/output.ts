@@ -1,11 +1,11 @@
 import type { Content, TableCell } from 'pdfmake/interfaces'
 import { methods } from '../../../core/costing/methods.ts'
 import { calculatePrice } from '../../../core/costing/overhead.ts'
-import { addDays, formatDate, formatMonth } from '../../../core/dates.ts'
+import { addDays, formatDate, formatMonth, isDate } from '../../../core/dates.ts'
 import { formatCents } from '../../../core/money.ts'
 import { getClient } from '../../access.ts'
 import type { Db } from '../../db.ts'
-import { AppError, type Client, fileResponse, type RouteCtx } from '../../module.ts'
+import { AppError, type Client, fileResponse, type RouteCtx, zMonth } from '../../module.ts'
 import { ink, plainTable, reportPdf } from '../../pdf.ts'
 import { type Sheet, xlsx, xlsxMime } from '../../xlsx.ts'
 import { type FiscalYear, fiscalYear } from '../clients/index.ts'
@@ -240,7 +240,7 @@ async function send(db: Db, client: Pick<Client, 'name' | 'number'>, report: Rep
 function build(c: RouteCtx, client: Client, name: string): Report {
   const q = Object.fromEntries(c.url.searchParams)
   const id = Number(q.id)
-  const month = /^\d{4}-\d\d$/.test(q.month ?? '') ? q.month! : ''
+  const month = zMonth.safeParse(q.month).data ?? ''
   if (name === 'kalkulation') return calculationReport(c.db, client, id)
   if (name === 'liquiditaet') return liquidityReport(c.db, client)
   if (name === 'planung') return planReport(c.db, client, getPlan(c.db, client.id, id))
@@ -262,7 +262,7 @@ function groupRequest(c: RouteCtx) {
   if (c.user.kind !== 'staff') throw new AppError('Dafür fehlt das Recht.', undefined, 403)
   const group = requireGroup(c, Number(c.params.id), 'read')
   const end = c.url.searchParams.get('end') ?? ''
-  if (!/^\d{4}-\d\d-\d\d$/.test(end)) throw new AppError('Der Stichtag fehlt.')
+  if (!isDate(end)) throw new AppError('Der Stichtag fehlt.')
   return { group, end }
 }
 

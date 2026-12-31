@@ -45,3 +45,11 @@ test('yearly sums: with new people and for those who are here', async () => {
 test('a file with thousands of columns is no list of people', () => {
   expect(() => readPeople(`Nachname;Vorname;Eintritt${';'.repeat(3000)}\nProbe;Uli;01.01.2024`, [])).toThrow('mehr als 2.000 Spalten')
 })
+
+test('one row with a person group of jobs by the day and no such kind of employment is named, the others are stored', async () => {
+  const { load } = await setup()
+  const header = 'Personalnummer;Nachname;Vorname;Eintritt;Personengruppe;Beitragsgruppen'
+  const rows = ['1;Muster;Kim;01.01.2024;101;1111', '2;Probe;Uli;01.01.2024;118;3101', '3;Beispiel;Ada;01.01.2024;101;1111']
+  expect(load(header, rows).rows.map((r) => r.problems.length)).toEqual([0, 1, 0])
+  expect(load(header, rows, true)).toMatchObject({ stored: 2, rows: [{ problems: [] }, { problems: [expect.stringContaining('unständig')] }, { problems: [] }] })
+})

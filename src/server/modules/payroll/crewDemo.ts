@@ -73,7 +73,7 @@ const firms: Firm[] = [
     ],
     extra: (db, clientId, first, userId) => void saveCase(db, clientId, null, {
       kind: 'transfer', department: 'beE Metallbau Rapp', companyNumber: '99000213', kugNumber: 'TK-204817', caseNumber: null, agency: 'Agentur für Arbeit Schwäbisch Hall-Tauberbischofsheim\nBahnhofstraße 18\n74523 Schwäbisch Hall', council: true, start: first, end: lastDay(first), note: null,
-      conditions: { advised: addDays(first, -84), agreed: addDays(first, -47), reported: addDays(first, -9), licensedUntil: addDays(lastDay(first), 300), quality: false },
+      conditions: { advised: addDays(first, -84), agreed: addDays(first, -47), reported: addDays(first, -9), licensedUntil: addDays(lastDay(first), 300), quality: false, finished: null },
     }, userId),
   },
 ]

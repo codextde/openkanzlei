@@ -7,6 +7,7 @@ import { type Answers, firmAnswers, requestKind, type RequestKindName } from '..
 import type { InsurerAnswer } from '../../../core/payroll/jobs.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { sendsToFund } from '../../../core/payroll/constructionRates.ts'
 import { checkChildHistory } from './childItems.ts'
 import { Case, shared } from './compute.ts'
@@ -68,7 +69,7 @@ export function listRequests(db: Db, client: Client): Request[] {
   const taken = receipts(db, client.id)
   const sent = new Set(sentRecords(db, client.id, null).flatMap(({ about: a }) => (a?.what === 'request' ? [`${a.number}|${a.createdAt}`] : [])))
   const since = addMonths(today(), -18)
-  return list.map(({ data, sheet, kept, ...row }) => {
+  return readRows('Antrag oder Bescheinigung', list.filter((r) => people.has(r.employeeId)), ({ data, sheet, kept, ...row }) => {
     const e = people.get(row.employeeId)!
     const answers = JSON.parse(data) as Answers
     if (!cases.has(e.id)) cases.set(e.id, new Case(all, e))
@@ -86,7 +87,7 @@ export function listRequests(db: Db, client: Client): Request[] {
 export function openRequests(db: Db, client: Client) {
   const all = shared(db, client)
   const people = new Map(employees(db, client.id, { who: 'all' }).map((e) => [e.id, e]))
-  return db.all<Row>("SELECT * FROM payRequests WHERE clientId = ? AND kind NOT IN ('pension', 'multi') AND state = 'open' ORDER BY id", [client.id]).map((row) => {
+  return readRows('Antrag oder Bescheinigung', db.all<Row>("SELECT * FROM payRequests WHERE clientId = ? AND kind NOT IN ('pension', 'multi') AND state = 'open' ORDER BY id", [client.id]).filter((r) => people.has(r.employeeId)), (row) => {
     const now = people.get(row.employeeId)!
     const person = new Case(all, now)
     const answers = JSON.parse(row.data) as Answers
@@ -103,9 +104,9 @@ const endOf = (e: EmployeeRecord): Answers => ({
 /** Everything the page needs: sheets, suggestions, people, and who has several insured jobs. */
 export function requestsPage(db: Db, client: Client) {
   const people = employees(db, client.id, { who: 'active' })
-  const answers = db.all<{ employeeId: number; month: string; data: string }>('SELECT employeeId, month, data FROM payInsurerAnswers WHERE clientId = ? ORDER BY month DESC', [client.id]).map((a) => ({ employeeId: a.employeeId, month: a.month, data: JSON.parse(a.data) as InsurerAnswer }))
-  const last = db.all<{ data: string }>("SELECT data FROM payRequests WHERE clientId = ? AND kind IN (SELECT value FROM json_each(?)) ORDER BY id DESC LIMIT 20", [client.id, JSON.stringify(Object.keys(abroadRecords))])
-  const said = Object.assign({}, ...last.reverse().map((r) => Object.fromEntries(Object.entries(JSON.parse(r.data) as Answers).filter(([, v]) => v !== null)))) as Answers
+  const answers = readRows('Rückmeldung der Krankenkasse', db.all<{ employeeId: number; month: string; data: string }>('SELECT employeeId, month, data FROM payInsurerAnswers WHERE clientId = ? ORDER BY month DESC', [client.id]), (a) => ({ employeeId: a.employeeId, month: a.month, data: JSON.parse(a.data) as InsurerAnswer }))
+  const last = db.all<{ id: number; data: string }>("SELECT id, data FROM payRequests WHERE clientId = ? AND kind IN (SELECT value FROM json_each(?)) ORDER BY id DESC LIMIT 20", [client.id, JSON.stringify(Object.keys(abroadRecords))])
+  const said = Object.assign({}, ...readRows('Antrag oder Bescheinigung', last.reverse(), (r) => Object.fromEntries(Object.entries(JSON.parse(r.data) as Answers).filter(([, v]) => v !== null)))) as Answers
   // The wage compensation of the scaffolding trade exists in Berlin only (Verfahrensbeschreibung EEL 3.4.14).
   const scaffolding = payrollSettings(client).construction.fund === 'geruest' && client.state === 'BE'
   return {

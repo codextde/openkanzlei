@@ -1,6 +1,7 @@
 import { isDeepStrictEqual } from 'node:util'
 import { z } from 'zod'
 import { endOfMonth, formatMonth, today } from '../../../core/dates.ts'
+import { casualProblem } from '../../../core/payroll/casual.ts'
 import { checkRecord } from '../../../core/payroll/checks.ts'
 import { hourlyRate } from '../../../core/payroll/lines.ts'
 import { type MovementFile, peopleColumns, type readPeople } from '../../../core/payroll/imports.ts'
@@ -82,6 +83,8 @@ export function importPeople(db: Db, c: Client, file: ReturnType<typeof readPeop
     if (!checked.success && !person) problems.push(...new Set(checked.error.issues.map((i) => (i.path[0] === 'start' ? 'Eintritt fehlt' : i.path[0] === 'firstName' || i.path[0] === 'lastName' ? 'Name fehlt' : `${columnOf(i.path[0])}: ${i.message}`))))
     const keys = checked.success ? keyProblem(checked.data) : null
     if (keys && !person) problems.push(keys.text)
+    const casual = checked.success && !person ? casualProblem(checked.data) : null
+    if (casual) problems.push(casual)
     // What the person page would say about the values in the file; what is missing shows there.
     const hints = checked.success && !person ? checkRecord(checked.data, today().slice(0, 7), full).filter((f) => r.record[f.field]).map((f) => f.text) : []
     if (noWeek) hints.push(`Wochenstunden fehlen, eingetragen werden ${full.toLocaleString('de-DE')}.`)

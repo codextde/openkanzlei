@@ -8,6 +8,7 @@ import type { EmployeeRecord } from '../../../core/payroll/record.ts'
 import type { Slip } from '../../../core/payroll/slip.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { placeOf } from '../practice/place.ts'
 import type { Case } from './compute.ts'
 import { effective, paidIn, type PaidSlip } from './effective.ts'
@@ -20,7 +21,7 @@ const months = (slips: Slips, year: number, before = '9999-12'): FundMonth[] =>
   [...slips].filter(([m, s]) => m.startsWith(`${year}-`) && m < before && s.construction?.staff === 'worker').map(([, s]) => s.construction!)
 
 export function carries(db: Db, employeeId: number): Map<number, HolidayCarry> {
-  return new Map(db.all<{ year: number; data: string }>('SELECT year, data FROM payHolidayCarry WHERE employeeId = ?', [employeeId]).map((r) => [r.year, JSON.parse(r.data) as HolidayCarry]))
+  return new Map(readRows('Vortrag des Urlaubskontos', db.all<{ id: number; year: number; data: string }>('SELECT employeeId AS id, year, data FROM payHolidayCarry WHERE employeeId = ?', [employeeId]), (r) => [r.year, JSON.parse(r.data) as HolidayCarry]))
 }
 /** Holiday account of a year from the locked months, up to a month when one is given. */
 function accountOf(slips: [string, Slip][], carry: Map<number, HolidayCarry>, year: number, person: { fund: Fund; e: EmployeeRecord; month: string }, before?: string): HolidayAccount {

@@ -1,5 +1,7 @@
 import { type Db, json } from '../../db.ts'
 import { AppError } from '../../module.ts'
+import { readRow } from '../../rows.ts'
+import type { Outcome } from './figures.ts'
 import type { Data, ReturnKind } from './forms/types.ts'
 import type { ReturnStatus } from './states.ts'
 
@@ -42,7 +44,10 @@ export function getReturn(db: Db, clientId: number, id: number): ReturnRow {
   if (!row) throw new AppError('Diese Steuererklärung gibt es nicht.', undefined, 404)
   return row
 }
-export const dataOf = (row: Pick<ReturnRow, 'data'>): Data => json<Data>(row.data, {})
+export const dataOf = (row: Pick<ReturnRow, 'data'>): Data => readRow('Steuererklärung', row, (r) => json<Data>(r.data, {}))
+/** The entries as they were handed in; null before that. */
+export const filedDataOf = (row: ReturnRow | null): Data | null => (row && isDone(row) && row.filedData ? readRow('Abgegebene Steuererklärung', row, (r) => JSON.parse(r.filedData!) as Data) : null)
+export const filedOutcomeOf = (row: ReturnRow | null): Outcome | null => (row && isDone(row) ? readRow('Abgegebene Steuererklärung', row, (r) => json<Outcome | null>(r.filedResult, null)) : null)
 
 export function logReturn(db: Db, returnId: number, action: string, userId: number | null, detail: string | null = null): void {
   db.insert('taxReturnLog', { returnId, at: new Date().toISOString(), userId, action, detail })

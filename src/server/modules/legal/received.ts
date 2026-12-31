@@ -7,7 +7,7 @@ import type { ReceivedRecord } from '../../../core/legal/xjustizRead.ts'
 import { visibleClients } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type RouteCtx, zDate, zId } from '../../module.ts'
-import { jsonAt } from '../../rows.ts'
+import { jsonAt, readRow } from '../../rows.ts'
 import { readMessages } from '../documents/read/extract.ts'
 import type { ReceivedMessage } from '../documents/read/message.ts'
 import { inOffice, mustBeStaff } from '../practice/rights.ts'
@@ -55,7 +55,7 @@ export const receivedApi = {
     const matter = matterOf(c, row.matterId)
     mustBeStaff(c, i.userId)
     const rules = i.rules.map((key) => periodRule(key) ?? unknownRule())
-    const hearings = JSON.parse(row.hearings) as ReceivedHearing[]
+    const hearings = readRow('Eingegangene Nachricht', row, (r) => JSON.parse(r.hearings) as ReceivedHearing[])
     return c.db.tx(() => {
       // An appeal brings its grounds along; nobody books them twice.
       const periods = new Map(rules.flatMap((r) => periodsFor(r, i.day, matter.state)).map((p) => [p.rule.key, p]))

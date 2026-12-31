@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { json } from '../../db.ts'
 import { AppError, type Area, client, type ClientCtx, levelRank, type Permissions, zId } from '../../module.ts'
+import { clientSetting } from '../clients/index.ts'
 import { admit, writeAccess } from '../system/admission.ts'
 import { mailAccess, mailBase } from '../system/invites.ts'
 import { takeTry } from '../system/limits.ts'
@@ -34,7 +35,7 @@ function colleague(c: ClientCtx, own: Access, userId: number): Access {
   return other
 }
 
-const seatsOf = (c: ClientCtx): number => json<{ portal?: { seats?: number } }>(c.client.settings, {}).portal?.seats ?? 10
+const seatsOf = (c: ClientCtx): number => clientSetting(c.client, 'portal', { seats: 10 }).seats
 /** People with access, and those whose access waits for their own confirmation. */
 const usedSeats = (c: ClientCtx): number =>
   c.db.value<number>("SELECT COUNT(*) FROM (SELECT a.userId FROM clientAccess a JOIN users u ON u.id = a.userId WHERE a.clientId = $c AND u.kind = 'client' AND u.active = 1 UNION SELECT userId FROM waitingAccess WHERE clientId = $c AND kind = 'client')", { c: c.clientId }) ?? 0

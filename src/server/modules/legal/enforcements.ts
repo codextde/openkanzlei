@@ -12,7 +12,7 @@ import { formatEuro, sum } from '../../../core/money.ts'
 import { getClient } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Ctx, fileResponse, type RouteCtx, zCents, zDate, zId } from '../../module.ts'
-import { readRows } from '../../rows.ts'
+import { readRow, readRows } from '../../rows.ts'
 import { openNames } from '../files/service.ts'
 import { reportPdf } from '../../pdf.ts'
 import { small, table } from '../advisory/printKit.ts'
@@ -144,7 +144,7 @@ const paymentList = (db: Db, matter: MatterRow, claim: Titled) => {
   ])
 }
 
-const inputOf = (row: EnforcementRow) => JSON.parse(row.input) as EnforcementInput
+const inputOf = (row: EnforcementRow) => readRow('Vollstreckungsauftrag', row, (r) => JSON.parse(r.input) as EnforcementInput)
 const rowOf = (c: Ctx, id: number, level: 'read' | 'write' = 'write') => partOf<EnforcementRow>(c, 'legalEnforcements', id, 'Diesen Auftrag', level)
 const draftOf = (c: Ctx, id: number) => {
   const row = rowOf(c, id)

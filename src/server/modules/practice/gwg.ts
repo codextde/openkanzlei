@@ -5,6 +5,7 @@ import { holdUntil, keepUntil, overallRisk, riskAreas, type RiskFact, type RiskF
 import { atSite, writeAudit } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Ctx, firm, fileResponse, partnerships, type RouteCtx, zDate, zId } from '../../module.ts'
+import { readRow } from '../../rows.ts'
 import { seal, unseal } from '../../secrets.ts'
 import { notify } from '../portal/service.ts'
 import { type FirmProfile, getSetting, setSetting } from '../system/settings.ts'
@@ -59,7 +60,7 @@ interface AnalysisRow {
   changedAt: string
 }
 const view = (r: AnalysisRow) => {
-  const factors = JSON.parse(r.factors) as RiskFactor[]
+  const factors = readRow('Risikoanalyse', r, (r) => JSON.parse(r.factors) as RiskFactor[])
   return { ...r, factors, risk: overallRisk(factors) }
 }
 

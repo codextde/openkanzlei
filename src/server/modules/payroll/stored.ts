@@ -90,7 +90,7 @@ export const zNote = z.object({ workedFirstDay: yes, cause: z.enum(['illness', '
 
 const zInput: z.ZodType<XmlInput> = z.lazy(() => z.union([z.string(), z.number(), yes, z.null(), z.array(zInput), zFields]))
 const zFields: z.ZodType<XmlFields> = z.record(z.string(), zInput)
-export const zTransferConditions = z.object({ agreed: day, advised: day, reported: day, licensedUntil: day, quality: z.boolean() }) satisfies z.ZodType<TransferConditions>
+export const zTransferConditions = z.object({ agreed: day, advised: day, reported: day, licensedUntil: day, quality: z.boolean(), finished: day.default(null) }) satisfies z.ZodType<TransferConditions>
 export const zShortTimeList: z.ZodType<ShortTimeList> = z.object({ employed: z.number().int(), entries: z.array(zFields) })
 
 const zReviewShape = z.object({

@@ -5,7 +5,7 @@ import { exemptSteps, type Participation, ownShare } from '../../../core/tax/kst
 import { getClient } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import type { Client } from '../../module.ts'
-import { jsonAt } from '../../rows.ts'
+import { readRows } from '../../rows.ts'
 import type { FiscalYear } from '../clients/index.ts'
 import { bookFigures, businessProfit, fiscalYearsOf, isCorporation, untaxedPart } from './books.ts'
 import { gewstFigures, gewstInput, type KstFigures, kstFigures } from './corporate.ts'
@@ -15,9 +15,9 @@ import { isDone, type ReturnRow } from './store.ts'
 const lasting = ['controlled', 'parent', 'parentName', 'parentTaxNumber', 'since', 'paidByParent']
 /** The profit transfer agreement of a company in a year: what its newest corporation tax return up to then says. */
 export function controlOf(db: Db, clientId: number, year: number): Values | null {
-  const row = db.one<Pick<ReturnRow, 'data' | 'filedData' | 'status'>>("SELECT data, filedData, status FROM taxReturns WHERE clientId = ? AND kind = 'kst' AND year <= ? ORDER BY year DESC LIMIT 1", [clientId, year])
-  if (!row) return null
-  const data = JSON.parse((isDone(row) && row.filedData) || row.data) as Data
+  const rows = db.all<Pick<ReturnRow, 'id' | 'data' | 'filedData' | 'status'>>("SELECT id, data, filedData, status FROM taxReturns WHERE clientId = ? AND kind = 'kst' AND year <= ? ORDER BY year DESC LIMIT 1", [clientId, year])
+  const [data] = readRows('Körperschaftsteuererklärung', rows, (row) => JSON.parse((isDone(row) && row.filedData) || row.data) as Data)
+  if (!data) return null
   const values = data.control?.find((i) => i.id === only)?.values
   // Counts from the calendar year in which the agreement takes effect (§ 14 Abs. 1 Satz 2 KStG).
   if (!values?.controlled || (values.since && yearOf(String(values.since)) > year)) return null
@@ -27,7 +27,8 @@ const parentOf = (db: Db, clientId: number, year: number): number | null => Numb
 
 /** Companies whose income this client taxes. */
 export function membersOf(db: Db, clientId: number, year: number): Client[] {
-  const rows = db.all<{ clientId: number }>(`SELECT DISTINCT clientId FROM taxReturns WHERE kind = 'kst' AND year <= ? AND (${jsonAt('data', '$.control[0].values.parent')} = ? OR ${jsonAt('filedData', '$.control[0].values.parent')} = ?) ORDER BY clientId`, [year, clientId, clientId])
+  // The column and not the JSON: a broken return is still found here, and reading it below stops whatever is saved.
+  const rows = db.all<{ clientId: number }>("SELECT DISTINCT clientId FROM taxReturns WHERE kind = 'kst' AND year <= ? AND groupParent IN (?, -1) ORDER BY clientId", [year, clientId])
   if (!rows.length) return []
   // Two companies that name each other would never end.
   const above = new Set([clientId])

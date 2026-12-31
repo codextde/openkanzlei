@@ -6,6 +6,7 @@ import { ossCountries, ossRates } from '../../../core/vat/oss.ts'
 import { isPeriod, parsePeriod, periodRange } from '../../../core/vat/periods.ts'
 import { getClient, visibleClients } from '../../access.ts'
 import { admin, AppError, client, type ClientCtx, defineModule, fileResponse, firm, type RouteCtx, zCents, zDate, zId, zMonth } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { saveClientSetting } from '../clients/index.ts'
 import { onFilingSent } from '../elster/service.ts'
 import { finishDeadline } from '../practice/service.ts'
@@ -200,8 +201,8 @@ export default defineModule({
     /** Open returns of a client for the overview. */
     next: client('steuern:read', {}, (c) => openReturns(c.db, c.client).slice(0, 4)),
     /** Returns of all clients for one month. */
-    firmMonth: firm('steuern:read', { month: zMonth }, (c, i) => firmClients(c).flatMap((cl) => dueReturns(c.db, cl, i.month))),
-    firmOpen: firm('steuern:read', {}, (c) => firmClients(c).flatMap((cl) => openReturns(c.db, cl)).filter((r) => r.state !== 'open').sort((a, b) => a.due.localeCompare(b.due))),
+    firmMonth: firm('steuern:read', { month: zMonth }, (c, i) => readRows('Mandant', firmClients(c), (cl) => dueReturns(c.db, cl, i.month)).flat()),
+    firmOpen: firm('steuern:read', {}, (c) => readRows('Mandant', firmClients(c), (cl) => openReturns(c.db, cl)).flat().filter((r) => r.state !== 'open').sort((a, b) => a.due.localeCompare(b.due))),
     /** Drafts for many clients at once; one that fails does not stop the others. */
     prepareMany: firm('steuern:write', { items: z.array(z.object({ clientId: zId, kind: z.enum(['ustva', 'sva', 'zm']), period: zPeriod })).min(1).max(500) }, (c, i) =>
       i.items.map((item) => {

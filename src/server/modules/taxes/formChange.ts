@@ -4,6 +4,7 @@ import { mulDiv } from '../../../core/tax/est.ts'
 import { taxDuties } from '../../../core/tax/legalForms.ts'
 import { type Db, json } from '../../db.ts'
 import { type Client, type LegalForm, legalForms } from '../../module.ts'
+import { readRow, readRows } from '../../rows.ts'
 import { clientSetting } from '../clients/index.ts'
 import { fullName, shareholders } from '../closing/shareholders.ts'
 import { fiscalYearsOf } from './books.ts'
@@ -25,7 +26,7 @@ export interface FormHistory {
 export function formHistory(db: Db, c: Pick<Client, 'id' | 'legalForm' | 'settings'>): FormHistory {
   const told = clientSetting<{ list: FormerForm[] | null }>(c as Client, 'taxes.forms', { list: null }).list
   if (told) return { list: told, open: null }
-  const changes = db.memo(`legalForms ${c.id}`, () => db.all<{ at: string; before: LegalForm | null }>("SELECT at, json_extract(data, '$.before.legalForm') AS before FROM auditLog WHERE clientId = ? AND entity = 'client' AND action = 'update' AND data LIKE '%\"legalForm\"%' ORDER BY id", [c.id])).filter((x) => x.before && x.before in legalForms)
+  const changes = db.memo(`legalForms ${c.id}`, () => readRows('Eintrag im Änderungsprotokoll', db.all<{ id: number; at: string; data: string }>("SELECT id, at, data FROM auditLog WHERE clientId = ? AND entity = 'client' AND action = 'update' AND data LIKE '%\"legalForm\"%' ORDER BY id", [c.id]), (r) => ({ at: r.at, before: (JSON.parse(r.data) as { before?: { legalForm?: LegalForm } }).before?.legalForm }))).filter((x) => x.before && x.before in legalForms)
   const list: FormerForm[] = []
   for (const { at, before } of changes) {
     const until = `${yearOf(at) - 1}-12-31`
@@ -70,7 +71,7 @@ export function taxedAs(db: Db, c: Client, year: number): Client {
   const filed = db.all<ReturnRow>("SELECT * FROM taxReturns WHERE clientId = ? AND form = 'corporateOption' AND filedAt IS NOT NULL ORDER BY filedAt, id", [c.id])
   if (!filed.length) return then
   const start = fiscalYearsOf(db, c.id, year)[0]?.start ?? `${year}-01-01`
-  const last = filed.map((row) => json<Data>(row.filedData, {}).option?.[0]?.values ?? {}).filter((v) => v.from && String(v.from) <= start).sort((a, b) => String(a.from).localeCompare(String(b.from))).at(-1)
+  const last = filed.map((row) => readRow('Abgegebene Steuererklärung', row, (r) => json<Data>(r.filedData, {})).option?.[0]?.values ?? {}).filter((v) => v.from && String(v.from) <= start).sort((a, b) => String(a.from).localeCompare(String(b.from))).at(-1)
   return last?.kind === 'option' ? as(then, 'gmbh') : then
 }
 

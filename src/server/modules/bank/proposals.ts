@@ -4,6 +4,7 @@ import { sum } from '../../../core/money.ts'
 import type { Db } from '../../db.ts'
 import { json } from '../../db.ts'
 import type { Client } from '../../module.ts'
+import { readRow } from '../../rows.ts'
 import { getChart } from '../ledger/chart.ts'
 import type { Partner } from '../ledger/service.ts'
 import { openItems } from '../opos/service.ts'
@@ -27,7 +28,7 @@ export interface TransactionRow extends Omit<MatchLine, 'returned' | 'fx'> {
   note: string | null
   documentId: number | null
 }
-export const toTransaction = (row: Omit<TransactionRow, 'parts'> & { parts: string }): TransactionRow => ({ ...row, parts: json(row.parts, []) })
+export const toTransaction = (row: Omit<TransactionRow, 'parts'> & { parts: string }): TransactionRow => readRow('Bankumsatz', row, (r) => ({ ...r, parts: json(r.parts, []) }))
 
 function payments(db: Db, client: Client, transit: string): MatchPayment[] {
   const rows = db.all<Parameters<typeof toPayment>[0] & { collective: number; transit: number }>(

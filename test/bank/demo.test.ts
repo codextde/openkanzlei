@@ -14,8 +14,8 @@ test('Demo: Auszüge und Buchführung unterscheiden sich nur um die offenen Ums�
   const start = performance.now()
   await seedDemo(db, { bank: modules.bank })
   expect(performance.now() - start).toBeLessThan(10_000)
-  // The demo asks nobody for a rate; here is one.
-  db.run("INSERT INTO fxRates VALUES ('USD', ?, 1.06)", [addDays(demoEnd(), -5)])
+  // The demo asks nobody for a rate; one counts for seven days, and holidays move payments to the front.
+  for (const days of [5, 12]) db.run("INSERT INTO fxRates VALUES ('USD', ?, 1.06)", [addDays(demoEnd(), -days)])
   let open = 0
   let proposed = 0
   for (const key of ['brandt', 'linde', 'nordlicht', 'weber', 'petersen'] as const) {

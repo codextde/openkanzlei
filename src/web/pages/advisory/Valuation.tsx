@@ -3,9 +3,9 @@ import { Download } from 'lucide-react'
 import { type AdjustmentKind, adjustmentKeys, adjustmentKinds, type AssetLine, type Multiple, type PlanYear, sensitivity, valuationSources, type ValuationSummary, valueCompany } from '~/core/advisory/valuation.ts'
 import { formatDate } from '~/core/dates.ts'
 import { formatWhole, percentOf } from '~/core/money.ts'
-import { api } from '../../api.ts'
+import { api, type ApiError } from '../../api.ts'
 import { useClient } from '../../context.tsx'
-import { Button, Callout, Card, confirm, DateInput, Field, Fields, MoneyInput, NumberInput, Select, Stat, Stats, Tabs, TextInput } from '../../kit/index.ts'
+import { Button, Callout, Card, confirm, DateInput, Field, Fields, MoneyInput, NumberInput, Select, Stat, Stats, Tabs, TextInput, toast } from '../../kit/index.ts'
 import { Cash, CasePage, type EditColumn, type Editor, EditRows, Figures, Num, percent, whole } from './shared.tsx'
 
 type View = 'result' | 'simplified' | 'plan' | 'multiples' | 'assets'
@@ -26,7 +26,9 @@ function Views({ input: i, set, notes }: Editor<'valuation'>) {
   const reload = async () => {
     if (!(await confirm({ title: 'Zahlen neu aus der Buchführung holen?', text: 'Ergebnisse, Planung, Bilanzwerte und Schulden werden ersetzt. Ihre Korrekturen und Zeitwerte gehen dabei verloren.', action: 'Holen' }))) return
     setLoading(true)
-    const { valuation } = await api.advisory.bookFigures.call({ clientId: client.id }).finally(() => setLoading(false))
+    const found = await api.advisory.bookFigures.call({ clientId: client.id }).catch((e: ApiError) => toast(e.message, 'bad')).finally(() => setLoading(false))
+    if (!found) return
+    const { valuation } = found
     set({ simplified: { ...i.simplified, years: valuation.simplified.years }, assets: valuation.assets, multiples: valuation.multiples, discount: { ...i.discount, years: valuation.discount.years, debt: valuation.discount.debt, cash: valuation.discount.cash } })
   }
   return (

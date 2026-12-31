@@ -1,6 +1,7 @@
 import { computePlan, type PlanData, type PlanResult, type ScenarioName } from '../../../core/costing/plan.ts'
 import { monthsBetween } from '../../../core/dates.ts'
 import type { Db } from '../../db.ts'
+import { readRow } from '../../rows.ts'
 import { fiscalYear, type FiscalYear } from '../clients/index.ts'
 import { runTotals } from './allocation.ts'
 import { costLines } from './lines.ts'
@@ -18,9 +19,11 @@ export interface PlanRow {
   updatedBy: number | null
 }
 
+export const planData = (plan: Pick<PlanRow, 'data'>): PlanData => readRow('Planung', plan, (r) => JSON.parse(r.data) as PlanData)
+
 export function planResult(db: Db, clientId: number, plan: PlanRow, scenario: ScenarioName = plan.scenario): PlanResult {
   const fy = fiscalYear(db, clientId, plan.fiscalYearId)
-  return computePlan(JSON.parse(plan.data) as PlanData, fy.start, monthsBetween(fy.start, fy.end) + 1, scenario)
+  return computePlan(planData(plan), fy.start, monthsBetween(fy.start, fy.end) + 1, scenario)
 }
 
 export const activePlan = (db: Db, clientId: number, fiscalYearId: number): PlanRow | null => db.one<PlanRow>('SELECT * FROM businessPlans WHERE clientId = ? AND fiscalYearId = ? AND active = 1', [clientId, fiscalYearId])

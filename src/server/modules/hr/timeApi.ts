@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { addDays, endOfMonth, today } from '../../../core/dates.ts'
+import { addDays, endOfMonth, isDate, today } from '../../../core/dates.ts'
 import { averageDay } from '../../../core/hr/worktime.ts'
 import { AppError, client, zDate, zId, zMonth } from '../../module.ts'
 import { readRows } from '../../rows.ts'
@@ -8,7 +8,7 @@ import { fullName, person, profileOf, saveProfile, staffBetween, toPerson } from
 import { approveSheet, branches, handoverLines, needsRecord, payOut, reopenSheet } from './sheets.ts'
 import { accountStart, balanceAt, bookBalance, decideShift, listShifts, removeShift, saveShift, sheetOf, timeDays, timeMonth } from './times.ts'
 
-export const zTime = z.string().regex(/^\d{4}-\d\d-\d\dT([01]\d|2[0-3]):[0-5]\d$/, 'Uhrzeit prüfen')
+export const zTime = z.string().regex(/^\d{4}-\d\d-\d\dT([01]\d|2[0-3]):[0-5]\d$/, 'Uhrzeit prüfen').refine((s) => isDate(s.slice(0, 10)), 'Diesen Tag gibt es nicht.')
 export const zShift = { start: zTime, end: zTime, breakMinutes: z.number().int().min(0).max(720).default(0), note: z.string().trim().max(200).nullable().optional(), cost: z.string().trim().max(36).nullable().optional(), reason: z.string().trim().max(300).nullable().optional() }
 const zWeek = z.array(z.number().min(0).max(24)).length(7)
 export interface Model {

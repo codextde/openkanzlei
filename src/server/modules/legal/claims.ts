@@ -6,7 +6,7 @@ import { computePeriod, type LimitationKind, limitationEnd, limitationKinds, per
 import { visibleClients } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Ctx, zCents, zDate, zId } from '../../module.ts'
-import { readRows } from '../../rows.ts'
+import { readRow, readRows } from '../../rows.ts'
 import { type DeadlineRow, logDeadline, setDeadline } from '../practice/service.ts'
 import { desk, matterOf, type MatterRow, openMatter, partOf } from './base.ts'
 import { claimEntries, type ClaimRow, type Plan, suspensionsOf } from './claimData.ts'
@@ -81,7 +81,7 @@ export const claimApi = {
   claim: desk('read', { id: zId }, (c, i) => {
     const row = partOf<ClaimRow>(c, 'legalClaims', i.id, 'Diese Forderung', 'read')
     const matter = matterOf(c, row.matterId, 'read')
-    return { ...row, suspensions: suspensionsOf(row), plan: row.plan ? (JSON.parse(row.plan) as Plan) : null, entries: claimEntries(c.db, row.id), debtors: partiesOf(c.db, matter.id).filter((p) => p.role === 'opponent').map((p) => ({ id: p.id, name: p.name })), matter: { id: matter.id, number: matter.number, title: matter.title, clientId: matter.clientId, closed: matter.status === 'closed' }, limitationEnd: limitationOf(row).end }
+    return { ...row, suspensions: suspensionsOf(row), plan: row.plan ? readRow('Forderung', row, (r) => JSON.parse(r.plan!) as Plan) : null, entries: claimEntries(c.db, row.id), debtors: partiesOf(c.db, matter.id).filter((p) => p.role === 'opponent').map((p) => ({ id: p.id, name: p.name })), matter: { id: matter.id, number: matter.number, title: matter.title, clientId: matter.clientId, closed: matter.status === 'closed' }, limitationEnd: limitationOf(row).end }
   }),
   addClaim: desk('write', { matterId: zId, title: claimFields.title, debtorId: claimFields.debtorId, entries: z.array(zEntry).min(1, 'Bitte die Hauptforderung eintragen').max(100), reason: claimFields.reason.default(null), catalogue: claimFields.catalogue.default(null), limitation: claimFields.limitation.default('regular'), limitationFrom: zDate }, (c, i) => {
     const matter = openMatter(c, i.matterId)

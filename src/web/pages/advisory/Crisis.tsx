@@ -3,9 +3,9 @@ import { type ReactNode, useMemo, useState } from 'react'
 import { type Amount, assessCrisis, crisisFindings, type CrisisInput, liquidityWords, meetingText } from '~/core/advisory/crisis.ts'
 import { formatDate, formatMonth, today } from '~/core/dates.ts'
 import { formatEuro, round, sum } from '~/core/money.ts'
-import { api, documentUrl, type Out } from '../../api.ts'
+import { api, type ApiError, documentUrl, type Out } from '../../api.ts'
 import { useCan, useClient } from '../../context.tsx'
-import { Badge, Button, Callout, Card, Chart, Checkbox, confirm, DateInput, Dialog, Empty, Field, Fields, Form, MoneyInput, NumberInput, Segmented, Stat, Stats, Switch, Table, TextArea, TextInput } from '../../kit/index.ts'
+import { Badge, Button, Callout, Card, Chart, Checkbox, confirm, DateInput, Dialog, Empty, Field, Fields, Form, MoneyInput, NumberInput, Segmented, Stat, Stats, Switch, Table, TextArea, TextInput, toast } from '../../kit/index.ts'
 import { Cash, type EditColumn, type Editor, EditRows, whole } from './shared.tsx'
 
 type Notice = Out<'advisory', 'notices'>[number]
@@ -27,7 +27,9 @@ export function Crisis({ input: i, set, notes }: Editor<'crisis'>) {
   const l = c.liquidity
   const refill = async () => {
     if (!(await confirm({ title: 'Zahlen neu aus den Büchern holen?', text: 'Stichtag wird heute. Ihre Eingaben zu Beträgen werden ersetzt; Fortführung, Begründung und Rat bleiben.', action: 'Neu holen' }))) return
-    const { goingConcern: _, reasons: __, ...fresh } = await api.advisory.crisisFigures.call({ clientId: client.id })
+    const found = await api.advisory.crisisFigures.call({ clientId: client.id }).catch((e: ApiError) => toast(e.message, 'bad'))
+    if (!found) return
+    const { goingConcern: _, reasons: __, ...fresh } = found
     set(fresh)
   }
   const words = liquidityWords[l.state]

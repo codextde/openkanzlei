@@ -189,7 +189,7 @@ export const peopleColumns: PeopleColumn[] = [
   { label: 'Konfession', key: 'church', other: ['Kirche', 'Kirchensteuer'], read: (t, r) => { const c = churchKeys[plain(t)]; if (c) r.church = c; return Boolean(c) || /^(keine|--|-|vd|nein)$/i.test(t.trim()) }, write: (e) => (e.church ? churches[e.church] : '') },
   field('SV-Nummer', 'svNumber', ['Versicherungsnummer', 'Rentenversicherungsnummer', 'Sozialversicherungsnummer']),
   { label: 'Krankenkasse', key: 'insurer', other: ['Betriebsnummer Krankenkasse', 'Kasse'], read: (t, r, insurers) => { const k = insurers.find((x) => x.id === t.trim()) ?? insurers.find((x) => plain(x.name) === plain(t)) ?? (insurers.filter((x) => plain(x.name).includes(plain(t))).length === 1 ? insurers.find((x) => plain(x.name).includes(plain(t))) : undefined); if (k) r.insurer = k.id; return Boolean(k) }, write: (e) => e.insurer ?? '' },
-  field('Personengruppe', 'personGroup'), { ...field('Beitragsgruppe', 'contributionGroup', ['Beitragsgruppenschlüssel', 'BGR']), read: (t, r) => { const g = t.replace(/\D/g, ''); if (g.length === 4) r.contributionGroup = g; return g.length === 4 } },
+  field('Personengruppe', 'personGroup'), { ...field('Beitragsgruppe', 'contributionGroup', ['Beitragsgruppen', 'Beitragsgruppenschlüssel', 'BGR']), read: (t, r) => { const g = t.replace(/\D/g, ''); if (g.length === 4) r.contributionGroup = g; return g.length === 4 } },
   field('Tätigkeitsschlüssel', 'activityKey'), field('Gefahrtarifstelle', 'hazardClass'),
   { label: 'Elterneigenschaft', key: 'parent', other: ['Kinder nachgewiesen'], read: (t, r) => void (r.parent = yes(t)), write: (e) => (e.parent ? 'ja' : 'nein') },
   { ...field('IBAN', 'iban'), read: (t, r) => void (r.iban = t.replace(/\s/g, '').toUpperCase()) },

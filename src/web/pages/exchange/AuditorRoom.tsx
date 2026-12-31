@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { ChevronLeft, ChevronRight, FileText, Landmark } from 'lucide-react'
 import { formatDate } from '~/core/dates.ts'
-import { api, fileUrl, type Out } from '../../api.ts'
-import { allPages, Button, Callout, Card, DateInput, downloadCsv, Empty, Money, Output, Page, Saldo, SearchInput, Select, Sheet, Spacer, Spinner, Table, Tabs, Toolbar } from '../../kit/index.ts'
+import { api, type ApiError, fileUrl, type Out } from '../../api.ts'
+import { allPages, Button, Callout, Card, DateInput, downloadCsv, Empty, Money, Output, Page, Saldo, SearchInput, Select, Sheet, Spacer, Spinner, Table, Tabs, toast, Toolbar } from '../../kit/index.ts'
 import { dayOf } from './shared.tsx'
 
 type Room = Out<'exchange', 'room'>
@@ -48,8 +48,8 @@ function Journal({ room }: { room: Room }) {
   const { data } = api.exchange.roomJournal.use({ ...filter, offset, limit: pageSize })
   const change = <T,>(set: (v: T) => void) => (v: T) => (set(v), setOffset(0))
   const save = async () => {
-    const all = await api.exchange.roomJournal.call({ ...filter, offset: 0, limit: 5000 })
-    downloadCsv(`Journal ${from} ${to}.csv`, ['Journal-Nr.', 'Datum', 'Betrag', 'S/H', 'Konto', 'Gegenkonto', 'BU', 'Beleg', 'Text', 'Erfasst am', 'Erfasst von', 'Herkunft'], all.rows.map((r) => [r.journalNo, formatDate(r.date), (r.reversal ? -r.amount : r.amount) / 100, r.side, r.account, r.contra, r.taxKey, r.doc1, r.text, dayOf(r.createdAt), r.by, r.origin]))
+    const all = await api.exchange.roomJournal.call({ ...filter, offset: 0, limit: 5000 }).catch((e: ApiError) => toast(e.message, 'bad'))
+    if (all) downloadCsv(`Journal ${from} ${to}.csv`, ['Journal-Nr.', 'Datum', 'Betrag', 'S/H', 'Konto', 'Gegenkonto', 'BU', 'Beleg', 'Text', 'Erfasst am', 'Erfasst von', 'Herkunft'], all.rows.map((r) => [r.journalNo, formatDate(r.date), (r.reversal ? -r.amount : r.amount) / 100, r.side, r.account, r.contra, r.taxKey, r.doc1, r.text, dayOf(r.createdAt), r.by, r.origin]))
   }
   return (
     <>

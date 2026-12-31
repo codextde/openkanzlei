@@ -30,6 +30,7 @@ import { tradeMinimum } from '../../../core/payroll/constructionRates.ts'
 import type { State } from '../../../core/tax/est.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { abroadFacts, abroadWarnings, exemptYear, foreignCover, insuredHere, specialTax, uninsured } from './abroad.ts'
 import { placeOf } from '../practice/place.ts'
 import { constructionOf } from './construction.ts'
@@ -146,10 +147,10 @@ export class Case {
     this.#loans = rows('payLoans')
     this.#movements = rows('payMovements')
     this.#absences = absences(db, client.id, { employeeId: id })
-    this.#carry = new Map(db.all<{ year: number; data: string }>('SELECT year, data FROM payCarry WHERE employeeId = ?', [id]).map((r) => [r.year, JSON.parse(r.data) as Carry]))
-    this.#answers = new Map(db.all<{ month: string; data: string }>('SELECT month, data FROM payInsurerAnswers WHERE employeeId = ?', [id]).map((r) => [r.month, JSON.parse(r.data) as InsurerAnswer]))
+    this.#carry = new Map(readRows(`Lohnvortrag, Personalnummer ${employee.number}`, db.all<{ year: number; data: string }>('SELECT year, data FROM payCarry WHERE employeeId = ?', [id]), (r) => [r.year, JSON.parse(r.data) as Carry]))
+    this.#answers = new Map(readRows(`Rückmeldung der Krankenkasse, Personalnummer ${employee.number}`, db.all<{ month: string; data: string }>('SELECT month, data FROM payInsurerAnswers WHERE employeeId = ?', [id]), (r) => [r.month, JSON.parse(r.data) as InsurerAnswer]))
     // The latest locked calculation of every month counts.
-    for (const row of db.all<{ id: number; month: string; data: string }>("SELECT s.id, s.month, s.data FROM payslips s JOIN payRuns r ON r.id = s.runId WHERE s.employeeId = ? AND r.status = 'locked' ORDER BY s.id", [id])) this.known.set(row.month, { id: row.id, slip: JSON.parse(row.data) as Slip })
+    for (const row of readRows('Lohnabrechnung', db.all<{ id: number; month: string; data: string }>("SELECT s.id, s.month, s.data FROM payslips s JOIN payRuns r ON r.id = s.runId WHERE s.employeeId = ? AND r.status = 'locked' ORDER BY s.id", [id]), (r) => ({ id: r.id, month: r.month, slip: JSON.parse(r.data) as Slip }))) this.known.set(row.month, { id: row.id, slip: row.slip })
     const now = this.recordOn('9999-12-31')
     for (const other of db.all<{ id: number; number: number }>('SELECT id, number FROM employees WHERE clientId = ? AND id <> ? AND lastName = ? AND firstName = ? AND "end" < ? ORDER BY start', [client.id, id, now.lastName, now.firstName, now.start])) {
       if (recordAt(changes(db, other.id), '9999-12-31').birthDate === now.birthDate) this.#jobs.push(pool.get(other.id) ?? new Case(shared, other, pool))
@@ -347,10 +348,10 @@ export class Case {
     return slip
   }
 
-  /** § 42b Abs. 1 EStG: only for people whose tax features were the same all year and who had no replacement benefits. */
+  /** § 42b Abs. 1 EStG: only for people who were employed all year, had the same tax features and no replacement benefits. Jobs by the day are each an employment of their own. */
   #settle(year: number, e: EmployeeRecord): { wage: number; soli: number; church: number } | null {
     // Not after pay that was exempt under a treaty or the Auslandstätigkeitserlass (§ 42b Abs. 1 Satz 3 Nr. 6 EStG).
-    if (exemptYear(e, String(year)) || e.commuter || e.inbound || !this.shared.settles(year) || e.taxMode !== 'elstam' || !e.taxIdNumber || e.start > `${year}-01-01` || (e.end && e.end < `${year}-12-31`)) return null
+    if (isCasual(e) || exemptYear(e, String(year)) || e.commuter || e.inbound || !this.shared.settles(year) || e.taxMode !== 'elstam' || !e.taxIdNumber || e.start > `${year}-01-01` || (e.end && e.end < `${year}-12-31`)) return null
     const slips = [...this.known].filter(([m]) => m.startsWith(`${year}-`) && m < `${year}-12`).map(([, k]) => k.slip)
     if (slips.length !== 11) return null
     const features = (r: EmployeeRecord) => JSON.stringify([r.taxClass, r.factor, r.allowance, r.addition, r.church, r.contributionGroup, r.privateHealth, r.insurer, r.parent])

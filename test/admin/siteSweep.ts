@@ -16,7 +16,7 @@ function sample(s: Schema, name: string, n: number): unknown {
     case 'array': return s.minItems ? Array.from({ length: s.minItems }, () => sample(s.items ?? {}, name, n)) : []
     case 'boolean': return true
     case 'integer': case 'number': return /year/i.test(name) ? new Date().getFullYear() - 1 : /month/i.test(name) ? 3 : n
-    case 'string': return s.pattern?.startsWith('^\\d{4}-\\d\\d-\\d\\d') ? (/to|end|until/i.test(name) ? '2027-12-31' : '2025-01-01') : s.pattern?.startsWith('^\\d{4}-\\d\\d$') ? '2026-03' : s.format === 'email' ? 'x@test.example' : 'xxx'
+    case 'string': return s.pattern?.startsWith('^\\d{4}-\\d\\d-\\d\\d') ? (/to|end|until/i.test(name) ? '2027-12-31' : '2025-01-01') : s.pattern?.startsWith('^\\d{4}-(0[1-9]') ? '2026-03' : s.format === 'email' ? 'x@test.example' : 'xxx'
     default: return null
   }
 }

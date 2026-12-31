@@ -4,13 +4,14 @@ import { addBankDays, bankDay } from '../../../core/bank/target.ts'
 import { directDebits } from '../../../core/bank/sepa.ts'
 import { isCreditorId } from '../../../core/einvoice/ids.ts'
 import { isPattern } from '../../../core/einvoice/sales.ts'
-import { addDays, formatDate, today } from '../../../core/dates.ts'
+import { addDays, formatDate, isDate, today } from '../../../core/dates.ts'
 import { formatEuro, sum } from '../../../core/money.ts'
 import { defaultInterest, defaultPoints, defaultStart } from '../../../core/opos/interest.ts'
 import { dunningLetters, fill } from '../../../core/practice/letters.ts'
 import { getClient, visibleClients, writeAudit } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Client, fileResponse, firm, type RouteCtx, zCents, zDate, zId } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { addPayments } from '../bank/service.ts'
 import { saveClientSetting } from '../clients/index.ts'
 import { openItems } from '../opos/service.ts'
@@ -59,7 +60,8 @@ export function dunningCases(db: Db, clientIds: Set<number> | null): DunningCase
   const settings = feeSettings(db)
   const now = today()
   const firstLetter = new Map<number, string>()
-  for (const d of db.all<{ date: string; invoices: string }>('SELECT date, invoices FROM feeDunnings ORDER BY id')) for (const { id } of JSON.parse(d.invoices) as { id: number }[]) if (!firstLetter.has(id)) firstLetter.set(id, d.date)
+  const letters = readRows('Mahnung der Kanzlei', db.all<{ id: number; date: string; invoices: string }>('SELECT id, date, invoices FROM feeDunnings ORDER BY id'), (d) => ({ date: d.date, invoices: JSON.parse(d.invoices) as { id: number }[] }))
+  for (const d of letters) for (const { id } of d.invoices) if (!firstLetter.has(id)) firstLetter.set(id, d.date)
   return [...Map.groupBy(openInvoices(db, 'i.due < $now', { now }), (i) => i.clientId)].flatMap(([clientId, list]): DunningCase[] => {
     if (clientIds && !clientIds.has(clientId)) return []
     const fees = clientFees(getClient(db, clientId))
@@ -210,7 +212,7 @@ function debitFile(c: RouteCtx): Response {
   inOffice(c, 'commit')
   const at = c.url.searchParams.get('at') ?? ''
   const date = c.url.searchParams.get('date') ?? ''
-  if (!/^\d{4}-\d\d-\d\d$/.test(date)) throw new AppError('Das Datum stimmt nicht.')
+  if (!isDate(date)) throw new AppError('Das Datum stimmt nicht.')
   const own = getSetting<FirmProfile>(c.db, 'firm', { name: '' })
   if (!own.iban) throw new AppError('In den Kanzleidaten fehlt die IBAN.')
   const rows = c.db.all<InvoiceRow>('SELECT * FROM feeInvoices WHERE collectedAt = ? ORDER BY id', [at]).map((r) => rowOf<InvoiceRow>(c, 'feeInvoices', r.id, 'Diese Rechnung'))

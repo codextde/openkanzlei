@@ -1,6 +1,6 @@
 # Coverage, part 1: accounting, assets, annual accounts, taxes, payroll
 
-Checked on 30 December 2026 against [research/feature-inventory.md](research/feature-inventory.md), sections 1 to 5. The check looked at the page, the server logic and the stored data, and opened the main pages with the demo data.
+Checked on 31 December 2026 against [research/feature-inventory.md](research/feature-inventory.md), sections 1 to 5. The check looked at the page, the server logic and the stored data, and opened the main pages with the demo data.
 
 | Status | Meaning | Rows |
 |---|---|---|

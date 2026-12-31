@@ -4,6 +4,7 @@ import { belowLimits, type Book, type CheckKey, duplicates, type Entry, type Fin
 import type { AccountKind } from '../../../core/ledger/types.ts'
 import { type Db, json } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
+import { readRow, readRows } from '../../rows.ts'
 import { amountSets, type CheckResult, digitFinding, pickAmounts, settingsOf } from './analysis.ts'
 import type { Analysis, EntryLine, FindingView } from './findings.ts'
 
@@ -124,9 +125,9 @@ export function createSource(db: Db, client: Client, s: NewSource, userId: numbe
 const rank = { high: 0, medium: 1, low: 2 }
 export function getSourceAnalysis(db: Db, clientId: number, id: number): Analysis {
   const s = getSource(db, clientId, id)
-  const findings = db.all<Omit<FindingView, 'entries' | 'gone'> & { entryIds: string }>('SELECT f.id, f.kind, f.key, f.severity, f.title, f.reason, f.amount, f.status, f.note, f.decidedAt, f.entryIds, u.name AS "by" FROM auditSourceFindings f LEFT JOIN users u ON u.id = f.decidedBy WHERE f.sourceId = ? ORDER BY f.id', [id])
-    .map(({ entryIds, ...f }): FindingView => ({ ...f, gone: false, entries: json<number[]>(entryIds, []).length })).sort((a, b) => rank[a.severity] - rank[b.severity] || b.amount - a.amount)
-  const checks = json<CheckResult[]>(s.checks, []).map((c) => ({ ...c, found: findings.filter((f) => f.kind === c.key).length }))
+  const findings = readRows('Auffälligkeit', db.all<Omit<FindingView, 'entries' | 'gone'> & { entryIds: string }>('SELECT f.id, f.kind, f.key, f.severity, f.title, f.reason, f.amount, f.status, f.note, f.decidedAt, f.entryIds, u.name AS "by" FROM auditSourceFindings f LEFT JOIN users u ON u.id = f.decidedBy WHERE f.sourceId = ? ORDER BY f.id', [id]),
+    ({ entryIds, ...f }): FindingView => ({ ...f, gone: false, entries: json<number[]>(entryIds, []).length })).sort((a, b) => rank[a.severity] - rank[b.severity] || b.amount - a.amount)
+  const checks = readRow('Datenanalyse', s, (r) => json<CheckResult[]>(r.checks, [])).map((c) => ({ ...c, found: findings.filter((f) => f.kind === c.key).length }))
   return { run: { at: s.createdAt, by: db.value<string>('SELECT name FROM users WHERE id = ?', [s.createdBy]), entries: s.entries, stale: false, checks }, findings }
 }
 

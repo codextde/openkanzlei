@@ -7,6 +7,7 @@ import { type Period, vatReturn } from '../../../core/tax/deadlines.ts'
 import { visibleClients } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import type { Client, User } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { bankBalance } from '../bank/service.ts'
 import type { FiscalYear } from '../clients/index.ts'
 import { type FilingStatus, filings } from '../elster/service.ts'
@@ -57,7 +58,7 @@ export function clientStatuses(db: Db, user: User, day = today()): ClientStatus[
     `SELECT b.clientId, MAX(CASE WHEN b.status = 'committed' THEN substr(b.start, 1, 7) END) AS locked,
        MIN(CASE WHEN b.status = 'open' AND EXISTS (SELECT 1 FROM entries e WHERE e.batchId = b.id AND e.phase = 'run') THEN substr(b.start, 1, 7) END) AS firstOpen FROM batches b GROUP BY b.clientId`))
   const documents = byClient(db.all<{ clientId: number; count: number }>("SELECT clientId, COUNT(*) AS count FROM documents WHERE clientId IS NOT NULL AND deletedAt IS NULL AND status IN ('new','checked','approval','approved') AND kind IN ('invoice_in','invoice_out','receipt','cash','bank') GROUP BY clientId"))
-  const warnings = byClient(db.all<{ clientId: number; count: number }>('SELECT clientId, json_array_length(findings) AS count FROM reportChecks r WHERE doneAt IS NULL AND month = (SELECT MAX(month) FROM reportChecks WHERE clientId = r.clientId)'))
+  const warnings = byClient(readRows('Prüfung der Kennzahlen', db.all<{ clientId: number; month: string; findings: string }>('SELECT clientId, month, findings FROM reportChecks r WHERE doneAt IS NULL AND month = (SELECT MAX(month) FROM reportChecks WHERE clientId = r.clientId)').filter((r) => ids.includes(r.clientId)), (r) => ({ clientId: r.clientId, count: (JSON.parse(r.findings) as unknown[]).length })))
   const expected = lastMonthOf(day)
   return db.all<Client>('SELECT * FROM clients WHERE archived = 0 ORDER BY number').filter((c) => ids.includes(c.id)).map((c) => {
     const last = booked.get(c.id)?.month ?? null

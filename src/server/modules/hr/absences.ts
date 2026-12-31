@@ -8,7 +8,7 @@ import type { AbsenceKind, SickCause } from '../../../core/payroll/kinds.ts'
 import { writeAudit } from '../../access.ts'
 import { type Db, json } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
-import { readRows } from '../../rows.ts'
+import { readRow, readRows } from '../../rows.ts'
 import { removeAbsence, setAbsence } from '../payroll/service.ts'
 import { notify, peopleOf } from '../portal/service.ts'
 import { fullName, leaveSections, person, type Person, profileOf, requireEmployed } from './people.ts'
@@ -94,7 +94,7 @@ export interface AbsenceEntry extends Omit<AbsenceRow, 'data' | 'halfStart' | 'h
   cancelAsked: boolean
   data: AbsenceData
 }
-const toEntry = ({ data, halfStart, halfEnd, cancelAsked, clientId: _, ...row }: AbsenceRow): AbsenceEntry => ({ ...row, data: json<AbsenceData>(data, {}), halfStart: Boolean(halfStart), halfEnd: Boolean(halfEnd), cancelAsked: Boolean(cancelAsked) })
+const toEntry = ({ data, halfStart, halfEnd, cancelAsked, clientId: _, ...row }: AbsenceRow): AbsenceEntry => ({ ...row, data: readRow('Fehlzeit', { ...row, data }, (r) => json<AbsenceData>(r.data, {})), halfStart: Boolean(halfStart), halfEnd: Boolean(halfEnd), cancelAsked: Boolean(cancelAsked) })
 
 export interface AbsenceQuery {
   employeeId?: number

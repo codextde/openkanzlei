@@ -1,5 +1,6 @@
 import { addDays } from '../../../core/dates.ts'
 import type { Db } from '../../db.ts'
+import { Failures } from '../../jobs.ts'
 import { fiscalYear, fiscalYearAt } from '../clients/index.ts'
 import { onPosted, onRemoved, type PostedEvent } from '../ledger/service.ts'
 import { carryForward, closingSettings, hasCarried } from './service.ts'
@@ -17,14 +18,16 @@ onRemoved(remember)
 /** Oldest years first, so that a change runs through all following years. */
 export function refreshCarried(db: Db): number {
   let done = 0
+  const failed = new Failures('Anfangsbestände des neuen Jahres')
   const next = () => db.one<{ fiscalYearId: number; clientId: number }>('SELECT q.fiscalYearId, q.clientId FROM carryQueue q JOIN fiscalYears f ON f.id = q.fiscalYearId ORDER BY f.start LIMIT 1')
   for (let row = next(); row && done < 1000; row = next(), done++) {
     try {
       carryForward(db, row.clientId, row.fiscalYearId)
     } catch (error) {
-      console.error('closing.refreshCarried', row, error)
+      failed.add(row.clientId, error)
     }
     db.run('DELETE FROM carryQueue WHERE fiscalYearId = ?', [row.fiscalYearId])
   }
+  failed.report(db)
   return done
 }

@@ -2,16 +2,16 @@ import { z } from 'zod'
 import { addDays, addMonths, daysInMonth, makeDate, today, weekday } from '../../../core/dates.ts'
 import { percentOf, round, sum } from '../../../core/money.ts'
 import { isWorkday, nextWorkday, type Place } from '../../../core/tax/deadlines.ts'
-import type { PlanData } from '../../../core/costing/plan.ts'
 import type { Account } from '../../../core/ledger/types.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Client, client, zCents, zDate, zId } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { dueItems } from '../booking/recurring.ts'
 import { clientSetting, fiscalYearAt, saveClientSetting } from '../clients/index.ts'
 import { getChart } from '../ledger/chart.ts'
 import { openItems } from '../opos/service.ts'
 import { yearBalances } from './positions.ts'
-import { type PlanRow, planResult } from './service.ts'
+import { planData, planResult, type PlanRow } from './service.ts'
 
 export const cashKinds = {
   customer: 'Kunden, offene Rechnungen',
@@ -183,9 +183,8 @@ function plannedPayments(db: Db, c: Client, asOf: string, end: string): CashItem
   const place = placeOf(c)
   const items: CashItem[] = []
   const seen = new Set<string>()
-  for (const plan of db.all<PlanRow>('SELECT p.* FROM businessPlans p JOIN fiscalYears f ON f.id = p.fiscalYearId WHERE p.clientId = ? AND p.active = 1 ORDER BY f.start DESC', [c.id])) {
-    const { params } = JSON.parse(plan.data) as PlanData
-    const result = planResult(db, c.id, plan)
+  const plans = db.all<PlanRow>('SELECT p.* FROM businessPlans p JOIN fiscalYears f ON f.id = p.fiscalYearId WHERE p.clientId = ? AND p.active = 1 ORDER BY f.start DESC', [c.id])
+  for (const { params, result } of readRows('Planung', plans, (plan) => ({ params: planData(plan).params, result: planResult(db, c.id, plan) }))) {
     result.months.forEach((month, m) => {
       if (month < monthOf(asOf) || `${month}-01` > end || seen.has(month)) return
       seen.add(month)

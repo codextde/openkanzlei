@@ -6,7 +6,7 @@ import { formatCents } from '../../../core/money.ts'
 import { getClient, writeAudit } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Client, client, zId } from '../../module.ts'
-import { readRows } from '../../rows.ts'
+import { readRow, readRows } from '../../rows.ts'
 import type { Sheet } from '../../xlsx.ts'
 import { type FiscalYear, fiscalYear } from '../clients/index.ts'
 import { type CostKey, costKeyList, getKey, keyWeights, runLines, runsBetween } from './allocation.ts'
@@ -23,7 +23,7 @@ interface TemplateRow {
   updatedAt: string
 }
 const columns = 'id, name, data, active, updatedAt'
-const parse = (row: TemplateRow) => ({ ...row, active: Boolean(row.active), data: JSON.parse(row.data) as TemplateData })
+const parse = (row: TemplateRow) => ({ ...row, active: Boolean(row.active), data: readRow('BAB-Vorlage', row, (r) => JSON.parse(r.data) as TemplateData) })
 export type BabTemplate = ReturnType<typeof parse>
 export function getTemplate(db: Db, clientId: number, id: number): BabTemplate {
   const row = db.one<TemplateRow>(`SELECT ${columns} FROM babTemplates WHERE id = ? AND clientId = ?`, [id, clientId])

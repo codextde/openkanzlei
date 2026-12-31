@@ -4,6 +4,7 @@ import { sum } from '../../../core/money.ts'
 import { type Certificate, certificateGaps, certificateLaw, certificateYears, contractCosts, emptyCertificate, emptyCertificateYear, questionsOf, staffMonths } from '../../../core/tax/reliefs/certificate.ts'
 import type { Db } from '../../db.ts'
 import { type Client, client, legalForms, zCents, zId } from '../../module.ts'
+import { readRow, readRows } from '../../rows.ts'
 import { addressOf } from './energySheets.ts'
 import { type FormSection, section } from './form.ts'
 import { type ProjectRow, projectOf } from './research.ts'
@@ -24,7 +25,7 @@ const zCertificate = z.object({
 
 /** Contracts already booked as research costs are a first proposal. */
 const proposal = (db: Db, project: ProjectRow): Certificate => {
-  const contracts = db.all<{ id: number; fiscalEnd: string; data: string }>("SELECT id, fiscalEnd, data FROM researchCosts WHERE projectId = ? AND kind = 'contract' ORDER BY id", [project.id]).map((r) => ({ ...r, cost: JSON.parse(r.data) as { name: string; address: string; country: string; fee: number } }))
+  const contracts = readRows('Forschungskosten', db.all<{ id: number; fiscalEnd: string; data: string }>("SELECT id, fiscalEnd, data FROM researchCosts WHERE projectId = ? AND kind = 'contract' ORDER BY id", [project.id]), (r) => ({ ...r, cost: JSON.parse(r.data) as { name: string; address: string; country: string; fee: number } }))
   return {
     ...emptyCertificate(), own: project.mode !== 'contract', contract: project.mode === 'contract' ? 'all' : contracts.length ? 'part' : 'none', cooperation: project.mode === 'cooperation',
     contractors: [...Map.groupBy(contracts, (c) => c.cost.name)].map(([name, list]) => ({ id: `c${list[0]!.id}`, name, kind: '', legalForm: '', country: list[0]!.cost.country, address: list[0]!.cost.address, unknown: false, work: '', costs: Object.fromEntries(list.map((c) => [Number(c.fiscalEnd.slice(0, 4)), c.cost.fee])) })),
@@ -34,7 +35,7 @@ export function loadCertificate(db: Db, owner: Client, id: number) {
   const project = projectOf(db, owner.id, id)
   const saved = db.value<string>('SELECT application FROM researchProjects WHERE id = ?', [id])!
   const kept = saved !== '{}'
-  const data: Certificate = kept ? { ...emptyCertificate(), ...(JSON.parse(saved) as Certificate) } : proposal(db, project)
+  const data: Certificate = kept ? { ...emptyCertificate(), ...readRow('Antrag auf die Bescheinigung', { id, saved }, (r) => JSON.parse(r.saved) as Certificate) } : proposal(db, project)
   const years = certificateYears(project, today())
   return { project, kept, data, years, gaps: certificateGaps(data, project, today()) }
 }

@@ -5,6 +5,7 @@ import { interestLines, interestNote } from '../../../core/tax/interestLimit.ts'
 import type { TaxStep } from '../../../core/tax/est.ts'
 import { type Db, json } from '../../db.ts'
 import type { Client } from '../../module.ts'
+import { readRow } from '../../rows.ts'
 import { ink, moneyCell, plainTable, reportPdf } from '../../pdf.ts'
 import { officeAddress } from '../practice/letters.ts'
 import { dues } from './account.ts'
@@ -182,7 +183,7 @@ export function entryAidPdf(db: Db, owner: Client, row: ReturnRow): Promise<Uint
 }
 
 export function assessmentPdf(db: Db, owner: Client, row: AssessmentRow, marginalRate: number): Promise<Uint8Array> {
-  const lines = json<Line[]>(row.lines, [])
+  const lines = readRow('Steuerbescheid', row, (r) => json<Line[]>(r.lines, []))
   const found = differences(lines, marginalRate)
   const [against, helpful] = [found.filter((d) => !d.favour), found.filter((d) => d.favour)]
   const table = (list: typeof found): Content => ({ table: { headerRows: 1, widths: ['*', 160, 70, 70], body: [[cell('Punkt', { style: 'th' }), cell('Was das Finanzamt geändert hat', { style: 'th' }), cell('Abweichung', { style: 'th', alignment: 'right' }), cell('Steuer etwa', { style: 'th', alignment: 'right' })], ...list.map((d) => [cell(d.label), cell(d.text), moneyCell(d.amount), moneyCell(d.effect || null)])] }, layout: plainTable })

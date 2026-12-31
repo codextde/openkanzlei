@@ -1,5 +1,6 @@
 import { getClient } from '../../access.ts'
 import type { Db } from '../../db.ts'
+import { Failures } from '../../jobs.ts'
 import { defineModule, fileResponse, type RouteCtx } from '../../module.ts'
 import { onFilingSent } from '../elster/service.ts'
 import { onApprovalAnswered } from '../portal/service.ts'
@@ -39,7 +40,26 @@ const pdf = (bytes: Uint8Array, name: string) => fileResponse(bytes, `${name}.pd
 
 /** Books, dues and shares move on; the overview follows once a day. */
 function refreshOpen(db: Db): void {
-  for (const r of db.all<{ id: number; clientId: number }>("SELECT id, clientId FROM taxReturns WHERE kind <> 'other' AND status NOT IN ('filed','assessed')")) refreshTotals(db, getClient(db, r.clientId), r.id)
+  const failed = new Failures('Summen der Steuererklärungen')
+  for (const r of db.all<{ id: number; clientId: number }>("SELECT id, clientId FROM taxReturns WHERE kind <> 'other' AND status NOT IN ('filed','assessed')")) {
+    try {
+      db.tx(() => refreshTotals(db, getClient(db, r.clientId), r.id))
+    } catch (error) {
+      failed.add(r.clientId, error)
+    }
+  }
+  failed.report(db)
+}
+function takeAllReturns(db: Db): void {
+  const failed = new Failures('Zahlungen aus den Anmeldungen')
+  for (const { id } of db.all<{ id: number }>('SELECT id FROM clients WHERE archived = 0')) {
+    try {
+      db.tx(() => takeReturns(db, getClient(db, id)))
+    } catch (error) {
+      failed.add(id, error)
+    }
+  }
+  failed.report(db)
 }
 
 export default defineModule({
@@ -86,6 +106,6 @@ export default defineModule({
       return fileResponse(isSheetKind(row.kind) ? sheetCsv(officialSheet(c.db, owner, row, figures)) : entriesCsv(annexes(figures.reader, row.year)), `Eingabehilfe ${nameOf(row)}.csv`, 'text/csv; charset=utf-8')
     },
   },
-  jobs: [{ name: 'taxes.totals', every: 1440, run: refreshOpen }, { name: 'taxes.returns', every: 1440, run: (db) => db.all<{ id: number }>('SELECT id FROM clients WHERE archived = 0').forEach(({ id }) => takeReturns(db, getClient(db, id))) }],
+  jobs: [{ name: 'taxes.totals', every: 1440, run: refreshOpen }, { name: 'taxes.returns', every: 1440, run: takeAllReturns }],
   demo: taxDemo,
 })

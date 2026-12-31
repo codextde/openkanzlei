@@ -9,6 +9,7 @@ import type { VatCode } from '../../../core/vat/codes.ts'
 import type { Db } from '../../db.ts'
 import { json } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import type { Partner } from '../ledger/service.ts'
 import { type OpenItem, openItems } from '../opos/service.ts'
 import { specialAccounts } from './accounts.ts'
@@ -56,6 +57,8 @@ export function getPayments(db: Db, clientId: number, ids: number[]): PaymentRow
 
 /** Wages and what hangs on them. Who may not see payroll gets their sum and number, never names and single amounts. */
 export const isWage = (p: { purpose: PaymentRow['purpose']; ref?: string | null }) => p.purpose === 'salary' || p.purpose === 'social' || (p.purpose !== 'tax' && Boolean(p.ref?.startsWith('payroll:')))
+/** The same as SQL, for a list of people without the right: a broken row of theirs is not named to them. */
+export const wageSql = "(p.purpose IN ('salary', 'social') OR (p.purpose <> 'tax' AND COALESCE(p.ref, '') LIKE 'payroll:%'))"
 /** Who a message is about; people without the right for payroll read it too. */
 export const payee = (p: PaymentRow) => (isWage(p) ? 'Eine Lohnzahlung' : p.name)
 /** An approval holds for exactly this. */
@@ -172,7 +175,8 @@ export interface Suggestion extends Pick<OpenItem, 'entryId' | 'account' | 'part
 
 /** What to pay on `date` when the next run is on `next`: due until then, or with a discount that would be gone. */
 export function suggestions(db: Db, clientId: number, kind: 'supplier' | 'customer', date: string, next: string): Suggestion[] {
-  const pending = new Set(db.all<{ id: number }>(`SELECT json_extract(j.value, '$.entryId') AS id FROM (${paymentSql} WHERE p.clientId = ?) x, json_each(x.items) j WHERE x.status <> 'paid'`, [clientId]).map((r) => r.id))
+  // A broken payment stops a new run: what it pays would be offered again.
+  const pending = new Set(readRows('Zahlung', db.all<RawPayment>(`SELECT * FROM (${paymentSql} WHERE p.clientId = ? AND NOT ${wageSql}) WHERE status <> 'paid'`, [clientId]), toPayment).flatMap((p) => p.items.map((i) => i.entryId)))
   const partners = new Map(db.all<Partner>('SELECT * FROM partners WHERE clientId = ? AND kind = ?', [clientId, kind]).map((p) => [p.account, p]))
   const items = openItems(db, clientId, { kind, asOf: date > today() ? date : today() })
   const foreign = foreignOpen(db, items)

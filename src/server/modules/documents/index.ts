@@ -22,7 +22,7 @@ export default defineModule({
   jobs: [
     { name: 'read', every: 2, run: readWaiting },
     { name: 'mail', every: 10, run: fetchAllMail },
-    { name: 'remind', every: 24 * 60, run: (db) => (remind(db), remindRuns(db), remindDisposal(db)) },
+    { name: 'remind', every: 24 * 60, run: (db) => (remind(db), remindDisposal(db), remindRuns(db)) },
     { name: 'rates', every: 60, run: fillRates },
     { name: 'dispose', every: 5, run: runDisposals },
   ],

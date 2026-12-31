@@ -4,7 +4,7 @@ import { addMonths, endOfMonth, formatMonth } from '../../../core/dates.ts'
 import { sum } from '../../../core/money.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Client, client, zCents, zId, zMonth } from '../../module.ts'
-import { readRows } from '../../rows.ts'
+import { checkJson, readRow, readRows } from '../../rows.ts'
 import { type FiscalYear, fiscalYearAt } from '../clients/index.ts'
 import { centerList, requireCenter, productionCenters } from './centers.ts'
 import { costLines, costView, directKind } from './lines.ts'
@@ -29,7 +29,7 @@ interface Allocation {
   active: number
 }
 
-const parseKey = (row: Omit<CostKey, 'shares'> & { shares: string }): CostKey => ({ ...row, shares: JSON.parse(row.shares) as Record<string, number> })
+const parseKey = (row: Omit<CostKey, 'shares'> & { shares: string }): CostKey => ({ ...row, shares: readRow('Umlageschlüssel', row, (r) => JSON.parse(r.shares) as Record<string, number>) })
 export const costKeyList = (db: Db, clientId: number): CostKey[] => readRows('Umlageschlüssel', db.all<Omit<CostKey, 'shares'> & { shares: string }>('SELECT id, name, kind, unit, shares FROM costKeys WHERE clientId = ? ORDER BY name', [clientId]), parseKey)
 export function getKey(db: Db, clientId: number, id: number): CostKey {
   const row = db.one<Omit<CostKey, 'shares'> & { shares: string }>('SELECT id, name, kind, unit, shares FROM costKeys WHERE id = ? AND clientId = ?', [id, clientId])
@@ -129,6 +129,7 @@ export const allocationApi = {
   }),
   removeKey: client('rewe:write', { id: zId }, (c, i) => {
     getKey(c.db, c.clientId, i.id)
+    checkJson(c.db, 'Vorlage des BAB', 'babTemplates', 'data', 'clientId = $clientId', { clientId: c.clientId })
     if (c.db.value("SELECT 1 FROM costAllocations WHERE keyId = $id UNION ALL SELECT 1 FROM costRules WHERE keyId = $id UNION ALL SELECT 1 FROM babTemplates t, json_tree(t.data) j WHERE t.clientId = $clientId AND j.key = 'keyId' AND j.atom = $id LIMIT 1", { id: i.id, clientId: c.clientId })) throw new AppError('Der Schlüssel wird noch verwendet.')
     c.db.remove('costKeys', i.id)
     c.audit('delete', 'costKey', i.id)

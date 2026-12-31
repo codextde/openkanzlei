@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { existsSync, rmSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import pkg from '../../../../package.json'
 import { formatDate, today } from '../../../core/dates.ts'
 import { writeAudit } from '../../access.ts'
@@ -7,17 +7,18 @@ import type { Db } from '../../db.ts'
 import { AppError } from '../../module.ts'
 import { seal } from '../../secrets.ts'
 import type { FiscalYear } from '../clients/index.ts'
-import { saveBytes, saveDocument } from '../files/service.ts'
+import { forgetBytes, saveBytes, saveDocument, storedPath } from '../files/service.ts'
 import { forgetChart } from '../ledger/chart.ts'
 import { verifyChain } from '../ledger/service.ts'
 import { csv } from './csv.ts'
 import { type Archive, checkLevels, infoOf } from './importArchive.ts'
 import { ownColumns, ownHints, ownRow, refuseForeign } from './importOwn.ts'
 import { asLocked, lockedRefs, type Origin, saveOrigins } from './importOrigin.ts'
+import type { OddDay } from './importCheck.ts'
 import { emptied, encrypted, isPerson, left, shared, taken, unique } from './importRules.ts'
 import { type Column, type Row, targetOf, translate, wrongRow } from './importRows.ts'
 import { staysBehind } from './moves.ts'
-import { storedPath, unusedFiles, withoutLocks } from './scope.ts'
+import { unusedFiles, withoutLocks } from './scope.ts'
 import type { Manifest } from './transfer.ts'
 import { emit } from './webhooks.ts'
 
@@ -55,10 +56,11 @@ export async function readClient(db: Db, archive: Archive, o: { number: number; 
   const info = infoOf(db, [...taken, ...Object.keys(shared), ...children, 'auditLog'])
   const own = manifest.by === 'client'
   if (own) refuseForeign(manifest)
+  const odd: OddDay[] = []
   const data = new Map([...info].map(([table, all]) => {
     const columns = own ? ownColumns(table, all) : all
     const found = archive.rows(table, columns).map((r, n) => (own ? ownRow(table, r, n) : r))
-    checkRows(table, columns, found)
+    odd.push(...checkRows(table, columns, found))
     return [table, found]
   }))
   const rows = (table: string) => data.get(table) ?? []
@@ -81,7 +83,7 @@ export async function readClient(db: Db, archive: Archive, o: { number: number; 
     })
   } catch (error) {
     if (error instanceof Rehearsed) return error.result
-    for (const sha of unusedFiles(db, written)) rmSync(storedPath(db, sha), { force: true })
+    forgetBytes(db, unusedFiles(db, written))
     if (error instanceof Error && /constraint failed/.test(error.message)) throw broken(`Der Auszug passt nicht zusammen (${error.message}).`)
     throw error
   }
@@ -102,15 +104,13 @@ export async function readClient(db: Db, archive: Archive, o: { number: number; 
       shift[table] = (db.value<number>(`SELECT MAX(id) FROM ${quoted(table)}`) ?? 0) + 1 - low
       last[table] = high + shift[table]
     }
-    const common = new Map<string, Map<number, number>>()
-    const find = (table: string, id: number): number | null => common.get(table)?.get(id) ?? (known.get(table)?.has(id) ? id + shift[table]! : null)
+    const common = new Map<string, number>()
+    const find = (table: string, id: number): number | null => (Object.hasOwn(shared, table) ? joinShared(table, id) : known.get(table)?.has(id) ? id + shift[table]! : null)
     const byId = new Map<string, Map<unknown, Row>>()
     const peek = (table: string, id: unknown, column: string) => {
       if (!byId.has(table)) byId.set(table, new Map(rows(table).map((r) => [r.id, r])))
       return byId.get(table)!.get(id)?.[column]
     }
-    for (const table of Object.keys(shared)) if (info.has(table)) common.set(table, joinShared(table))
-
     const newId = find('clients', manifest.client.id)!
     const sender = rows('payFiles').length ? importedSender(db, String(client.settings ?? '{}')) : null
     const settled = new Map<string, Row[]>()
@@ -139,29 +139,25 @@ export async function readClient(db: Db, archive: Archive, o: { number: number; 
     const documentId = protocol && !o.rehearse ? addProtocol(newId, protocol) : null
     emit(db, 'client.created', newId, { number: o.number, name: String(client.name) })
     writeAudit(db, o.userId, newId, 'import', 'client', newId, { from: { firm: manifest.firm, number: manifest.client.number, at: manifest.createdAt, by: manifest.by }, check: archive.check, tables: Object.fromEntries([...taken].flatMap((t) => (rows(t).length ? [[t, rows(t).length]] : []))), files: manifest.files.length, protocol: documentId })
-    const result = summary(newId, client)
+    const result = summary(newId, client, find)
     forgetChart(db, newId)
     return result
 
-    function joinShared(table: string): Map<number, number> {
+    /** A row of the whole firm, once a row of the client asks for it: what nobody uses stays out. */
+    function joinShared(table: string, old: number): number | null {
+      const key = `${table}:${old}`
+      const row = common.has(key) || !info.has(table) ? undefined : rows(table).find((r) => r.id === old)
+      if (!row) return common.get(key) ?? null
       const { child } = shared[table]!
-      const found = new Map<number, number>()
-      const parts = child ? Map.groupBy(rows(child.table), (r) => r[child.column]) : new Map<unknown, Row[]>()
+      const parts = child ? rows(child.table).filter((r) => r[child.column] === old) : []
       const shape = (list: Row[], without: string[]) => JSON.stringify(list.map((r) => Object.entries(r).filter(([k]) => !without.includes(k))).map((r) => JSON.stringify(r)).sort())
-      for (const row of rows(table)) {
-        const own = parts.get(row.id) ?? []
-        const same = db.one<Row>(`SELECT * FROM ${quoted(table)} WHERE name = ?`, [row.name!])
-        const equal = same && (!child || same.base === row.base) && same.length === row.length && same.definition === row.definition && (!child || shape(db.all<Row>(`SELECT * FROM ${quoted(child.table)} WHERE ${quoted(child.column)} = ?`, [same.id!]), [child.column]) === shape(own, [child.column]))
-        if (equal) {
-          found.set(row.id as number, same.id as number)
-          continue
-        }
-        const { id: _, ...values } = row
-        const id = db.insert(table, { ...values, name: same ? `${row.name} (${o.number})` : row.name, ...Object.fromEntries(Object.keys(values).filter(isPerson).map((k) => [k, null])) })
-        for (const r of own) db.insert(child!.table, { ...r, [child!.column]: id })
-        found.set(row.id as number, id)
-      }
-      return found
+      const same = db.one<Row>(`SELECT * FROM ${quoted(table)} WHERE name = ?`, [row.name!])
+      const equal = same && (!child || same.base === row.base) && same.length === row.length && same.definition === row.definition && (!child || shape(db.all<Row>(`SELECT * FROM ${quoted(child.table)} WHERE ${quoted(child.column)} = ?`, [same.id!]), [child.column]) === shape(parts, [child.column]))
+      const { id: _, ...values } = row
+      const id = equal ? (same.id as number) : db.insert(table, { ...values, name: same ? `${row.name} (${o.number})` : row.name, ...Object.fromEntries(Object.keys(values).filter(isPerson).map((k) => [k, null])) })
+      if (!equal) for (const r of parts) db.insert(child!.table, { ...r, [child!.column]: id })
+      common.set(key, id)
+      return id
     }
 
     /** What must not be empty, must be unique or must not come along. */
@@ -190,7 +186,7 @@ export async function readClient(db: Db, archive: Archive, o: { number: number; 
 
     /** Nothing may go on by itself here while the other installation still runs, and nothing may wait for people who are not here. */
     function settle(table: string, row: Row, was: Row): Row {
-      if (table === 'clients') return { ...row, number: o.number, archived: 0, settings: withoutPeople(String(row.settings ?? '{}')) }
+      if (table === 'clients') return { ...row, number: o.number, archived: 0, settings: ownSettings(String(row.settings ?? '{}')) }
       // Files that went through another firm belong to no sender here.
       if (table === 'payFiles' && row.sender !== sender) return { ...row, sender: '' }
       if (table === 'subscriptions') return { ...row, active: 0 }
@@ -282,11 +278,13 @@ export async function readClient(db: Db, archive: Archive, o: { number: number; 
     return id
   }
 
-  function summary(id: number, client: Row): ImportResult {
+  function summary(id: number, client: Row, find: (table: string, id: number) => number | null): ImportResult {
     const sizes = Object.fromEntries([...taken].flatMap((t) => (rows(t).length ? [[t, rows(t).length]] : [])))
     const count = (sql: string) => db.value<number>(sql, { id })!
     const hints = own ? ownHints(db, id, manifest) : []
     const tell = (n: number, text: string) => void (n && hints.push(text))
+    const [first] = odd
+    if (first) tell(odd.length, `${odd.length === 1 ? 'Eine Angabe nennt' : `${odd.length} Angaben nennen`} einen Tag, den es nicht gibt: ${formatDate(first.day)} in der Tabelle „${first.table}“, Nummer ${find(first.table, Number(first.id)) ?? first.id}${odd.length > 1 ? ', und weitere' : ''}. ${odd.length === 1 ? 'Sie ist' : 'Sie sind'} so übernommen. Bitte dort das Datum berichtigen.`)
     tell(count('SELECT COUNT(*) FROM subscriptions WHERE clientId = $id'), 'Abo-Rechnungen sind zunächst angehalten, damit sie nicht zweimal hinausgehen.')
     tell(count("SELECT COUNT(*) FROM documentRequests WHERE clientId = $id AND status = 'open'"), 'An offene Unterlagen wird nicht von selbst erinnert. Bitte die Anforderungen durchsehen.')
     tell(count('SELECT COUNT(*) FROM documentMessages WHERE clientId = $id AND open = 1'), 'Offene Rückfragen zu Belegen stehen am Beleg, werden aber nicht mehr als offen gezählt.')
@@ -332,9 +330,10 @@ function dropOrphans(data: Map<string, Row[]>, info: Map<string, Column[]>): voi
   }
 }
 
-function withoutPeople(settings: string): string {
-  const all = JSON.parse(settings) as Record<string, unknown> & { documents?: { active?: boolean; steps?: unknown[] } }
-  return all.documents?.steps?.length ? JSON.stringify({ ...all, documents: { ...all.documents, active: false } }) : settings
+/** Without the group for comparison, which stays with the old firm; approvals rest until somebody here is named for them. */
+function ownSettings(settings: string): string {
+  const { reportGroup: _, ...all } = JSON.parse(settings) as Record<string, unknown> & { documents?: { active?: boolean; steps?: unknown[] } }
+  return JSON.stringify(all.documents?.steps?.length ? { ...all, documents: { ...all.documents, active: false } } : all)
 }
 
 /** The lines of the old audit log as they were, with the names behind the numbers. */

@@ -68,6 +68,12 @@ export function rewriteText(patterns: string[], text: string, find: Around['find
   return unknown(text)
 }
 
+/** The table the number under a JSON key belongs to; "users" for people. */
+export function tableOfKey(place: string, key: string): string | undefined {
+  const rule = columns[`${place}:${key}`] ?? (key === '' ? columns[place] : undefined)
+  return typeof rule === 'string' ? rule : key === '' ? refs[place.split('.')[1]!] : isPerson(key) ? 'users' : refs[key]
+}
+
 /** The same in a JSON, at any depth. Returns the value itself when nothing changes. */
 function rewriteJson(place: string, key: string, value: unknown, around: Pick<Around, 'find' | 'unknown'>): unknown {
   const { find } = around
@@ -87,11 +93,12 @@ function rewriteJson(place: string, key: string, value: unknown, around: Pick<Ar
     }))
     return changed ? next : value
   }
-  if (typeof value === 'string') return texts[`${place}:${key}`] ? rewriteText(texts[`${place}:${key}`]!, value, find, around.unknown) : value
-  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value <= 0) return value
-  const rule = columns[`${place}:${key}`] ?? (key === '' ? columns[place] : undefined)
-  const table = typeof rule === 'string' ? rule : key === '' ? refs[place.split('.')[1]!] : isPerson(key) ? 'users' : refs[key]
-  return table ? find(table, value) : value
+  if (typeof value === 'string' && texts[`${place}:${key}`]) return rewriteText(texts[`${place}:${key}`]!, value, find, around.unknown)
+  const id = typeof value === 'string' && value.trim() ? Number(value) : value
+  if (id !== true && (!Number.isSafeInteger(id) || (id as number) <= 0)) return value
+  const table = tableOfKey(place, key)
+  // The program may read such a field with Number(). Text and `true` would become a number there that nobody has followed.
+  return !table ? value : id === true ? null : find(table, id as number)
 }
 
 export const isJson = (value: unknown): value is string => typeof value === 'string' && /^\s*[[{]/.test(value)

@@ -2,8 +2,10 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { makeDate, today, year } from '../../../core/dates.ts'
+import { getClient } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import { AppError } from '../../module.ts'
+import { clientSetting } from '../clients/index.ts'
 
 export const documentKinds = {
   invoice_in: 'Rechnungseingang',
@@ -48,12 +50,18 @@ export interface DocumentRow {
   deletedAt: string | null
 }
 
-const pathOf = (db: Db, sha: string) => join(db.dir, 'files', sha.slice(0, 2), sha)
+/** A checksum comes from a row, and a row may come from a changed export: anything else would be a path to any file. */
+export const isSha = (sha: string): boolean => /^[0-9a-f]{64}$/.test(sha)
+/** Where the bytes with this SHA-256 lie. The only place that builds this path. */
+export function storedPath(db: Db, sha: string): string {
+  if (!isSha(sha)) throw new AppError('Die Prüfsumme dieser Datei stimmt nicht. Bitte die Datei neu ablegen oder aus einer Sicherung zurückholen.', undefined, 409)
+  return join(db.dir, 'files', sha.slice(0, 2), sha)
+}
 
 /** Stores bytes under their SHA-256, so that a file can never change unnoticed. */
 export function saveBytes(db: Db, bytes: Uint8Array): string {
   const sha = createHash('sha256').update(bytes).digest('hex')
-  const path = pathOf(db, sha)
+  const path = storedPath(db, sha)
   if (!existsSync(path)) {
     mkdirSync(join(db.dir, 'files', sha.slice(0, 2)), { recursive: true, mode: 0o700 })
     const temporary = `${path}.${process.pid}.tmp`
@@ -64,7 +72,7 @@ export function saveBytes(db: Db, bytes: Uint8Array): string {
 }
 
 export function readBytes(db: Db, sha: string): Uint8Array {
-  const bytes = readFileSync(pathOf(db, sha))
+  const bytes = readFileSync(storedPath(db, sha))
   if (createHash('sha256').update(bytes).digest('hex') !== sha) throw new AppError('Die Datei im Archiv ist beschädigt. Bitte aus der Sicherung zurückholen.', undefined, 500)
   return new Uint8Array(bytes)
 }
@@ -97,7 +105,7 @@ export function keepUntil(kind: DocumentKind, date: string, longVouchers = false
 }
 
 /** Banks, insurers and investment firms keep vouchers ten years (§ 257 Abs. 4 HGB, Art. 97 § 19a Abs. 3 EGAO). */
-export const longVouchers = (db: Db, clientId: number | null): boolean => clientId !== null && Boolean(db.value("SELECT json_extract(settings, '$.retention.longVouchers') FROM clients WHERE id = ?", [clientId]))
+export const longVouchers = (db: Db, clientId: number | null): boolean => clientId !== null && clientSetting(getClient(db, clientId), 'retention', { longVouchers: false }).longVouchers
 
 /** Files a document (upload, payslip, sent invoice, tax return). Returns its id. */
 export function saveDocument(db: Db, d: NewDocument): number {
@@ -128,7 +136,7 @@ export function eraseDocument(db: Db, id: number): string[] {
   return shas.filter((sha) => !db.value('SELECT 1 FROM documents WHERE sha = $sha UNION ALL SELECT 1 FROM documentVersions WHERE sha = $sha LIMIT 1', { sha }))
 }
 export function forgetBytes(db: Db, shas: string[]): void {
-  for (const sha of shas) rmSync(pathOf(db, sha), { force: true })
+  for (const sha of shas) if (isSha(sha)) rmSync(storedPath(db, sha), { force: true })
 }
 
 /** For routes of any module that hand out a stored file. */

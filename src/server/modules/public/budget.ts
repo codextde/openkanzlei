@@ -5,6 +5,7 @@ import { isA, under } from '../../../core/public/accounts.ts'
 import type { Pool } from '../../../core/public/budget.ts'
 import { json } from '../../db.ts'
 import { AppError, zCents, zDate, zId } from '../../module.ts'
+import { readRow } from '../../rows.ts'
 import { fiscalYear, type FiscalYear } from '../clients/index.ts'
 import { getChart } from '../ledger/chart.ts'
 import { accountName, body, type Books, fiscalYearOf, nameOf, requireAccount, requireMeasure, requireOfficer, requireProduct, yearNumber } from './base.ts'
@@ -120,7 +121,7 @@ export const budgetApi = {
     const before = new Map<string, number>()
     for (const cell of planCells(c, older)) before.set(`${cell.product}|${cell.account}|${cell.measure}`, (before.get(`${cell.product}|${cell.account}|${cell.measure}`) ?? 0) + cell.amount)
     return {
-      fiscalYearId: fy.id, budgets: budgets.map((x) => ({ id: x.id, nr: x.nr, status: x.status })), budget: { ...budget, rates: json<Record<string, number>>(budget.rates, {}) },
+      fiscalYearId: fy.id, budgets: budgets.map((x) => ({ id: x.id, nr: x.nr, status: x.status })), budget: { ...budget, rates: readRow('Hebesätze der Satzung', budget, (r) => json<Record<string, number>>(r.rates, {})) },
       lines: linesOf(c, budget.id).map((l) => ({ ...l, accountName: accountName(c, l.account), before: before.get(`${l.product}|${l.account}|${l.measure}`) ?? 0 })),
       totals: statuteTotals(c, [budget]), all: statuteTotals(c, budgets.filter((x) => x.nr <= budget.nr)), previous: older.length > 0,
     }

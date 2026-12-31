@@ -4,6 +4,7 @@ import { shippedTariffs } from '../../../core/payroll/tariffData.ts'
 import type { EmployeeRecord } from '../../../core/payroll/record.ts'
 import type { Db } from '../../db.ts'
 import { AppError } from '../../module.ts'
+import { checkJson, jsonAt, readRows } from '../../rows.ts'
 
 /** What a client stores of an own table. */
 export type OwnTariff = Pick<Tariff, 'name' | 'unit' | 'groups' | 'steps' | 'stepFrom' | 'up' | 'timeUp' | 'versions'>
@@ -13,7 +14,7 @@ interface Row {
   data: string
 }
 const toTariff = (row: Row): Tariff => ({ ...(JSON.parse(row.data) as OwnTariff), id: `own:${row.id}`, agreement: null })
-export const ownTariffs = (db: Db, clientId: number): Tariff[] => db.all<Row>('SELECT id, clientId, data FROM payTariffs WHERE clientId = ? ORDER BY id', [clientId]).map(toTariff)
+export const ownTariffs = (db: Db, clientId: number): Tariff[] => readRows('Eigene Entgelttabelle', db.all<Row>('SELECT id, clientId, data FROM payTariffs WHERE clientId = ? ORDER BY id', [clientId]), toTariff)
 /** Own tables of a client and those of the public service. */
 export const tariffs = (db: Db, clientId: number): Tariff[] => [...ownTariffs(db, clientId), ...shippedTariffs, ...officialTariffs]
 
@@ -41,5 +42,7 @@ export function checkPlace(db: Db, clientId: number, e: Pick<EmployeeRecord, 'ta
 }
 
 /** People whose history names a table, for a recalculation and before it is deleted. */
-export const peopleWith = (db: Db, clientId: number, id: string): number[] =>
-  db.all<{ employeeId: number }>(`SELECT DISTINCT employeeId FROM employeeChanges WHERE clientId = ? AND json_extract(patch, '$.tariff.table') = ?`, [clientId, id]).map((r) => r.employeeId)
+export const peopleWith = (db: Db, clientId: number, id: string): number[] => {
+  checkJson(db, 'Änderung der Stammdaten', 'employeeChanges', 'patch', 'clientId = $clientId', { clientId })
+  return db.all<{ employeeId: number }>(`SELECT DISTINCT employeeId FROM employeeChanges WHERE clientId = ? AND ${jsonAt('patch', '$.tariff.table')} = ?`, [clientId, id]).map((r) => r.employeeId)
+}

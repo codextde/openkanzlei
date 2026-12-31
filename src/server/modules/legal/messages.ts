@@ -8,6 +8,7 @@ import { courtAreas, courtOf, courts, documentKinds, filingRecord, recordName, t
 import { getClient } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Client, type Ctx, fileResponse, type RouteCtx, zId } from '../../module.ts'
+import { readRow } from '../../rows.ts'
 import { checkPdf } from '../documents/read/extract.ts'
 import { type DocumentRow, readDocument, requireOpen } from '../files/service.ts'
 import { renderLetter } from '../practice/letters.ts'
@@ -79,7 +80,7 @@ async function messageZip(c: RouteCtx): Promise<Response> {
   const matter = routeMatter(c)
   const row = c.db.one<MessageRow>('SELECT * FROM legalMessages WHERE id = ? AND matterId = ?', [Number(c.params.message), matter.id])
   if (!row) throw new AppError('Diese Nachricht gibt es nicht.', undefined, 404)
-  const documents = (JSON.parse(row.documents) as number[]).map((id) => linked(c.db, matter.id, id) ?? missing(id))
+  const documents = (readRow('Nachricht an das Gericht', row, (r) => JSON.parse(r.documents) as number[])).map((id) => linked(c.db, matter.id, id) ?? missing(id))
   for (const d of documents) requireOpen(c, d)
   const date = row.sentAt?.slice(0, 10) ?? today()
   const main = await renderLetter(c.db, { to: { name: row.recipient }, date, subject: [row.subject, row.reference && `Aktenzeichen ${row.reference}`].filter(Boolean).join(', '), facts: [['Unser Zeichen', matter.number]], body: `${row.body}\n\n${c.db.value<string>('SELECT name FROM users WHERE id = ?', [row.createdBy]) ?? c.user.name}` })

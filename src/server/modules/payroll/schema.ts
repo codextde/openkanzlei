@@ -270,12 +270,13 @@ export const payrollSchema = [
   // Jobs of less than a week: the first and the last day the hours and the pay of a movement are for.
   `ALTER TABLE payMovements ADD COLUMN day TEXT;
    ALTER TABLE payMovements ADD COLUMN until TEXT;`,
-  // Versions 0.3.0 and 0.3.1 wrote the end of the insolvency levy into the settings, where it outlived the event and moved with later changes. The event itself ends it now (§ 358 SGB III), so the values since the last ones with the levy get it back. An event that was taken out again stands in the log.
+  // Versions 0.3.0 and 0.3.1 wrote the end of the insolvency levy into the settings, where it outlived the event and moved with later changes. The event itself ends it now (§ 358 SGB III), so the values since the last ones with the levy get it back. An event that was taken out again stands in the log; it counts only where the levy was on before.
   `UPDATE clients SET settings = json_set(settings, '$.payroll.insolvency', json('true'), '$.payroll.before', json((
        SELECT json_group_array(json(CASE WHEN b.value ->> '$.until' > COALESCE((SELECT MAX(l.value ->> '$.until') FROM json_each(clients.settings, '$.payroll.before') l WHERE l.value ->> '$.values.insolvency' = 1), '')
          THEN json_set(b.value, '$.values.insolvency', json('true')) ELSE b.value END))
        FROM json_each(clients.settings, '$.payroll.before') b)))
      WHERE json_valid(settings) AND legalForm <> 'kommune' AND settings ->> '$.payroll.insolvency' = 0
        AND (EXISTS (SELECT 1 FROM json_each(clients.settings, '$.payroll.events') e WHERE e.value ->> '$.kind' = 'insolvency')
-         OR EXISTS (SELECT 1 FROM auditLog a WHERE a.clientId = clients.id AND a.entity = 'payrollEvent' AND a.entityId = 'insolvency'));`,
+         OR (EXISTS (SELECT 1 FROM auditLog a WHERE a.clientId = clients.id AND a.entity = 'payrollEvent' AND a.entityId = 'insolvency')
+           AND EXISTS (SELECT 1 FROM json_each(clients.settings, '$.payroll.before') b WHERE b.value ->> '$.values.insolvency' = 1)));`,
 ]

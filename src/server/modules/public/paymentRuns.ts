@@ -6,7 +6,7 @@ import { formatDate } from '../../../core/dates.ts'
 import { formatReference } from '../../../core/public/reference.ts'
 import { json } from '../../db.ts'
 import { AppError, zDate, zId } from '../../module.ts'
-import { readRows } from '../../rows.ts'
+import { readRow, readRows } from '../../rows.ts'
 import type { Partner } from '../ledger/service.ts'
 import { body, type Books, nameOf, requireLiquid, requireOfficer } from './base.ts'
 import { isOthers, items, type OpenItem, requireItems, settle } from './items.ts'
@@ -125,7 +125,7 @@ export const paymentRunsApi = {
       return { ...r, lines: undefined, count: lines.length, createdName: nameOf(c.db, r.createdBy), releasedName: nameOf(c.db, r.releasedBy) }
     })),
   paymentRun: body('bank:read', { id: zId }, (c, i) => {
-    const lines = json<Line[]>(requireRun(c, i.id).lines, [])
+    const lines = readRow('Zahlungslauf', requireRun(c, i.id), (r) => json<Line[]>(r.lines, []))
     const list = new Map(requireItems(c, lines.map((l) => l.itemId)).map((x) => [x.id, x]))
     return lines.map((l) => ({ id: l.itemId, amount: l.amount, name: list.get(l.itemId)!.name, text: list.get(l.itemId)!.text, reference: list.get(l.itemId)!.reference }))
   }),

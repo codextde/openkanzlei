@@ -3,6 +3,7 @@ import type { EmployeeRecord } from '../../../core/payroll/record.ts'
 import type { Slip } from '../../../core/payroll/slip.ts'
 import type { Counted } from '../../../core/payroll/reports.ts'
 import type { Db } from '../../db.ts'
+import { readRows } from '../../rows.ts'
 
 export interface PaidSlip extends Counted {
   id: number
@@ -17,18 +18,19 @@ const parse = ({ data, before, ...row }: Row): PaidSlip => ({ ...row, slip: JSON
 
 /** Everything paid with the runs of some months, corrections with their difference. */
 export const paidIn = (db: Db, clientId: number, from: string, to: string): PaidSlip[] =>
-  db.all<Row>(`${select} WHERE s.clientId = ? AND r.status = 'locked' AND s.payMonth BETWEEN ? AND ? ORDER BY s.payMonth, s.employeeId, s.month, s.id`, [clientId, from, to]).map(parse)
+  readRows('Lohnabrechnung', db.all<Row>(`${select} WHERE s.clientId = ? AND r.status = 'locked' AND s.payMonth BETWEEN ? AND ? ORDER BY s.payMonth, s.employeeId, s.month, s.id`, [clientId, from, to]), parse)
 
 /** What counts today for every employee and month: the last locked calculation. */
 export function effective(db: Db, clientId: number, from: string, to: string, employeeId: number | null = null): Map<number, Map<string, Slip>> {
   const result = new Map<number, Map<string, Slip>>()
-  for (const row of db.all<{ employeeId: number; month: string; data: string }>(
-    `SELECT s.employeeId, s.month, s.data FROM payslips s JOIN payRuns r ON r.id = s.runId
+  const rows = db.all<{ id: number; employeeId: number; month: string; data: string }>(
+    `SELECT s.id, s.employeeId, s.month, s.data FROM payslips s JOIN payRuns r ON r.id = s.runId
      WHERE s.clientId = $clientId AND r.status = 'locked' AND s.month BETWEEN $from AND $to AND ($employeeId IS NULL OR s.employeeId = $employeeId) ORDER BY s.id`,
     { clientId, from, to, employeeId },
-  )) {
+  )
+  for (const row of readRows('Lohnabrechnung', rows, (r) => ({ ...r, slip: JSON.parse(r.data) as Slip }))) {
     const months = result.get(row.employeeId) ?? new Map<string, Slip>()
-    months.set(row.month, JSON.parse(row.data) as Slip)
+    months.set(row.month, row.slip)
     result.set(row.employeeId, months)
   }
   return result

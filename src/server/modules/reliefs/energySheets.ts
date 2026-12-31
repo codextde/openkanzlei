@@ -6,6 +6,7 @@ import { type Energy, energyLaw, type Firm, type ReliefRow } from '../../../core
 import { aidKeys, aidQuestions, aidState, besideCapital, firmSizes, type FirmSize } from '../../../core/tax/reliefs/stateAid.ts'
 import type { Db } from '../../db.ts'
 import type { Client } from '../../module.ts'
+import { readRow } from '../../rows.ts'
 import { fiscalYears } from '../clients/index.ts'
 import { legalGroup } from '../reports/data.ts'
 import { hgbStatement } from '../reports/service.ts'
@@ -22,7 +23,7 @@ export type Facts = z.output<typeof zFacts>
 /** What describes the firm stays from year to year; the statements of the self-declaration are made anew each year. */
 export function factsOf(db: Db, owner: Client, year: number, firm: Firm): Facts {
   const rows = db.all<{ year: number; facts: string }>("SELECT year, facts FROM energyYears WHERE clientId = ? AND year <= ? AND facts <> '{}' ORDER BY year DESC LIMIT 1", [owner.id, year])
-  const known = rows[0] ? (JSON.parse(rows[0].facts) as Facts) : null
+  const known = rows[0] ? readRow(`Angaben zur Energiesteuer ${rows[0].year}`, rows[0], (r) => JSON.parse(r.facts) as Facts) : null
   if (known && rows[0]!.year === year) return known
   return { identifier: known?.identifier ?? owner.vatId ?? '', branch: known?.branch ?? '', size: known?.size ?? null, fishery: known?.fishery ?? false, primary: known?.primary ?? firm === 'farm', young: false, covered: false, answers: {} }
 }

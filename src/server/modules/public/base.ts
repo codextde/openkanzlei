@@ -4,7 +4,8 @@ import { isA, type Side, under } from '../../../core/public/accounts.ts'
 import { type StateProfile, states } from '../../../core/public/state.ts'
 import { deemedDelivery, type Place } from '../../../core/tax/deadlines.ts'
 import type { Db } from '../../db.ts'
-import { AppError, type Client, client, type ClientCtx, type Permission } from '../../module.ts'
+import { AppError, type Client, client, type ClientCtx, type Permission, withOlderDays } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { clientSetting, type FiscalYear, fiscalYearAt, saveClientSetting } from '../clients/index.ts'
 import { getChart } from '../ledger/chart.ts'
 import type { Partner } from '../ledger/service.ts'
@@ -50,13 +51,12 @@ const zConfig = z.object({
 })
 export type Config = z.output<typeof zConfig>
 
-/** JSON of a row that may come from the file of another firm. What the form would not take counts as missing. */
+/** JSON of a row that may come from the file of another firm. What the form would not take counts as missing; text that is no JSON is named on a page and stops what is written. */
 export function stored<S extends z.ZodType>(schema: S, value: unknown, fallback: z.output<S>): z.output<S> {
-  try {
-    return schema.parse(JSON.parse(String(value)))
-  } catch {
-    return fallback
-  }
+  if (value === null || value === undefined || value === '') return fallback
+  const [row] = readRows('Angaben zu einem Vorgang', [{ value: String(value) }], (r) => ({ data: JSON.parse(r.value) as unknown }))
+  const read = row && withOlderDays(() => schema.safeParse(row.data))
+  return read?.success ? read.data : fallback
 }
 
 export const isPublic = (c: Pick<Client, 'legalForm'>): boolean => c.legalForm === 'kommune'

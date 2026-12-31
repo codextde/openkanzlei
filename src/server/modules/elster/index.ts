@@ -5,7 +5,7 @@ import { readable } from '../../../core/elster/readable.ts'
 import { allowed, getClient, visibleClients } from '../../access.ts'
 import { type Db, json } from '../../db.ts'
 import { admin, AppError, client, type Ctx, defineModule, fileResponse, firm, type Level, type RouteCtx, self, zCents, zDate, zId } from '../../module.ts'
-import { readRows } from '../../rows.ts'
+import { readRow, readRows } from '../../rows.ts'
 import { saveClientSetting } from '../clients/index.ts'
 import { requireLink } from '../documents/access.ts'
 import { getDocument, readDocument } from '../files/service.ts'
@@ -132,6 +132,7 @@ export default defineModule({
     get: self(target, (c, i) => {
       const filing = openFiling(c, i.clientId, i.id, 'read')
       const row = c.db.one<{ hints: string; checked: number }>("SELECT hints, EXISTS (SELECT 1 FROM filingLog WHERE filingId = f.id AND action = 'checked') AS checked FROM filings f WHERE id = ?", [i.id])!
+      const hints = readRow('Übermittlung', { ...filing, hints: row.hints }, (r) => json<Problem[]>(r.hints, []))
       const { xml, ...rest } = filing
       const settings = elsterSettings(c.db)
       const { name, number } = getClient(c.db, i.clientId)
@@ -143,7 +144,7 @@ export default defineModule({
         area: areaOf(filing.type),
         sendable: sendable(filing.type),
         lines: readable(filing.type, filing.version, xml),
-        problems: json<Problem[]>(row.hints, []).length || row.checked || isFiled(filing.status) ? json<Problem[]>(row.hints, []) : ownProblems(filing),
+        problems: hints.length || row.checked || isFiled(filing.status) ? hints : ownProblems(filing),
         approval: approvalState(c.db, i.id),
         needsApproval: elsterOptions(c.db, i.clientId).approval,
         log: c.db.all<{ at: string; action: string; detail: string | null; userName: string | null }>('SELECT l.at, l.action, l.detail, u.name AS userName FROM filingLog l LEFT JOIN users u ON u.id = l.userId WHERE l.filingId = ? ORDER BY l.id DESC', [i.id]),

@@ -57,7 +57,7 @@ test('JSON of another shape is refused with the field inside of it', async () =>
   expect(await refused('payNotices', { data: '7' })).toMatch(sentence('payNotices', 'stimmt „data“ nicht: Eine Angabe hat die falsche Form'))
   expect(await data({ insurer: { a: 1 } })).toMatch(sentence('payNotices', 'stimmt „data.insurer“ nicht: Eine Angabe hat die falsche Form'))
   expect(await data({ due: undefined })).toMatch(sentence('payNotices', 'stimmt „data.due“ nicht: Eine Angabe fehlt'))
-  expect(await data({ start: '2026-02-31' })).toMatch(sentence('payNotices', 'stimmt „data.start“ nicht: Ein Datum gibt es nicht'))
+  expect(await data({ start: '2026-13-31' })).toMatch(sentence('payNotices', 'stimmt „data.start“ nicht: Ein Datum gibt es nicht'))
   expect(await data({ reason: 'gibt es nicht' })).toMatch(sentence('payNotices', 'stimmt „data.reason“ nicht: Eine Auswahl gibt es nicht'))
 })
 

@@ -39,6 +39,7 @@ export function TransferConditionFields({ value: v, onChange }: { value: Transfe
         <Field label="Einigung am"><DateInput value={v.agreed} onChange={(agreed) => set({ agreed })} /></Field>
         <Field label="Anzeige eingegangen am" hint="Geld gibt es ab diesem Monat"><DateInput value={v.reported} onChange={(reported) => set({ reported })} /></Field>
         {!v.quality && <Field label="Zulassung des Trägers bis" hint="Steht im Zertifikat des Trägers"><DateInput value={v.licensedUntil} onChange={(licensedUntil) => set({ licensedUntil })} /></Field>}
+        <Field label="Abschlussbericht abgegeben am" hint="Fällig einen Monat nach dem Ende"><DateInput value={v.finished} onChange={(finished) => set({ finished })} /></Field>
       </Fields>
       <Switch checked={v.quality} onChange={(quality) => set({ quality, licensedUntil: null })} label="Der Betrieb führt die Transfergesellschaft selbst" hint="Er sichert die Qualität mit einem eigenen System" />
     </>

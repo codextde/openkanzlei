@@ -7,7 +7,7 @@ import type { Db } from '../../db.ts'
 import { AppError, type Client, client, zCents, zId, zMonth } from '../../module.ts'
 import { addFiscalYear, type FiscalYear, fiscalYear, fiscalYearAt } from '../clients/index.ts'
 import { actualRows, newPlan, yearBefore } from './planBase.ts'
-import { activePlan, type PlanRow, planResult } from './service.ts'
+import { activePlan, planData, planResult, type PlanRow } from './service.ts'
 
 export function getPlan(db: Db, clientId: number, id: number): PlanRow {
   const row = db.one<PlanRow>('SELECT * FROM businessPlans WHERE id = ? AND clientId = ?', [id, clientId])
@@ -134,7 +134,7 @@ export const planningApi = {
   plan: client('beratung:read', { id: zId }, (c, i) => {
     const { data, ...row } = getPlan(c.db, c.clientId, i.id)
     const fy = fiscalYear(c.db, c.clientId, row.fiscalYearId)
-    return { ...row, data: JSON.parse(data) as PlanData, year: fy, firstYear: monthsBetween(fy.start, fy.end) + 1, lastMonth: lastMonth(c.db, c.clientId, fy) }
+    return { ...row, data: planData({ ...row, data }), year: fy, firstYear: monthsBetween(fy.start, fy.end) + 1, lastMonth: lastMonth(c.db, c.clientId, fy) }
   }),
   createPlan: client('beratung:write', { fiscalYearId: zId.nullable(), name: name.min(1), years: z.number().int().min(1).max(5), basis: z.enum(['actual', 'forecast']), copyFrom: zId.optional() }, (c, i) => {
     let yearId = i.fiscalYearId
@@ -148,7 +148,7 @@ export const planningApi = {
     const fy = fiscalYear(c.db, c.clientId, yearId)
     const copied = i.copyFrom ? getPlan(c.db, c.clientId, i.copyFrom) : null
     if (copied && copied.fiscalYearId !== fy.id) throw new AppError('Kopieren geht nur innerhalb eines Jahres.')
-    const data = copied ? (JSON.parse(copied.data) as PlanData) : i.basis === 'forecast' ? fromForecast(c.db, c.client, fy, i.years) : newPlan(c.db, c.client, fy, i.years)
+    const data = copied ? planData(copied) : i.basis === 'forecast' ? fromForecast(c.db, c.client, fy, i.years) : newPlan(c.db, c.client, fy, i.years)
     const id = createPlan(c.db, c.clientId, fy.id, i.name, data, c.user.id)
     c.audit('create', 'plan', id, { name: i.name, year: fy.name })
     return { id }

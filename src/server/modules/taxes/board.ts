@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { colleague, getClient, known, visibleClients } from '../../access.ts'
 import { AppError, type Client, firm, zId } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { dueOf, ensureReturn, kindsIn, nameOf, refusal, zKind, zTaxYear } from './returns.ts'
 import { isEstYear } from './est.ts'
 import type { AssessmentStatus, ReturnStatus } from './states.ts'
@@ -41,7 +42,7 @@ export const boardApi = {
          FROM taxReturns r LEFT JOIN users u ON u.id = r.userId LEFT JOIN taxAssessments a ON a.id = (SELECT id FROM taxAssessments x WHERE x.returnId = r.id ORDER BY x.date DESC, x.id DESC LIMIT 1)
          WHERE r.year = ? AND r.clientId IN (${visible.join(',')}) ORDER BY r.kind = 'other', r.kind`, [i.year]),
       (r) => r.clientId)
-    const lines = clients.flatMap((k): BoardLine[] => {
+    const lines = readRows('Mandant', clients, (k): BoardLine[] => {
       const head = { clientId: k.id, clientNumber: k.number, clientName: k.name }
       const own = rows.get(k.id) ?? []
       const missing = kindsIn(c.db, k, i.year).filter((kind) => !own.some((r) => r.kind === kind) && (kind !== 'est' || isEstYear(i.year)))
@@ -52,7 +53,7 @@ export const boardApi = {
         })),
         ...missing.map((kind): BoardLine => ({ ...head, kind, name: nameOf({ kind, year: i.year, title: '' }), id: null, status: null, due: dueOf(c.db, { id: 0, clientId: k.id, kind, year: i.year, due: null }), userId: null, userName: null, total: null, payable: null, waiting: 0, approval: null, assessment: null })),
       ]
-    })
+    }).flat()
     return { rows: lines, staff: c.db.all<{ id: number; name: string }>(`SELECT id, name FROM users WHERE kind = 'staff' AND active = 1 AND ${known(c.user)} ORDER BY name`) }
   }),
   /** Starts the returns of several clients at once. */

@@ -1,6 +1,6 @@
 # Coverage, part 2: sections 6 to 16 and the complaints
 
-Checked on 30 December 2026 against `docs/research/feature-inventory.md`, by reading the code and trying pages with demo data. Three separate checks then tried about 230 rows with their own numbers.
+Checked on 31 December 2026 against `docs/research/feature-inventory.md`, by reading the code and trying pages with demo data. Three separate checks then tried about 230 rows with their own numbers.
 
 - **done**: the whole job can be done on a page of the program and is saved.
 - **partial**: something named in the row is missing. The last column says what.

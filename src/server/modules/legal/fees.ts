@@ -10,6 +10,7 @@ import type { FeeLineInput } from '../../../core/practice/fee.ts'
 import { getClient } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import { AppError, fileResponse, type RouteCtx, zDate, zId } from '../../module.ts'
+import { readRow } from '../../rows.ts'
 import { reportPdf } from '../../pdf.ts'
 import { h2, keep, small, table } from '../advisory/printKit.ts'
 import { feeSettings } from '../practice/feeData.ts'
@@ -54,7 +55,7 @@ export interface FeeView extends Omit<FeeRow, 'input'> {
 }
 function totalOf(row: Pick<FeeRow, 'kind' | 'input'>): Cents {
   const source = sourceOf(row)
-  return source ? feesOf(source).total : costRisk(JSON.parse(row.input) as CostRiskInput)[0]!.total
+  return source ? feesOf(source).total : costRisk(readRow('Gebührenrechnung', row, (r) => JSON.parse(r.input) as CostRiskInput))[0]!.total
 }
 /** A wrong combination of fees is the user's to correct. */
 function checked(row: Pick<FeeRow, 'kind' | 'input'>): void {
@@ -121,7 +122,7 @@ export function feeContent(source: FeeSource): Content[] {
   ]
 }
 function riskContent(row: FeeRow): Content[] {
-  const input = JSON.parse(row.input) as CostRiskInput
+  const input = readRow('Gebührenrechnung', row, (r) => JSON.parse(r.input) as CostRiskInput)
   const list = costRisk(input)
   return [
     { text: `Streitwert ${formatEuro(input.value)}. Was es kostet, wenn der Prozess ganz verloren geht:`, margin: [0, 0, 0, 8] },

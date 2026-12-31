@@ -9,7 +9,7 @@ import { ink, plainTable } from '../../pdf.ts'
 import type { Sheet } from '../../xlsx.ts'
 import { fiscalYear } from '../clients/index.ts'
 import { type Report, sheetContent } from './output.ts'
-import { type PlanRow, planResult } from './service.ts'
+import { planData, planResult, type PlanRow } from './service.ts'
 
 export const scenarioNames: Record<ScenarioName, string> = { base: 'Erwartet', better: 'Besser', worse: 'Schlechter' }
 const percent = (n: number | null | undefined) => (n === null || n === undefined ? '–' : `${n.toLocaleString('de-DE', { maximumFractionDigits: 1 })} %`)
@@ -46,7 +46,7 @@ function chart(r: PlanResult): string {
 /** Everything a bank wants to see of a plan: result, balance sheet and liquidity, assumptions, debts, scenarios. */
 export function planReport(db: Db, c: Client, plan: PlanRow): Report {
   const fy = fiscalYear(db, c.id, plan.fiscalYearId)
-  const d = JSON.parse(plan.data) as PlanData
+  const d = planData(plan)
   const r = planResult(db, c.id, plan)
   const first = monthsBetween(fy.start, fy.end) + 1
   const years = Array.from({ length: d.years }, (_, i) => ({ from: i === 0 ? 0 : first + (i - 1) * 12, to: first + i * 12 })).map((y) => ({ ...y, name: r.months[y.from]!.slice(0, 4) === r.months[y.to - 1]!.slice(0, 4) ? r.months[y.from]!.slice(0, 4) : `${r.months[y.from]!.slice(0, 4)}/${r.months[y.to - 1]!.slice(2, 4)}`, figures: planFigures(r, y.from, y.to) }))

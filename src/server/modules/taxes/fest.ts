@@ -1,8 +1,7 @@
-import { type Db, json } from '../../db.ts'
+import type { Db } from '../../db.ts'
 import type { Client } from '../../module.ts'
 import { fiscalYearsOf, isPartnership } from './books.ts'
 import { gewstFigures, suggest } from './corporate.ts'
-import type { Outcome } from './figures.ts'
 import { formIn, originalOf, taxedAs } from './formChange.ts'
 import { festForm, festFormFor } from './forms/fest.ts'
 import { type Data, Reader, type Suggestions, withAutomatic } from './forms/types.ts'
@@ -10,7 +9,7 @@ import { paysTradeTax } from './incomeKind.ts'
 import { festFromBooks, limitedFromBooks, partnersFromAccounts } from './partnerItems.ts'
 import { type Allocation, allocatePartners, type LimitedAccount } from './partners.ts'
 import { firstOwner, isSole, soleAssessment, soleReader } from './soleFest.ts'
-import { dataOf, findReturn, isDone, type ReturnRow } from './store.ts'
+import { dataOf, filedDataOf, filedOutcomeOf, findReturn, isDone, type ReturnRow } from './store.ts'
 
 export interface FestFigures {
   reader: Reader
@@ -18,7 +17,8 @@ export interface FestFigures {
 }
 
 function festReader(db: Db, client: Client, year: number, row: ReturnRow | null, more: (data: Data) => { entries: Record<string, string[]>; suggestions: Suggestions }): Reader {
-  if (row && isDone(row) && row.filedData) return new Reader(festForm, JSON.parse(row.filedData) as Data)
+  const filed = filedDataOf(row)
+  if (filed) return new Reader(festForm, filed)
   const data = row ? dataOf(row) : partnersFromAccounts(db, client, year)
   const [books, rest] = [festFromBooks(db, client, year), more(data)]
   return new Reader(festForm, withAutomatic(data, { ...books.entries, ...rest.entries }), { ...books.suggestions, ...rest.suggestions })
@@ -29,7 +29,7 @@ function accountsBefore(db: Db, client: Client, year: number): { accounts: Map<s
   const row = findReturn(db, client.id, year, 'fest')
   if (!row && !fiscalYearsOf(db, client.id, year).length) return null
   const assessed = Boolean(row && isDone(row))
-  const partners = (assessed ? json<Outcome | null>(row!.filedResult, null)?.partners : null) ?? festFigures(db, client, year, row).result.partners
+  const partners = filedOutcomeOf(row)?.partners ?? festFigures(db, client, year, row).result.partners
   return { accounts: new Map(partners.flatMap((p) => (p.limited ? [[p.id, p.limited] as const] : []))), assessed }
 }
 
@@ -37,8 +37,8 @@ function accountsBefore(db: Db, client: Client, year: number): { accounts: Map<s
 export function festFigures(db: Db, owner: Client, year: number, row: ReturnRow | null = findReturn(db, owner.id, year, 'fest')): FestFigures {
   const client = formIn(db, owner, year)
   if (isSole(client)) {
-    const data = row ? dataOf(row) : firstOwner(client)
-    const reader = row && isDone(row) && row.filedData ? new Reader(festFormFor(JSON.parse(row.filedData) as Data), JSON.parse(row.filedData) as Data) : soleReader(db, client, year, data)
+    const filed = filedDataOf(row)
+    const reader = filed ? new Reader(festFormFor(filed), filed) : soleReader(db, client, year, row ? dataOf(row) : firstOwner(client))
     return { reader, result: soleAssessment(reader) }
   }
   let before: ReturnType<typeof accountsBefore> = null

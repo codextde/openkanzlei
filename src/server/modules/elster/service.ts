@@ -4,6 +4,7 @@ import { elsterTaxNumber } from '../../../core/elster/taxnumber.ts'
 import { xml, type XmlNode } from '../../../core/xml.ts'
 import { type Db, json } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
+import { readRow } from '../../rows.ts'
 import { withdrawApproval } from '../portal/service.ts'
 import { type FirmProfile, getSetting } from '../system/settings.ts'
 
@@ -50,7 +51,7 @@ export const isFiled = (status: FilingStatus): boolean => status === 'accepted' 
 export const approvalRef = (filingId: number) => `filing:${filingId}`
 
 type FilingRow = Omit<Filing, 'summary' | 'corrected'> & { summary: string; corrected: number }
-export const toFiling = (row: FilingRow): Filing => ({ ...row, summary: json<[string, string][]>(row.summary, []), corrected: Boolean(row.corrected) })
+export const toFiling = (row: FilingRow): Filing => readRow('Übermittlung', row, (r) => ({ ...r, summary: json<[string, string][]>(r.summary, []), corrected: Boolean(r.corrected) }))
 const columns = 'id, clientId, type, period, version, title, xml, summary, amount, corrected, status, ticket, error, createdAt, sentAt, documentId'
 
 export function logFiling(db: Db, filingId: number, action: string, userId: number | null, detail: string | null = null): void {
