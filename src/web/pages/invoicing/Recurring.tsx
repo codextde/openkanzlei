@@ -7,8 +7,8 @@ import { api, type Out } from '../../api.ts'
 import { useCan, useClient } from '../../context.tsx'
 import { Badge, Button, Callout, Card, Combobox, confirm, DateInput, Empty, Field, Fields, Form, NumberInput, Page, Select, Sheet, Spinner, Stat, Stats, Switch, Table, TextInput } from '../../kit/index.ts'
 import { Lines, Sums } from './Lines.tsx'
-import { blankDoc, type Customer, type DocInput, pathOf, withCustomer } from './shared.tsx'
-import { emptyLine } from '~/core/einvoice/sales.ts'
+import { blankDoc, caseLabels, ConsumerHint, type Customer, type DocInput, euRatesOf, pathOf, suggestedCase, withCase, withCustomer } from './shared.tsx'
+import { emptyLine, taxCaseInfo } from '~/core/einvoice/sales.ts'
 
 type Row = Out<'invoicing', 'subscriptions'>[number]
 const intervals: Record<number, string> = { 1: 'Monatlich', 2: 'Alle zwei Monate', 3: 'Vierteljährlich', 6: 'Halbjährlich', 12: 'Jährlich' }
@@ -71,14 +71,21 @@ function Editor({ row, onClose, settings, customers, articles, lists }: { row: R
   const save = api.invoicing.saveSubscription.useMutation({ success: 'Gespeichert', onSuccess: onClose })
   const set = (change: Partial<typeof form>) => setForm({ ...form, ...change })
   const customer = customers.find((c) => c.id === doc.partnerId)
+  // The tax follows the next invoice, not the day the agreement was written.
+  const next = (d: DocInput): DocInput => ({ ...d, date: form.nextDate ?? d.date, deliveryDate: null, periodEnd: null })
+  const rates = euRatesOf(settings, customer?.country)
+  const suggestion = customer ? suggestedCase(customer, next(doc), settings, articles) : doc.taxCase
   const term = doc.dueDate ? diffDays(doc.date, doc.dueDate) : settings.termDays
   return (
     <Form id="subscription" className="grid gap-5" onSubmit={() => save.mutate({ clientId: client.id, id: row?.id, subscription: { ...form, months: form.months as 1, name: form.name.trim() || doc.lines[0]?.name || '', nextDate: form.nextDate ?? '', template: { ...doc, lines: doc.lines.filter((l) => l.name.trim()) } } })}>
       <Fields>
         <Field label="Name" hint="Nur für Sie, zum Beispiel „Wartung Hotel Adler“."><TextInput autoFocus={!row} value={form.name} onChange={(name) => set({ name })} /></Field>
-        <Field label="Kunde"><Combobox value={customer?.name ?? ''} options={customers.map((c) => ({ value: String(c.id), label: c.name, note: c.city ?? undefined }))} onChange={(v) => { const c = customers.find((x) => x.id === Number(v)); if (c) setDoc(withCustomer(doc, c, settings, articles)) }} /></Field>
+        <Field label="Kunde"><Combobox value={customer?.name ?? ''} options={customers.map((c) => ({ value: String(c.id), label: c.name, note: c.city ?? undefined }))} onChange={(v) => { const c = customers.find((x) => x.id === Number(v)); if (c) setDoc(withCase(withCustomer(doc, c, settings, articles), suggestedCase(c, next(doc), settings, articles), euRatesOf(settings, c.country))) }} /></Field>
+        <Field label="Umsatzsteuer"><Select value={doc.taxCase} options={caseLabels} onChange={(taxCase) => setDoc(withCase(doc, taxCase, rates))} /></Field>
       </Fields>
-      <Lines doc={doc} onChange={(lines) => setDoc({ ...doc, lines })} articles={articles} priceList={lists.find((l) => l.id === customer?.priceListId) ?? null} grossMaster={settings.grossPrices} ossRates={settings.euRates.find((r) => r.country === customer?.country)?.rates ?? []} />
+      {suggestion !== doc.taxCase && <Callout tone="warn" title={`Für diesen Kunden passt eher: ${taxCaseInfo[suggestion].label}`} actions={<Button size="sm" onClick={() => setDoc(withCase(doc, suggestion, rates))}>Übernehmen</Button>}>{taxCaseInfo[suggestion].hint}</Callout>}
+      {customer && <ConsumerHint customer={customer} doc={next(doc)} settings={settings} />}
+      <Lines doc={doc} onChange={(lines) => setDoc({ ...doc, lines })} articles={articles} priceList={lists.find((l) => l.id === customer?.priceListId) ?? null} grossMaster={settings.grossPrices} ossRates={rates} />
       <Sums doc={doc} />
       <p className="text-muted -mt-2">{'{Zeitraum}'} in einer Bezeichnung wird durch den Monat oder die Monate der Rechnung ersetzt.</p>
       <Fields columns={3}>

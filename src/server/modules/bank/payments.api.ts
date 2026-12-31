@@ -1,5 +1,7 @@
 import { z } from 'zod'
 import { formatDate, today } from '../../../core/dates.ts'
+import { type Abroad, isAbroad } from '../../../core/bank/abroad.ts'
+import { currencies } from '../../../core/einvoice/rules/code-lists.ts'
 import { bankOf } from '../../../core/bank/iban.ts'
 import { giroCode } from '../../../core/bank/sepa.ts'
 import { formatCents, sum } from '../../../core/money.ts'
@@ -17,8 +19,9 @@ import { formatIban } from '../../../core/checks.ts'
 import { approve, checkPayments, getPayments, isWage, mandateProblem, mandates, payee, paymentSql, paymentText, type PaymentRow, suggestions, toPayment } from './payments.ts'
 import { listPdf, requestRelease, withdrawReleases } from './releases.ts'
 import { cancelRun, earliest, exportPayments, getRun, reopenPayments, type RunRow, runTitle } from './runs.ts'
+import { recallsOf } from './recalls.ts'
 import { noteReject } from './returns.ts'
-import { insertPayment } from './service.ts'
+import { accountOf, insertPayment, type PaymentItem, refuseAbroad } from './service.ts'
 import { bankSettings } from './settings.ts'
 
 type Stored = Parameters<typeof toPayment>[0]
@@ -28,6 +31,19 @@ const paymentsOf = (db: Db, clientId: number, runId: number, payroll: boolean) =
 
 const purposes = ['supplier', 'salary', 'tax', 'social', 'customer', 'other'] as const
 const shorten = (max: number) => z.string().trim().max(max)
+
+const zPlace = (max: number) => z.string().trim().max(max)
+const zCountry = z.string().regex(/^([A-Z]{2})?$/)
+const zAbroad = z.object({ charges: z.enum(['SHA', 'OUR', 'BEN']), street: zPlace(70), zip: zPlace(16), city: zPlace(35), country: zCountry, bank: z.object({ name: zPlace(70), city: zPlace(35), country: zCountry }).nullable() })
+const zCurrency = z.enum(currencies.split(' '), 'Diese Währung gibt es nicht.')
+
+/** Where the last payment to a partner went abroad: its account is written down nowhere else. */
+function abroadBefore(db: Db, clientId: number, partner: Partner): { iban: string; bic: string | null; abroad: Abroad } {
+  const [last] = readRows('Zahlung', db.all<Stored>("SELECT * FROM bankPayments WHERE clientId = ? AND partnerId = ? AND abroad IS NOT NULL AND iban <> '' ORDER BY id DESC LIMIT 1", [clientId, partner.id]), toPayment)
+  const own = { street: partner.street ?? '', zip: partner.zip ?? '', city: partner.city ?? '', country: partner.country ?? '' }
+  if (partner.iban) return { iban: partner.iban, bic: partner.bic, abroad: { charges: last?.abroad?.charges ?? 'SHA', ...own, bank: null } }
+  return last ? { iban: last.iban, bic: last.bic, abroad: { ...last.abroad!, ...(own.city && own.country ? own : {}) } } : { iban: '', bic: partner.bic, abroad: { charges: 'SHA', ...own, bank: null } }
+}
 
 const partnerOf = (db: Db, clientId: number, id: number) => {
   const row = db.one<Partner>('SELECT * FROM partners WHERE id = ? AND clientId = ?', [id, clientId])
@@ -66,26 +82,34 @@ export const paymentsApi = {
   }),
 
   suggestions: client('bank:read', { kind: z.enum(['supplier', 'customer']), date: zDate, next: zDate }, (c, i) => suggestions(c.db, c.clientId, i.kind, i.date, i.next)),
-  /** Puts chosen open items on the payment list, one payment per partner or per invoice. */
+  /** Puts chosen open items on the payment list, one payment per partner and currency or per invoice. Invoices in another currency are paid in it: their amounts and discounts here are too. */
   payItems: client('bank:write', { kind: z.enum(['supplier', 'customer']), date: zDate, perPartner: z.boolean(), items: z.array(z.object({ entryId: zId, amount: zCents, discount: zCents.nonnegative() })).min(1).max(2000) }, (c, i) => {
     const offered = new Map(suggestions(c.db, c.clientId, i.kind, i.date, i.date).map((s) => [s.entryId, s]))
     const chosen = i.items.map((item) => {
       const s = offered.get(item.entryId)
       if (!s) throw new AppError('Einer der Posten ist inzwischen ausgeglichen.')
-      if (s.fx) throw new AppError(`${s.name}: ${s.doc1 ?? 'Der Posten'} lautet auf ${s.fx.currency}. SEPA-Zahlungen gehen nur in Euro.`)
+      if (s.fx && i.kind === 'customer') throw new AppError(`${s.name}: ${s.doc1 ?? 'Der Posten'} lautet auf ${s.fx.currency}. Lastschriften gehen nur in Euro.`)
       if (s.pending) throw new AppError(`${s.name}: ${s.doc1 ?? 'Der Posten'} steht schon auf der Zahlungsliste.`)
-      if (Math.sign(item.amount) !== Math.sign(s.open) || Math.abs(item.amount) + item.discount > Math.abs(s.open)) throw new AppError(`${s.name}: Mehr als offen lässt sich nicht zahlen.`)
+      const open = s.fx?.open ?? s.open
+      if (Math.sign(item.amount) !== Math.sign(open) || Math.abs(item.amount) + item.discount > Math.abs(open)) throw new AppError(`${s.name}: Mehr als offen lässt sich nicht zahlen.`)
       return { ...item, s }
     })
-    const groups = Map.groupBy(chosen, (x) => (i.perPartner ? x.s.account : `${x.entryId}`))
+    const groups = Map.groupBy(chosen, (x) => (i.perPartner ? `${x.s.account}:${x.s.fx?.currency ?? 'EUR'}` : `${x.entryId}`))
     const ids = [...groups.values()].map((list) => {
       const { s } = list[0]!
       const partner = partnerOf(c.db, c.clientId, s.partnerId!)
       const amount = sum(list.map((x) => x.amount))
       if (amount <= 0) throw new AppError(`${partner.name}: Die Gutschriften sind höher als die Rechnungen.`)
-      if (!partner.iban) throw new AppError(`${partner.name}: In den Stammdaten fehlt die IBAN.`)
-      const items = list.map((x) => ({ entryId: x.entryId, amount: x.amount, discount: x.discount, doc1: x.s.doc1 }))
-      return insertPayment(c.db, c.clientId, { kind: i.kind === 'supplier' ? 'transfer' : 'debit', purpose: i.kind, name: partner.name, iban: partner.iban, bic: partner.bic, amount, text: paymentText(items, partner.customerNumber), date: i.date, partnerId: partner.id, items }, c.user.id)
+      const currency = s.fx?.currency ?? 'EUR'
+      if (!partner.iban && !s.fx) throw new AppError(`${partner.name}: In den Stammdaten fehlt die IBAN.`)
+      const share = (x: (typeof list)[number], part: number) => (x.s.fx ? Math.round((x.s.open * part) / x.s.fx.open) : part)
+      const items = list.map<PaymentItem>((x) => {
+        const discount = share(x, x.discount)
+        return { entryId: x.entryId, amount: share(x, x.amount + Math.sign(x.amount) * x.discount) - Math.sign(x.amount) * discount, discount, doc1: x.s.doc1, ...(x.s.fx && { fx: x.amount }) }
+      })
+      const common = { purpose: i.kind, name: partner.name, amount, text: paymentText(list.map((x) => ({ ...x, doc1: x.s.doc1 })), partner.customerNumber), date: i.date, partnerId: partner.id, items }
+      if (i.kind === 'supplier' && isAbroad(currency, partner.iban ?? '')) return insertPayment(c.db, c.clientId, { kind: 'transfer', ...common, currency, ...abroadBefore(c.db, c.clientId, partner) }, c.user.id)
+      return insertPayment(c.db, c.clientId, { kind: i.kind === 'supplier' ? 'transfer' : 'debit', ...common, iban: partner.iban!, bic: partner.bic }, c.user.id)
     })
     c.audit('create', 'bankPayment', ids[0] ?? null, { ids })
     return { ids }
@@ -108,7 +132,7 @@ export const paymentsApi = {
   }),
   savePayment: client(
     'bank:write',
-    { id: zId.optional(), kind: z.enum(['transfer', 'debit']), purpose: z.enum(purposes), name: shorten(70).min(1, 'Name fehlt'), iban: shorten(42), bic: shorten(11).nullable().optional(), amount: zCents.positive('Betrag fehlt'), text: shorten(140), date: zDate, partnerId: zId.nullable().optional(), account: z.string().regex(/^\d{4,9}$/).nullable().optional() },
+    { id: zId.optional(), kind: z.enum(['transfer', 'debit']), purpose: z.enum(purposes), name: shorten(70).min(1, 'Name fehlt'), iban: shorten(42), bic: shorten(11).nullable().optional(), amount: zCents.positive('Betrag fehlt'), text: shorten(140), date: zDate, partnerId: zId.nullable().optional(), account: z.string().regex(/^\d{4,9}$/).nullable().optional(), currency: zCurrency.default('EUR'), abroad: zAbroad.nullable().default(null) },
     (c, { id, ...p }) => {
       mayTouch(c, [p])
       if (!id) {
@@ -118,10 +142,12 @@ export const paymentsApi = {
       }
       const [before] = editable(chosen(c, [id]))
       if (p.partnerId) partnerOf(c.db, c.clientId, p.partnerId)
-      // Another amount no longer matches the invoices one by one.
-      const items = before!.amount === p.amount ? before!.items : before!.items.length === 1 ? [{ ...before!.items[0]!, amount: p.amount, discount: 0 }] : []
+      refuseAbroad(p)
+      // Another amount no longer matches the invoices one by one, and an invoice is paid in its own currency.
+      const [only, ...more] = before!.currency === p.currency ? before!.items : []
+      const items = before!.amount === p.amount && before!.currency === p.currency ? before!.items : only && more.length === 0 ? [only.fx ? { ...only, amount: Math.round((only.amount * p.amount) / only.fx), fx: p.amount, discount: 0 } : { ...only, amount: p.amount, discount: 0 }] : []
       withdrawReleases(c.db, c.clientId, [before!])
-      c.db.update('bankPayments', id, { ...p, iban: p.iban.replace(/\s/g, '').toUpperCase(), bic: p.bic || bankOf(p.iban)?.bic || null, items: JSON.stringify(items), status: 'open', createdBy: c.user.id })
+      c.db.update('bankPayments', id, { ...p, iban: accountOf(p), bic: p.bic?.toUpperCase() || bankOf(p.iban)?.bic || null, abroad: p.abroad && JSON.stringify(p.abroad), items: JSON.stringify(items), status: 'open', createdBy: c.user.id })
       c.db.run('UPDATE bankPayments SET approvedAt = NULL, approvedBy = NULL, approvedHash = NULL, releaseRef = NULL, note = NULL, fourEyes = MAX(fourEyes, ?) WHERE id = ?', [bankSettings(c.client).fourEyes, id])
       c.audit('update', 'bankPayment', id, { before, after: p })
       return { id }
@@ -170,7 +196,7 @@ export const paymentsApi = {
   ),
   run: client('bank:read', { id: zId }, (c, i) => {
     const seen = split(paymentsOf(c.db, c.clientId, i.id, c.can('lohn:read')), c.can('lohn:read'))
-    return { run: getRun(c.db, c.clientId, i.id), payments: seen.rows, wages: seen.hidden }
+    return { run: getRun(c.db, c.clientId, i.id), payments: seen.rows, wages: seen.hidden, recalls: recallsOf(c.db, c.clientId, i.id, c.user.id) }
   }),
   cancelRun: client('bank:commit', { id: zId, note: shorten(200).default('Datei zurückgenommen') }, (c, i) => {
     cancelRun(c.db, c.clientId, i.id, i.note, c.user.id)

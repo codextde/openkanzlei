@@ -1,7 +1,7 @@
 import { Copy, Mail } from 'lucide-react'
 import { Button, toast } from '../../kit/index.ts'
 
-const copy = (text: string) => void navigator.clipboard.writeText(text).then(() => toast('Kopiert'), () => toast('Kopieren geht hier nicht. Bitte markieren und von Hand kopieren.', 'bad'))
+export const copy = (text: string) => void navigator.clipboard.writeText(text).then(() => toast('Kopiert'), () => toast('Kopieren geht hier nicht. Bitte markieren und von Hand kopieren.', 'bad'))
 
 /** A link that is shown once. */
 export const LinkBox = ({ link, hint, onMail, mailing }: { link: string; hint: string; onMail?: () => void; mailing?: boolean }) => (

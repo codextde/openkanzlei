@@ -33,15 +33,32 @@ export async function dailyRates(db: Db): Promise<void> {
   await ensureRates(db, currenciesInUse(db), today())
 }
 
-/** What is still open of invoices in another currency, in that currency; the same share as in euro. */
+/** What payments in the currency of the invoice have settled of it. A cent can be more than a yen, so this cannot be computed back from the euro. */
+function paidIn(db: Db, entryIds: number[]): Map<number, { euro: number; fx: number }> {
+  const side = (item: 'debitId' | 'creditId', other: 'debitId' | 'creditId') =>
+    `SELECT i.entryId, m.amount, e.origin, CASE WHEN e.currency = o.currency THEN 1.0 * e.fxAmount * m.amount / ABS(x.amount) END AS fx
+     FROM opItems i JOIN entries o ON o.id = i.entryId JOIN opMatches m ON m.${item} = i.id AND m.until IS NULL JOIN opItems x ON x.id = m.${other} JOIN entries e ON e.id = x.entryId WHERE i.state = 'live' AND i.entryId IN (SELECT value FROM json_each($ids))`
+  const rows = db.all<{ entryId: number; amount: number; origin: string | null; fx: number | null }>(`${side('debitId', 'creditId')} UNION ALL ${side('creditId', 'debitId')}`, { ids: JSON.stringify(entryIds) })
+  return new Map([...Map.groupBy(rows, (r) => r.entryId)].flatMap(([entryId, list]) => {
+    // The exchange difference is booked with its payment and has no currency.
+    const quoted = new Set(list.flatMap((r) => (r.fx === null ? [] : r.origin)))
+    return list.every((r) => r.fx !== null || (r.origin !== null && quoted.has(r.origin))) ? [[entryId, { euro: list.reduce((n, r) => n + r.amount, 0), fx: Math.round(list.reduce((n, r) => n + (r.fx ?? 0), 0)) }] as const] : []
+  }))
+}
+
+/** What is still open of invoices in another currency, in that currency; the same share as in euro where the payments do not name it. */
 export function foreignOpen(db: Db, items: Pick<OpenItem, 'entryId' | 'amount' | 'open'>[]): Map<number, { currency: string; open: number }> {
   const rows = new Map(
     db.all<{ id: number; currency: string; fxAmount: number }>("SELECT id, currency, fxAmount FROM entries WHERE id IN (SELECT value FROM json_each(?)) AND currency <> 'EUR' AND fxAmount > 0", [JSON.stringify(items.map((i) => i.entryId))]).map((r) => [r.id, r]),
   )
+  const paid = paidIn(db, items.filter((i) => rows.has(i.entryId) && i.open !== i.amount).map((i) => i.entryId))
   return new Map(
     items.flatMap((i) => {
       const row = rows.get(i.entryId)
-      return row && i.amount ? [[i.entryId, { currency: row.currency, open: Math.sign(i.open) * Math.round((row.fxAmount * Math.abs(i.open)) / Math.abs(i.amount)) }]] : []
+      if (!row || !i.amount) return []
+      const known = paid.get(i.entryId)
+      const exact = known && known.euro === Math.abs(i.amount - i.open) && known.fx < row.fxAmount ? row.fxAmount - known.fx : null
+      return [[i.entryId, { currency: row.currency, open: Math.sign(i.open) * (exact ?? Math.round((row.fxAmount * Math.abs(i.open)) / Math.abs(i.amount))) }]]
     }),
   )
 }

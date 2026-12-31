@@ -13,6 +13,7 @@ import { fileFolders, fileOf, logAccess } from './files.ts'
 import { sniff } from '../../../core/fileKind.ts'
 import { joinerPdf, joinerUpload } from './joiners.ts'
 import { leaveApi, leaveNotice } from './leaveApi.ts'
+import { jobFeed, jobHead, openingApi } from './openings.ts'
 import { overviewApi } from './overview.ts'
 import { own, type Person, person } from './people.ts'
 import { planningApi } from './planning.ts'
@@ -70,8 +71,10 @@ function receiptFile(c: RouteCtx, clientId: number, tripId: number, id: number):
 
 export default defineModule({
   migrations: hrSchema,
-  api: { ...overviewApi, ...leaveApi, ...timeApi, ...tripApi, ...fileApi, ...selfApi, ...retentionApi, ...applicantApi, ...trainingApi, ...talkApi, ...planningApi },
+  api: { ...overviewApi, ...leaveApi, ...timeApi, ...tripApi, ...fileApi, ...selfApi, ...retentionApi, ...applicantApi, ...openingApi, ...trainingApi, ...talkApi, ...planningApi },
   jobs: [{ name: 'applicants', every: 24 * 60, run: (db) => void eraseOldApplicants(db) }],
+  heads: { '/stelle/:token': jobHead },
+  publicRoutes: { 'GET /hr/stellen/:file': jobFeed },
   routes: {
     'GET /hr/file/:clientId/:employeeId/:id': (c) => {
       const client = staff(c)

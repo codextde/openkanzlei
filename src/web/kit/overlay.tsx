@@ -52,7 +52,7 @@ export function Dialog({ open, onClose, title, hint, children, footer, size = 'm
       <div className="flex flex-col max-h-[calc(100dvh-26px)]">
         <Head title={title} hint={hint} onClose={onClose} />
         <div className="relative px-5 pb-5 overflow-y-auto">{children}</div>
-        {footer && <footer className="flex justify-end gap-2 px-5 py-3 border-t border-line">{footer}</footer>}
+        {footer && <footer className="flex flex-wrap justify-end gap-2 px-5 py-3 border-t border-line">{footer}</footer>}
       </div>
     </dialog>
   )
@@ -67,7 +67,7 @@ export function Sheet({ open, onClose, title, hint, children, footer, size = 'md
       <div className="flex flex-col h-full">
         <Head title={title} hint={hint} onClose={onClose} />
         <div className="relative flex-1 px-5 pb-6 overflow-y-auto">{children}</div>
-        {footer && <footer className="flex justify-end gap-2 px-5 py-3 border-t border-line">{footer}</footer>}
+        {footer && <footer className="flex flex-wrap justify-end gap-2 px-5 py-3 border-t border-line">{footer}</footer>}
       </div>
     </dialog>
   )

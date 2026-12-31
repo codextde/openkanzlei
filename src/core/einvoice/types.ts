@@ -99,6 +99,8 @@ export interface Invoice {
   payment: Payment
   /** Why nothing is taxed; a standard text per category when missing. */
   exemptionReason?: Text
+  /** Its code from the VATEX list, where one fits. */
+  exemptionCode?: Text
   note?: Text
   /** Tax in euros when the invoice is in another currency (BT-111). */
   taxInEuro?: Cents | null

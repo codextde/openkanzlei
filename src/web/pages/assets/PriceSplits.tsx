@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Building2, FileText, Pencil, Plus } from 'lucide-react'
 import { Link } from 'wouter'
-import type { PriceSplit } from '~/core/assets/priceSplit.ts'
+import { type PriceSplit, splitRule } from '~/core/assets/priceSplit.ts'
 import { formatDate } from '~/core/dates.ts'
 import { formatEuro } from '~/core/money.ts'
 import { api, type Out } from '../../api.ts'
@@ -88,7 +88,7 @@ function SplitSheet({ split: s, onClose }: { split: Split; onClose: () => void }
       <div className="grid grid-cols-1 gap-5">
         <SplitResult result={s.result} price={s.input.price} open />
         {s.landId && s.buildingId && <p>Im Verzeichnis: <Link className="text-accent" href={`/anlagen?anlage=${s.landId}`}>Grund und Boden</Link> und <Link className="text-accent" href={`/anlagen?anlage=${s.buildingId}`}>Gebäude</Link></p>}
-        <Callout tone="plain">Die Rechnung ist eine Schätzung. Eine Aufteilung im Kaufvertrag geht vor, wenn sie die wirklichen Werte trifft. Bei Zweifeln hilft ein Gutachten.</Callout>
+        <Callout tone="plain">Die Rechnung ist eine Schätzung. {splitRule(s.input.contract)}</Callout>
       </div>
       {dialog === 'edit' && <PriceSplitForm split={s} onClose={() => setDialog(null)} onSaved={() => setDialog(null)} />}
       {dialog === 'apply' && <ApplyDialog split={s} onClose={() => setDialog(null)} />}

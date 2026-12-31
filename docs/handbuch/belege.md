@@ -50,6 +50,7 @@ Jeder Mandant kann ein eigenes Postfach haben, zum Beispiel für Rechnungen sein
 
 - Es holt alle zehn Minuten die ungelesenen E-Mails und markiert sie als gelesen. Gelöscht wird im Postfach nichts.
 - Eine E-Mail ohne Anhang legt es nur dann in den Eingang, wenn sie von der Adresse des Mandanten, eines Ansprechpartners oder einer Person mit Zugang kommt. Alle anderen speichert es nicht, sie gelten im Postfach aber als gelesen. Nehmen Sie deshalb ein eigenes Postfach oder einen eigenen Ordner für Belege.
+- Der Mailserver darf im Internet oder im Netz der Kanzlei stehen, aber nicht auf dem Rechner, auf dem OpenKanzlei läuft.
 
 ### Häufige Fehler
 
@@ -238,6 +239,7 @@ Der Verlauf am Dokument zeigt jede Stufe mit Person, Zeitpunkt und Bemerkung. Di
 ### Häufige Fehler
 
 - **Der Umlauf startet nicht.** In einer Stufe dürfen zu wenige Personen das Dokument sehen. Prüfen Sie Rechte und Beschränkung.
+- **Ein Umlauf fehlt in der Liste.** Er gilt nur für einen Mandanten, dessen Dokumente Sie nicht sehen dürfen.
 - **Der Umlauf ist vorzeitig zu Ende.** Jemand hat „Zurückgeben“ gewählt. Die Bemerkung nennt den Grund. Starten Sie ihn danach neu.
 
 ## Zugriff auf einzelne Dokumente beschränken

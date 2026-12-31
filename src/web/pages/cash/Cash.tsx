@@ -123,7 +123,9 @@ const duties: [title: string, text: string][] = [
   ['Nichts überschreiben', 'Nach dem Tagesabschluss bleibt jede Zeile stehen. Fehler werden storniert und neu eingetragen, mit Grund.'],
   ['Nur Bargeld', 'Kartenzahlungen sind kein Bargeld. Aus Z-Berichten nimmt das Programm sie sofort wieder heraus und führt sie getrennt.'],
   ['Elektronische Kassen', 'Sie brauchen eine TSE, geben für jeden Verkauf einen Beleg aus und sind dem Finanzamt innerhalb eines Monats zu melden (§ 146a AO). OpenKanzlei ist keine Registrierkasse und enthält keine TSE.'],
-  ['Unangekündigter Besuch', 'Bei einer Kassennachschau (§ 146b AO) genügen das Kassenbuch als PDF und der letzte DSFinV-K-Export Ihrer Kasse.'],
+  ['Kassenpflicht ab 2028', 'Wer im Jahr mehr als 100.000 € Gesamtumsatz und mindestens 12.000 € Umsatz in bar hat, muss eine elektronische Kasse mit TSE nutzen. Waren die Grenzen 2026 überschritten, gilt das ab dem 1. Januar 2028. Kommt das erstmals 2027 oder später vor, gilt es ab dem 1. Juli des folgenden Jahres (§ 146b AO, Art. 97 § 101a EGAO).'],
+  ['Höchstens 10.000 € bar ab Juli 2027', 'Wer mit Waren handelt oder Leistungen erbringt, darf ab dem 10. Juli 2027 höchstens 10.000 € in bar zahlen oder annehmen, auch in Teilbeträgen (Art. 80 der Verordnung (EU) 2024/1624). Was darüber bar bezahlt wird, ist keine Betriebsausgabe (§ 4 Abs. 5 Satz 1 Nr. 14 EStG).'],
+  ['Unangekündigter Besuch', 'Bei einer Kassennachschau (§ 146d AO, bis Ende 2026 § 146b AO) genügen das Kassenbuch als PDF und der letzte DSFinV-K-Export Ihrer Kasse.'],
 ]
 const Duties = ({ onClose }: { onClose: () => void }) => (
   <Dialog open title="Was das Gesetz bei Bargeld verlangt" onClose={onClose} footer={<Button look="primary" onClick={onClose}>Schließen</Button>}>

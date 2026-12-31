@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { fileColumn, fileFinder } from '../../../core/exchange/csvMaster.ts'
-import { type CsvSheet, readSheet } from '../../../core/exchange/csvTable.ts'
+import { type CsvSheet, readBook, readSheet } from '../../../core/exchange/csvTable.ts'
 import { isDatev, readDatev } from '../../../core/exchange/datevFile.ts'
 import { isIndex, readIndex, readTable } from '../../../core/exchange/gdpduRead.ts'
 import { isTextTable } from '../../../core/exchange/postingTexts.ts'
@@ -35,7 +35,7 @@ function recognise(file: Incoming): { kind: ImportKind; info: ImportInfo; sort: 
       throw error
     }
   }
-  if (/\.(xlsx?|ods)$/i.test(file.name)) return { kind: 'unknown', info: { why: 'Excel-Dateien bitte als CSV speichern und dann hier einlesen.' }, sort: '' }
+  if (/\.(xls|xlsb|ods)$/i.test(file.name)) return { kind: 'unknown', info: { why: 'Dieses Format von Tabellen lässt sich hier nicht lesen. Bitte in Excel als .xlsx speichern.' }, sort: '' }
   let sheet: CsvSheet | null
   try {
     sheet = /\.(csv|txt|asc)$/i.test(file.name) ? readSheet(fromBytes(file.bytes)) : null
@@ -43,13 +43,15 @@ function recognise(file: Incoming): { kind: ImportKind; info: ImportInfo; sort: 
     if (error instanceof FormatError) return { kind: 'unknown', info: { why: error.message }, sort: '' }
     throw error
   }
-  if (!sheet) return { kind: 'unknown', info: { why: 'Diese Datei ist weder im DATEV-Format noch eine Tabelle (CSV) mit Überschriften.' }, sort: '' }
-  return { kind: isTextTable(sheet.header) ? 'texts' : (kindOfTable(sheet.header) ?? 'csvBookings'), info: tableInfo(sheet), sort: '' }
+  if (!sheet) return { kind: 'unknown', info: { why: 'Diese Datei ist weder im DATEV-Format noch eine Tabelle (Excel oder CSV) mit Überschriften.' }, sort: '' }
+  return { kind: kindOf(sheet), info: tableInfo(sheet), sort: '' }
 }
+const kindOf = (sheet: CsvSheet): ImportKind => (isTextTable(sheet.header) ? 'texts' : (kindOfTable(sheet.header) ?? 'csvBookings'))
 export const tableInfo = (sheet: CsvSheet): ImportInfo => ({ rows: sheet.rows.length, columns: sheet.header, examples: sheet.rows.slice(0, 4) })
 
 const isDocument = (name: string) => /\.(pdf|jpe?g|png|tiff?|xml)$/i.test(name)
-const isTable = (name: string) => /\.(csv|txt|asc)$/i.test(name) && !/lies.?mich|readme/i.test(name)
+const isBook = (name: string) => /\.xls[xm]$/i.test(name)
+const isTable = (name: string) => /\.(csv|txt|asc|xls[xm])$/i.test(name) && !/lies.?mich|readme/i.test(name)
 const mb = 1024 * 1024
 /** Tables are read into memory, so one may not be larger than this. */
 const tableLimit = 80 * mb
@@ -75,7 +77,7 @@ function lookInto(shelf: Shelf, file: Incoming, budget: ZipBudget, depth = 0): F
   const nested: Found[] = []
   for (const f of content) {
     if (taken.has(f.name) || isIndex(f.name)) continue
-    if (isTable(f.name)) tables.push(store(shelf, { name: f.name, bytes: f.bytes() }))
+    if (isTable(f.name)) tables.push(...store(shelf, { name: f.name, bytes: f.bytes() }))
     else if (/\.zip$/i.test(f.name) && depth < 2) nested.push(...lookInto(shelf, { name: f.name.split('/').at(-1)!, bytes: f.bytes() }, budget, depth + 1))
   }
   // An archive medium: one of the tables says what the files are.
@@ -94,15 +96,30 @@ function lookInto(shelf: Shelf, file: Incoming, budget: ZipBudget, depth = 0): F
     tables = tables.filter((t) => t !== table && !names.has(t.name))
     const mapping: Mapping<string> = tableKinds.documents.guess(table.info.columns!)
     for (const key of Object.keys(mapping)) if (mapping[key] === file) delete mapping[key]
-    Object.assign(found, { info: { ...found.info, columns: table.info.columns, list: { sha: table.sha, name: table.name, gobd: table.info.gobd } }, mapping: { ...mapping, file } })
+    Object.assign(found, { info: { ...found.info, columns: table.info.columns, list: { sha: table.sha, name: table.name, gobd: table.info.gobd, sheet: table.info.sheet } }, mapping: { ...mapping, file } })
   }
   return [...tables, ...nested, found]
 }
-const store = (shelf: Shelf, file: Incoming): Found => ({ name: file.name.split('/').at(-1)!.slice(0, 200), sha: shelf.save(file.bytes), ...recognise(file) })
+function store(shelf: Shelf, file: Incoming): Found[] {
+  const name = file.name.split('/').at(-1)!.slice(0, 200)
+  if (!isBook(file.name)) return [{ name, sha: shelf.save(file.bytes), ...recognise(file) }]
+  const unknown = (why: string): Found[] => [{ name, sha: shelf.save(file.bytes), kind: 'unknown', info: { why }, sort: '' }]
+  try {
+    const sheets = readBook(file.bytes)
+    if (!sheets?.length) return unknown(sheets ? 'In der Datei ist keine Tabelle mit Überschriften.' : 'Diese Datei ist keine Arbeitsmappe von Excel.')
+    // Every sheet can hold something else, so each one is looked at and taken over by itself.
+    // It is kept as it was read: a small workbook can take half a minute, and the server looks at the table again and again.
+    return sheets.map(({ name: sheet, ...table }) => ({ name: sheets.length > 1 ? `${name}, Blatt ${sheet}` : name, sha: shelf.save(new TextEncoder().encode(JSON.stringify(table))), kind: kindOf(table), info: { ...tableInfo(table), sheet }, sort: '' }))
+  } catch (error) {
+    if (error instanceof FormatError || error instanceof ZipError) return unknown(error.message)
+    throw error
+  }
+}
 
 /** The table of a file, of a data set with an index.xml, or the list that came with documents. */
 export function sheetIn(read: (sha: string) => Uint8Array, i: { sha: string; info: ImportInfo }): CsvSheet {
-  const { sha, gobd } = i.info.list ?? { sha: i.sha, gobd: i.info.gobd }
+  const { sha, gobd, sheet } = i.info.list ?? { sha: i.sha, gobd: i.info.gobd, sheet: i.info.sheet }
+  if (sheet !== undefined) return JSON.parse(new TextDecoder().decode(read(sha))) as CsvSheet
   return gobd ? readTable(readIndex(read(gobd.index)).tables.find((t) => t.url === gobd.url)!, read(sha)) : readSheet(fromBytes(read(sha)))!
 }
 
@@ -116,14 +133,14 @@ export function lookThrough(upload: Incoming[]): Looked {
   const shelf = new Shelf()
   const budget = zipBudget(250)
   for (const file of upload) {
-    if (isZip(file.bytes) && !/\.(xlsx|docx|ods)$/i.test(file.name)) {
+    if (isZip(file.bytes) && !/\.(xls[xm]|docx|ods)$/i.test(file.name)) {
       try {
         found.push(...lookInto(shelf, file, budget))
       } catch (error) {
         throw error instanceof ZipError ? new FormatError(`${file.name}: ${error.message}`) : error
       }
     } else if (/\.(pdf|jpe?g|png|tiff?)$/i.test(file.name)) throw new FormatError('Einzelne Belege gehören in die Belegablage. Hier geht ein ZIP mit allen Belegen.')
-    else found.push(store(shelf, file))
+    else found.push(...store(shelf, file))
   }
   return { found, files: shelf.files }
 }

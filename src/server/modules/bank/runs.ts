@@ -1,4 +1,5 @@
 import { formatDate, today } from '../../../core/dates.ts'
+import { abroadTransfers } from '../../../core/bank/abroad.ts'
 import { creditTransfers, directDebits, type SepaGroup, sepaId } from '../../../core/bank/sepa.ts'
 import { addBankDays, bankDay } from '../../../core/bank/target.ts'
 import { isCreditorId } from '../../../core/einvoice/ids.ts'
@@ -18,10 +19,12 @@ export interface RunRow {
   clientId: number
   bankAccountId: number
   kind: 'transfer' | 'debit'
-  scheme: 'CORE' | 'B2B' | null
+  /** AXZ: payments outside of SEPA. */
+  scheme: 'CORE' | 'B2B' | 'AXZ' | null
   messageId: string
   date: string
   amount: number
+  currency: string
   count: number
   collective: number
   /** Booked against Geldtransit when the file was made. */
@@ -40,7 +43,7 @@ export function getRun(db: Db, clientId: number, id: number): RunRow {
   return row
 }
 
-const localTime = () => {
+export const localTime = () => {
   const now = new Date()
   const text = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin', dateStyle: 'short', timeStyle: 'medium' }).format(now).replace(' ', 'T')
   const offset = Math.round((Date.parse(`${text}Z`) - Math.floor(now.getTime() / 1000) * 1000) / 3_600_000)
@@ -50,7 +53,7 @@ const localTime = () => {
 /** First day the bank can still carry it out: transfers the same day, direct debits one bank day ahead (Anlage 3, 2.2.2). */
 export const earliest = (kind: PaymentRow['kind']) => (kind === 'transfer' ? bankDay(today()) : addBankDays(today(), 1))
 
-/** Makes the files for the bank: approved payments of one kind, grouped by day; CORE and B2B debits need a file each. */
+/** Makes the files for the bank: approved payments of one kind, grouped by day; CORE and B2B debits need a file each, payments abroad one per currency. */
 export function exportPayments(db: Db, client: Client, ids: number[], bankAccountId: number, userId: number | null): number[] {
   return db.tx(() => {
     const list = getPayments(db, client.id, ids)
@@ -65,21 +68,24 @@ export function exportPayments(db: Db, client: Client, ids: number[], bankAccoun
     }
     withdrawReleases(db, client.id, list)
     const signed = new Map(mandates(db, client.id).map((m) => [m.partnerId, m]))
-    const schemeOf = (p: PaymentRow) => (p.kind === 'transfer' ? null : signed.get(p.partnerId!)!.scheme)
+    const schemeOf = (p: PaymentRow) => (p.abroad ? 'AXZ' : p.kind === 'transfer' ? null : signed.get(p.partnerId!)!.scheme)
     // Wages get a file of their own, which only people with the right for payroll can open.
-    const files = Map.groupBy(list, (p) => `${p.kind}:${schemeOf(p) ?? ''}:${isWage(p)}`)
+    const files = Map.groupBy(list, (p) => `${p.kind}:${schemeOf(p) ?? ''}:${p.currency}:${isWage(p)}`)
     return [...files.values()].map((part) => makeFile(db, client, part, bankAccountId, schemeOf(part[0]!), signed, userId))
   })
 }
 
 function makeFile(db: Db, client: Client, list: PaymentRow[], bankAccountId: number, scheme: RunRow['scheme'], signed: Map<number, ReturnType<typeof mandates>[number]>, userId: number | null): number {
   const account = getBankAccount(db, client.id, bankAccountId)
-  if (account.currency !== 'EUR') throw new AppError(`Das Bankkonto ${account.name} wird in ${account.currency} geführt. SEPA-Zahlungen gehen nur von einem Eurokonto.`)
+  const { kind, currency } = list[0]!
+  const abroad = scheme === 'AXZ'
+  if (!abroad && account.currency !== 'EUR') throw new AppError(`Das Bankkonto ${account.name} wird in ${account.currency} geführt. SEPA-Zahlungen gehen nur von einem Eurokonto.`)
   if (account.trust) throw new AppError(`${account.name} ist ein Anderkonto. Von dort gehen hier keine Zahlungen hinaus.`)
   if (!account.iban) throw new AppError(`Beim Bankkonto ${account.name} fehlt die IBAN.`)
-  const { kind } = list[0]!
   if (kind === 'debit' && !isCreditorId(client.creditorId ?? '')) throw new AppError('Für Lastschriften braucht der Mandant eine Gläubiger-Identifikationsnummer der Bundesbank. Sie steht in den Stammdaten.')
-  const settings = bankSettings(client)
+  const wishes = bankSettings(client)
+  // One sum for payments abroad needs an agreement with the bank. In another currency nobody knows the euro before the statement.
+  const settings = abroad ? { collective: false, booking: currency === 'EUR' && account.currency === 'EUR' ? wishes.booking : 'statement' } : wishes
   const first = earliest(kind)
   const day = today().replaceAll('-', '').slice(2)
   const count = db.value<number>('SELECT COUNT(*) FROM bankRuns WHERE clientId = ? AND messageId LIKE ?', [client.id, `OK${client.number}-${day}-%`])!
@@ -95,7 +101,7 @@ function makeFile(db: Db, client: Client, list: PaymentRow[], bankAccountId: num
     // Wages always go as one sum, so that nobody reads single amounts in the statement.
     collective: settings.collective || block[0]!.purpose === 'salary',
     category: block[0]!.purpose === 'salary' ? 'SALA' : null,
-    scheme: scheme ?? undefined,
+    scheme: scheme === 'AXZ' ? undefined : scheme ?? undefined,
     sequence: kind === 'debit' ? sequence(block[0]!) : undefined,
     payments: block.map((p) => {
       const partner = p.partnerId ? partners.get(p.partnerId) : undefined
@@ -103,15 +109,18 @@ function makeFile(db: Db, client: Client, list: PaymentRow[], bankAccountId: num
       return { name: p.name, iban: p.iban, bic: p.bic, amount: p.amount, text: p.text, endToEndId: endToEnd(p), address: partner, mandate: mandate?.ref ? { ref: mandate.ref, date: mandate.date! } : undefined }
     }),
   }))
-  const build = kind === 'transfer' ? creditTransfers : directDebits
-  const xml = build({ messageId, createdAt: localTime(), owner: { name: account.holder ?? client.name, iban: account.iban, bic: account.bic }, creditorId: client.creditorId?.replace(/\s/g, ''), groups })
+  const head = { messageId, createdAt: localTime() }
+  const owner = { name: account.holder ?? client.name, iban: account.iban, bic: account.bic, currency: account.currency }
+  const xml = abroad
+    ? abroadTransfers({ ...head, owner, groups: groups.map((g, index) => ({ ...g, payments: blocks[index]!.map((p) => ({ endToEndId: endToEnd(p), amount: p.amount, currency, name: p.name, account: p.iban, bic: p.bic, bank: p.abroad!.bank, address: p.abroad!, charges: p.abroad!.charges, text: p.text })) })) })
+    : (kind === 'transfer' ? creditTransfers : directDebits)({ ...head, owner, creditorId: client.creditorId?.replace(/\s/g, ''), groups })
   const amount = sum(list.map((p) => p.amount))
   const documentId = saveDocument(db, {
     clientId: client.id, name: `${messageId}.xml`, mime: 'application/xml', bytes: new TextEncoder().encode(xml), kind: isWage(list[0]!) ? 'payroll' : 'bank', status: 'filed', folder: 'Zahlungsdateien', source: 'payments', userId,
-    title: `${kind === 'transfer' ? 'Überweisungen' : 'Lastschriften'} ${messageId}`, number: messageId, date: today(), amount,
+    title: `${abroad ? 'Auslandszahlungen' : kind === 'transfer' ? 'Überweisungen' : 'Lastschriften'} ${messageId}`, number: messageId, date: today(), amount, ...(currency !== 'EUR' && { currency }),
   })
   const transit = settings.booking === 'transit'
-  const runId = db.insert('bankRuns', { clientId: client.id, bankAccountId, kind, scheme, messageId, date: groups[0]!.date, amount, count: list.length, collective: settings.collective, transit, documentId, createdAt: new Date().toISOString(), createdBy: userId })
+  const runId = db.insert('bankRuns', { clientId: client.id, bankAccountId, kind, scheme, messageId, date: groups[0]!.date, amount, currency, count: list.length, collective: settings.collective, transit, documentId, createdAt: new Date().toISOString(), createdBy: userId })
   for (const [index, block] of blocks.entries()) for (const p of block) db.update('bankPayments', p.id, { status: 'exported', runId, groupId: groups[index]!.id, date: groups[index]!.date, endToEndId: sepaId(endToEnd(p)), note: null })
   if (transit) bookTransit(db, client, getPayments(db, client.id, list.map((p) => p.id)), userId)
   return runId
@@ -138,17 +147,18 @@ export function takeBack(db: Db, clientId: number, entryId: number, userId: numb
   else reverseEntry(db, clientId, entryId, { userId })
 }
 
-/** Refused or recalled payments are open again; what was booked for them goes back. */
-export function reopenPayments(db: Db, clientId: number, ids: number[], note: string, userId: number | null = null): void {
+/** Refused or recalled payments are open again; what was booked for them goes back. `answered`: the bank itself said that it did not carry them out. */
+export function reopenPayments(db: Db, clientId: number, ids: number[], note: string, userId: number | null = null, answered = false): void {
   db.tx(() => {
     const cut = new Set<string>()
     for (const p of getPayments(db, clientId, ids)) {
       if (p.status === 'paid') throw new AppError(`${payee(p)}: Die Zahlung ist schon auf dem Kontoauszug.`)
       if (p.status !== 'exported') continue
+      if (!answered && p.recallId && db.value('SELECT 1 FROM bankRecalls WHERE id = ? AND result IS NULL AND transactionId IS NULL', [p.recallId])) throw new AppError(`${payee(p)}: Die Lastschrift ist zurückgerufen und die Bank hat noch nicht geantwortet. Bitte zuerst beim Rückruf eintragen, ob sie ihn ausgeführt hat.`)
       const booked = db.all<{ id: number }>('SELECT id FROM entries e WHERE clientId = ? AND origin = ? AND NOT EXISTS (SELECT 1 FROM entries r WHERE r.reversalOf = e.id)', [clientId, transitOrigin(p)])
       for (const e of booked) takeBack(db, clientId, e.id, userId)
       if (booked.length && isWage(p)) cut.add(p.groupId!)
-      db.run("UPDATE bankPayments SET status = 'open', approvedAt = NULL, approvedBy = NULL, approvedHash = NULL, releaseRef = NULL, runId = NULL, groupId = NULL, endToEndId = NULL, transactionId = NULL, note = ? WHERE id = ?", [note, p.id])
+      db.run("UPDATE bankPayments SET status = 'open', approvedAt = NULL, approvedBy = NULL, approvedHash = NULL, releaseRef = NULL, recallId = NULL, runId = NULL, groupId = NULL, endToEndId = NULL, transactionId = NULL, note = ? WHERE id = ?", [note, p.id])
     }
     // What is left of a sum of wages is booked again.
     for (const groupId of cut) {
@@ -165,4 +175,4 @@ export function cancelRun(db: Db, clientId: number, id: number, note: string, us
   db.update('bankRuns', id, { cancelledAt: new Date().toISOString(), note })
 }
 
-export const runTitle = (run: Pick<RunRow, 'kind' | 'date' | 'messageId'>) => `${run.kind === 'transfer' ? 'Überweisungen' : 'Lastschriften'} zum ${formatDate(run.date)}`
+export const runTitle = (run: Pick<RunRow, 'kind' | 'date' | 'messageId' | 'scheme'>) => `${run.scheme === 'AXZ' ? 'Auslandszahlungen' : run.kind === 'transfer' ? 'Überweisungen' : 'Lastschriften'} zum ${formatDate(run.date)}`

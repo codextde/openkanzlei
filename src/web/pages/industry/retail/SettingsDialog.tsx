@@ -33,7 +33,7 @@ export function SettingsDialog({ shop, part, onClose }: { shop: Shop; part: 'acc
           <>
             <Fields>
               <Field label="Steuersatz für Verkäufe im Inland" hint="Wenn die Datei keinen nennt"><Select value={s.rate} onChange={(rate) => set({ rate })} options={[{ value: 19 as const, label: '19 %' }, { value: 7 as const, label: '7 %' }]} /></Field>
-              <Field label="Verkäufe an Verbraucher in anderen EU-Ländern" hint="Bis 10.000 € netto im Jahr gilt deutsche Steuer, wenn nicht darauf verzichtet wurde (§ 3c Abs. 4 UStG)">
+              <Field label="Verkäufe an Verbraucher in anderen EU-Ländern" hint={shop.waiver ? `${shop.waiver.until ? `Vom ${formatDate(shop.waiver.from)} bis ${formatDate(shop.waiver.until)}` : `Ab ${formatDate(shop.waiver.from)}`} immer die Steuer des Ziellandes: angemeldet zum One-Stop-Shop (§ 3f UStG)` : 'Bis 10.000 € netto im Jahr gilt deutsche Steuer, wenn nicht darauf verzichtet wurde (§ 3f UStG)'}>
                 <Select value={s.oss === null ? '' : s.oss ? 'oss' : 'de'} empty="Noch nicht festgelegt" onChange={(v) => set({ oss: v === 'oss' ? true : v === 'de' ? false : null })} options={{ oss: 'Steuer des Ziellandes (OSS)', de: 'Deutsche Steuer' }} />
               </Field>
               <Field label="Auszahlungen warten auf"><AccountInput only="ledger" value={s.transit} onChange={(transit) => set({ transit })} /></Field>

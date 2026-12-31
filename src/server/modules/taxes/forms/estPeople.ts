@@ -21,7 +21,7 @@ export const family: Topic = {
       id: 'child', title: 'Kinder', list: 'Kind', name: 'firstName', form: 'Kind',
       fields: [
         text('firstName', 'Vorname'), date('birthDate', 'Geburtsdatum'), text('taxId', 'Identifikationsnummer'), number('months', 'Monate mit Kindergeld', { hint: 'Leer heißt: das ganze Jahr', once: true }),
-        select('share', 'Freibetrag', { full: 'Ganz', half: 'Zur Hälfte (anderer Elternteil außerhalb)' }), money('childcare', 'Kinderbetreuung', { hint: 'Kita, Hort, Tagesmutter, ohne Essen; nur mit Rechnung und Überweisung' }), money('schoolFees', 'Schulgeld'),
+        select('share', 'Freibetrag', { full: 'Ganz', half: 'Zur Hälfte (anderer Elternteil außerhalb)' }, { hint: 'Wohnt das Kind außerhalb von EU und EWR, kann weniger zustehen (§ 32 Abs. 6 Satz 4 EStG). Das kürzt das Programm nicht' }), money('childcare', 'Kinderbetreuung', { hint: 'Kita, Hort, Tagesmutter, ohne Essen; nur mit Rechnung und Überweisung' }), money('schoolFees', 'Schulgeld'),
         number('training', 'Monate auswärts in Ausbildung', { hint: 'Volljährig und nicht mehr zu Hause', once: true }), number('alone', 'Monate allein mit dem Kind', { hint: 'Entlastungsbetrag für Alleinerziehende', once: true }), number('degree', 'Grad der Behinderung'), toggle('helpless', 'Hilflos oder blind (Merkzeichen H, Bl)'),
       ],
     },

@@ -81,6 +81,7 @@ export async function importArchive(db: Db, client: Client, files: Input[], plan
   const done = new Map<number, ArchiveResult['accounts'][number]>()
   let documents = 0
   let skipped = 0
+  const unsure: ArchiveOverview['problems'] = []
   const problems = await each(files, (file, content) => {
     if ('pdf' in content) {
       if (filePdf(db, client, file, accounts, userId)) documents++
@@ -90,6 +91,7 @@ export async function importArchive(db: Db, client: Client, files: Input[], plan
     skipped += content.statements.length - wanted.length
     const targets = wanted.map((s) => accounts.find(isFor(s))!)
     for (const [i, s] of db.tx(() => storeStatements(db, client, file, wanted, targets, { userId, archiveBefore: plan.from })).entries()) {
+      if (s.unsure) unsure.push(...s.problems.map((error) => ({ file: file.name, error })))
       const row = done.get(s.accountId) ?? { id: s.accountId, name: s.account, statements: 0, lines: 0, archived: 0 }
       row.statements++
       row.lines += s.added
@@ -97,6 +99,7 @@ export async function importArchive(db: Db, client: Client, files: Input[], plan
       done.set(s.accountId, row)
     }
   })
+  problems.push(...unsure)
   for (const [id, { name }] of done) {
     setStart(db, id, plan.from)
     for (const s of checkChain(db, id)) if (s.short) problems.push({ file: `${name}, Auszug vom ${formatDate(s.toDate!)}`, error: s.gap! })

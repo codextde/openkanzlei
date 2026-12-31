@@ -11,6 +11,6 @@ export const shapes: Shapes = { ...books, ...payroll, ...office, ...trade, ...se
 /** Plain text in columns whose name holds JSON in another table, and a state the program only compares as a text. */
 export const noJson = new Set([
   'amlChecks.owners', 'auditRuns.state', 'bankAccounts.holder', 'buildCertificates.office', 'buildPartners.office', 'costRunLines.receiver', 'documentValues.value', 'dutyFiles.content', 'filingAssessments.delivery', 'hrAbsences.certificate',
-  'hrTalks.review', 'legalMatters.court', 'legalMatters.summary', 'legalMessages.recipient', 'payAccidentProofs.office', 'payFiles.receiver', 'payLevyClaims.kept', 'payLevyClaims.record', 'payRecurring.months', 'postItems.delivery',
+  'hrTalks.review', 'legalMatters.court', 'legalMatters.summary', 'legalMessages.recipient', 'marginBookings.buyer', 'marginSales.buyer', 'payAccidentProofs.office', 'payFiles.receiver', 'payLevyClaims.kept', 'payLevyClaims.record', 'payRecurring.months', 'postItems.delivery',
   'publicBudgets.report', 'publicGoods.buyer', 'publicMortgages.entry', 'researchProjects.certificate', 'returnDemands.delivery', 'svSent.record', 'taxAssessments.delivery', 'taxFieldDocuments.taken', 'tillTransactions.data',
 ])

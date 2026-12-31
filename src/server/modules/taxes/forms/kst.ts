@@ -94,7 +94,7 @@ export const kstForm: FormDef = {
         },
         {
           id: 'participation', title: 'Beteiligungen', list: 'Beteiligung', name: 'name', form: 'GK',
-          fields: [text('name', 'Gesellschaft'), select('kind', 'Art', { dividend: 'Dividende', saleGain: 'Gewinn aus Verkauf', loss: 'Verlust oder Abschreibung' }), money('amount', 'Betrag im Ergebnis'), number('share', 'Beteiligung am 1. Januar in %', { hint: 'Unter 10 % sind Dividenden steuerpflichtig' })],
+          fields: [text('name', 'Gesellschaft'), select('kind', 'Art', { dividend: 'Dividende', saleGain: 'Gewinn aus Verkauf', loss: 'Verlust oder Abschreibung' }), money('amount', 'Betrag im Ergebnis'), number('share', 'Beteiligung am 1. Januar in %', { hint: 'Unter 10 % sind Dividenden steuerpflichtig' }), toggle('eu', 'Sitz in einem anderen EU-Staat', { hint: 'Ab 10 % sind Dividenden dann auch bei der Gewerbesteuer frei (§ 9 Nr. 7 Satz 3 GewStG)', when: (v) => (v.kind ?? 'dividend') === 'dividend' })],
         },
         {
           id: 'exempt', title: 'Weitere Korrekturen', form: 'GK',

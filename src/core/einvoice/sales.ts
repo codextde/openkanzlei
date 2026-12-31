@@ -44,7 +44,8 @@ interface TaxCaseInfo {
   text?: string
   en?: string
   kind: Tax['kind']
-  code: VatCode
+  /** null: the tax follows from the margin and is not on the invoice. */
+  code: VatCode | null
   skr03: string
   skr04: string
 }
@@ -55,30 +56,37 @@ export const taxCases = {
   reverse: { label: 'Kunde schuldet die Steuer (§ 13b UStG)', hint: 'Bauleistungen an Bauunternehmen, Gebäudereinigung, Schrott, Metalle.', text: 'Steuerschuldnerschaft des Leistungsempfängers.', en: 'Reverse charge: the recipient is liable for VAT.', kind: 'AE', code: 'RC13BAUS', skr03: '8337', skr04: '4337' },
   eu: { label: 'Lieferung an ein Unternehmen in der EU', hint: 'Waren gehen in ein anderes EU-Land, der Kunde hat eine USt-IdNr.', text: 'Steuerfreie innergemeinschaftliche Lieferung.', en: 'VAT-exempt intra-Community supply.', kind: 'K', code: 'EUL', skr03: '8125', skr04: '4125' },
   euService: { label: 'Dienstleistung an ein Unternehmen in der EU', hint: 'Zum Beispiel Beratung oder Software, der Kunde hat eine USt-IdNr.', text: 'Steuerschuldnerschaft des Leistungsempfängers.', en: 'Reverse charge: the recipient is liable for VAT.', kind: 'AE', code: 'EUS', skr03: '8336', skr04: '4336' },
-  oss: { label: 'Verkauf an Privatkunden in der EU (OSS)', hint: 'Mit dem Steuersatz des Landes, gemeldet über den One-Stop-Shop. Bis 10.000 € im Jahr gilt deutsche Umsatzsteuer.', kind: 'S', code: 'OSS', skr03: '8320', skr04: '4320' },
+  oss: { label: 'Verkauf an Privatkunden in der EU (OSS)', hint: 'Mit dem Steuersatz des Landes, gemeldet über den One-Stop-Shop. Bis 10.000 € im Jahr gilt deutsche Umsatzsteuer, ab 2027 nur noch ohne Anmeldung zum One-Stop-Shop (§ 3f UStG).', kind: 'S', code: 'OSS', skr03: '8320', skr04: '4320' },
+  ioss: { label: 'Import an Privatkunden in der EU (IOSS)', hint: 'Die Ware kommt direkt von außerhalb der EU, bis 150 € je Sendung, und Sie sind für den Import-One-Stop-Shop registriert. Es gilt der Steuersatz des Landes.', kind: 'S', code: 'IOSS', skr03: '8320', skr04: '4320' },
   export: { label: 'Ausfuhr in ein Land außerhalb der EU', hint: 'Waren gehen zum Beispiel in die Schweiz. Heben Sie den Ausfuhrnachweis auf.', text: 'Steuerfreie Ausfuhrlieferung.', en: 'VAT-exempt export delivery.', kind: 'G', code: 'DRITT', skr03: '8120', skr04: '4120' },
+  margin: { label: 'Differenzbesteuerung (§ 25a UStG)', hint: 'Gebrauchtes, Kunst und Antiquitäten, die Sie ohne Umsatzsteuer eingekauft haben. Versteuert wird nur der Unterschied zum Einkaufspreis.', kind: 'E', code: null, skr03: '8193', skr04: '4138' },
+  travel: { label: 'Reiseleistung (§ 25 UStG)', hint: 'Reisen mit eingekauften Leistungen wie Hotel oder Flug. Versteuert wird nur Ihre Marge.', kind: 'E', code: null, skr03: '8193', skr04: '4138' },
   abroad: { label: 'Dienstleistung an Kunden außerhalb der EU', hint: 'In Deutschland nicht steuerbar (§ 3a Abs. 2 UStG).', text: 'Nicht im Inland steuerbare Leistung.', en: 'Not subject to German VAT.', kind: 'O', code: 'NSTB', skr03: '8338', skr04: '4338' },
 } satisfies Record<string, TaxCaseInfo>
 export type TaxCase = keyof typeof taxCases
 export const taxCaseInfo: Record<TaxCase, TaxCaseInfo> = taxCases
 
+/** Taxed with the rate of the customer's country. */
+export const foreignRate = (taxCase: TaxCase): boolean => taxCase === 'oss' || taxCase === 'ioss'
 /** Rates to choose from; null when lines carry no tax. */
-export const ratesFor = (taxCase: TaxCase, ossRates: number[] = []): number[] | null => (taxCase === 'domestic' ? [19, 7, 0] : taxCase === 'oss' ? ossRates : null)
+export const ratesFor = (taxCase: TaxCase, ossRates: number[] = []): number[] | null => (taxCase === 'domestic' ? [19, 7, 0] : foreignRate(taxCase) ? ossRates : null)
 export const taxOf = (taxCase: TaxCase, rate: number): Tax => {
   const { kind } = taxCaseInfo[taxCase]
   if (kind !== 'S') return { kind, rate: 0 }
   return rate === 0 && taxCase === 'domestic' ? { kind: 'Z', rate: 0 } : { kind: 'S', rate }
 }
 /** Tax code and standard revenue account of a line. */
-export function revenueOf(taxCase: TaxCase, rate: number, chart: 'skr03' | 'skr04'): { code: VatCode; account: string } {
+export function revenueOf(taxCase: TaxCase, rate: number, chart: 'skr03' | 'skr04'): { code: VatCode | null; account: string } {
   if (taxCase === 'domestic' && rate === 7) return { code: 'UST7', account: chart === 'skr03' ? '8300' : '4300' }
   if (taxCase === 'domestic' && rate === 0) return { code: 'UST0PV', account: chart === 'skr03' ? '8290' : '4290' }
   const info = taxCaseInfo[taxCase]
   return { code: info.code, account: info[chart] }
 }
 
-/** The likely case from where the customer sits. A person may choose another one. */
-export function suggestTaxCase(o: { smallBusiness: boolean; country: string; vatId?: string | null; service: boolean }): TaxCase {
+/** The likely case from where the customer sits. A person may choose another one. `waived`: the threshold of 10,000 euros does not count (§ 3f UStG). */
+export function suggestTaxCase(o: { smallBusiness: boolean; country: string; vatId?: string | null; service: boolean; waived?: boolean }): TaxCase {
+  // Taxed in the country of the customer, where § 19 UStG exempts nothing.
+  if (o.waived && !o.service && !o.vatId && o.country !== 'DE' && euCountries.includes(o.country)) return 'oss'
   if (o.smallBusiness) return 'small'
   if (o.country === 'DE') return 'domestic'
   if (euCountries.includes(o.country)) return o.vatId ? (o.service ? 'euService' : 'eu') : 'domestic'
@@ -102,6 +110,9 @@ export interface SalesLine {
   costCenter: string | null
   /** Line of the order this one fulfils, for the quantities still open. */
   rootLineId: number | null
+  /** Piece of the register under § 25a UStG, trip under § 25 UStG. */
+  marginItemId?: number | null
+  marginTripId?: number | null
 }
 export interface SalesSums {
   lines: SalesLine[]

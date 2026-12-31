@@ -65,9 +65,25 @@ Im Blatt stehen die Reiter „Überblick“, „Verlauf“, „Personen“, „G
 2. Beantworten Sie „Worum ging es?“ und „Mit wem?“. Wählen Sie Art und Datum.
 3. Schalten Sie „Wiedervorlage“ ein, wenn Sie nachfassen wollen. Nennen Sie Tag und Person.
 
-Mit Wiedervorlage entsteht eine Aufgabe unter [Aufgaben](/aufgaben). Der „Verlauf“ zeigt außerdem Briefe, Rundschreiben und Rechnungen in einer Reihe. Notizen aller Mandanten stehen in der [Mandantenliste](/mandanten) unter „Notizen“. Dort suchen Sie auch und filtern mit „Nur mit offener Wiedervorlage“.
+Mit Wiedervorlage entsteht eine Aufgabe unter [Aufgaben](/aufgaben). Der „Verlauf“ zeigt außerdem Briefe, E-Mails, Rundschreiben und Rechnungen in einer Reihe. Notizen aller Mandanten stehen in der [Mandantenliste](/mandanten) unter „Notizen“. Dort suchen Sie auch und filtern mit „Nur mit offener Wiedervorlage“.
 
 Der Mandant sieht Notizen nicht. Ändern und löschen kann sie nur, wer sie geschrieben hat, und die Kanzleileitung.
+
+### E-Mails im Verlauf
+
+1. Öffnen Sie [Mein Zugang](/ich/zugang) und klicken Sie bei „E-Mails im Verlauf der Mandanten“ auf „Postfach verbinden“.
+2. Tragen Sie Server, Benutzername und Passwort ein und wählen Sie, ab welchem Tag das Programm liest. Klicken Sie auf „Prüfen und speichern“.
+3. Alle zehn Minuten kommen neue E-Mails dazu. „Jetzt lesen“ holt sie sofort.
+
+In den Verlauf kommt nur, was von einer Adresse des Mandanten, eines Ansprechpartners oder einer Person mit Zugang stammt oder dorthin geht. Von allem anderen liest das Programm nur die Kopfzeilen und speichert nichts. E-Mails, die der Absender als persönlich oder privat gekennzeichnet hat, bleiben auch draußen. Im Postfach ändert sich nichts, Ungelesenes bleibt ungelesen.
+
+- Eine E-Mail im Verlauf sieht jeder in der Kanzlei, der den Mandanten in der Kanzleiorganisation sehen darf. Der Mandant sieht sie nicht. Sie liegt als Dokument im Ordner „E-Mails“.
+- Mit „Nur für mich sichtbar“ blenden Sie eine E-Mail aus Ihrem Postfach für alle anderen aus. Sie fehlt dann auch im Datenauszug der Kanzleileitung. Hat ein Kollege dieselbe E-Mail im Verlauf, bleibt sie sichtbar. Adressen, die nie erscheinen sollen, tragen Sie in den Einstellungen ein.
+- Jede Person entscheidet für ihr Postfach selbst. Schalten Sie „E-Mails in den Verlauf übernehmen“ aus oder klicken Sie auf „Trennen“, kommt nichts Neues dazu. Was schon da ist, bleibt. Endet Ihr Zugang oder Ihr Recht für die Kanzleiorganisation, löscht das Programm die Zugangsdaten.
+- Der Mailserver darf im Internet oder im Netz der Kanzlei stehen, aber nicht auf dem Rechner, auf dem OpenKanzlei läuft.
+- Steht eine Adresse bei mehreren Mandanten, erscheint die E-Mail bei allen. Sie liegt bei einem davon, und nur wer diesen sehen darf, sieht sie.
+- Anforderungen von Unterlagen und Auswertungen, die das Programm an den Mandanten mailt, stehen von selbst im Verlauf, ebenso E-Mails aus dem Postfach für [Belege](/m/:id/belege).
+- Microsoft 365 lässt keine Anmeldung mit Passwort zu. Solche Postfächer lassen sich nicht verbinden.
 
 ## Rundschreiben per E-Mail schicken
 

@@ -89,7 +89,7 @@ export function ArchiveDialog({ onClose }: { onClose: () => void }) {
           </div>
         )}
         {found.accounts.length > 0 && <Field label="Umsätze zum Buchen anbieten ab" hint="Ältere Umsätze kommen ins Archiv: Sie lassen sich suchen und ansehen, zählen aber nicht als offen."><DateInput className="w-36!" value={from} onChange={(d) => d && setFrom(d)} /></Field>}
-        {found.documents > 0 && <p className="text-muted">Auszüge als PDF kommen zu den Belegen in den Ordner Kontoauszüge. Ihre Umsätze werden nicht gelesen.</p>}
+        {found.documents > 0 && <p className="text-muted">{found.documents === 1 ? 'Eine PDF-Datei kommt' : `${found.documents} PDF-Dateien kommen`} nur zu den Belegen in den Ordner Kontoauszüge: Ihre Umsätze sind nicht sicher zu lesen. Unter Bank, Auszüge einlesen, sehen Sie sie einzeln durch.</p>}
         <Problems list={found.problems} />
       </Form>
     </Dialog>
@@ -98,7 +98,7 @@ export function ArchiveDialog({ onClose }: { onClose: () => void }) {
     <Dialog open onClose={onClose} title="Archiv einlesen" hint="Ältere Auszüge vieler Konten auf einmal">
       <div className="grid gap-4">
         <DropZone busy={busy} onFiles={(list) => void look(list)} accept=".zip,.xml,.sta,.mta,.mt940,.940,.txt,.pdf,.c53,.c52,.c54" />
-        <p className="text-muted">Am einfachsten als ZIP mit CAMT, MT940 und PDF, höchstens 60 MB auf einmal. Unterordner stören nicht. Bevor etwas gespeichert wird, sehen Sie, welche Konten darin stecken.</p>
+        <p className="text-muted">Am einfachsten als ZIP mit CAMT, MT940 und PDF, höchstens 60 MB auf einmal. Aus PDF-Dateien kommen die Umsätze, wenn die Summe aufgeht. Unterordner stören nicht. Bevor etwas gespeichert wird, sehen Sie, welche Konten darin stecken.</p>
       </div>
     </Dialog>
   )

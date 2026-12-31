@@ -131,6 +131,11 @@ export default defineModule({
      CREATE INDEX clientGroupMembersByClient ON clientGroupMembers(clientId);
      CREATE TABLE clientGroupAccess (groupId INTEGER NOT NULL REFERENCES clientGroups(id) ON DELETE CASCADE, userId INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, perms TEXT NOT NULL DEFAULT '{}', PRIMARY KEY (groupId, userId));`,
     intakeSchema,
+    // Groups for the people of a client. The rights of each member stand in clientAccess all the same; the group writes them there. Open invitations keep the number of a group, so none is given out twice.
+    `CREATE TABLE peopleGroups (
+       id INTEGER PRIMARY KEY AUTOINCREMENT, clientId INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE, name TEXT NOT NULL, perms TEXT NOT NULL, approve INTEGER NOT NULL DEFAULT 0, createdAt TEXT NOT NULL, createdBy INTEGER);
+     CREATE UNIQUE INDEX peopleGroupsByName ON peopleGroups(clientId, name);
+     ALTER TABLE clientAccess ADD COLUMN groupId INTEGER REFERENCES peopleGroups(id) ON DELETE SET NULL;`,
   ],
   api: {
     ...groupApi,

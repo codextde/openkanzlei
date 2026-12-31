@@ -85,6 +85,7 @@ function FormTab({ d, mayWrite, onAdd, onEdit }: { d: View; mayWrite: boolean; o
 }
 
 function CompareTab({ d }: { d: View }) {
+  const old = d.compare.reduce((t, c) => t + c.old, 0)
   return (
     <>
       <Card flush className="overflow-hidden">
@@ -96,6 +97,7 @@ function CompareTab({ d }: { d: View }) {
         ]} />
       </Card>
       <Muted>Bis zu einem Euro je Voranmeldung sind Rundung: Der Vordruck schneidet Cent ab, in jedem Zeitraum für sich. Größere Unterschiede stammen aus Buchungen nach der Abgabe.</Muted>
+      {old > 0 && <Muted>In Kennzahl 45 fehlen {formatWhole(old)} €, weil das Programm bis Version 0.4.0 die ausländische Steuer im One-Stop-Shop bei Rechnungen doppelt abgezogen hat. Die Steuer ändert sich dadurch nicht. Die abgegebenen Voranmeldungen bleiben, die Jahreserklärung enthält den richtigen Betrag.</Muted>}
     </>
   )
 }

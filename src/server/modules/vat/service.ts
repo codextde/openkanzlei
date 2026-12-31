@@ -2,16 +2,18 @@ import { today } from '../../../core/dates.ts'
 import { standardNr } from '../../../core/ledger/types.ts'
 import type { State } from '../../../core/tax/est.ts'
 import { vatReturn } from '../../../core/tax/deadlines.ts'
-import { type VatCode, vatRules } from '../../../core/vat/codes.ts'
+import { isOssCode, type VatCode, vatRules } from '../../../core/vat/codes.ts'
 import { sum } from '../../../core/money.ts'
+import { taxedTrips } from '../../../core/vat/margin.ts'
 import { computeVat, contributions, type VatFigures, vatForm, type VatSum } from '../../../core/vat/form.ts'
-import { ossSplit } from '../../../core/vat/oss.ts'
+import { type OssScheme, ossSchemes, type OssSpan, ossWaiver } from '../../../core/vat/oss.ts'
 import { parsePeriod, periodLabel, periodRange, periodsOf, type Rhythm } from '../../../core/vat/periods.ts'
 import { type Db, json } from '../../db.ts'
 import { AppError, type Client, type Ctx } from '../../module.ts'
 import { readRow } from '../../rows.ts'
 import { clientSetting } from '../clients/index.ts'
 import { type Chart, getChart } from '../ledger/chart.ts'
+import { inGermanReturn, ossPostings, takenTwice } from './ossSales.ts'
 
 /** VAT options of a client. */
 export interface VatSettings {
@@ -26,6 +28,18 @@ export interface VatSettings {
   share: Record<string, number>
   /** How often the customers' VAT numbers are confirmed; firm: as set for the whole firm. */
   idCheck: 'firm' | CheckRhythm
+  /** Registrations for the schemes of the One-Stop-Shop that want a return in every period. */
+  oss?: Partial<Record<OssScheme, OssRegistration>>
+  /** Somebody has said that the client is not registered for the EU scheme; without it the program asks. */
+  noOss?: boolean
+}
+export interface OssRegistration {
+  /** IOSS number or the number of the non-EU scheme; empty for the EU scheme, which goes by the VAT number. */
+  number: string
+  from: string
+  until: string | null
+  /** Representative in the EU with its number (§ 18k Abs. 1 UStG). */
+  intermediary: string | null
 }
 export type CheckRhythm = 'off' | 'month' | 'quarter' | 'year'
 export const vatSettings = (client: Client): VatSettings =>
@@ -68,8 +82,13 @@ export interface VatRow extends VatSum {
   name: string
   /** Bad debts: also reported in Kz 50. */
   badDebt: boolean
+  /** Tax out of a margin: § 25a UStG or, for trips, § 25 UStG. */
+  scheme: 'goods' | 'travel' | null
+  /** One-Stop-Shop: foreign tax that version 0.4.0 took off once more. */
+  twice?: number
 }
 interface RawRow {
+  scheme: 'travel' | null
   month: string
   account: string
   code: VatCode | null
@@ -109,6 +128,8 @@ export function joinedNames(db: Db, client: Client, sees: Sees): string[] {
 /** The books of a client and those that join its return. */
 const allBooks = (db: Db, client: Client): { client: Client; repeats: string | null }[] => [{ client, repeats: null }, ...join.books(db, client)]
 const newOnly = '($repeats IS NULL OR e.origin IS NULL OR e.origin NOT LIKE $repeats)'
+/** Foreign tax that leaves the revenue, or comes back with a cancellation, is no turnover. */
+const noForeignTax = "COALESCE((SELECT o.origin FROM entries o WHERE o.id = e.reversalOf), e.origin, '') NOT LIKE 'oss:%'"
 
 const scope = `p.clientId = $clientId AND p.date BETWEEN $from AND $to AND p.phase <> 'open' AND p.book IN ('all','hgb')`
 const inYears = `p.fiscalYearId IN (SELECT id FROM fiscalYears WHERE clientId = $clientId AND start <= $to AND "end" >= $from)`
@@ -122,8 +143,8 @@ function rowsOf(db: Db, client: Client, from: string, to: string, annual: boolea
   const chart = getChart(db, client)
   const direct = directAccounts(chart)
   const params = { clientId: client.id, from, to, repeats }
-  const group = 'GROUP BY month, p.account, p.vatCode, p.vatRole'
-  const select = 'SELECT substr(p.date, 1, 7) AS month, p.account, p.vatCode AS code, p.vatRole AS role, SUM(p.vatBase) AS base, SUM(p.credit - p.debit) AS tax FROM postings p JOIN entries e ON e.id = p.entryId'
+  const group = 'GROUP BY month, p.account, p.vatCode, p.vatRole, scheme'
+  const select = `SELECT substr(p.date, 1, 7) AS month, CASE WHEN e.origin GLOB '${taxedTrips}' THEN 'travel' END AS scheme, p.account, p.vatCode AS code, p.vatRole AS role, SUM(p.vatBase) AS base, SUM(p.credit - p.debit) AS tax FROM postings p JOIN entries e ON e.id = p.entryId`
   const settled = quote(settlementAccounts(chart).all)
   const rows = [
     ...db.all<RawRow>(`${select} WHERE ${scope} AND p.vatCode IS NOT NULL AND p.vatRole <> 'pending' AND ${newOnly} ${group}`, params),
@@ -133,36 +154,26 @@ function rowsOf(db: Db, client: Client, from: string, to: string, annual: boolea
       { ...params, annual },
     ),
   ]
-  const small = client.vatMethod === 'none' && repeats === null ? db.all<RawRow>(`${select} WHERE ${scope} AND ${inYears} AND p.vatCode IS NULL AND p.account IN (${quote(turnoverAccounts(chart))}) AND ${newOnly} ${group}`, params) : []
+  const small = client.vatMethod === 'none' && repeats === null ? db.all<RawRow>(`${select} WHERE ${scope} AND ${inYears} AND p.vatCode IS NULL AND p.account IN (${quote(turnoverAccounts(chart))}) AND ${noForeignTax} AND ${newOnly} ${group}`, params) : []
+  const margin = chart.std(client.chart === 'skr03' ? '8191' : '4136')
   // Sales under the One-Stop-Shop are booked with the foreign tax in the price; the return wants the net amount.
-  const foreign = new Map<string, number>()
-  if (rows.some((r) => r.code === 'OSS')) for (const s of ossPostings(db, client, from, to)) foreign.set(`${s.date.slice(0, 7)}|${s.account}`, (foreign.get(`${s.date.slice(0, 7)}|${s.account}`) ?? 0) + ossSplit(s.gross, s.rate ?? 0).tax)
+  const foreign = new Map<string, { tax: number; twice: number }>()
+  if (rows.some((r) => isOssCode(r.code))) {
+    for (const s of ossPostings(db, client, from, to)) {
+      const key = `${s.date.slice(0, 7)}|${s.account}|${s.code}`
+      const before = foreign.get(key) ?? { tax: 0, twice: 0 }
+      foreign.set(key, { tax: before.tax + s.base - inGermanReturn(s), twice: before.twice + takenTwice(s) })
+    }
+  }
   return [
     ...rows.map((r) => {
       const account = chart.get(r.account)
-      const base = r.code === 'OSS' ? r.base - (foreign.get(`${r.month}|${r.account}`) ?? 0) : r.base
-      return { ...r, base, name: account?.name ?? r.account, badDebt: (account as { ustvaInfo?: string } | undefined)?.ustvaInfo === '50', ...(r.code ? {} : direct.get(r.account)) }
+      const abroad = foreign.get(`${r.month}|${r.account}|${r.code}`)
+      return { ...r, base: r.base - (abroad?.tax ?? 0), twice: abroad?.twice, name: account?.name ?? r.account, badDebt: (account as { ustvaInfo?: string } | undefined)?.ustvaInfo === '50', scheme: r.scheme ?? (r.account === margin ? ('goods' as const) : null), ...(r.code ? {} : direct.get(r.account)) }
     }),
-    ...small.map((r) => ({ ...r, code: 'KU' as const, role: 'base' as const, base: r.tax, tax: 0, name: chart.get(r.account)?.name ?? r.account, badDebt: false })),
+    ...small.map((r) => ({ ...r, code: 'KU' as const, role: 'base' as const, base: r.tax, tax: 0, name: chart.get(r.account)?.name ?? r.account, badDebt: false, scheme: null })),
   ]
 }
-
-export interface OssPosting {
-  entryId: number
-  date: string
-  account: string
-  country: string | null
-  rate: number | null
-  gross: number
-  doc1: string | null
-  text: string | null
-}
-export const ossPostings = (db: Db, client: Client, from: string, to: string): OssPosting[] =>
-  db.all<OssPosting>(
-    `SELECT p.entryId, p.date, p.account, e.country, e.vatRate AS rate, p.vatBase AS gross, e.doc1, e.text FROM postings p JOIN entries e ON e.id = p.entryId
-     WHERE ${scope} AND p.vatCode = 'OSS' ORDER BY p.date, p.id`,
-    { clientId: client.id, from, to },
-  )
 
 export const badDebtsOf = (rows: VatRow[]): number => rows.reduce((t, r) => t - (r.badDebt ? r.base : 0), 0)
 
@@ -224,9 +235,18 @@ export function vatFigures(db: Db, client: Client, periods: string[], inputReduc
       const own = sumsFor(rows, period)
       const year = parsePeriod(period).year
       const last = period === `${year}-12` && client.vatExtension
-      return [period, computeVat(year, own, { badDebts: badDebtsOf(own), prepayment: last ? specialPrepaid(db, client, year) : 0, inputReduction: inputReduction[period] })]
+      const compute = (list: VatRow[]) => computeVat(year, list, { badDebts: badDebtsOf(own), prepayment: last ? specialPrepaid(db, client, year) : 0, inputReduction: inputReduction[period] })
+      return [period, compute(isTwice(db, client, period, own) ? own.map(asBefore) : own)]
     }),
   )
+}
+const asBefore = (r: VatRow): VatRow => ({ ...r, base: r.base - (r.twice ?? 0) })
+/** Whether the filed return holds Kz 45 the way version 0.4.0 worked it out, a sixth too low at 20 %. It stays like that; no tax depends on it. */
+export function isTwice(db: Db, client: Client, period: string, rows = vatRows(db, client, periodRange(period).from, periodRange(period).to)): boolean {
+  if (!rows.some((r) => r.twice)) return false
+  const filed = filedReturn(db, client.id, 'ustva', period)?.figures['45']
+  const kz45 = (list: VatRow[]) => computeVat(parsePeriod(period).year, list, { badDebts: 0 }).values['45']
+  return filed !== undefined && filed !== kz45(rows) && filed === kz45(rows.map(asBefore))
 }
 
 /** The advance return of one period as the ledger stands now. */
@@ -248,27 +268,29 @@ export interface LineEntry {
 
 /** Bookings behind a line of the return. */
 export function lineEntries(db: Db, client: Client, period: string, kz: string, sees: Sees): LineEntry[] {
+  const twice = kz === '45' && isTwice(db, client, period)
   const joined = join.books(db, client)
   const [open, closed] = [joined.filter((b) => sees(b.client.id)), joined.filter((b) => !sees(b.client.id))]
-  const rest = sum(closed.flatMap((b) => linesOf(db, b.client, period, kz, b.repeats).map((l) => l.amount)))
+  const rest = sum(closed.flatMap((b) => linesOf(db, b.client, period, kz, b.repeats, twice).map((l) => l.amount)))
   return [
-    ...linesOf(db, client, period, kz, null),
-    ...open.flatMap((b) => linesOf(db, b.client, period, kz, b.repeats).map((l) => ({ ...l, books: { id: b.client.id, name: b.client.name } }))),
+    ...linesOf(db, client, period, kz, null, twice),
+    ...open.flatMap((b) => linesOf(db, b.client, period, kz, b.repeats, twice).map((l) => ({ ...l, books: { id: b.client.id, name: b.client.name } }))),
     ...(rest ? [{ entryId: 0, date: '', doc1: null, text: `Summe, ${unseen(closed.length)}`, account: '', accountName: '', contra: '', amount: rest, journalNo: null, books: { id: 0, name: 'Einzelne Buchungen sehen Sie nur mit Rechten beim Betrieb' } }] : []),
   ]
 }
-function linesOf(db: Db, client: Client, period: string, kz: string, repeats: string | null): LineEntry[] {
+function linesOf(db: Db, client: Client, period: string, kz: string, repeats: string | null, twice: boolean): LineEntry[] {
   const { from, to } = periodRange(period)
   const chart = getChart(db, client)
   const direct = directAccounts(chart)
   const settled = quote(settlementAccounts(chart).all)
   const small = client.vatMethod === 'none' && repeats === null ? turnoverAccounts(chart) : []
   const form = vatForm(parsePeriod(period).year)
-  const rows = db.all<RawRow & { entryId: number; date: string; doc1: string | null; text: string | null; entryAccount: string; contra: string; country: string | null; vatRate: number | null; journalNo: number | null }>(
-    `SELECT p.entryId, p.date, p.account, p.vatCode AS code, p.vatRole AS role, p.vatBase AS base, p.credit - p.debit AS tax, e.doc1, e.text, e.account AS entryAccount, e.contra, e.country, e.vatRate, e.journalNo
+  const abroad = Map.groupBy(ossPostings(db, client, from, to), (o) => o.postingId)
+  const rows = db.all<RawRow & { postingId: number; entryId: number; date: string; doc1: string | null; text: string | null; entryAccount: string; contra: string; journalNo: number | null }>(
+    `SELECT p.id AS postingId, p.entryId, p.date, p.account, p.vatCode AS code, p.vatRole AS role, p.vatBase AS base, p.credit - p.debit AS tax, e.doc1, e.text, e.account AS entryAccount, e.contra, e.journalNo
      FROM postings p JOIN entries e ON e.id = p.entryId WHERE ${scope} AND ${inYears}
        AND ((p.vatCode IS NOT NULL AND p.vatRole <> 'pending') OR (p.vatCode IS NULL AND p.account IN (${quote([...direct.keys()])}) AND e.account NOT IN (${settled}) AND e.contra NOT IN (${settled}) AND (e.origin IS NULL OR e.origin NOT LIKE '${annualOnly}%'))
-         OR (p.vatCode IS NULL AND p.account IN (${quote(small)}))) AND ${newOnly}
+         OR (p.vatCode IS NULL AND p.account IN (${quote(small)}) AND ${noForeignTax})) AND ${newOnly}
      ORDER BY p.date, p.id`,
     { clientId: client.id, from, to, repeats },
   )
@@ -276,9 +298,9 @@ function linesOf(db: Db, client: Client, period: string, kz: string, repeats: st
   for (const r of rows) {
     const account = chart.get(r.account)
     const isSmall = !r.code && small.includes(r.account)
-    const sum: VatSum = isSmall ? { code: 'KU', role: 'base', base: r.tax, tax: 0 } : { ...r, base: r.code === 'OSS' ? ossSplit(r.base, r.vatRate ?? 0).net : r.base, ...(r.code ? {} : direct.get(r.account)) }
+    const share: VatSum = isSmall ? { code: 'KU', role: 'base', base: r.tax, tax: 0 } : { ...r, base: r.code && isOssCode(r.code) ? sum((abroad.get(r.postingId) ?? []).map((o) => inGermanReturn(o) - (twice ? takenTwice(o) : 0))) : r.base, ...(r.code ? {} : direct.get(r.account)) }
     const bad = kz === '50' && (account as { ustvaInfo?: string } | undefined)?.ustvaInfo === '50' ? -r.base : 0
-    const amount = kz === '50' ? bad : contributions(form, sum).filter((c) => c.kz === kz).reduce((t, c) => t + c.amount, 0)
+    const amount = kz === '50' ? bad : contributions(form, share).filter((c) => c.kz === kz).reduce((t, c) => t + c.amount, 0)
     if (amount === 0) continue
     const key = `${r.entryId}|${r.account}`
     const line = byEntry.get(key) ?? { entryId: r.entryId, date: r.date, doc1: r.doc1, text: r.text, account: r.account, accountName: account?.name ?? '', contra: r.entryAccount === r.account ? r.contra : r.entryAccount, amount: 0, journalNo: r.journalNo }
@@ -294,6 +316,7 @@ export function startedPeriods(client: Client, year: number): string[] {
   return rhythm ? periodsOf(year, rhythm).filter((p) => periodRange(p).from <= today()) : []
 }
 
+export const ossTitle = (scheme: OssScheme, period: string): string => `${ossSchemes[scheme].title} ${periodLabel(period)}`
 export const returnTitle = (kind: ReturnKind, period: string): string =>
   ({ ustva: 'Umsatzsteuer-Voranmeldung', sva: 'Sondervorauszahlung', dfv: 'Dauerfristverlängerung', zm: 'Zusammenfassende Meldung', oss: 'One-Stop-Shop', ust: 'Umsatzsteuererklärung' })[kind] + ` ${periodLabel(period)}`
 
@@ -303,3 +326,18 @@ export const openEntries = (db: Db, clientId: number, from: string, to: string):
 
 /** First month with bookings, so that lists do not start before the client did. */
 export const firstMonth = (db: Db, clientId: number): string | null => db.value<string>("SELECT substr(MIN(date), 1, 7) FROM entries WHERE clientId = ? AND phase <> 'open'", [clientId])
+
+/** Periods with a filed return under a scheme of the One-Stop-Shop, oldest first. */
+export const ossFiledPeriods = (db: Db, clientId: number, scheme: OssScheme): string[] =>
+  db.all<{ period: string }>("SELECT DISTINCT period FROM vatReturns WHERE clientId = ? AND kind = 'oss' AND status = 'filed' AND CASE WHEN period NOT LIKE '%-Q%' THEN 'import' ELSE COALESCE(options ->> '$.scheme', 'eu') END = ? ORDER BY period", [clientId, scheme]).map((r) => r.period)
+/** Days of the registration for the EU scheme: as entered, otherwise since the first return that was filed. */
+export function euRegistration(db: Db, client: Client): OssSpan | null {
+  const entered = vatSettings(client).oss?.eu
+  if (entered) return { from: entered.from, until: entered.until }
+  const [first] = ossFiledPeriods(db, client.id, 'eu')
+  return first ? { from: periodRange(first).from, until: null } : null
+}
+/** Kleinunternehmer in Germany: no VAT set up, or the invoices say so. */
+export const isSmall = (client: Client): boolean => (client.vatMethod === 'none' && client.country === 'DE') || clientSetting<{ smallBusiness: boolean }>(client, 'invoicing', { smallBusiness: false }).smallBusiness
+/** When consumers in other EU countries pay the tax of their country, whatever was sold (§ 3f Satz 4 UStG). */
+export const thresholdWaiver = (db: Db, client: Client): OssSpan | null => ossWaiver(euRegistration(db, client))

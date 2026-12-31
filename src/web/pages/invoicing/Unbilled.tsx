@@ -7,6 +7,7 @@ import { formatMinutes } from '~/core/practice/schedule.ts'
 import { api } from '../../api.ts'
 import { useCan, useClient } from '../../context.tsx'
 import { Badge, Button, Card, DateInput, Dialog, Empty, Field, Segmented, Spacer, Switch, Table, toast, Toolbar } from '../../kit/index.ts'
+import { dueText } from './ProjectPlan.tsx'
 
 type Group = 'activity' | 'worker' | 'single'
 const groups: Record<Group, string> = { activity: 'je Leistung eine Position', worker: 'je Person und Leistung eine Position', single: 'jede Zeit einzeln, mit Tag, Person und Text' }
@@ -20,6 +21,9 @@ export function Unbilled() {
   const [billing, setBilling] = useState<number[] | null>(null)
   const { data } = api.invoicing.unbilled.use({ clientId: client.id, until })
   const chosen = data?.filter((p) => selected.has(p.id)) ?? []
+  const due = api.invoicing.dueInstalments.use({ clientId: client.id, until }).data
+  const [, navigate] = useLocation()
+  const bill = api.invoicing.billInstalment.useMutation({ onSuccess: ({ id }) => navigate(`/rechnungen/${id}`) })
   return (
     <>
       <Toolbar>
@@ -27,7 +31,14 @@ export function Unbilled() {
         <Spacer />
         {mayWrite && Boolean(data?.length) && <Button look="primary" icon={ReceiptText} disabled={!chosen.length} onClick={() => setBilling(chosen.map((p) => p.id))}>{chosen.length ? `Rechnung über ${formatEuro(sum(chosen.map((p) => p.value + p.expenses)))}` : 'Rechnung schreiben'}</Button>}
       </Toolbar>
-      <Card flush>
+      {Boolean(due?.length) && <Card title="Fällige Raten" flush>
+        <Table rows={due} rowKey={(r) => r.id} columns={[
+          { key: 'customer', label: 'Kunde', render: (r) => <>{r.customer}<span className="block md:hidden text-sm text-muted">{r.project}: {r.name}</span></> }, { key: 'project', label: 'Projekt', wide: true }, { key: 'name', label: 'Rate', wide: true },
+          { key: 'due', label: 'Fällig', width: 190, wide: true, value: (r) => r.reachedAt ?? r.due, render: dueText }, { key: 'value', label: 'Betrag', type: 'money', width: 120 },
+          ...(mayWrite ? [{ key: 'bill', label: '', width: 170, sortable: false, render: (r: { id: number }) => <Button size="sm" icon={ReceiptText} disabled={bill.isPending} onClick={() => bill.mutate({ clientId: client.id, id: r.id })}>Rechnung schreiben</Button> }] : []),
+        ]} />
+      </Card>}
+      <Card flush title={due?.length ? 'Nach Aufwand' : undefined}>
         <Table rows={data} rowKey={(p) => p.id} selection={mayWrite ? { selected, onChange: setSelected } : undefined} onRow={mayWrite ? (p) => setBilling([p.id]) : undefined}
           empty={<Empty icon={FileText} title={`Bis zum ${formatDate(until)} ist alles abgerechnet`}>Neue Zeiten und Auslagen erscheinen hier, bis sie auf einer Rechnung stehen.</Empty>} columns={[
             { key: 'customer', label: 'Kunde', render: (p) => <>{p.customer}<span className="block md:hidden text-sm text-muted">{p.name}</span></> },

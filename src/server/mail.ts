@@ -21,6 +21,8 @@ export interface Mail {
   /** Display name of the sender; the address stays the firm's. */
   fromName?: string
   attachments?: { name: string; mime: string; bytes: Uint8Array }[]
+  /** Gets the message as it went out. */
+  sent?: (message: string) => void
 }
 export const mailReady = (db: Db): boolean => getSetting<MailSettings | null>(db, 'mail', null) !== null
 
@@ -90,8 +92,10 @@ export async function sendMail(db: Db, mail: Mail): Promise<void> {
     await say(`MAIL FROM:<${s.from.match(/<([^>]+)>/)?.[1] ?? s.from}>`, '2')
     await say(`RCPT TO:<${mail.to}>`, '2')
     await say('DATA', '3')
-    await say(`${mimeMessage(mail, s.from).replace(/^\./gm, '..')}\r\n.`, '2')
+    const message = mimeMessage(mail, s.from)
+    await say(`${message.replace(/^\./gm, '..')}\r\n.`, '2')
     socket.write('QUIT\r\n')
+    mail.sent?.(message)
   } catch (error) {
     throw new AppError(`Die E-Mail ging nicht raus. ${error instanceof Error ? error.message : ''}`.trim())
   } finally {

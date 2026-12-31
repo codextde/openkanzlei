@@ -2,14 +2,17 @@ import { z } from 'zod'
 import { formatDate, today } from '../../../core/dates.ts'
 import { formatEuro, round, sum } from '../../../core/money.ts'
 import { check, type Issue } from '../../../core/einvoice/checks.ts'
-import { isBill, itemsOf, type SalesKind, salesKinds, type SalesLine, salesParts, salesTotals, taxCaseInfo, type TaxCase, taxCases } from '../../../core/einvoice/sales.ts'
+import { foreignRate, isBill, itemsOf, type SalesKind, salesKinds, type SalesLine, salesParts, salesTotals, taxCaseInfo, type TaxCase, taxCases } from '../../../core/einvoice/sales.ts'
 import type { Invoice, Party } from '../../../core/einvoice/types.ts'
 import { isUnit } from '../../../core/einvoice/units.ts'
+import { importLimit, inSpan, ossCountry, ossRateProblem, smallNoImport } from '../../../core/vat/oss.ts'
 import { type Db, json } from '../../db.ts'
 import { AppError, type Client, zDate, zId } from '../../module.ts'
 import { readRow } from '../../rows.ts'
 import type { Partner } from '../ledger/service.ts'
+import { checkMarginLines, marginIssues, marginNote } from '../margin/docs.ts'
 import { creditLimits } from '../opos/service.ts'
+import { isSmall, thresholdWaiver } from '../vat/service.ts'
 import { type Language, type OutputFormat, settingsOf } from './settings.ts'
 
 export type SalesStatus = 'draft' | 'final' | 'accepted' | 'rejected' | 'done' | 'cancelled'
@@ -90,6 +93,7 @@ const percent = z.number().min(0).max(100).nullable().default(null)
 export const zLine = z.object({
   type: z.enum(['item', 'text']).default('item'), articleId: zId.nullable().default(null), articleNumber: text(40), name: z.string().max(300), details: text(4000), quantity: z.number().min(-1e9).max(1e9), unit: z.string().refine(isUnit, 'Einheit'),
   unitPrice: z.number().min(-1e12).max(1e12), discountPercent: percent, rate: z.number().min(0).max(30), costCenter: text(36), rootLineId: zId.nullable().default(null),
+  marginItemId: zId.nullable().optional(), marginTripId: zId.nullable().optional(),
 })
 export const zDoc = z.object({
   date: zDate, partnerId: zId.nullable(), language: z.enum(['de', 'en']).default('de'), currency: z.string().regex(/^[A-Z]{3}$/).default('EUR'), fxRate: z.number().positive().nullable().default(null),
@@ -116,7 +120,7 @@ export function getDoc(db: Db, clientId: number, id: number): SalesDoc {
   const kept = readRow('Rechnung oder Angebot', row, () => ({ buyer: json<Partial<Party>>(row.buyer, {}), advances: json<Advance[]>(row.advances, []), entryIds: json<number[]>(row.entryIds, []) }))
   return {
     ...row, grossPrices: Boolean(row.grossPrices), buyer: partner ? partyOf(partner) : { name: '', ...kept.buyer }, advances: kept.advances, entryIds: kept.entryIds,
-    lines: db.all('SELECT id, type, articleId, articleNumber, name, details, quantity, unit, unitPrice, discountPercent, rate, costCenter, rootLineId, net FROM salesLines WHERE docId = ? ORDER BY position', [id]),
+    lines: db.all('SELECT id, type, articleId, articleNumber, name, details, quantity, unit, unitPrice, discountPercent, rate, costCenter, rootLineId, marginItemId, marginTripId, net FROM salesLines WHERE docId = ? ORDER BY position', [id]),
   }
 }
 
@@ -134,6 +138,7 @@ export interface DraftLinks {
 export function saveDraft(db: Db, client: Client, input: DocInput, target: { id: number } | DraftLinks, userId: number | null): number {
   if (input.partnerId) getPartner(db, client.id, input.partnerId)
   for (const id of new Set(input.lines.flatMap((l) => l.articleId ?? []))) if (!db.value('SELECT id FROM articles WHERE id = ? AND clientId = ?', [id, client.id])) throw new AppError('Diesen Artikel gibt es nicht.', 'lines')
+  checkMarginLines(db, client.id, input.lines)
   const existing = 'id' in target ? getDoc(db, client.id, target.id) : null
   if (existing && existing.status !== 'draft') throw new AppError('Dieses Dokument ist fertiggestellt und lässt sich nicht mehr ändern.')
   const advances = existing?.advances ?? (target as DraftLinks).advances ?? []
@@ -167,7 +172,9 @@ export function sellerOf(client: Client): Party {
 export const titleOf = (doc: Pick<SalesDoc, 'kind' | 'title' | 'language'>): string => (doc.title?.trim() || (doc.language === 'en' ? salesKinds[doc.kind].en : salesKinds[doc.kind].title))
 
 /** What the document says about tax and about payments already received. */
-export function statements(doc: SalesDoc): string[] {
+export function statements(db: Db, doc: SalesDoc): string[] {
+  const margin = marginNote(db, doc, doc.language)
+  if (margin) return [margin.text]
   const info = taxCaseInfo[doc.taxCase]
   const law = doc.language === 'en' ? info.en : info.text
   return [doc.taxCase === 'exempt' && doc.exemptionReason?.trim() ? doc.exemptionReason.trim() : law].filter((t): t is string => Boolean(t))
@@ -179,9 +186,10 @@ export function toInvoice(db: Db, client: Client, doc: SalesDoc, number: string)
   const source = doc.sourceId ? db.one<Pick<SalesDocRow, 'number' | 'date' | 'kind'>>('SELECT number, date, kind FROM salesDocs WHERE id = ? AND clientId = ?', [doc.sourceId, client.id]) : null
   const debit = doc.paymentMeans === 'debit' && doc.partnerId ? getPartner(db, client.id, doc.partnerId) : null
   const totals = totalsOf(doc)
+  const margin = marginNote(db, doc, doc.language)
   const plain = (t: string | null) => (t ? `${t.replace(/\{Bezug\}/g, source?.number ?? '')}` : '')
   return {
-    ...parts,
+    ...parts, ...(margin ? { exemptionReason: margin.text, exemptionCode: margin.code } : {}),
     type: doc.kind === 'advance' ? 'advance' : doc.kind === 'credit' ? 'credit' : doc.kind === 'cancel' ? 'correction' : 'invoice',
     number, issueDate: doc.date, currency: doc.currency, deliveryDate: doc.deliveryDate, periodStart: doc.periodStart, periodEnd: doc.periodEnd, dueDate: doc.kind === 'credit' || doc.kind === 'cancel' ? null : doc.dueDate,
     skonto: doc.skontoDays && doc.skontoPercent ? [{ days: doc.skontoDays, percent: doc.skontoPercent }] : [],
@@ -191,7 +199,7 @@ export function toInvoice(db: Db, client: Client, doc: SalesDoc, number: string)
     seller: sellerOf(client),
     buyer: doc.buyer,
     payment: doc.paymentMeans === 'debit' ? { means: 'debit', iban: debit?.iban, bic: debit?.bic, mandate: debit?.mandateRef, creditorId: client.creditorId } : { means: doc.paymentMeans, iban: client.iban, bic: client.bic, holder: client.name },
-    note: [plain(doc.intro), ...statements(doc), ...doc.advances.map((a) => `Abschlag ${a.number} vom ${formatDate(a.date)}: ${a.taxes.map((t) => `${(t.basis / 100).toFixed(2)} netto, ${(t.amount / 100).toFixed(2)} USt ${t.rate} %`).join('; ')}`), plain(doc.closing)].filter(Boolean).join('\n'),
+    note: [plain(doc.intro), ...statements(db, doc), ...doc.advances.map((a) => `Abschlag ${a.number} vom ${formatDate(a.date)}: ${a.taxes.map((t) => `${(t.basis / 100).toFixed(2)} netto, ${(t.amount / 100).toFixed(2)} USt ${t.rate} %`).join('; ')}`), plain(doc.closing)].filter(Boolean).join('\n'),
     taxInEuro: doc.currency === 'EUR' ? null : toEuro(totals.tax, doc.fxRate),
   }
 }
@@ -206,6 +214,18 @@ function sheetMismatch(db: Db, doc: SalesDoc): string | null {
   if (Math.abs(billed - minutes / 60) <= 0.005 * lines.length + 0.001) return null
   const hours = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 2 })
   return `Der Stundennachweis nennt ${hours(minutes / 60)} Stunden, auf der Rechnung stehen ${hours(billed)}.`
+}
+
+/** When the tax on money before the delivery arises, § 13 Abs. 1 Nr. 1 Buchst. g UStG does not say and Art. 65 of the VAT directive sees differently: the invoice over the whole price has no such question. */
+export const noOssAdvance = 'Für Verkäufe im One-Stop-Shop schreiben Sie bitte keine Abschlagsrechnung, sondern eine Rechnung über den ganzen Preis mit dem Tag der Lieferung. Zahlungen des Kunden ordnen Sie dieser Rechnung zu.'
+
+const soldOn = (doc: SalesDoc): string => doc.deliveryDate ?? doc.periodEnd ?? doc.date
+/** A consumer in another EU country without the tax of that country, though the client is registered for the One-Stop-Shop (§ 3f UStG). */
+export function waiverProblem(db: Db, client: Client, doc: SalesDoc): string | null {
+  const country = doc.buyer.country ?? 'DE'
+  if (!['domestic', 'small'].includes(doc.taxCase) || doc.kind === 'credit' || country === 'DE' || !ossCountry(country) || doc.buyer.vatId || !inSpan(thresholdWaiver(db, client), soldOn(doc))) return null
+  const start = 'Privatkunde in einem anderen EU-Staat, und der Mandant ist zum One-Stop-Shop angemeldet: Für Waren und elektronische Leistungen gilt der Steuersatz des Landes (§ 3f UStG).'
+  return doc.taxCase === 'small' ? `${start} § 19 UStG befreit nur Umsätze in Deutschland. Ohne Steuer bleibt es, wenn der Mandant auch dort als Kleinunternehmer befreit ist (§ 19a UStG).` : start
 }
 
 /** What stops the document from being finished, and what looks odd. */
@@ -226,6 +246,19 @@ export function issuesOf(db: Db, client: Client, doc: SalesDoc): Issue[] {
   if (doc.currency !== 'EUR' && !doc.fxRate) error('fxRate', `Bitte den Umrechnungskurs für ${doc.currency} eintragen.`)
   if (settings.smallBusiness && doc.taxCase === 'domestic') error('taxCase', 'Als Kleinunternehmer dürfen Sie keine Umsatzsteuer ausweisen (§ 19 UStG).')
   if (!settings.smallBusiness && client.vatMethod === 'none' && doc.taxCase === 'domestic') error('taxCase', 'Für dieses Unternehmen ist keine Umsatzsteuer eingerichtet. Bitte „Kleinunternehmer“ oder „Steuerfrei“ wählen.')
+  if (doc.kind === 'advance' && foreignRate(doc.taxCase)) error('taxCase', noOssAdvance)
+  const waived = waiverProblem(db, client, doc)
+  if (waived) issues.push({ path: 'taxCase', level: 'warning', message: waived })
+  // A correction keeps the rate of its invoice.
+  if (foreignRate(doc.taxCase) && doc.kind !== 'credit' && doc.partnerId) items.forEach((l, i) => {
+    const problem = ossRateProblem(doc.buyer.country ?? 'DE', l.rate, soldOn(doc))
+    if (problem) issues.push({ path: `lines.${i}.rate`, level: problem.level, message: `Position ${i + 1}: ${problem.message}` })
+  })
+  if (doc.taxCase === 'ioss' && doc.kind !== 'credit' && soldOn(doc) >= smallNoImport && isSmall(client)) error('taxCase', 'Kleinunternehmer sind seit 2027 vom Import-One-Stop-Shop ausgeschlossen (§ 18k Abs. 1 Satz 4 UStG). Die Ware wird dann ohne dieses Verfahren eingeführt und versteuert.')
+  if (doc.taxCase === 'ioss' && doc.partnerId && !ossCountry(doc.buyer.country ?? '')) error('taxCase', 'Der Import-One-Stop-Shop gilt nur für Kunden in der EU.')
+  if (doc.taxCase === 'ioss' && doc.kind !== 'credit' && ['transfer', 'debit'].includes(doc.paymentMeans)) issues.push({ path: 'date', level: 'warning', message: 'Im Import-One-Stop-Shop zählt der Monat, in dem der Kunde die Zahlung zugesagt oder bezahlt hat (§ 13 Abs. 1 Nr. 1 Buchst. h UStG). Geben Sie der Rechnung dieses Datum.' })
+  if (doc.taxCase === 'ioss' && Math.abs(toEuro(totalsOf(doc).net, doc.fxRate)) > importLimit) issues.push({ path: 'taxCase', level: 'warning', message: 'Über 150 € ohne Steuer: Als eine Sendung gehört das nicht in den Import-One-Stop-Shop (§ 18k Abs. 1 UStG).' })
+  issues.push(...marginIssues(db, client, doc).map((i): Issue => ({ level: 'error', ...i })))
   const found = doc.partnerId ? check(toInvoice(db, client, doc, 'X'), doc.format === 'xrechnung' ? 'xrechnung' : 'zugferd', today()) : []
   for (const a of doc.advances) if (a.gross === 0) error('advances', `Die Abschlagsrechnung ${a.number} ist noch nicht bezahlt. Bitte die Zahlung buchen oder die Abschlagsrechnung stornieren.`)
   const mismatch = sheetMismatch(db, doc)

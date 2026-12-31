@@ -26,7 +26,7 @@ Hier schreiben Sie oder der Mandant Angebote, Rechnungen und Gutschriften. Jede 
 2. Wählen Sie bei „Kunde“ den Empfänger. Tippen Sie einen neuen Namen, legen Sie den Kunden gleich an.
 3. Prüfen Sie „Datum“, „Geleistet am“ und „Zahlbar bis“. Für einen Leistungszeitraum wählen Sie „Zeitraum angeben“.
 4. Tragen Sie die Positionen ein. Artikel schlägt das Programm beim Tippen vor. Freier Text geht auch.
-5. Prüfen Sie „Umsatzsteuer“. Passt der Fall nicht zum Kunden, zeigt das Programm einen Vorschlag. Mit „Übernehmen“ gilt er.
+5. Prüfen Sie „Umsatzsteuer“. Passt der Fall nicht zum Kunden, zeigt das Programm einen Vorschlag. Mit „Übernehmen“ gilt er, bei Verkäufen an Privatkunden in der EU mit dem normalen Steuersatz des Landes. Gebrauchte Ware und Reisen haben eigene Fälle, siehe [Differenzbesteuerung](umsatzsteuer.md#gebrauchte-waren-mit-differenzbesteuerung-verkaufen).
 6. Öffnen Sie bei Bedarf „Weitere Angaben“. Dort stehen Bestellnummer, Leitweg-ID, Format, Zahlungsart, Rabatt, Skonto, Währung und Texte. Bei fremder Währung tragen Sie auch den Kurs ein, das Programm holt ihn hier nicht.
 7. Klicken Sie auf „Rechnung fertigstellen“ und bestätigen Sie mit „Fertigstellen“.
 
@@ -41,6 +41,7 @@ Der Entwurf speichert sich beim Tippen. Sie können die Seite jederzeit verlasse
 
 ### Häufige Fehler
 - **„Es fehlt noch etwas“ erscheint statt der Nummer.** Die Liste nennt, was fehlt, zum Beispiel die Anschrift oder der Tag der Leistung. Ergänzen Sie es und klicken Sie erneut.
+- **Es heißt, den Steuersatz gebe es in diesem Land nicht.** Für Verkäufe im One-Stop-Shop gilt der Satz des Landes, in dem der Kunde wohnt. Wählen Sie ihn in der Position.
 - **Das Programm warnt vor dem Kreditlimit.** Die Rechnung lässt sich trotzdem fertigstellen. Klären Sie mit dem Mandanten, ob er noch liefern will.
 - **Die Rechnung steht als offen in der Liste, obwohl sie bezahlt ist.** Der Stand kommt aus den offenen Posten. Buchen Sie die Zahlung mit der Rechnungsnummer oder gleichen Sie sie aus, siehe [Offene Posten und Mahnungen](mahnungen.md).
 
@@ -107,6 +108,8 @@ Angebote, Aufträge und Lieferscheine werden nicht gebucht. Ein Lieferschein buc
 4. Buchen Sie die Zahlung mit der Nummer der Abschlagsrechnung. Fehlt die Nummer, gleichen Sie die Zahlung unter [Offene Posten](/m/:id/op) mit der Rechnung aus.
 5. Ist alles geleistet, klicken Sie im Auftrag auf „Schlussrechnung schreiben“. Bezahlte Abschläge sind schon abgezogen.
 
+Für Verkäufe im One-Stop-Shop gibt es keine Abschlagsrechnungen. Schreiben Sie dort eine Rechnung über den ganzen Preis mit dem Tag der Lieferung und ordnen Sie ihr die Zahlungen zu.
+
 ### Was das Programm dabei tut
 - Bei Mandanten, die bilanzieren, steht der Abschlag zuerst ohne Umsatzsteuer auf einem Verrechnungskonto. Mit der Zahlung bucht das Programm ihn auf erhaltene Anzahlungen und die Umsatzsteuer dazu. Schuldet der Kunde die Steuer (§ 13b UStG), steht der Betrag im Monat der Zahlung in Kennzahl 60.
 - Bei der Einnahmenüberschussrechnung zählt der Abschlag als Erlös, wenn er bezahlt ist. Die Umsatzsteuer wird auch hier erst mit der Zahlung fällig.
@@ -121,14 +124,16 @@ Angebote, Aufträge und Lieferscheine werden nicht gebucht. Ein Lieferschein buc
 
 1. Öffnen Sie [Wiederkehrende Rechnungen](/m/:id/auftrag/abos) und klicken Sie auf „Neue Vereinbarung“.
 2. Wählen Sie Kunde, Positionen, Abstand und „Nächste Rechnung am“. {Zeitraum} im Text ersetzt das Programm durch den berechneten Zeitraum.
-3. Wählen Sie bei „Berechnet wird“, ob der beginnende oder der abgelaufene Zeitraum gilt.
-4. Entscheiden Sie, was „Am Stichtag“ geschieht: nur ein Entwurf, eine fertige und gebuchte Rechnung oder dazu gleich der Versand.
-5. Speichern Sie.
+3. Prüfen Sie „Umsatzsteuer“. Den Vorschlag des Programms nehmen Sie mit „Übernehmen“ an.
+4. Wählen Sie bei „Berechnet wird“, ob der beginnende oder der abgelaufene Zeitraum gilt.
+5. Entscheiden Sie, was „Am Stichtag“ geschieht: nur ein Entwurf, eine fertige und gebuchte Rechnung oder dazu gleich der Versand.
+6. Speichern Sie.
 
 Voreingestellt ist nur der Entwurf. Den stellen Sie selbst fertig. Mit „Läuft“ pausieren Sie eine Vereinbarung. War das Programm am Stichtag aus, holt es die Rechnungen nach.
 
 ### Häufige Fehler
 - **Oben auf der Seite steht ein Fehler.** Dann fehlte für die Rechnung eine Angabe oder der Versand klappte nicht. Der Entwurf oder die unversendete Rechnung steht unter [Rechnungen](/m/:id/rechnungen).
+- **Die Rechnung bleibt ein Entwurf, weil der Mandant zum One-Stop-Shop angemeldet ist.** Der Kunde ist eine Privatperson in einem anderen EU-Staat, berechnet ist deutsche Steuer. Ändern Sie in der Vereinbarung die Umsatzsteuer. Ist deutsche Steuer richtig, zum Beispiel bei einer Beratung, wählen Sie beim Kunden unter „Umsatzsteuer“ den Fall „Inland“.
 
 ## Zeiten und Auslagen eines Projekts abrechnen
 
@@ -148,7 +153,24 @@ Leistungen sind Artikel mit der Einheit Stunde. Es gilt der genaueste Satz: erst
 
 ### Häufige Fehler
 - **Es fehlt ein Stundensatz.** Tragen Sie ihn im Projekt oder bei der Person ein. Offene Zeiten ohne Satz bekommen ihn dann von selbst.
-- **Der Kunde zahlt einen Festpreis.** Schalten Sie im Projekt „Zeiten kommen auf die Rechnung“ aus. Sie sehen den Aufwand, die Rechnung schreiben Sie selbst.
+- **Der Kunde zahlt einen Festpreis.** Dann gilt der nächste Abschnitt.
+
+## Projekt zum Festpreis mit Raten abrechnen
+
+1. Öffnen Sie [Projekte und Zeiten](/m/:id/auftrag/projekte), dort „Projekte“, und legen Sie ein Projekt an oder öffnen Sie eines.
+2. Wählen Sie bei „Abrechnung“ die Einstellung „Festpreis“ und tragen Sie den Preis ein. Gibt es schon einen Auftrag des Kunden, wählen Sie ihn aus. Preis und Positionen kommen dann von dort.
+3. Klicken Sie auf „Rate hinzufügen“. Eine Rate ist ein Anteil am Preis oder ein Betrag. Fällig wird sie an einem Tag oder mit einem Meilenstein.
+4. Speichern Sie. Danach steht neben jeder Rate „Rechnung schreiben“, bei einem Meilenstein zuerst „Erreicht“. Fällige Raten aller Projekte stehen auch unter „Abrechnen“.
+5. Prüfen Sie den Entwurf und stellen Sie ihn fertig. Er geht wie jede Rechnung als ZUGFeRD oder XRechnung hinaus.
+6. Klicken Sie am Ende auf „Schlussrechnung schreiben“.
+
+**Abschlag oder Teilrechnung?** Ein Abschlag ist eine Zahlung vor dem Ende der Arbeit. Die Umsatzsteuer entsteht, wenn das Geld kommt. Die Schlussrechnung zieht ihn mit seiner Steuer ab (§ 14 Abs. 5 UStG). Eine Teilrechnung gilt für einen fertigen, abgenommenen Teil mit eigenem Preis. Die Umsatzsteuer entsteht sofort, auch ohne Zahlung, und in der Schlussrechnung steht dieser Teil nicht mehr.
+
+### Was das Programm dabei tut
+- Es legt mit der ersten Rechnung einen Auftrag an: je Teilrechnung eine Position und eine für den Rest. Preis und Teile stehen danach fest. Offene Abschläge lassen sich weiter ändern.
+- Es zieht in der Schlussrechnung nur ab, was bezahlt ist. Ist ein Abschlag noch ganz offen, buchen Sie zuerst die Zahlung oder stornieren Sie ihn.
+- Es gibt eine Rate wieder frei, wenn Sie ihren Entwurf löschen oder die Rechnung stornieren.
+- Es zeigt im Projekt den Aufwand zu Ihren Stundensätzen neben dem Festpreis.
 
 ## Kunden, Artikel und Preise pflegen
 

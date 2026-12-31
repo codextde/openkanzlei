@@ -1,0 +1,43 @@
+{
+ "$comment": "Money in integer cents. status: final = promulgated law. Research date 2026-12-31. Labels are our own short words, not the text of the schedule.",
+ "version": {
+  "inForceSince": "2025-06-01",
+  "source": "Anlage zu § 9 GvKostG (Kostenverzeichnis), last changed by Art. 8 KostBRÄG 2025, BGBl. 2025 I Nr. 109; read at gesetze-im-internet.de; orders given earlier: § 18 GvKostG",
+  "status": "final"
+ },
+ "fees": {
+  "$comment": "repeat: may arise more than once in one order (§ 10 Abs. 2 and 3 GvKostG); timed: Nr. 500 comes on top after three hours; remote: no travel allowance for it (Nr. 711 Abs. 3); instead: takes the place of that number",
+  "value": [
+   { "no": 100, "label": "Zustellung, persönlich", "fee": 1200, "repeat": true },
+   { "no": 101, "label": "Zustellung, elektronisch", "fee": 800, "repeat": true, "remote": true },
+   { "no": 102, "label": "Zustellung, per Post", "fee": 360, "repeat": true, "remote": true },
+   { "no": 200, "label": "Vorpfändung", "fee": 1920, "repeat": true },
+   { "no": 205, "label": "Pfändung von Sachen", "fee": 3120, "repeat": true, "timed": true },
+   { "no": 207, "label": "Versuch der gütlichen Erledigung", "fee": 1920 },
+   { "no": 208, "label": "Gütliche Erledigung neben Pfändung oder Vermögensauskunft", "fee": 960, "instead": 207 },
+   { "no": 220, "label": "Abholung gepfändeter Sachen", "fee": 1920, "timed": true },
+   { "no": 221, "label": "Wegnahme von Sachen", "fee": 3120, "timed": true },
+   { "no": 240, "label": "Räumung", "fee": 16350, "timed": true },
+   { "no": 241, "label": "Räumung ohne Wegschaffen der Sachen (§ 885a ZPO)", "fee": 10900, "timed": true, "instead": 240 },
+   { "no": 250, "label": "Beseitigung von Widerstand", "fee": 6240, "timed": true },
+   { "no": 260, "label": "Vermögensauskunft", "fee": 3950, "repeat": true },
+   { "no": 261, "label": "Vorhandenes Vermögensverzeichnis übermittelt", "fee": 3950, "repeat": true },
+   { "no": 262, "label": "Eidesstattliche Versicherung nach §§ 836, 883 ZPO", "fee": 4560, "repeat": true },
+   { "no": 270, "label": "Verhaftung", "fee": 4680, "repeat": true },
+   { "no": 300, "label": "Versteigerung oder Verkauf", "fee": 6240, "timed": true },
+   { "no": 302, "label": "Neuer Versteigerungstermin", "fee": 1200, "repeat": true },
+   { "no": 430, "label": "Entgegennahme einer Zahlung", "fee": 480, "repeat": true },
+   { "no": 440, "label": "Auskunft über Arbeitgeber, Konten oder Fahrzeuge (§ 802l ZPO)", "fee": 1560, "repeat": true },
+   { "no": 441, "label": "Auskunft aus Melderegister, Handelsregister oder Gewerbeamt", "fee": 600, "repeat": true },
+   { "no": 442, "label": "Daten an weiteren Gläubiger übermittelt", "fee": 600, "repeat": true },
+   { "no": 600, "label": "Zustellung nicht möglich", "fee": 360, "repeat": true },
+   { "no": 602, "label": "Räumung nicht erledigt", "fee": 3840 },
+   { "no": 604, "label": "Pfändung, Vermögensauskunft oder anderes nicht erledigt", "fee": 1800, "repeat": true }
+  ],
+  "source": "Nr. 100 to 604 KV GvKostG",
+  "status": "final"
+ },
+ "time": { "value": { "freeHours": 3, "perHour": 2400 }, "source": "Nr. 500 KV GvKostG", "status": "final" },
+ "travel": { "value": [325, 650, 975, 1300, 1625], "source": "Nr. 711 KV GvKostG: up to 10, 20, 30, 40 km as the crow flies, above", "status": "final" },
+ "lumpSum": { "value": { "percent": 20, "min": 300, "max": 1000 }, "source": "Nr. 716 KV GvKostG", "status": "final" }
+}

@@ -17,7 +17,7 @@ export function ReliefSheet({ data, relief: r, onClose }: { data: Data; relief: 
   const [dialog, setDialog] = useState<'filed' | 'paid' | null>(null)
   const withdraw = api.reliefs.withdrawEnergy.useMutation({ success: 'Antrag wieder offen' })
   const file = (name: string) => fileUrl(`reliefs/${client.id}/energy/${data.year}/${keyOf(r)}/${name}`)
-  const undo = async () => (await confirm({ title: 'Antrag zurücknehmen?', text: 'Nur hier im Programm. Beim Hauptzollamt ändert sich nichts.', action: 'Zurücknehmen' })) && withdraw.mutate({ clientId: client.id, year: data.year, relief: r.id, part: r.part })
+  const undo = async () => (await confirm({ title: 'Antrag zurücknehmen?', text: 'Nur hier im Programm. Bei der Zolldirektion ändert sich nichts.', action: 'Zurücknehmen' })) && withdraw.mutate({ clientId: client.id, year: data.year, relief: r.id, part: r.part })
   const rule = data.choices[r.id]
   const fixed = data.reliefs.some((x) => x.id === r.id && x.claim)
   const savePeriod = api.reliefs.saveEnergyPeriod.useMutation({ success: 'Zeitraum gespeichert' })
@@ -30,7 +30,7 @@ export function ReliefSheet({ data, relief: r, onClose }: { data: Data; relief: 
       </>}>
       <div className="grid gap-5">
         {r.reason && <Callout tone="warn">{r.reason}</Callout>}
-        {r.amount > 0 && !r.claim && <Callout title={r.portal}>Der Antrag muss bis {formatDate(data.due)} beim Hauptzollamt sein. Senden kann ihn das Programm nicht: Das Zoll-Portal verlangt das ELSTER-Organisationszertifikat des Unternehmens.</Callout>}
+        {r.amount > 0 && !r.claim && <Callout title={r.portal}>Der Antrag muss bis {formatDate(data.due)} bei der Zolldirektion (bis 2026 Hauptzollamt) sein. Senden kann ihn das Programm nicht: Das Zoll-Portal verlangt das ELSTER-Organisationszertifikat des Unternehmens.</Callout>}
         {r.selfDeclaration && <Callout tone="warn" title="Vordruck 1139 beilegen">Zum ersten Antrag des Jahres gehört die Selbsterklärung „Staatliche Beihilfen“. Das ausgefüllte Blatt steht auf der Seite unter „Erklärungen zu Beihilfen“.</Callout>}
         {r.declareBy && <Callout tone="warn" title={`Erklärung bis ${formatDate(r.declareBy)}`}>Die Auszahlungen eines Jahres liegen über der Schwelle der EnSTransV. Das Unternehmen erklärt sie elektronisch der Zollverwaltung.</Callout>}
         <FormView sections={r.sections} />

@@ -184,6 +184,18 @@ describe('invitations that wait', () => {
     expect((await w.call('hr.personnelFile', { clientId: b.id, employeeId })).access).toBeNull()
     expect(w.db.value('SELECT active FROM users WHERE email = ?', [victim])).toBe(1)
   })
+
+  test('for somebody who is taken off the payroll again never open the file of the next person', async () => {
+    await accept(await places[1]!.register(), 'angreifer-1')
+    const employeeId = staffMember(w, b)
+    await w.call('hr.openAccess', { clientId: b.id, employeeId, email: victim, origin })
+    await w.call('payroll.removePerson', { clientId: b.id, id: employeeId })
+    // SQLite gives the highest number out again.
+    expect(staffMember(w, b)).toBe(employeeId)
+    const owner = await accept(tokenIn(sent.at(-1)!.text), 'eigenes-passwort-1')
+    expect((await owner.call('hr.myJobs')).filter((j: { id: number }) => j.id === employeeId)).toEqual([])
+    expect(waiting()).toBe(0)
+  })
 })
 
 describe('the administration', () => {

@@ -85,7 +85,7 @@ function registers(db: Db, owner: Client, y: number): void {
     ],
   }))
   write(db, owner, 'foreign', y, (d) => ({ ...d, items: [{ ...emptyForeignItem('dk'), name: 'Fjordkode ApS', legalForm: 'ApS', date: makeDate(y, 3, 12), street: 'Havnegade 4', zip: '8000', city: 'Aarhus', country: 'DK', activity: 'Entwicklung von Software', share: 12.5, cost: euro(24_000) }] }))
-  write(db, owner, 'owners', 0, (d) => ({ ...d, persons: d.persons.map((p) => (p.manager ? { ...p, birthDate: '1984-05-21', nationalities: ['DE'] } : p)) }))
+  write(db, owner, 'owners', 0, (d) => ({ ...d, persons: d.persons.map((p) => (p.manager ? { ...p, birthDate: '1984-05-21', birthPlace: 'Flensburg', nationalities: ['DE'] } : p)) }))
 }
 
 export function reportDemo(db: Db): void {

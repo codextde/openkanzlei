@@ -13,10 +13,10 @@ import { testClient, type World, world } from '../helpers.ts'
 setDefaultTimeout(60_000)
 const rowId = 900_000
 const areas = ['stammdaten', 'belege', 'rewe', 'bank', 'auftrag', 'lohn', 'steuern', 'abschluss'] as const
-/** Rows a person outside may see; everything else is filled with "geheim:table.field". */
+/** Rows a person outside may see, and a mail nobody has hidden; everything else is filled with "geheim:table.field". */
 const visible: Record<string, Record<string, string | number>> = {
   portalThreads: { area: 'stammdaten' }, portalMessages: { internal: 0 }, portalRequests: { area: 'belege' }, portalShares: { area: 'belege' }, approvals: { area: 'steuern', status: 'approved' }, bankPayments: { purpose: 'supplier' },
-  vatReturns: { status: 'filed' }, filings: { status: 'accepted', type: 'UStVA' },
+  vatReturns: { status: 'filed' }, filings: { status: 'accepted', type: 'UStVA' }, clientMails: { private: 0 },
 }
 
 let w: World

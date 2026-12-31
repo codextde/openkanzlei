@@ -8,6 +8,7 @@ import { takeIn } from '../documents/store.ts'
 import { own, requireEmployed } from '../hr/people.ts'
 import { employees } from '../payroll/service.ts'
 import { billProjects, unbilled } from './projectBill.ts'
+import { billFinal, billInstalment, dueInstalments, planOf, planOrders, reachMilestone, savePlan, withPlans, zPlan } from './projectPlan.ts'
 import {
   getTime, projectExpenses, projects, removeExpense, removeProject, removeTime, saveExpense, saveProject, saveTime, saveWorker, startTimer, stopTimer, timerOf, workers, type WorkerRow, workTimes, zExpense, zProject, zRate, zTime, zWorker,
 } from './projects.ts'
@@ -32,10 +33,32 @@ function meWriting(c: Ctx, id?: number) {
 }
 
 export const projectsApi = {
-  projects: client('auftrag:read', {}, (c) => projects(c.db, c.clientId)),
-  saveProject: client('auftrag:write', { id: zId.optional(), project: zProject, rates: z.array(zRate).max(200).optional(), /** New rates for what is not billed yet. */ reprice: z.boolean().default(false) }, (c, i) => {
+  projects: client('auftrag:read', {}, (c) => withPlans(c.db, c.clientId, projects(c.db, c.clientId))),
+  saveProject: client('auftrag:write', {
+    id: zId.optional(), project: zProject, rates: z.array(zRate).max(200).optional(), /** New rates for what is not billed yet. */ reprice: z.boolean().default(false),
+    /** Fixed price with its instalments; null: billed by the hour. */ plan: zPlan.nullable().optional(), /** Open times are part of the fixed price. */ includeOpen: z.boolean().default(false),
+  }, (c, i) => {
     const id = saveProject(c.db, c.client, i.project, i.rates, i)
-    c.audit(i.id ? 'update' : 'create', 'salesProject', id, { ...i.project, rates: i.rates })
+    if (i.plan !== undefined) savePlan(c.db, c.client, id, i.plan)
+    c.audit(i.id ? 'update' : 'create', 'salesProject', id, { ...i.project, rates: i.rates, plan: i.plan })
+    return { id }
+  }),
+  projectPlan: client('auftrag:read', { id: zId }, (c, i) => planOf(c.db, c.client, i.id)),
+  planOrders: client('auftrag:read', { partnerId: zId }, (c, i) => planOrders(c.db, c.client, i.partnerId)),
+  dueInstalments: client('auftrag:read', { until: zDate }, (c, i) => dueInstalments(c.db, c.clientId, i.until)),
+  reachMilestone: client('auftrag:write', { id: zId, date: zDate.nullable() }, (c, i) => {
+    reachMilestone(c.db, c.clientId, i.id, i.date)
+    c.audit('milestone', 'salesInstalment', i.id, { date: i.date })
+    return true
+  }),
+  billInstalment: client('auftrag:write', { id: zId }, async (c, i) => {
+    const id = await billInstalment(c.db, c.client, i.id, c.user.id)
+    c.audit('create', 'salesDoc', id, { instalmentId: i.id })
+    return { id }
+  }),
+  billFinal: client('auftrag:write', { projectId: zId }, async (c, i) => {
+    const id = await billFinal(c.db, c.client, i.projectId, c.user.id)
+    c.audit('create', 'salesDoc', id, { projectId: i.projectId })
     return { id }
   }),
   removeProject: client('auftrag:write', { id: zId }, (c, i) => {

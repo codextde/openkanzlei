@@ -10,7 +10,7 @@ const main: [CsvField, string][] = [['date', 'Buchungstag'], ['amount', 'Betrag'
 const more: [CsvField, string][] = [['debit', 'Soll, wenn getrennt'], ['credit', 'Haben, wenn getrennt'], ['valueDate', 'Wertstellung'], ['nameOut', 'Name bei Ausgängen'], ['type', 'Art des Umsatzes'], ['fee', 'Einbehaltene Gebühr'], ['endToEndId', 'Kundenreferenz'], ['mandateRef', 'Mandatsreferenz'], ['reference', 'Eindeutige Nummer'], ['balance', 'Saldo'], ['currency', 'Währung']]
 
 /** Which column is what. Asked once per kind of file, then remembered for all clients. */
-export function MappingForm({ question: q, busy, onSave, onClose }: { question: Question; busy: boolean; onSave: (accountId: number, mapping: CsvMapping) => void; onClose: () => void }) {
+export function MappingForm({ question: q, busy, onSave, onSheet, onClose }: { question: Question; busy: boolean; onSave: (accountId: number, mapping: CsvMapping) => void; onSheet: (accountId: number | null, sheet: string) => void; onClose: () => void }) {
   const client = useClient()
   const { data: accounts } = api.bank.accounts.use({ clientId: client.id })
   const [accountId, setAccountId] = useState(q.accountId)
@@ -24,8 +24,11 @@ export function MappingForm({ question: q, busy, onSave, onClose }: { question: 
     <Dialog open size="lg" onClose={onClose} title="Spalten zuordnen" hint={q.preset ? `${q.file}, erkannt als ${q.preset}` : `${q.file}. OpenKanzlei merkt sich die Zuordnung für die nächste Datei dieser Art.`}
       footer={<><Button onClick={onClose}>Abbrechen</Button><Button look="primary" type="submit" form="mapping" disabled={!complete} busy={busy}>Einlesen</Button></>}>
       <Form id="mapping" className="grid gap-4" onSubmit={() => complete && onSave(accountId!, m as CsvMapping)}>
-        {accounts?.length === 0 ? <Callout tone="warn" title="Es gibt noch kein Bankkonto" actions={<Button href="/bankkonten">Konto anlegen</Button>}>CSV-Dateien nennen ihr Konto oft nicht. Legen Sie es bitte zuerst an.</Callout> : (
-          <Field label="Gehört zu"><Select value={accountId} onChange={setAccountId} options={(accounts ?? []).filter((a) => a.active).map((a) => ({ value: a.id, label: `${a.name}, Konto ${a.account}` }))} /></Field>
+        {accounts?.length === 0 ? <Callout tone="warn" title="Es gibt noch kein Bankkonto" actions={<Button href="/bankkonten">Konto anlegen</Button>}>Tabellen nennen ihr Konto oft nicht. Legen Sie es bitte zuerst an.</Callout> : (
+          <Fields>
+            <Field label="Gehört zu"><Select value={accountId} onChange={setAccountId} options={(accounts ?? []).filter((a) => a.active).map((a) => ({ value: a.id, label: `${a.name}, Konto ${a.account}` }))} /></Field>
+            {q.sheets && <Field label="Tabellenblatt" hint="Eingelesen wird nur dieses."><Select value={q.sheet} disabled={busy} onChange={(sheet) => onSheet(accountId, sheet)} options={q.sheets.map((s) => ({ value: s, label: s }))} /></Field>}
+          </Fields>
         )}
         <Fields columns={3}>
           {main.map(field)}

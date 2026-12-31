@@ -66,6 +66,7 @@ const votedBy = (now: string, was: string) => now.startsWith('Stimme von ') && (
 const mayDiffer: Record<string, (now: string, was: string) => boolean> = {
   // Nothing runs by itself after the move, and nobody is waited for.
   'approvalSteps.status': (now) => now === 'withdrawn', 'documents.status': (now, was) => was === 'approval' && now === 'checked', 'subscriptions.active': (now) => now === '0', 'documentRequests.nextAt': (now) => now === 'null',
+  'hrOpenings.token': (now) => now === 'null', 'hrOpenings.publishedAt': (now) => now === 'null',
   // Whether a certificate was revoked has to be asked again.
   'tillFiles.revocation': (now) => now === 'null',
   'approvalSteps.people': (now) => now === '[]', 'clients.settings': (now) => now.includes('"people":[]'),

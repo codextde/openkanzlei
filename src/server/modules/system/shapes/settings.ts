@@ -17,6 +17,7 @@ import { fileFolders } from '../../hr/files.ts'
 import type { Setting } from '../../hr/retention.ts'
 import { zHrSettings } from '../../hr/settings.ts'
 import { zSettings as zInvoicing } from '../../invoicing/settings.ts'
+import type { MarginSettings } from '../../margin/goodsTax.ts'
 import type { OposSettings } from '../../opos/settings.ts'
 import type { Order } from '../../payroll/clearance.ts'
 import type { EubpSettings } from '../../payroll/eubp.ts'
@@ -36,6 +37,8 @@ import type { VatSettings } from '../../vat/service.ts'
 import { cents, day, is, keysOf, num, sha, text, yes, type Shapes } from './shape.ts'
 
 const zPayee = z.object({ name: text, iban: text, bic: text })
+const zDeclared = z.object({ from: num, until: num.nullable() })
+const zOssRegistration = z.object({ number: text, from: day, until: day.nullable(), intermediary: text.nullable() })
 const zDunningLevel = z.object({ title: text, text: text, days: num, payWithin: num, fee: num, interest: yes })
 const zOwnBook = z.object({ name: text, method: z.enum(['main', 'linear', 'declining']), rate: num.nullable(), life: z.enum(['percent', 'years', 'main']), value: num.nullable() }).optional()
 
@@ -118,6 +121,7 @@ const options: Record<string, z.ZodObject | z.ZodRecord> = {
     known: z.record(text, z.record(text, text)), accident: z.object({ office: text, firm: text, institution: text }),
     bank: z.object({ iban: text, bic: text, holder: text, way: z.enum(['transfer', 'credit', 'offset']).optional() }), payerChange: text.nullable(),
   })),
+  margin: is<MarginSettings>()(z.object({ total: z.record(text, yes), declared: z.object({ art: zDeclared.optional(), collector: zDeclared.optional() }) })),
   taxCollect: z.object({ on: yes }),
   'taxes.forms': is<{ list: FormerForm[] | null }>()(z.object({ list: z.array(z.object({ legalForm: keysOf(legalForms), until: day })).nullable() })),
   'taxes.income': is<Settings>()(z.object({ kind: z.enum(['rent', 'trade', 'free', 'farm', 'capital']).nullable(), homeOffice: text.nullable() })),
@@ -128,7 +132,7 @@ const options: Record<string, z.ZodObject | z.ZodRecord> = {
   ukv: is<FunctionRules>()(z.object({ rows: z.record(text, text), cost1: z.record(text, text) })),
   vat: is<VatSettings>()(z.object({
     pay: z.enum(['mandate', 'transfer']), until: z.record(text, z.enum(['month', 'quarter', 'year'])), zm: z.enum(['month', 'quarter']), zmServicesLast: yes, share: z.record(text, num),
-    idCheck: z.enum(['firm', 'month', 'quarter', 'year', 'off']),
+    idCheck: z.enum(['firm', 'month', 'quarter', 'year', 'off']), oss: z.object({ eu: zOssRegistration, import: zOssRegistration, nonEu: zOssRegistration }).partial().optional(), noOss: yes.optional(),
   })),
 }
 

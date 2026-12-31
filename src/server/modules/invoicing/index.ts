@@ -7,6 +7,7 @@ import { mailReady } from '../../mail.ts'
 import { AppError, client, defineModule, fileResponse, zDate, zId } from '../../module.ts'
 import { getDocument, readBytes, readDocument, saveBytes } from '../files/service.ts'
 import { getChart } from '../ledger/chart.ts'
+import { thresholdWaiver } from '../vat/service.ts'
 import { articles, removeArticle, saveArticle, zArticle } from './articles.ts'
 import { advancesOf, paymentStates } from './booking.ts'
 import { copyDoc, createFrom, isBilled, nextKinds, progressOf } from './convert.ts'
@@ -19,7 +20,7 @@ import { listDocs, numberReport, summary, turnover } from './lists.ts'
 import { fileName, salesPdf } from './render.ts'
 import { priceOpenTimes } from './projects.ts'
 import { projectRoutes, projectsApi } from './projectsApi.ts'
-import { invoicingSchema, projectsSchema } from './schema.ts'
+import { invoicingSchema, marginLinesSchema, projectPlanSchema, projectsSchema } from './schema.ts'
 import { type InvoicingSettings, nextNumber, patternOf, saveSettings, setCounter, settingsOf, textFor, zSettings } from './settings.ts'
 import { addMove, countStock, inventoryPdf, type Move, orderMissing, receiptLines, receiveGoods, stockList } from './stock.ts'
 import { getSubscription, runDue, runSubscription, saveSubscription, subscriptions, zSubscription } from './subscriptions.ts'
@@ -29,13 +30,13 @@ const zKind = z.enum(kinds)
 const euRates = (vatRates as { rates: { iso: string; name: string; standard: number; reduced: number[] }[] }).rates.map(({ iso, name, standard, reduced }) => ({ country: iso, name, rates: [standard, ...reduced] }))
 
 export default defineModule({
-  migrations: [invoicingSchema, projectsSchema],
+  migrations: [invoicingSchema, projectsSchema, projectPlanSchema, marginLinesSchema],
   api: {
     settings: client('auftrag:read', {}, (c) => {
       const s = settingsOf(c.client)
       const day = today()
       return {
-        ...s, mail: mailReady(c.db), euRates,
+        ...s, mail: mailReady(c.db), euRates, ossWaiver: thresholdWaiver(c.db, c.client),
         standard: Object.fromEntries(kinds.flatMap((k) => (['de', 'en'] as const).flatMap((l) => (['intro', 'closing'] as const).map((p) => [`${k}.${l}.${p}`, textFor({ texts: {} }, k, p, l)])))) as Record<string, string>,
         mailTexts: Object.fromEntries((['de', 'en'] as const).flatMap((l) => (['subject', 'text'] as const).map((p) => [`mail.${l}.${p}`, textFor({ texts: {} }, 'mail', p, l)]))) as Record<string, string>,
         numbers: (Object.keys(circles) as Circle[]).map((circle) => ({ circle, label: circles[circle].label, pattern: patternOf(s, circle), next: nextNumber(c.db, c.client, circle, day) })),

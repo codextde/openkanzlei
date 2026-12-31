@@ -4,6 +4,7 @@ import type { Db } from '../../db.ts'
 import { random } from '../../demo.ts'
 import type { Client } from '../../module.ts'
 import { billProjects } from './projectBill.ts'
+import { billInstalment, reachMilestone, savePlan } from './projectPlan.ts'
 import { saveExpense, saveProject, saveTime, saveWorker, zExpense, zProject } from './projects.ts'
 
 interface Plan {
@@ -38,6 +39,18 @@ function fill(db: Db, client: Client, end: string, o: { workers: { name: string;
     for (const e of p.expenses ?? []) saveExpense(db, client.id, zExpense.parse({ projectId: project, date: addDays(end, -e.back), text: e.text, amount: e.amount }), userId)
     if (p.billed !== undefined) billProjects(db, client, { projectIds: [project], until: addDays(end, -p.billed), date: end, group: 'activity', timeSheet: true }, userId)
   }
+}
+
+/** The kitchen at a fixed price: the first instalment is on a draft, the second is due, the third waits for its milestone. */
+export async function kitchenPlan(db: Db, client: Client, end: string): Promise<void> {
+  const row = { percent: null, amount: null, milestone: false, due: null, lineId: null }
+  const projectId = db.value<number>("SELECT id FROM salesProjects WHERE clientId = ? AND name = 'Einbauküche Vogt, Festpreis'", [client.id])!
+  db.tx(() => savePlan(db, client, projectId, { price: 1_260_000, rate: 19, orderId: null, instalments: [
+    { ...row, kind: 'advance', name: 'Bei Auftrag', percent: 30, due: addDays(end, -3) }, { ...row, kind: 'part', name: 'Hauswirtschaftsraum, montiert und abgenommen', amount: 240_000, milestone: true, due: addDays(end, -1) }, { ...row, kind: 'advance', name: 'Fronten geliefert', percent: 25, milestone: true, due: addDays(end, 25) },
+  ] }))
+  const [first, second] = db.all<{ id: number }>('SELECT id FROM salesInstalments WHERE projectId = ? ORDER BY position', [projectId]) as [{ id: number }, { id: number }]
+  db.tx(() => reachMilestone(db, client.id, second.id, addDays(end, -1)))
+  await billInstalment(db, client, first.id, db.value<number>("SELECT id FROM users WHERE role = 'admin' ORDER BY id")!)
 }
 
 export const brandtProjects = (db: Db, client: Client, end: string): void => fill(db, client, end, {

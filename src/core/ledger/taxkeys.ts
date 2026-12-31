@@ -20,6 +20,8 @@ const own: TaxKey[] = [
   { key: '47', label: 'Sonstige Leistung an EU-Unternehmer (§ 18b)', code: 'EUS', own: true },
   { key: '48', label: 'Steuerfrei ohne Vorsteuerabzug', code: 'SF', own: true },
   { key: '49', label: 'Nicht steuerbar im Inland', code: 'NSTB', own: true },
+  { key: '51', label: 'Ware aus einem Drittland an Privatkunden in der EU, One-Stop-Shop Import (IOSS)', code: 'IOSS', own: true },
+  { key: '52', label: 'Leistung an Privatkunden in der EU, One-Stop-Shop Nicht-EU-Regelung', code: 'OSSN', own: true },
 ]
 
 /** Booking keys as German tax firms type them, plus our own. */

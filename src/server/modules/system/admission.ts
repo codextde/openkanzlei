@@ -1,6 +1,6 @@
 import { writeAudit } from '../../access.ts'
 import { type Db, json } from '../../db.ts'
-import { AppError, type Permissions } from '../../module.ts'
+import { AppError, type Area, areas, type Permissions } from '../../module.ts'
 import { mailAccess, mailBase } from './invites.ts'
 import { takeTry } from './limits.ts'
 import { emptyAccount, newInvite } from './security.ts'
@@ -9,6 +9,8 @@ export interface ClientRights {
   perms: Permissions
   approve?: boolean
   manage?: boolean
+  /** Group of the client this person belongs to; its rights count then. */
+  groupId?: number | null
 }
 /** What somebody gets at one client: rights in the portal, the books for a tax audit, or the own employee file. */
 export type Grant =
@@ -29,11 +31,26 @@ export interface Admission {
 
 const inviteHours = 14 * 24
 
+/** Rights of somebody who left a group and has got no others yet. */
+export const leastRights = { perms: { stammdaten: 'read' }, approve: false } satisfies ClientRights
+const sameRights = (a: Permissions, b: Permissions) => (Object.keys(areas) as Area[]).every((area) => (a[area] ?? 'none') === (b[area] ?? 'none'))
+
+/** Other rights than those of the group end the membership, so that what stands here is always what counts. */
 export function writeAccess(db: Db, userId: number, a: { clientId: number } & ClientRights): void {
   if (!db.value('SELECT id FROM clients WHERE id = ?', [a.clientId])) throw new AppError('Diesen Mandanten gibt es nicht.', undefined, 404)
+  const manage = a.manage ?? false
+  let rights = { perms: JSON.stringify(a.perms), approve: Boolean(a.approve ?? true), groupId: null as number | null }
+  if (a.groupId && !manage) {
+    const group = db.one<{ perms: string; approve: number }>('SELECT perms, approve FROM peopleGroups WHERE id = ? AND clientId = ?', [a.groupId, a.clientId])
+    rights = group ? { perms: group.perms, approve: Boolean(group.approve), groupId: a.groupId } : { perms: JSON.stringify(leastRights.perms), approve: false, groupId: null }
+  } else if (a.groupId === undefined && !manage) {
+    const before = db.one<{ perms: string; approve: number; groupId: number | null }>('SELECT perms, approve, groupId FROM clientAccess WHERE userId = ? AND clientId = ?', [userId, a.clientId])
+    if (before?.groupId && sameRights(json<Permissions>(before.perms, {}), a.perms) && Boolean(before.approve) === rights.approve) rights.groupId = before.groupId
+  }
   db.run(
-    'INSERT INTO clientAccess (userId, clientId, perms, approve, manage) VALUES (?, ?, ?, ?, ?) ON CONFLICT(userId, clientId) DO UPDATE SET perms = excluded.perms, approve = excluded.approve, manage = excluded.manage',
-    [userId, a.clientId, JSON.stringify(a.perms), a.approve ?? true, a.manage ?? false],
+    `INSERT INTO clientAccess (userId, clientId, perms, approve, manage, groupId) VALUES ($userId, $clientId, $perms, $approve, $manage, $groupId)
+     ON CONFLICT(userId, clientId) DO UPDATE SET perms = excluded.perms, approve = excluded.approve, manage = excluded.manage, groupId = excluded.groupId`,
+    { userId, clientId: a.clientId, manage, ...rights },
   )
 }
 

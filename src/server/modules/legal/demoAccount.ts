@@ -1,5 +1,7 @@
 import { addDays, addMonths, today } from '../../../core/dates.ts'
 import type { AssessmentInput } from '../../../core/legal/assessment.ts'
+import { bailiffBill } from '../../../core/legal/bailiffCosts.ts'
+import { bailiffFees } from '../../../core/legal/enforcement.ts'
 import type { FrameInput } from '../../../core/legal/frameFees.ts'
 import type { RvgInput } from '../../../core/fees/rvg.ts'
 import type { Db } from '../../db.ts'
@@ -79,6 +81,12 @@ export function demoAccount(db: Db, userId: number | null): void {
     { ...bailiff, office: { name: 'Gerichtsvollzieherverteilerstelle beim Amtsgericht Heilbronn', ...office } },
     { ...bank, court: { name: 'Amtsgericht Heilbronn', ...office }, thirdParties: [{ type: 'bank', kind: 'company', name: 'Volksbank Unterland Muster eG', firstName: '', street: 'Allee', houseNumber: '11', zip: '74072', city: 'Heilbronn', ref: demoIban('62090100', 4711), claim: '' }] },
   ]) db.insert('legalEnforcements', { matterId: case1, input: JSON.stringify(input), ...stamp })
+  // A first try without force: nothing agreed, the bailiff has sent his bill.
+  const [tried, fee] = [addDays(verdict, 6), bailiffFees(7_400_00, ['settlement'], 0)[0]!]
+  const attempt = db.insert('legalEnforcements', { matterId: case1, input: JSON.stringify({ ...bailiff, office: { name: 'Gerichtsvollzieherverteilerstelle beim Amtsgericht Heilbronn', ...office }, settlement: 'only', minRate: 500_00, seizure: false, disclosure: 'none', arrest: false }), status: 'filed', filedOn: tried, costs: fee.total, ...stamp })
+  const cost = { claimId, kind: 'cost', costKind: 'enforcement', enforcementId: attempt, ...stamp }
+  db.insert('legalClaimEntries', { ...cost, date: tried, text: `Anwaltskosten ${fee.label}, Nr. 3309 VV RVG`, amount: fee.total })
+  db.insert('legalClaimEntries', { ...cost, date: addDays(verdict, 25), text: `Gerichtsvollzieher, DR II 418/${String(y).slice(2)}`, amount: bailiffBill({ items: [{ no: 207, count: 1 }], hours: 0, distance: 1, double: false, other: 0 }).total, step: 'bailiff' })
   addNote(db, case1, 'received', 'Urteil zugestellt: Klage voll begründet, die Beklagte trägt die Kosten.', userId, `${addDays(verdict, 3)}T09:10:00.000Z`)
 
   const kern = demoClient(db, 'kern')

@@ -3,7 +3,7 @@ import { addDays } from '../../../core/dates.ts'
 import { formatIban } from '../../../core/checks.ts'
 import { buildCii } from '../../../core/einvoice/cii.ts'
 import { embedZugferd } from '../../../core/einvoice/pdfa.ts'
-import { isBill, salesKinds } from '../../../core/einvoice/sales.ts'
+import { foreignRate, isBill, salesKinds } from '../../../core/einvoice/sales.ts'
 import { unitShort } from '../../../core/einvoice/units.ts'
 import { cleanIban } from '../../../core/einvoice/ids.ts'
 import { percentOf } from '../../../core/money.ts'
@@ -67,7 +67,7 @@ export async function salesPdf(db: Db, client: Client, doc: SalesDoc, o: RenderO
     [t.reference, doc.buyerReference], [t.order, doc.orderNumber], [t.contract, doc.contractNumber], [t.vatId, doc.taxCase === 'domestic' ? null : doc.buyer.vatId], [t.contact, client.contact],
   ]
 
-  const rates = new Set(doc.lines.filter((l) => l.type === 'item').map((l) => l.rate)).size > 1 && (doc.taxCase === 'domestic' || doc.taxCase === 'oss')
+  const rates = new Set(doc.lines.filter((l) => l.type === 'item').map((l) => l.rate)).size > 1 && (doc.taxCase === 'domestic' || foreignRate(doc.taxCase))
   const right = (text: string, more: object = {}): TableCell => ({ text, alignment: 'right', noWrap: true, ...more })
   const head = [t.position, ...(s.articleNumbers ? [t.article] : []), t.name, t.quantity, ...(priced ? [t.price, ...(rates ? [t.tax] : []), t.total] : [])]
   let item = 0
@@ -112,7 +112,7 @@ export async function salesPdf(db: Db, client: Client, doc: SalesDoc, o: RenderO
 
   const closing: string[] = []
   if (doc.currency !== 'EUR' && doc.fxRate && totals.tax && isBill(doc.kind)) closing.push(fill(t.euro, { betrag: money(toEuro(totals.tax, doc.fxRate), lang), kurs: doc.fxRate.toLocaleString(lang === 'de' ? 'de-DE' : 'en-GB', { maximumFractionDigits: 5 }), waehrung: doc.currency }))
-  closing.push(...statements(doc))
+  closing.push(...statements(db, doc))
   const payable = ['invoice', 'advance', 'final'].includes(doc.kind) && totals.due > 0
   if (payable) {
     if (doc.paymentMeans === 'transfer') closing.push(doc.dueDate && doc.dueDate > doc.date ? fill(t.pay, { betrag: cash(totals.due), datum: day(doc.dueDate) }) : fill(t.payNow, { betrag: cash(totals.due) }))

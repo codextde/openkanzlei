@@ -352,7 +352,7 @@ Das Paket liest die Abrechnungen von Amazon, eBay, PayPal und Shopify ein. Auße
 1. Laden Sie die Abrechnung beim Marktplatz als Datei herunter.
 2. Ziehen Sie die Datei im Reiter „Abrechnungen“ auf das Feld. Doppelte Abrechnungen überspringt das Programm.
 3. Öffnen Sie die Abrechnung und prüfen Sie den Vorschlag. Ein Klick auf eine Zeile ändert Konto, Land oder Steuersatz.
-4. Entscheiden Sie bei Verkäufen in andere EU-Länder zwischen deutscher Steuer und dem Zielland über OSS. Die Wahl gilt auch für spätere Abrechnungen.
+4. Entscheiden Sie bei Verkäufen in andere EU-Länder zwischen deutscher Steuer und dem Zielland über OSS. Die Wahl gilt auch für spätere Abrechnungen. Ist der Mandant [zum One-Stop-Shop angemeldet](umsatzsteuer.md#one-stop-shop-melden), gilt für Verkäufe ab 2027 immer das Zielland (§ 3f UStG). Weiß das Programm nichts von einer Anmeldung, fragt es einmal danach. Antworten Sie „Nein, nicht angemeldet“ oder tragen Sie den Beginn ein.
 5. Beantworten Sie einmal je Marktplatz, welche Rechnung für die Gebühren kam: „Mit Umsatzsteuer“, „§ 13b“ oder „Steuerfrei“. Sehen Sie dafür auf der Rechnung nach. Das Programm nennt, was über den Marktplatz bekannt ist, und erkennt Rechnungen, die schon bei den Belegen liegen.
 6. Klicken Sie auf „Buchen“.
 7. Buchen Sie die Auszahlung in der [Bank](/m/:id/bank) gegen das Konto, das in den Einstellungen unter „Auszahlungen warten auf“ steht.

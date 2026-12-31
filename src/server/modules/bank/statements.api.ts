@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { addDays, today } from '../../../core/dates.ts'
 import { bankOf, ibanProblem } from '../../../core/bank/iban.ts'
+import { parseTaxKey } from '../../../core/ledger/taxkeys.ts'
 import type { Db } from '../../db.ts'
 import { AppError, client, type ClientCtx, firm, zCents, zDate, zId } from '../../module.ts'
 import { readRows } from '../../rows.ts'
@@ -217,6 +218,7 @@ export const statementsApi = {
       if (!row.iban && !row.name && !row.text) throw new AppError('Eine Regel braucht einen Namen, eine IBAN oder einen Text, an dem sie den Umsatz erkennt.', 'name')
       if (row.minAmount !== null && row.maxAmount !== null && row.minAmount > row.maxAmount) throw new AppError('Der kleinste Betrag ist größer als der größte.', 'minAmount')
       if (!getChart(c.db, c.client).get(row.account)) throw new AppError(`Konto ${row.account} gibt es nicht.`, 'account')
+      if (row.taxKey && !parseTaxKey(row.taxKey)) throw new AppError(`Den Steuerschlüssel ${row.taxKey} gibt es nicht.`, 'taxKey')
       if (id) {
         if (!c.db.value('SELECT id FROM bankRules WHERE id = ? AND clientId = ?', [id, c.clientId])) throw new AppError('Diese Regel gibt es nicht.')
         c.db.update('bankRules', id, { ...row, source: 'user' })

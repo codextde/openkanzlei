@@ -1,18 +1,21 @@
 import { allocate, round, sum } from '../../../core/money.ts'
-import { isBill, itemsOf, revenueOf, type SalesKind, taxOf } from '../../../core/einvoice/sales.ts'
+import { foreignRate, isBill, itemsOf, revenueOf, type SalesKind, taxOf } from '../../../core/einvoice/sales.ts'
 import { taxGroup } from '../../../core/einvoice/compute.ts'
 import { advanceClearing } from '../../../core/ledger/expand.ts'
 import { keyForCode } from '../../../core/ledger/taxkeys.ts'
 import type { EntryInput } from '../../../core/ledger/types.ts'
+import { isOssCode } from '../../../core/vat/codes.ts'
+import { ossSplit } from '../../../core/vat/oss.ts'
+import { periodAt } from '../../../core/vat/periods.ts'
 import type { Db } from '../../db.ts'
 import type { Client } from '../../module.ts'
 import { type Chart, getChart } from '../ledger/chart.ts'
 import { deleteEntry, post, reverseEntry } from '../ledger/service.ts'
 import { type ItemRow, match, matchesOf, onSettled, unmatch } from '../opos/engine.ts'
 import { openItems } from '../opos/service.ts'
+import { ossTaxEntry } from '../vat/oss.ts'
 import { type Advance, getDoc, getPartner, type SalesDoc, type SalesDocRow, totalsOf, toEuro } from './docs.ts'
 
-const ossTax = { skr03: '1767', skr04: '3817' } as const
 const advanceAccounts = { skr03: { UST19: '1718', UST7: '1711', UST0PV: '1714', other: '1710' }, skr04: { UST19: '3272', UST7: '3260', UST0PV: '3264', other: '3250' } } as const
 
 /** Who keeps balance-sheet accounts books down payments as a liability; on a cash basis they are income when paid. */
@@ -27,10 +30,13 @@ interface Target {
 /** The account of the article when its automatic tax fits the case, otherwise the standard one. */
 function target(chart: Chart, client: Client, doc: Pick<SalesDoc, 'taxCase'>, rate: number, own: string | null): Target {
   const standard = revenueOf(doc.taxCase, rate, client.chart)
+  if (standard.code === null) return { account: chart.std(standard.account), taxKey: null }
   const account = own ? chart.get(own) : undefined
   if (account?.kind === 'revenue' && account.auto === standard.code) return { account: account.nr, taxKey: null }
+  if (account?.kind === 'revenue' && isOssCode(account.auto) && isOssCode(standard.code)) return { account: account.nr, taxKey: keyForCode(standard.code) }
   if (account?.kind === 'revenue' && !account.auto && client.vatMethod !== 'none') return { account: account.nr, taxKey: keyForCode(standard.code) }
-  return { account: chart.std(standard.account), taxKey: null }
+  // The import scheme shares the account of the EU scheme.
+  return { account: chart.std(standard.account), taxKey: standard.code === 'IOSS' ? keyForCode('IOSS') : null }
 }
 
 const signed = (amount: number, positive: 'S' | 'H'): Pick<EntryInput, 'amount' | 'side'> => ({ amount: Math.abs(amount), side: amount >= 0 === (positive === 'S') ? 'S' : 'H' })
@@ -54,10 +60,8 @@ function revenueLines(db: Db, client: Client, doc: SalesDoc): { target: Target; 
       buckets.set(key, bucket)
     }
     const list = [...buckets.values()]
-    const oss = doc.taxCase === 'oss'
-    const gross = allocate(toEuro(oss ? group.basis : group.basis + group.amount, doc.fxRate), list.map((b) => b.net))
+    const gross = allocate(toEuro(group.basis + group.amount, doc.fxRate), list.map((b) => b.net))
     list.forEach((b, i) => lines.push({ target: b.target, gross: gross[i]!, rate: group.rate, cost: b.cost }))
-    if (oss && group.amount) lines.push({ target: { account: chart.std(ossTax[client.chart]), taxKey: null }, gross: toEuro(group.amount, doc.fxRate), rate: group.rate, cost: null })
   }
   return lines
 }
@@ -69,18 +73,24 @@ export function bookInvoice(db: Db, client: Client, doc: SalesDoc, number: strin
   const minus = doc.kind === 'credit' ? -1 : 1
   const foreign = doc.currency !== 'EUR'
   const subject = itemsOf(doc)[0]?.name ?? ''
+  const sold = doc.kind === 'credit' && foreignRate(doc.taxCase) && doc.sourceId ? getDoc(db, client.id, doc.sourceId) : null
   const base = {
-    date: doc.date, account: customer.account, doc1: number, documentId, origin: `invoice:${doc.id}`, dueDate: doc.kind === 'credit' ? null : doc.dueDate, serviceDate: doc.deliveryDate ?? doc.periodEnd,
+    date: doc.date, account: customer.account, doc1: number, documentId, origin: `invoice:${doc.id}`, dueDate: doc.kind === 'credit' ? null : doc.dueDate,
+    // The One-Stop-Shop corrects the period in which the sale was reported: that of the delivery, under the import scheme that of the payment.
+    serviceDate: sold ? ((doc.taxCase === 'ioss' ? null : (sold.deliveryDate ?? sold.periodEnd)) ?? sold.date) : (doc.deliveryDate ?? doc.periodEnd),
     text: `${doc.kind === 'credit' ? 'Korrektur ' : ''}${subject}`.slice(0, 60), vatId: doc.taxCase === 'eu' || doc.taxCase === 'euService' ? doc.buyer.vatId : null,
   }
+  const abroad = (rate: number) => (foreignRate(doc.taxCase) ? { country: doc.buyer.country, vatRate: rate } : {})
   const lines: BookedLine[] = []
   const add = (entry: EntryInput, rate = 0, deducted = false) => void lines.push({ entry, rate, deducted })
   if (doc.kind === 'advance' && waits(client)) add({ ...base, ...signed(toEuro(doc.gross, doc.fxRate), 'S'), contra: chart.std(advanceClearing[client.chart]) })
   else {
     for (const l of revenueLines(db, client, doc)) {
       if (l.gross === 0) continue
+      // A trip is not over yet: its price waits until then, only the tax on down payments moves.
+      if (doc.taxCase === 'travel' && waits(client)) l.target = { account: chart.std(advanceClearing[client.chart]), taxKey: null }
       add({
-        ...base, ...signed(l.gross * minus, 'S'), contra: l.target.account, taxKey: l.target.taxKey, cost1: l.cost, ...(doc.taxCase === 'oss' ? { country: doc.buyer.country, vatRate: l.rate } : {}),
+        ...base, ...signed(l.gross * minus, 'S'), contra: l.target.account, taxKey: l.target.taxKey, cost1: l.cost, ...abroad(l.rate),
         ...(foreign ? { currency: doc.currency, fxRate: doc.fxRate, fxAmount: round(l.gross * doc.fxRate!) } : {}),
       }, l.rate)
     }
@@ -89,13 +99,26 @@ export function bookInvoice(db: Db, client: Client, doc: SalesDoc, number: strin
     if (waits(client)) settleTransfer(db, client, advance, doc.date, userId)
     const taxKey = reportedKey(db, client, doc, advance.docId)
     for (const t of advance.taxes) {
-      add({ ...base, dueDate: null, text: `Abschlag ${advance.number}`, amount: toEuro(t.basis + t.amount, doc.fxRate), side: 'H', contra: receivedAccount(chart, client, doc, t.rate), ...(taxKey ? { taxKey } : {}) }, t.rate, true)
+      add({ ...base, dueDate: null, text: `Abschlag ${advance.number}`, amount: toEuro(t.basis + t.amount, doc.fxRate), side: 'H', contra: receivedAccount(chart, client, doc, t.rate), ...(foreignRate(doc.taxCase) ? { ...abroad(t.rate), serviceDate: null } : {}), ...(taxKey ? { taxKey } : {}) }, t.rate, true)
     }
   }
   const booked = lines.filter((l) => l.entry.amount > 0)
   const ids = post(db, client.id, booked.map((l) => l.entry), { userId, origin: 'invoices' })
   if (client.vatMethod === 'ist' && new Set(booked.map((l) => l.rate)).size > 1) settleByRate(db, client, booked.map((l, i) => ({ ...l, id: ids[i]! })), userId)
-  return ids
+  return [...ids, ...bookForeignTax(db, client, doc, booked.map((l) => l.entry), userId)]
+}
+
+/** One-Stop-Shop: the tax of the customer's country leaves the revenue at once, as its report would do it later. */
+function bookForeignTax(db: Db, client: Client, doc: SalesDoc, entries: EntryInput[], userId: number | null): number[] {
+  if (!foreignRate(doc.taxCase)) return []
+  const chart = getChart(db, client)
+  const scheme = doc.taxCase === 'ioss' ? 'import' : 'eu'
+  const taxes = entries.filter((e) => chart.get(e.contra)?.kind === 'revenue').flatMap((e) => {
+    const tax = ossSplit(e.amount, e.vatRate ?? 0).tax * (e.side === 'S' ? 1 : -1)
+    const sold = e.serviceDate && (e.side === 'S' ? scheme === 'eu' : e.serviceDate < e.date) ? e.serviceDate : e.date
+    return tax ? [ossTaxEntry(chart, scheme, { period: periodAt(sold, scheme === 'import' ? 'month' : 'quarter'), early: client.vatMethod === 'ist', date: e.date, account: e.contra, tax, doc1: e.doc1 ?? undefined, documentId: e.documentId })] : []
+  })
+  return taxes.length ? post(db, client.id, taxes, { userId, origin: 'invoices' }) : []
 }
 
 interface BookedLine {

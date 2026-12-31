@@ -15,23 +15,24 @@ export const taken = new Set(
   accountOverrides batches clientCharts costCenters entries partners postings documents
   bookingTemplates recurring batchTotals entryNotes
   approvalSteps approvalVotes bookingMemory documentEntries documentMessages documentRuns documentRunSteps documentRunVotes documentTags documentValues documentVersions
-  bankAccounts bankLinks bankMandates bankPayments bankRepeats bankReturns bankRules bankRuns bankStatements bankTransactions
+  bankAccounts bankLinks bankMandates bankPayments bankRecalls bankRepeats bankReturns bankRules bankRuns bankStatements bankTransactions
   opAllowances opClearings opConfirmations opDunningLetters opDunningLines opDunningRuns opInterest opInterestLines opItems opMatches opPartners opVat
   assetBookings assetCountItems assetCounts assetDeductionUses assetDeductions assetEvents assetFiles assetGrants assetLifeTables assetLives assetPriceSplits assetReserveUses assetReserves assetRuns assetSources assets leases loanStatements loans
   reportChecks reportRuns reportShifts reportTalks reportTemplates
   vatAssetYears vatAssets vatIdChecks vatIdQueue vatReturns filingAssessments filingLog filings
   carryQueue closingDeferrals closingEvents closingNotes closingPapers closingPoints closingProvisionYears closingProvisions closingPublications closingSteps closingVersions closingWork closings shareholders taxonomyMappings partnerAssets partnerEntries
   employeeChanges employeeDocuments employees payAbsences payCarry payClaims payLoans payMovements payNotices payAccidentProofs payPaid payPlans payRecalc payRecurring payRuns payStatements payslips wageTypes payBonusPools payFundReports payHolidayCarry payShortTime payShortTimeClaims payTariffs payPensionNotices payInsurerAnswers payRequests payDebtorStatements payDisabilityProofs payDisabilityYears paySurveyMonths payCashLines payFiles payClaimNotes payLevyClaims payAnswers svSendings svSent
-  hrAbsences hrApplicantEvents hrApplicantFiles hrApplicants hrBalances hrBonuses hrChanges hrCourses hrDeletions hrDrives hrExpenses hrFileAccess hrGoals hrModels hrPaperStates hrPositions hrProfiles hrReminders hrSheets hrShifts hrTalks hrTrainings hrTrips hrVehicles hrYears
+  hrAbsences hrApplicantEvents hrApplicantFiles hrApplicants hrBalances hrBonuses hrChanges hrCourses hrDeletions hrDrives hrExpenses hrFileAccess hrGoals hrModels hrOpenings hrPaperStates hrPositions hrProfiles hrReminders hrSheets hrShifts hrTalks hrTrainings hrTrips hrVehicles hrYears
   taxAssessments taxDistributions taxDues taxEntries taxFieldDocuments taxItems taxLosses taxPayments taxReceipts taxReturnLog taxReturns taxScenarios
-  amlChecks clientContacts clientNotes clientPapers deadlineLog deadlines documentRequests engagementMonths engagements firmTasks postItems requestItems returnDemands taskLog taskSteps
+  amlChecks clientContacts clientMails clientNotes clientPapers deadlineLog deadlines documentRequests engagementMonths engagements firmTasks postItems requestItems returnDemands taskLog taskSteps
   babTemplates businessPlans costAllocations costAssignments costCenterInfo costKeys costPlans costRules costRunLines costRuns imputedCosts liquidityItems liquidityMoves priceCalculations
   buildCertificates buildLabour buildPartners buildProjects buildRetentions buildSteps buildSupplements buildValuations buildWithheld devSites devStages devUnits devValuations farmAverages farmGains farmHerds farmMoves farmParcels farmPayments farmStock
   healthDays healthDoctors healthPrescriptions healthRules healthWork hotelMeals hotelMonths hotelSplits industryPacks churchActivities churchActivityYears churchAssets churchCapital churchShifts retailSettlements retailStocks estateDues estateLeases estateMeters estateObjects estatePlans estateReadings estateStatements estateTerms estateUnits
   npAccounts npAllowances npCenters npDonations npDues npEntries npFees npHelperYears npHelpers npKeys npMembers npMoves npReceipts npReserves npRuns npUses
   publicActivities publicAdditions publicArrestActs publicArrests publicAssets publicBankBalances publicBases publicBudgetChanges publicBudgetLines publicBudgets publicCourtFiles publicDays publicDisclosures publicErrands publicFeeCalcs publicFrames publicGoods publicGrants publicItems publicLandCases publicLevyRuns publicLives publicMeasures publicMortgages publicNotices publicObjects publicOrders
   publicPaymentRuns publicPayments publicPlans publicPools publicProducts publicRates publicReliefs publicReminders publicRequests publicReservations publicSales publicSeizures publicServices publicSettlements publicTariffs publicTexts publicVatKeys publicYieldReturns publicYields
-  articlePrices articles numberCounters priceLists salesCustomers salesDocs salesExpenses salesLines salesProjects salesRates salesTimes salesWorkers stockMoves subscriptions
+  articlePrices articles numberCounters priceLists salesCustomers salesDocs salesExpenses salesInstalments salesLines salesProjects salesRates salesTimes salesWorkers stockMoves subscriptions
+  marginBookings marginItems marginSales marginTripCosts marginTrips
   cashBooks cashClosings cashCounts cashEntries cashReports cashTemplates cashTills tillClosings tillFiles tillLines tillReceipts tillRegisters tillTransactions tillUnits
   exchangeControls exchangeExports exchangeGuids exchangeImportItems exchangeImports exchangeMappings exchangeMoves exchangeSent exchangeTerms exchangeWaiting exchangeProposals procedureDocs
   auditCorrections auditFiles auditFindings auditPapers auditRequests auditRisks auditSigns auditRuns auditSampleItems auditSamples auditSteps auditSources auditSourceRows auditSourceFindings
@@ -54,11 +55,11 @@ const practice = 'Rundschreiben und Qualitätsprüfungen der bisherigen Kanzlei'
 
 /** Tables that stay where they are, with the reason people read before they import. */
 export const left: Record<string, string> = {
-  clientAccess: access, clientGroupMembers: access, exchangeAuditors: access, exchangeConnections: access, exchangeCalls: access, exchangeDeliveries: access, documentAccess: access, documentFlows: access, publicOfficers: access,
+  clientAccess: access, peopleGroups: access, clientGroupMembers: access, exchangeAuditors: access, exchangeConnections: access, exchangeCalls: access, exchangeDeliveries: access, documentAccess: access, documentFlows: access, publicOfficers: access,
   bankEbics: logins, bankEbicsLog: logins, documentMailboxes: logins,
   svKeys: 'Zertifikate für die Sozialversicherung, sie gelten für die bisherige Kanzlei', svInbox: 'Abgeholte Dateien der Annahmestellen, die Rückmeldungen daraus kommen mit',
   svReleases: 'Freigaben für das Zertifikat der bisherigen Kanzlei',
-  hrJoiners: links, intakes: links, intakeFiles: links, waitingAccess: links,
+  hrJoiners: links, hrJobFeeds: links, intakes: links, intakeFiles: links, waitingAccess: links,
   feeInvoices: fees, feeLines: fees, feePayments: fees, feeDeductions: fees, feeDunnings: fees, feeExpenses: fees, offers: fees, workTimes: fees, workTimers: fees,
   legalTimes: fees, legalExpenses: fees, legalInvoices: fees, legalMoney: fees, legalMoneyBooks: fees, legalOutlays: fees,
   consolidationGroups: group, groupMembers: group, groupLinks: group, groupRates: group, groupFigures: group, groupSteps: group, groupStocks: group, groupAdjustments: group, groupReports: group, reportGroupMembers: group, publicBodies: group, publicBodyYears: group, publicGroupYears: group, publicValuations: group,
@@ -113,6 +114,8 @@ export const columns: Record<string, Rule> = {
   'approvalSteps.people': 'users', 'documentRunSteps.people': 'users', 'documentRunSteps.groups': 'documentGroups', 'legalMessages.documents': 'documents', 'legalMessages.record:personIds': 'legalParties', 'legalEnforcements.documents': 'documents', 'legalEnforcements.input:claimIds': 'legalClaims',
   'assetBookings.refId': (v, a) => a.find({ asset: 'assets', grant: 'assetGrants', lease: 'leases', loan: 'loans' }[a.row.source as string] ?? '', v as number),
   'withholdingPayments.orderId': 'withholdingOrders',
+  // The address of the public page belongs to this installation: over there it is a draft again.
+  'hrOpenings.token': () => null, 'hrOpenings.publishedAt': () => null,
   'auditRuns.state:last': 'entries',
   // Lines of books from another program: their numbers belong to auditSourceRows.
   'auditSourceFindings.entryIds': (v) => v, 'auditSourceFindings.key': (v) => v,
@@ -170,6 +173,8 @@ export const texts: Record<string, string[]> = {
     'np:dues:{npRuns}', 'np:donation:{npDonations}', 'np:move:{npMoves}',
     'public:asset:{publicAssets}:g{publicGrants}:*', 'public:asset:{publicAssets}:*', 'public:assetout:{publicAssets}', 'public:assetmove:{publicAssets}', 'public:fee:{publicFeeCalcs}', 'public:town:*', 'public:vat:*', 'public:item:{publicItems}', 'public:run:{publicLevyRuns}', 'public:payment:{publicPayments}', 'public:pay:{publicSettlements}', 'public:vatdue:{publicSettlements}', 'public:clear:{publicSettlements}',
     'closing:deferrals:{closingDeferrals}', 'closing:interest:{loans}', 'closing:provisions:{closingProvisions}:*', 'closing:*', 'invoice:retention:{buildRetentions}:due:{entries}', 'invoice:retention:{buildRetentions}:*', 'invoice:{salesDocs}', 'advance:{salesDocs}:{entries}', 'advance:{salesDocs}:*', 'audit:{auditCorrections}', 'connect:{exchangeProposals}',
+    'margin:item:{marginItems}:*', 'margin:sale:{marginSales}:price:{marginSales}', 'margin:sale:{marginSales}:paid:{entries}', 'margin:sale:{marginSales}:paid:{entries}:*', 'margin:sale:{marginSales}:back:{entries}', 'margin:sale:{marginSales}:back:{entries}:*', 'margin:sale:{marginSales}:*', 'margin:total:*',
+    'margin:trip:{marginTrips}:price:{marginBookings}:*', 'margin:trip:{marginTrips}:paid:{entries}:*', 'margin:trip:{marginTrips}:back:{entries}:*', 'margin:trip:{marginTrips}:*', 'margin:cost:{marginTripCosts}:*', 'margin:booking:{marginBookings}:*',
     'vat:split:*', 'vat:15a:advance:dev:{devUnits}', 'vat:15a:annual:dev:{devUnits}', 'vat:15a:advance:{vatAssets}:*', 'vat:15a:annual:{vatAssets}:*', 'vat:15a:*', 'oss:*', 'hotel:*', 'vat:*:*:{vatReturns}',
   ],
   'approvals.ref': ['filing:{filings}', 'tax:{taxReturns}', 'accounts:{fiscalYears}', 'euer:{fiscalYears}', 'payments:{clients}:*', 'manual:*', 'offer:{offers}', 'paper:{clientPapers}', 'demo:past:{documents}'],

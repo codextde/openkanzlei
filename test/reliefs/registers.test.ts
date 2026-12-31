@@ -49,17 +49,23 @@ describe('§§ 3, 19 GwG, wirtschaftlich Berechtigte', () => {
   test('Satz 5: findet sich niemand, gelten die gesetzlichen Vertreter, mit Begründung', () => {
     const o = { ...emptyOwners(), persons: [person('A', 20, { manager: true }), person('B', 20)] }
     expect(beneficialOwners(o, false)).toMatchObject([{ person: { id: 'A' }, fictive: true }])
-    expect(ownerProblems(o, false)).toEqual(['Warum niemand sonst wirtschaftlich berechtigt ist'])
-    expect(ownerProblems({ ...o, why: 'none' }, false)).toEqual([])
+    expect(ownerProblems(o, false, '2026-12-31')).toEqual(['Warum niemand sonst wirtschaftlich berechtigt ist'])
+    expect(ownerProblems({ ...o, why: 'none' }, false, '2026-12-31')).toEqual([])
   })
   test('hinter einer Gesellschaft mit mehr als 25 Prozent muss jemand gesucht werden', () => {
     const o = { ...emptyOwners(), persons: [person('A', 70)], holders: [{ ...emptyHolder('h'), name: 'Holding GmbH', capital: 30 }] }
-    expect(ownerProblems(o, false)).toEqual(['Holding GmbH: Wer sie beherrscht'])
+    expect(ownerProblems(o, false, '2026-12-31')).toEqual(['Holding GmbH: Wer sie beherrscht'])
   })
   test('Abs. 3: bei Stiftungen zählt die Funktion, nicht der Anteil', () => {
     expect(found({ persons: [person('A', 0, { role: 'board' }), person('B', 0, { role: 'beneficiary' }), person('C', 0)] }, true)).toEqual([['A', 'Mitglied des Vorstands'], ['B', 'Begünstigter']])
   })
   test('§ 19 Abs. 1: Name, Geburtsdatum, Wohnort und Staatsangehörigkeiten', () => {
-    expect(ownerProblems({ ...emptyOwners(), persons: [person('A', 100, { birthDate: null, nationalities: [] })] }, false)).toEqual(['A Beispiel: Geburtsdatum, Staatsangehörigkeiten'])
+    expect(ownerProblems({ ...emptyOwners(), persons: [person('A', 100, { birthDate: null, nationalities: [] })] }, false, '2026-12-31')).toEqual(['A Beispiel: Geburtsdatum, Staatsangehörigkeiten'])
+  })
+  test('§ 19 Abs. 1 Nr. 2, § 59 Abs. 16: der Geburtsort ist ab 10. Juli 2027 Pflicht, vorher freiwillig', () => {
+    const without = { ...emptyOwners(), persons: [person('A', 100)] }
+    expect(ownerProblems(without, false, '2027-07-09')).toEqual([])
+    expect(ownerProblems(without, false, '2027-07-10')).toEqual(['A Beispiel: Geburtsort'])
+    expect(ownerProblems({ ...emptyOwners(), persons: [person('A', 100, { birthPlace: 'Husum' })] }, false, '2027-07-10')).toEqual([])
   })
 })

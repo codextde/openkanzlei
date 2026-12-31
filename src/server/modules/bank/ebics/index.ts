@@ -10,6 +10,7 @@ import { seal, unseal } from '../../../secrets.ts'
 import { getDocument, readDocument } from '../../files/service.ts'
 import { readStatements } from '../../documents/read/extract.ts'
 import { type ImportResult, storeFile, tablesFor } from '../importer.ts'
+import { fileOf, getRecall } from '../recalls.ts'
 import { getRun } from '../runs.ts'
 import { EbicsClient, generateKeys } from './client.ts'
 import { type BankKeys, certificateDigest, keyDigest, keyNumbers, publicKeyOf, spelled, type UserKeys } from './keys.ts'
@@ -75,7 +76,7 @@ function keep(db: Db, client: Client, label: string, userId: number | null) {
   return async (bytes: Uint8Array) => {
     const results: ImportResult[] = []
     for await (const f of readStatements({ files: [{ name: `${label}-${today()}.zip`, bytes }], tables: tablesFor(db, client, {}) })) results.push(storeFile(db, client, f, { source: 'ebics', userId }))
-    const failed = results.flatMap((r) => (r.state === 'account' ? [`Das Konto ${r.iban ?? r.holderAccount ?? ''} ist noch nicht als Bankkonto angelegt.`] : r.state === 'error' ? [`${r.file}: ${r.error}`] : []))
+    const failed = results.flatMap((r) => (r.state === 'account' ? [`Das Konto ${r.iban ?? r.holderAccount ?? ''} ist noch nicht als Bankkonto angelegt.`] : r.state === 'error' ? [`${r.file}: ${r.error}`] : r.state === 'paper' ? [`${r.file}: Die Umsätze in der PDF-Datei sind nicht eindeutig. Bitte bei Bank von Hand einlesen.`] : []))
     if (failed.length) throw new AppError([...new Set(failed)].join(' '))
     const done = results.filter((r) => r.state === 'done')
     return { statements: done.flatMap((r) => r.statements), messages: done.flatMap((r) => r.message ?? []) }
@@ -209,12 +210,25 @@ export const ebicsApi = {
     if (run.sentAt) throw new AppError(`Diese Datei ist schon am ${formatDate(run.sentAt.slice(0, 10))} gesendet worden.`)
     const xml = new TextDecoder().decode(readDocument(c.db, getDocument(c.db, c.clientId, run.documentId!)))
     // Banks compare the name of the payee; only files with several payments may skip that.
-    const service = run.kind === 'transfer' ? (run.count > 1 ? services.CCT : services.CTV) : run.scheme === 'B2B' ? services.CDB : services.CDD
+    const service = run.scheme === 'AXZ' ? services.AXZ : run.kind === 'transfer' ? (run.count > 1 ? services.CCT : services.CTV) : run.scheme === 'B2B' ? services.CDB : services.CDD
     return talk(c.db, row, `Auftrag ${run.messageId}`, c.user.id, async () => {
       const orderId = await connect(c.db, row).upload(service, xml, !row.transport)
       c.db.update('bankRuns', run.id, { sentAt: new Date().toISOString(), orderId })
       c.audit('send', 'bankRun', run.id, { ebicsId: row.id, orderId, service: service.label })
       return `Datei übertragen${orderId ? `, Auftragsnummer ${orderId}` : ''}. ${row.transport ? 'Bitte noch in der App oder im Portal der Bank freigeben.' : 'Der Auftrag ist mit Ihrer elektronischen Unterschrift freigegeben.'}`
+    })
+  }),
+  sendRecall: client('bank:commit', { id: zId, ebicsId: zId }, async (c, i) => {
+    const row = ready(getAccess(c.db, c.clientId, i.ebicsId))
+    const r = getRecall(c.db, c.clientId, i.id)
+    if (r.sentAt || r.result) throw new AppError('Diese Datei ist schon gesendet oder erledigt.')
+    const xml = new TextDecoder().decode(readDocument(c.db, getDocument(c.db, c.clientId, fileOf(r))))
+    const service = r.kind === 'recall' ? services.C55 : services.C07
+    return talk(c.db, row, `Auftrag ${r.messageId}`, c.user.id, async () => {
+      const orderId = await connect(c.db, row).upload(service, xml, !row.transport)
+      c.db.update('bankRecalls', r.id, { sentAt: new Date().toISOString(), orderId })
+      c.audit('send', 'bankRecall', r.id, { ebicsId: row.id, orderId, service: service.label })
+      return `${r.kind === 'recall' ? 'Rückruf' : 'Storno'} übertragen${orderId ? `, Auftragsnummer ${orderId}` : ''}.${row.transport ? ' Bitte noch in der App oder im Portal der Bank freigeben.' : ''}`
     })
   }),
 }

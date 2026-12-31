@@ -11,7 +11,7 @@ import { moment } from './parts.tsx'
 import { PdfDialog } from './PdfDialog.tsx'
 
 type Data = Out<'hr', 'applicant'>
-const Risky = ({ text }: { text: string }) => {
+export const Risky = ({ text }: { text: string }) => {
   const found = riskyWords(text)
   return found.length ? <Callout tone="warn" title="Bitte anders schreiben">{found.map((f) => `„${f.word}“ (${f.reason})`).join(', ')} kann als Hinweis auf eine Benachteiligung gelesen werden (§§ 1, 22 AGG).</Callout> : null
 }

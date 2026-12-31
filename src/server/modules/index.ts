@@ -8,6 +8,7 @@ import bank from './bank/index.ts'
 import opos from './opos/index.ts'
 import assets from './assets/index.ts'
 import reports from './reports/index.ts'
+import margin from './margin/index.ts'
 import vat from './vat/index.ts'
 import elster from './elster/index.ts'
 import closing from './closing/index.ts'
@@ -47,6 +48,7 @@ export const modules = {
   payroll,
   industry,
   costing,
+  margin,
   vat,
   elster,
   closing,

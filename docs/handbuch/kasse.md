@@ -179,6 +179,10 @@ Meist sind die Gebühren steuerfrei (§ 4 Nr. 8 UStG). Schalten Sie die Umsatzst
 
 Elektronische Kassen sind dem Finanzamt binnen eines Monats nach Anschaffung oder Abschaffung zu melden (§ 146a Abs. 4 AO). Eine offene Ladenkasse nicht.
 
+Ab 2028 gibt es eine Kassenpflicht (§ 146b AO). Sie trifft Betriebe mit mehr als 100.000 € Gesamtumsatz im Jahr und mindestens 12.000 € Umsatz in bar. Sie brauchen dann eine elektronische Kasse mit TSE, das Kassenbuch allein genügt nicht mehr. Waren die Grenzen 2026 überschritten, gilt das ab dem 1. Januar 2028. Kommt das erstmals 2027 oder später vor, gilt es ab dem 1. Juli des folgenden Jahres. Das Programm prüft die Grenzen nicht.
+
+Ab dem 10. Juli 2027 dürfen Betriebe höchstens 10.000 € in bar zahlen oder annehmen, auch in Teilbeträgen. Was darüber bar bezahlt wird, ist keine Betriebsausgabe (§ 4 Abs. 5 Satz 1 Nr. 14 EStG). Auch das prüft das Programm nicht.
+
 1. Öffnen Sie „Kassensysteme“ und klicken Sie auf „Kasse eintragen“.
 2. Tragen Sie Kasse, TSE und Tage ein. Die Seriennummer der TSE hat 64 Zeichen und steht auf dem Kassenbeleg.
 3. Klären Sie, was über der Liste unter „Vorher klären“ steht. Das Formular nimmt die Kasse sonst nicht an.
@@ -194,5 +198,5 @@ Mein ELSTER nimmt auch eine Datei an. Deren Aufbau zeigt ELSTER nur angemeldeten
 
 - Das Menü der Seite gibt das Kassenbuch des gewählten Zeitraums als PDF oder CSV aus.
 - „Abschlüsse“ zeigt jeden Tag mit Zählung und druckt den Kassenbericht dazu.
-- Bei einer Kassennachschau (§ 146b AO) zeigen Sie das Kassenbuch als PDF und den letzten DSFinV-K-Export der Kasse. Das Original laden Sie im Kassenarchiv mit „Original herunterladen“.
+- Bei einer Kassennachschau (§ 146d AO, bis Ende 2026 § 146b AO) zeigen Sie das Kassenbuch als PDF und den letzten DSFinV-K-Export der Kasse. Das Original laden Sie im Kassenarchiv mit „Original herunterladen“.
 - „Was das Gesetz verlangt“ fasst die Pflichten für den Mandanten zusammen.

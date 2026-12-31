@@ -4,7 +4,8 @@ import { taxOffice } from '../../../core/elster/taxnumber.ts'
 import { formatEuro } from '../../../core/money.ts'
 import type { EntryInput } from '../../../core/ledger/types.ts'
 import { nextWorkday } from '../../../core/tax/deadlines.ts'
-import { periodLabel, periodRange } from '../../../core/vat/periods.ts'
+import { ossSchemes } from '../../../core/vat/oss.ts'
+import { periodLabel, periodRange, periodsOf } from '../../../core/vat/periods.ts'
 import type { Db } from '../../db.ts'
 import { getClient } from '../../access.ts'
 import { demoClient, demoEnd, demoIban, demoNumbers, demoYear, random } from '../../demo.ts'
@@ -20,9 +21,9 @@ import { commitBatch, post, savePartner } from '../ledger/service.ts'
 import { officeAddress } from '../practice/letters.ts'
 import { setSetting } from '../system/settings.ts'
 import { prepareAnnual } from './annual.ts'
-import { ossDue, ossFiled, ossQuarter } from './oss.ts'
+import { ossDue, ossFiled, ossPeriod } from './oss.ts'
 import { prepareReturn, prepareSpecialPrepayment, specialPrepaymentOf, vatYear } from './returns.ts'
-import { settlementAccounts, vatSettings } from './service.ts'
+import { ossTitle, settlementAccounts, vatSettings } from './service.ts'
 import { saveAsset, setUse } from './split.ts'
 import { prepareZm, zmDue, zmYear } from './zm.ts'
 
@@ -39,14 +40,35 @@ function abroad(db: Db, client: Client, y: number, userId: number): void {
   post(db, client.id, entries, { userId })
 }
 
+/** Fan articles from a warehouse in Zurich, sent straight to private customers and reported under the import scheme. */
+function fromZurich(db: Db, client: Client, y: number, userId: number): void {
+  const r = random(97)
+  const entries: EntryInput[] = []
+  for (let month = `${y}-01-01`; month <= demoEnd(); month = addMonths(month, 1)) {
+    for (const [country, name, rate] of [['AT', 'Österreich', 20], ['DE', 'Deutschland', 19], ['IT', 'Italien', 22]] as const) {
+      const date = `${month.slice(0, 7)}-27`
+      if (date <= demoEnd()) entries.push({ date, amount: r.euro(60, 190), side: 'S', account: '1800', contra: '4320', taxKey: '51', country, vatRate: rate, doc1: `FAN${month.slice(2, 7).replace('-', '')}${country}`, text: `Fanartikel ab Lager Zürich, ${name}` })
+    }
+  }
+  post(db, client.id, entries, { userId })
+}
+/** Goods that come back after their month was reported: the next return corrects it. */
+function sentBack(db: Db, client: Client, userId: number): void {
+  const month = db.value<string>("SELECT MAX(period) FROM vatReturns WHERE clientId = ? AND kind = 'oss' AND status = 'filed' AND period NOT LIKE '%Q%'", [client.id])
+  if (month) post(db, client.id, [{ date: demoEnd(), amount: 2_440, side: 'H', account: '1800', contra: '4320', taxKey: '51', country: 'IT', vatRate: 22, serviceDate: `${month}-27`, doc1: `FAN${month.slice(2).replace('-', '')}IT`, text: 'Fanartikel zurück, Italien' }], { userId })
+}
+
 /** What the returns need beside the books: sales abroad, money for the taxes, a direct debit mandate. */
 function history(db: Db, userId: number): void {
   const y = demoYear()
   const end = demoEnd()
   abroad(db, demoClient(db, 'nordlicht'), y, userId)
+  fromZurich(db, demoClient(db, 'nordlicht'), y, userId)
   // The café pays its taxes with some help from its owner.
   post(db, demoClient(db, 'linde').id, [`${y - 1}-06-18`, `${y}-02-19`].filter((d) => d <= end).map((date) => ({ date, amount: 900_000, side: 'S' as const, account: '1800', contra: '2180', text: 'Einlage Marta Linde' })), { userId })
   for (const id of filers(db)) saveClientSetting(db, id, 'vat', { ...vatSettings(getClient(db, id)), pay: 'mandate' })
+  const nordlicht = demoClient(db, 'nordlicht')
+  saveClientSetting(db, nordlicht.id, 'vat', { ...vatSettings(nordlicht), oss: { import: { number: 'IM2760001234', from: `${y}-01-01`, until: null, intermediary: null } } })
 }
 
 const filers = (db: Db) => db.all<{ id: number }>("SELECT id FROM clients WHERE vatPeriod IN ('month','quarter') ORDER BY number").map((c) => c.id)
@@ -89,12 +111,15 @@ function fileReturns(db: Db, userId: number, after: string, until: string, clien
       }
       for (const z of zmYear(db, client, year)) if (client.vatId && z.state === 'ready' && z.issues === 0 && now(zmDue(client, z.period))) file(prepareZm(db, client, z.period, {}, userId, () => true), z.due, periodRange(z.period).to)
       if (client.number !== demoNumbers.nordlicht) continue
-      for (const quarter of ['Q1', 'Q2', 'Q3', 'Q4'].map((q) => `${year}-${q}`)) {
-        const due = ossDue(quarter)
-        if (!now(due)) continue
-        const { tax } = ossQuarter(db, client, quarter)
-        ossFiled(db, client, quarter, { date: addDays(due, -9), reference: `OSS-${quarter}-${4711 + count++}` }, userId)
-        money(nextWorkday(due, 'HH'), tax, '3798', `Bundeskasse Trier, One-Stop-Shop ${periodLabel(quarter)}`)
+      for (const scheme of ['eu', 'import'] as const) {
+        for (const period of periodsOf(year, ossSchemes[scheme].rhythm)) {
+          const due = ossDue(period)
+          if (!now(due)) continue
+          const { tax, state } = ossPeriod(db, client, scheme, period)
+          if (state === 'none') continue
+          ossFiled(db, client, scheme, period, { date: addDays(due, -9), reference: `OSS-${period}-${4711 + count++}` }, userId)
+          money(nextWorkday(due, 'HH'), tax, scheme === 'eu' ? '3798' : '3817', `Bundeskasse Trier, ${ossTitle(scheme, period)}`)
+        }
       }
     }
   }
@@ -172,6 +197,7 @@ export async function vatDemo(db: Db): Promise<void> {
   const drafts = db.tx(() => {
     history(db, chief)
     fileReturns(db, chief, '', demoEnd())
+    sentBack(db, demoClient(db, 'nordlicht'), chief)
     confirmations(db, chief)
     setSetting(db, 'vat.offices', { 2884: { iban: demoIban('60000000', 1_111_111_111), bic: 'MARKDEF1600' }, 2246: { iban: demoIban('20000000', 2_222_222_222), bic: 'MARKDEF1200' }, 2118: { iban: demoIban('21000000', 3_333_333_333), bic: 'MARKDEF1210' } })
     for (const key of ['nordlicht', 'petersen'] as const) {

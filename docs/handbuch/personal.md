@@ -178,6 +178,23 @@ Mit eigenem Zugang sieht die Person nur sich selbst: Abrechnungen, Urlaub, Zeite
 - **Die E-Mail wird abgelehnt.** Sie gehört schon zu einem Zugang der Kanzlei oder des Mandanten. Nehmen Sie eine andere Adresse.
 - **Der Link ist abgelaufen.** Klicken Sie auf „Neuen Link erzeugen“. Der alte gilt dann nicht mehr.
 
+## Stelle ausschreiben und Bewerbungen online annehmen
+
+1. Öffnen Sie [Bewerber und Eintritte](/m/:id/eintritte), Reiter „Stellen“, und klicken Sie auf „Stelle ausschreiben“.
+2. Tragen Sie Bezeichnung, Text und Arbeitsort ein. Gehalt, Beginn und Ende sind freiwillig. Bei heiklen Wörtern warnt das Programm (AGG).
+3. Klicken Sie auf „Veröffentlichen“. Die Stelle bekommt eine öffentliche Seite mit Bewerbungsformular und Datenschutzhinweis. Den Link kopieren Sie oben in der Stelle.
+4. Bewerbungen stehen sofort mit ihren Unterlagen unter „Bewerber“. Wer Bewerbungen bearbeiten darf, bekommt eine Nachricht.
+5. Beenden Sie die Ausschreibung über „Mehr“, wenn die Stelle besetzt ist.
+
+Unter „Für Stellenbörsen“ stehen zwei Adressen mit allen offenen Stellen als XML und JSON. Eine Stellenbörse oder Ihre Website kann sie abholen. Suchmaschinen lesen jede Stelle auch von ihrer Seite. Die Seiten sind nur erreichbar, wenn Ihre Installation im Internet steht.
+
+### Was das Programm dabei tut
+- Es nimmt nur PDF, JPG und PNG an, höchstens fünf Dateien und 15 MB je Bewerbung.
+- Es nimmt von einem Internetanschluss höchstens zehn Bewerbungen am Tag an. Ab 40 Bewerbungen am Tag für eine Stelle kommen weitere nur noch ohne Dateien an, ab 400 keine mehr. Alle Stellen zusammen nehmen 500 MB Dateien am Tag auf. Wer abgewiesen wird, sieht die E-Mail-Adresse aus der Stelle.
+- Es endet, sobald Sie den Mandanten archivieren.
+- Es zeigt auf der Seite nichts von eingegangenen Bewerbungen und schickt keine E-Mail an die angegebene Adresse. Die Eingangsbestätigung schreiben Sie aus der Bewerbung.
+- Es merkt sich, ob die Person zwölf Monate Aufbewahrung zugestimmt hat. Sonst gilt die gewöhnliche Frist.
+
 ## Bewerbungen bearbeiten
 
 1. Öffnen Sie [Bewerber und Eintritte](/m/:id/eintritte) und klicken Sie auf „Bewerbung erfassen“.

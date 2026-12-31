@@ -5,12 +5,15 @@ import { emptyFilter } from '../../../core/practice/mailing.ts'
 import { demandDue } from '../../../core/practice/quota.ts'
 import { nextWorkday } from '../../../core/tax/deadlines.ts'
 import type { Db } from '../../db.ts'
+import { mimeMessage } from '../../mail.ts'
 import type { Client } from '../../module.ts'
+import { mailHead } from '../documents/mime.ts'
 import { setSetting } from '../system/settings.ts'
 import { addEngagement } from './engagements.ts'
 import { addCase } from './gwg.ts'
 import type { EngagementKind, qualificationKinds, trainingKinds } from './kinds.ts'
 import { addInspection, closeInspection, type InspectionRow } from './inspection.ts'
+import { enter, fileMail } from './mails.ts'
 import { addStandards } from './manual.ts'
 import { addNote, type NoteRow } from './notes.ts'
 import { offerTexts } from './offers.ts'
@@ -140,6 +143,17 @@ function contacts({ db, now, c, johanna, mehmet, clara }: World): void {
   note('nordlicht', 6, johanna, 'call', 'Svea Harms', 'Kapitalerhöhung', 'Der Investor will bis Ende des Quartals zeichnen. Notar ist angefragt.')
   note('kern', 11, mehmet, 'email', 'Lena Kern', 'Photovoltaik auf dem Dach', 'Frage, ob die Anlage steuerfrei bleibt. Beantwortet: ja, solange sie unter der Grenze des § 3 Nr. 72 EStG liegt.')
   note('petersen', 18, clara, 'call', 'Inga Petersen', 'Aushilfen im Dezember', 'Zwei Minijobber zusätzlich, Unterlagen kommen per Portal.')
+
+  const mail = (key: keyof typeof c, days: number, by: number, direction: 'in' | 'out', person: string, subject: string, text: string) => {
+    const own = db.value<string>('SELECT email FROM users WHERE id = ?', [by])!
+    const [from, to] = direction === 'in' ? [c[key].email!, own] : [own, c[key].email!]
+    const bytes = new TextEncoder().encode(mimeMessage({ to, subject, text, fromName: direction === 'in' ? person : undefined }, from))
+    const head = { ...mailHead(bytes), day: addDays(now, -days) }
+    enter(db, head, { clientIds: [c[key].id], direction, partner: direction === 'in' ? `${person} <${from}>` : to }, by, () => fileMail(db, c[key].id, bytes, head, by))
+  }
+  mail('brandt', 8, johanna, 'in', 'Jonas Brandt', 'Frage zur Pensionszusage', 'Guten Tag Frau Sommer,\n\nwas passiert mit meiner Pensionszusage, wenn ich die Geschäftsführung abgebe und noch zwei Jahre berate?\n\nViele Grüße\nJonas Brandt')
+  mail('brandt', 7, johanna, 'out', 'Jonas Brandt', 'AW: Frage zur Pensionszusage', 'Guten Tag Herr Brandt,\n\ndas klären wir am besten persönlich. Passt Ihnen ein Termin in der nächsten Woche?\n\nViele Grüße\nJohanna Sommer')
+  mail('linde', 4, mehmet, 'in', 'Marta Linde', 'Angebot für die neue Kasse', 'Guten Tag Herr Aydin,\n\nder Händler hat mir zwei Geräte angeboten. Worauf muss ich beim Export achten?\n\nMarta Linde')
 
   db.run("UPDATE clientContacts SET mailingAt = ?, mailingHow = 'form' WHERE mailing = 1", [addMonths(now, -10)])
   const base = 'https://kanzlei.example'

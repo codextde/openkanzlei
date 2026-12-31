@@ -6,6 +6,11 @@ const rules = raw.rules.priceSplit.value
 /** Kinds of buildings with their usual total life and the interest that stands in when the local committee publishes none. */
 export const buildingKinds = rules.kinds
 export const priceSplitSource = 'Arbeitshilfe des Bundesfinanzministeriums zur Kaufpreisaufteilung, Stand März 2026'
+/** What another split needs. § 6f EStG applies to contracts after 22 December 2026 (§ 52 Abs. 14b EStG). */
+export const splitRule = (contract: IsoDate): string =>
+  contract > '2026-12-22'
+    ? 'Eine Aufteilung im Kaufvertrag geht vor, solange sie die wirklichen Wertverhältnisse nicht grundsätzlich verfehlt (§ 6f Abs. 1 EStG). Sonst kann diese Rechnung gelten. Eine andere Aufteilung weist nur ein Gutachten nach, das ein öffentlich bestellter oder zertifizierter Sachverständiger nach einer Besichtigung erstellt hat (§ 6f Abs. 3 EStG).'
+    : 'Eine Aufteilung im Kaufvertrag geht vor, solange sie die wirklichen Wertverhältnisse trifft (BFH vom 16.09.2015, IX R 12/14). Die Rechnung lässt sich mit Marktdaten oder einem Gutachten widerlegen (BFH vom 10.10.2000, IX R 86/97).'
 
 export interface PropertyInput {
   method: 'comparison' | 'income' | 'cost'

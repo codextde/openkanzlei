@@ -98,7 +98,7 @@ const sheets = {
   }),
   owners: (r: Report<'owners'>, c: Client) => ({
     title: 'Wirtschaftlich Berechtigte', subtitle: '§§ 19, 20 GwG', note: 'Zum Eintragen im Transparenzregister (transparenzregister.de). Die Eintragung nimmt nur das Register selbst entgegen, eine Datei zum Hochladen gibt es nicht. Jede Änderung ist unverzüglich nachzutragen.',
-    sections: beneficialOwners(r.data, c.legalForm === 'stiftung').map(({ person: p, grounds, fictive }) => section([p.first, p.name].filter(Boolean).join(' '), ['Vorname', p.first], ['Nachname', p.name], ['Geburtsdatum', p.birthDate && formatDate(p.birthDate)], ['Wohnort', p.city], ['Wohnsitzstaat', p.country && stateName(p.country)],
+    sections: beneficialOwners(r.data, c.legalForm === 'stiftung').map(({ person: p, grounds, fictive }) => section([p.first, p.name].filter(Boolean).join(' '), ['Vorname', p.first], ['Nachname', p.name], ['Geburtsdatum', p.birthDate && formatDate(p.birthDate)], ['Geburtsort', p.birthPlace ?? ''], ['Wohnort', p.city], ['Wohnsitzstaat', p.country && stateName(p.country)],
       ['Staatsangehörigkeiten', p.nationalities.map(stateName).join(', ')], ['Art und Umfang des wirtschaftlichen Interesses', grounds.join('; ')], fictive && ['Warum der gesetzliche Vertreter', fictionReasons[r.data.why]])),
   }),
   platform: (r: Report<'platform'>) => {

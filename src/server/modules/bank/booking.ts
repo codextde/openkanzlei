@@ -10,6 +10,7 @@ import type { EntryInput } from '../../../core/ledger/types.ts'
 import { onPosted, post } from '../ledger/service.ts'
 import { type BankAccount, bookedSql, getBankAccount, specialAccounts } from './accounts.ts'
 import { rateOn, toEuro } from './rates.ts'
+import { followReversal } from './recalls.ts'
 import { toTransaction, type TransactionRow } from './proposals.ts'
 import { takeBack } from './runs.ts'
 
@@ -51,7 +52,9 @@ export function bookTransaction(db: Db, client: Client, item: BookItem, userId: 
     for (const entryId of ids) db.insert('bankLinks', { transactionId: tx.id, entryId })
     if (!account.trust) learn(db, client, tx, lines)
   }
+  for (const id of item.paymentIds ?? []) if (db.value("SELECT 1 FROM bankPayments p WHERE p.id = ? AND p.clientId = ? AND p.transactionId <> ? AND EXISTS (SELECT 1 FROM bankLinks l WHERE l.transactionId = p.transactionId)", [id, client.id, tx.id])) throw new AppError('Diese Zahlung ist schon mit einem anderen Umsatz gebucht. Bitte die Seite neu laden.')
   for (const id of item.paymentIds ?? []) db.run("UPDATE bankPayments SET transactionId = ? WHERE id = ? AND clientId = ? AND status = 'exported'", [tx.id, id, client.id])
+  followReversal(db, client.id, tx)
   if (tx.ignored) db.update('bankTransactions', tx.id, { ignored: 0 })
 }
 
@@ -86,7 +89,7 @@ function entriesOf(db: Db, client: Client, account: BankAccount, tx: Transaction
     } else moves.push({ ...l, amount: l.settles! }, { amount: -missing, contra: incoming ? nr.gain : nr.loss, doc1: l.doc1, text })
   }
   const total = sum(moves.map((l) => l.amount))
-  const fx = account.currency !== 'EUR' ? { currency: account.currency, amount: tx.amount } : tx.fxCurrency && moves.length === 1 ? { currency: tx.fxCurrency, amount: Math.sign(tx.amount) * tx.fxAmount! } : null
+  const fx = account.currency !== 'EUR' ? { currency: account.currency, amount: tx.amount } : tx.fxCurrency && lines.length === 1 ? { currency: tx.fxCurrency, amount: Math.sign(tx.amount) * tx.fxAmount! } : null
   const quoted = fx && rateOn(db, fx.currency, tx.date)?.rate
   const fxRate = fx && (quoted && toEuro(fx.amount, quoted) === total ? quoted : Math.round((fx.amount / total) * 1e6) / 1e6)
   let left = fx?.amount ?? 0
@@ -130,6 +133,7 @@ export function undoTransaction(db: Db, clientId: number, id: number, userId: nu
   db.run('DELETE FROM bankLinks WHERE transactionId = ?', [id])
   for (const l of links) if (l.origin === `bank:${id}`) takeBack(db, clientId, l.entryId, userId)
   db.run('UPDATE bankPayments SET transactionId = NULL WHERE transactionId = ?', [id])
+  db.run('UPDATE bankRecalls SET transactionId = NULL WHERE transactionId = ?', [id])
   writeAudit(db, userId, clientId, 'undo', 'bankTransaction', id, { date: tx.date, amount: tx.amount })
 }
 

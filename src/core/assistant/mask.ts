@@ -136,7 +136,7 @@ export function createMasker(known: Known[], saved: Replacement[] = []): Masker 
   function spans(text: string): Span[] {
     const out: Span[] = []
     const add = (start: number, length: number, kind: MaskKind, key: string) => out.push({ start, end: start + length, kind, key: `${kind}:${key}` })
-    for (const m of text.matchAll(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g)) add(m.index, m[0].length, 'EMAIL', m[0].toLowerCase())
+    for (const m of text.matchAll(/(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g)) add(m.index, m[0].length, 'EMAIL', m[0].toLowerCase())
     // The end of an IBAN is where its check digits agree; what looks like a German one goes in any case.
     for (const m of text.matchAll(/(?<![\p{L}\p{N}])[A-Z]{2}\d{2}(?:[ \u00a0]?[A-Z0-9]){11,30}/gu)) {
       for (let end = m[0].length; end >= 15; end--) {

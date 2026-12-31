@@ -4,6 +4,7 @@ import { demoYear } from '../../demo.ts'
 import type { Client } from '../../module.ts'
 import { saveClientSetting } from '../clients/index.ts'
 import { addEmployeeDocument, createEmployee, employeeDocuments, employees } from '../payroll/service.ts'
+import { newToken } from '../system/auth.ts'
 import { addApplicantFile, eraseOldApplicants, moveApplicant, type Stage } from './applicants.ts'
 import { paperPdf } from './demo.ts'
 import { saveProfile } from './people.ts'
@@ -14,9 +15,10 @@ import { erasePapers, proposePapers } from './retention.ts'
 export async function demoStaff(db: Db, client: Client, boss: { id: number; name: string }): Promise<void> {
   const y = demoYear()
   const at = new Date().toISOString()
-  const [reference, contract, warning, note, cv] = await Promise.all([
+  const [reference, contract, warning, note, cv, applicantCv] = await Promise.all([
     paperPdf('Arbeitszeugnis Martin Seidel', [['Beschäftigt als', 'Tischler'], ['Bis', `30.06.${y - 4}`]], 'Zeugnis'), paperPdf('Arbeitsvertrag Martin Seidel', [['Beginn', `01.04.${y - 10}`], ['Tätigkeit', 'Tischler']], 'Vertrag'),
     paperPdf('Abmahnung', [['Anlass', 'Schutzbrille nicht getragen']], 'Schreiben'), paperPdf('Arbeitsunfähigkeit', [['Voraussichtlich bis', `19.02.${y - 5}`]], 'Bescheinigung'), paperPdf('Lebenslauf Ida Kessler', [[`seit ${y - 5}`, 'Tischlerin, Möbelbau'], [`${y - 5}`, 'Meisterprüfung'], [`${y - 11}`, 'Gesellenbrief']], 'Tischlermeisterin'),
+    paperPdf('Lebenslauf Mira Hansen', [[`seit ${y - 3}`, 'Tischlerin, Innenausbau'], [`${y - 4}`, 'Gesellenbrief']], 'Tischlerin'),
   ])
   const firm = db.one<{ id: number; name: string }>("SELECT id, name FROM users WHERE kind = 'staff' ORDER BY id LIMIT 1")!
   const doomed = db.tx(() => {
@@ -25,8 +27,14 @@ export async function demoStaff(db: Db, client: Client, boss: { id: number; name
     const open = db.insert('hrPositions', { clientId: client.id, title: 'Tischler Montage', department: 'Montage', managerId: jonas.id, fte: 1, salary: 3_350_00, salaries: 12, extra: 21.5, start: `${y}-10-01`, createdAt: at, createdBy: boss.id })
     for (const [e, manager] of [[lea, jonas], [emre, jonas], [sandra, jonas], [lukas, lea], [finn, lea], [renate, sandra]] as const) saveProfile(db, client.id, e.id, { managerId: manager.id })
 
+    const advert = db.insert('hrOpenings', {
+      clientId: client.id, positionId: open, title: 'Tischler Montage (m/w/d)', employment: 'full', street: client.street, zip: client.zip, city: client.city, salaryFrom: 3_200_00, salaryTo: 3_800_00, contact: 'Jonas Brandt', token: newToken(), publishedAt: `${addDays(today(), -20)}T08:00:00.000Z`, createdAt: at, createdBy: boss.id,
+      text: 'Sie montieren Türen, Einbauschränke und Treppen bei unseren Kunden in Schwäbisch Hall und Umgebung. Meist fahren Sie zu zweit und sind abends wieder zu Hause.\n\nDas bringen Sie mit:\n- Gesellenbrief als Tischler oder Schreiner\n- Führerschein Klasse B\n- Freude am Umgang mit Kunden\n\nDas bieten wir:\n- 30 Tage Urlaub und eine Woche mit 40 Stunden ohne Samstag\n- Eigenes Werkzeug und ein Montagewagen\n- Meisterkurs auf Kosten der Firma',
+    })
+    db.insert('hrOpenings', { clientId: client.id, title: 'Auszubildende zum Tischler (m/w/d)', employment: 'apprentice', street: client.street, zip: client.zip, city: client.city, start: `${y + 1}-09-01`, text: 'Ausbildung in Werkstatt und Montage, Berufsschule in Schwäbisch Hall.', createdAt: at, createdBy: boss.id })
+    db.insert('hrJobFeeds', { clientId: client.id, token: newToken() })
     const apply = (name: string, received: string, source: string, stage: Stage, notes: string[] = [], decided?: string) => {
-      const id = db.insert('hrApplicants', { clientId: client.id, positionId: open, job: 'Tischler Montage', name, email: `${name.toLowerCase().replace(' ', '.')}@post.example`, phone: '0791 5550344', source, received, createdAt: at, createdBy: boss.id })
+      const id = db.insert('hrApplicants', { clientId: client.id, openingId: source === 'Stellenseite' ? advert : null, positionId: open, job: 'Tischler Montage', name, email: `${name.toLowerCase().replace(' ', '.')}@post.example`, phone: '0791 5550344', source, received, createdAt: at, createdBy: boss.id })
       moveApplicant(db, client.id, id, stage, boss, decided)
       for (const text of notes) db.insert('hrApplicantEvents', { clientId: client.id, applicantId: id, kind: 'note', text, at, userId: boss.id, userName: boss.name })
       return id
@@ -34,6 +42,7 @@ export async function demoStaff(db: Db, client: Client, boss: { id: number; name
     const ida = apply('Ida Kessler', addDays(today(), -17), 'Stellenbörse', 'interview', ['Telefonat: Meisterbrief, fünf Jahre Möbelbau, Führerschein BE. Kann zum 1. März anfangen.'])
     addApplicantFile(db, client.id, ida, { name: 'Lebenslauf.pdf', mime: 'application/pdf', bytes: cv })
     apply('Tom Reuter', addDays(today(), -3), 'Empfehlung', 'new')
+    addApplicantFile(db, client.id, apply('Mira Hansen', addDays(today(), -1), 'Stellenseite', 'new', ['Nachricht zur Bewerbung:\nIch habe drei Jahre im Innenausbau gearbeitet und kann ab dem nächsten Ersten anfangen.']), { name: 'Lebenslauf Mira Hansen.pdf', mime: 'application/pdf', bytes: applicantCv })
     apply('Nora Falk', addMonths(today(), -2), 'Stellenbörse', 'rejected', ['Keine Erfahrung mit Montage beim Kunden.'], addMonths(today(), -1))
     apply('Kai Lindner', addMonths(today(), -9), 'Stellenbörse', 'rejected', [], addMonths(today(), -8))
     eraseOldApplicants(db)

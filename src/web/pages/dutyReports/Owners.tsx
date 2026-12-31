@@ -26,7 +26,7 @@ export default function Owners({ mayWrite }: View) {
   const empty = !data.persons.length && !data.holders.length
   return (
     <>
-      {!empty && <Missing items={ownerProblems(data, foundation)} />}
+      {!empty && <Missing items={ownerProblems(data, foundation, today())} />}
       <Card flush title={foundation ? 'Personen der Stiftung' : 'Beteiligte und Vertreter'} actions={!empty && add}>
         {empty ? <Empty title="Noch niemand eingetragen" action={<span className="inline-flex flex-wrap justify-center gap-2">{add}</span>}>{foundation ? 'Tragen Sie Stifter, Vorstand und Begünstigte ein.' : 'Tragen Sie Gesellschafter und Geschäftsführer ein. Das Programm bestimmt, wer wirtschaftlich berechtigt ist.'}</Empty> : <ul>
           {data.persons.map((p) => <Line key={p.id} title={nameOf(p)} sub={foundation ? foundationRoles[p.role] : [`${percent(p.capital, 2)} am Kapital`, p.manager && 'gesetzlicher Vertreter'].filter(Boolean).join(', ')} value={found.some((f) => f.person.id === p.id) && <Badge tone="accent">Berechtigt</Badge>} onClick={() => setPerson(p)} />)}
@@ -43,7 +43,7 @@ export default function Owners({ mayWrite }: View) {
         onRemove={knownPerson && mayWrite ? () => save({ ...data, persons: data.persons.filter((x) => x.id !== person.id), holders: data.holders.map((h) => (h.by === person.id ? { ...h, by: '' } : h)) }, close) : undefined}>
         {(p, set) => <>
           <Fields>
-            <Text label="Vorname" value={p.first} onChange={(first) => set({ first })} /><Text label="Nachname" value={p.name} onChange={(name) => set({ name })} /><Field label="Geburtsdatum"><DateInput value={p.birthDate} onChange={(birthDate) => set({ birthDate })} /></Field>
+            <Text label="Vorname" value={p.first} onChange={(first) => set({ first })} /><Text label="Nachname" value={p.name} onChange={(name) => set({ name })} /><Field label="Geburtsdatum"><DateInput value={p.birthDate} onChange={(birthDate) => set({ birthDate })} /></Field><Text label="Geburtsort" value={p.birthPlace ?? ''} onChange={(birthPlace) => set({ birthPlace })} hint="Pflicht ab 10. Juli 2027, vorher freiwillig" />
             <Text label="Wohnort" value={p.city} onChange={(city) => set({ city })} /><State label="Wohnsitzstaat" value={p.country} onChange={(country) => set({ country })} /><Codes label="Alle Staatsangehörigkeiten" value={p.nationalities} onChange={(nationalities) => set({ nationalities })} />
           </Fields>
           {foundation ? <Choice label="Funktion" value={p.role} onChange={(role) => set({ role })} options={foundationRoles} /> : <>

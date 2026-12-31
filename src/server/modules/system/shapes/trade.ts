@@ -246,7 +246,8 @@ export const trade = {
     }).optional(),
     rows: num.optional(), columns: z.array(text).optional(), examples: z.array(z.array(text)).optional(), files: num.optional(), why: text.optional(),
     gobd: z.object({ index: sha, url: text, name: text, supplier: text, own: yes, from: text.nullable(), to: text.nullable() }).optional(),
-    list: z.object({ sha, name: text, gobd: z.object({ index: sha, url: text, name: text, supplier: text, own: yes, from: text.nullable(), to: text.nullable() }).optional() }).optional(),
+    list: z.object({ sha, name: text, gobd: z.object({ index: sha, url: text, name: text, supplier: text, own: yes, from: text.nullable(), to: text.nullable() }).optional(), sheet: text.optional() }).optional(),
+    sheet: text.optional(),
   })),
   'exchangeImports.options': is<Partial<ImportOptions>>()(z.object({
     accounts: z.record(text, z.object({ map: text.optional(), like: text.optional(), name: text.optional() })).optional(), keys: z.record(text, text).optional(), leaveOut: z.array(num).optional(),

@@ -189,7 +189,7 @@ export function kstInput(r: Reader, year: number): KstInput {
 
 const participations = (r: Reader): Participation[] => [
   ...([['dividend', 'dividend', 10_000], ['saleGain', 'gain'], ['loss', 'loss']] as const).map(([kind, field, share]): Participation => ({ kind, amount: r.one('shares').money(field), share })).filter((p) => p.amount),
-  ...r.list('participation').filter((p) => p.money('amount')).map((p) => ({ kind: (p.text('kind') || 'dividend') as Participation['kind'], amount: p.money('amount'), share: p.has('share') ? Math.round(p.number('share') * 100) : undefined, name: p.name || undefined })),
+  ...r.list('participation').filter((p) => p.money('amount')).map((p) => ({ kind: (p.text('kind') || 'dividend') as Participation['kind'], amount: p.money('amount'), share: p.has('share') ? Math.round(p.number('share') * 100) : undefined, eu: p.flag('eu') || undefined, name: p.name || undefined })),
 ]
 
 export interface KstFigures {
@@ -278,7 +278,7 @@ function gewstSuggestions(db: Db, client: Client, year: number, members: Client[
     suggest(list, 'profit', 'association', taxDuties[client.legalForm].allowance === 'association' || Boolean(input.exempt), input.exempt ? 'Körperschaftsteuer' : 'Rechtsform')
     suggest(list, 'donations', 'amount', given, 'Körperschaftsteuer')
     suggest(list, 'donations', 'turnoverAndWages', input.turnoverAndWages, 'Körperschaftsteuer')
-    const between = sum((input.participations ?? []).filter((p) => p.kind === 'dividend' && (p.share ?? 0) >= 1000 && (p.share ?? 0) < 1500).map((p) => p.amount - Math.round(p.amount * 0.05)))
+    const between = sum((input.participations ?? []).filter((p) => p.kind === 'dividend' && !p.eu && (p.share ?? 0) >= 1000 && (p.share ?? 0) < 1500).map((p) => p.amount - Math.round(p.amount * 0.05)))
     suggest(list, 'additions', 'freeDividends', between, 'Dividenden aus Beteiligungen von 10 bis 15 %')
   } else if (isPartnership(client) && !part) {
     const { total, profit, partners } = allocateYear(db, client, year)

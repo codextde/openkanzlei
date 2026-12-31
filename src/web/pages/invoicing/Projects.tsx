@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { BriefcaseBusiness, Plus, UsersRound } from 'lucide-react'
 import { useSearchParams } from 'wouter'
+import { today } from '~/core/dates.ts'
 import { formatMinutes } from '~/core/practice/schedule.ts'
 import { formatEuro } from '~/core/money.ts'
 import { api } from '../../api.ts'
@@ -20,6 +21,7 @@ export default function Projects() {
   const client = useClient()
   const mayWrite = useCan('auftrag:write')
   const projects = api.invoicing.projects.use({ clientId: client.id })
+  const due = api.invoicing.dueInstalments.use({ clientId: client.id, until: today() })
   const [params, setParams] = useSearchParams()
   const tab = tabs.find((t) => t === params.get('ansicht')) ?? 'zeiten'
   const choose = (value: Tab) => setParams(value === 'zeiten' ? {} : { ansicht: value })
@@ -33,7 +35,7 @@ export default function Projects() {
       {sheet}
     </Page>
   )
-  const waiting = projects.data.filter((p) => p.openMinutes > 0).length
+  const waiting = projects.data.filter((p) => p.openMinutes > 0).length + (due.data?.length ?? 0)
   return (
     <Page title="Projekte und Zeiten" actions={mayWrite && tab === 'projekte' && <><Button icon={UsersRound} onClick={() => setPeople(true)}>Personen und Sätze</Button><Button look="primary" icon={Plus} onClick={() => setOpen('new')}>Neues Projekt</Button></>}>
       <Tabs value={tab} onChange={choose} items={[{ value: 'zeiten', label: 'Zeiten' }, { value: 'auslagen', label: 'Auslagen' }, { value: 'projekte', label: 'Projekte' }, { value: 'abrechnen', label: 'Abrechnen', count: waiting || undefined }]} />
@@ -69,12 +71,13 @@ function ProjectList({ projects, onOpen }: { projects: Project[]; onOpen: (p: Pr
 
 /** Used part of the budget, of the tighter of the two. */
 const share = (p: Project): number | null => {
-  const parts = [p.budgetMinutes && p.minutes / p.budgetMinutes, p.budget && p.value / p.budget].filter((x): x is number => typeof x === 'number')
+  const parts = [p.budgetMinutes && p.minutes / p.budgetMinutes, p.budget && p.value / p.budget, p.price && p.effort / p.price].filter((x): x is number => typeof x === 'number')
   return parts.length ? Math.max(...parts) : null
 }
 function Budget({ project: p }: { project: Project }) {
   const used = share(p)
   if (used === null) return null
   const byTime = Boolean(p.budgetMinutes) && p.minutes / p.budgetMinutes! === used
-  return <>{byTime ? `${formatMinutes(p.minutes)} von ${formatMinutes(p.budgetMinutes!)}` : `${formatEuro(p.value)} von ${formatEuro(p.budget!)}`}{used > 1 ? <span className="ml-2"><Badge tone="bad">überschritten</Badge></span> : used >= 0.8 && <span className="ml-2"><Badge tone="warn">{Math.floor(used * 100)} %</Badge></span>}</>
+  const byPrice = Boolean(p.price) && p.effort / p.price! === used
+  return <>{byPrice ? `${formatEuro(p.effort)} Aufwand, Festpreis ${formatEuro(p.price!)}` : byTime ? `${formatMinutes(p.minutes)} von ${formatMinutes(p.budgetMinutes!)}` : `${formatEuro(p.value)} von ${formatEuro(p.budget!)}`}{used > 1 ? <span className="ml-2"><Badge tone="bad">überschritten</Badge></span> : used >= 0.8 && <span className="ml-2"><Badge tone="warn">{Math.floor(used * 100)} %</Badge></span>}</>
 }

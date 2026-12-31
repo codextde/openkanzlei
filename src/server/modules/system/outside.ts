@@ -1,5 +1,6 @@
 import { lookup } from 'node:dns/promises'
 import { BlockList, connect as connectPlain, isIP, type Socket } from 'node:net'
+import { networkInterfaces } from 'node:os'
 import { connect } from 'node:tls'
 import { everything, mayFetch, readRobots, type Robots } from '../../../core/legal/library/robots.ts'
 import { AppError } from '../../module.ts'
@@ -41,6 +42,21 @@ export async function publicAddress(host: string, resolve: (host: string) => Pro
   if (all.length === 0) throw new Error('Der Server wurde nicht gefunden.')
   if (!all.every(isPublicAddress)) throw new Error('Diese Adresse liegt im eigenen Netz. Erlaubt sind nur öffentliche Server.')
   return all[0]!
+}
+
+/** This machine, and what only the same cable reaches, such as the service that hands out the keys of a cloud server. */
+const here = new BlockList()
+for (const [net, bits] of [['0.0.0.0', 8], ['127.0.0.0', 8], ['169.254.0.0', 16]] as const) here.addSubnet(net, bits, 'ipv4')
+const here6 = new BlockList()
+for (const [net, bits] of [['::', 96], ['::ffff:0:0', 96], ['fe80::', 10]] as const) here6.addSubnet(net, bits, 'ipv6')
+/** The address of a mail server. It may stand in the own network, because firms run their own, but never on this machine. */
+export async function mailServer(host: string, resolve: (host: string) => Promise<{ address: string }[]> = (h) => lookup(h, { all: true })): Promise<string> {
+  // IPv4 first: not every machine gets out over IPv6.
+  const all = (isIP(host) ? [host] : (await resolve(host)).map((a) => a.address)).sort((a, b) => isIP(a) - isIP(b))
+  const own = Object.values(networkInterfaces()).flatMap((list) => (list ?? []).map((n) => n.address))
+  if (all.some((ip) => own.includes(ip) || (isIP(ip) === 4 ? here.check(ip, 'ipv4') : here6.check(ip, 'ipv6')))) throw new AppError('Dieser Server läuft auf diesem Rechner. Möglich sind Mailserver im Internet und im eigenen Netz.', 'host')
+  if (!all[0]) throw new Error('Der Server wurde nicht gefunden.')
+  return all[0]
 }
 
 const lines = (first: string, headers: Record<string, string>) => Buffer.from(`${first}\r\n${Object.entries(headers).map(([k, v]) => `${k}: ${v}`).join('\r\n')}\r\n\r\n`)

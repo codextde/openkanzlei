@@ -477,9 +477,9 @@ What the documents say:
 
 The program holds to this order, before writing and again before sending (`transport/audit.ts`). It reads the protocol, the status messages with the corrections of notices, and files the result of the audit (PDF, code `EBP`) with the documents. Tested against our own counterpart only.
 
-**Exemption.** On request the pension insurance does without the transmission, by the Grundsätze for periods until 31 December 2026 (§ 126 SGB IV). It [announced on 21 December 2026](https://www.deutsche-rentenversicherung.de/RheinlandPfalz/DE/Presse/Meldungen/2026-12-21_euBP_Fristverlaengerung) that this is extended by one year to 31 December 2027 and that existing exemptions need no new application. The law (Pflegeneuordnungsgesetz) had passed the Bundesrat on 18 December 2026 but was not in the Bundesgesetzblatt when we checked. Employers whose payroll runs only in OpenKanzlei need this exemption. Once it ends, the data have to go out through a certified program: either OpenKanzlei passes the check of the ITSG, or the payroll moves to a program that has. The contents of the files are not the obstacle.
+**Exemption.** On request the pension insurance does without the transmission, by the Grundsätze for periods until 31 December 2026 (§ 126 SGB IV). It [announced on 21 December 2026](https://www.deutsche-rentenversicherung.de/RheinlandPfalz/DE/Presse/Meldungen/2026-12-21_euBP_Fristverlaengerung) that this is extended by one year to 31 December 2027 and that existing exemptions need no new application. The law is promulgated: § 126 SGB IV in the wording of the Pflegeneuordnungsgesetz (BGBl. 2026 I Nr. 438 of 30 December 2026). Employers whose payroll runs only in OpenKanzlei need this exemption. Once it ends, the data have to go out through a certified program: either OpenKanzlei passes the check of the ITSG, or the payroll moves to a program that has. The contents of the files are not the obstacle.
 
-The exemption for electronic wage documents (§ 8 Abs. 3 BVV, now 31 December 2026) is a different one. Whether it is extended too was not checked [?]. Plan with electronic documents from January 2027.
+The exemption for electronic wage documents (§ 8 Abs. 3 BVV) is a different one. The same law extends it to 31 December 2027 too. Plan with electronic documents from January 2028 at the latest.
 
 ## 7. Wage tax
 
@@ -664,15 +664,34 @@ Wage tax 524.50, Soli 0.00, church tax 47.20, net pay 4,000.00 − 882.00 − 57
 | Block | Status |
 |---|---|
 | SV rates, ceilings, Minijob 633 €, factor F 0.7683, Insolvenzgeldumlage 0.12 %, average additional rate 2.9 %, Sachbezug, minimum wage, KSA, car, travel, Aktivrente | Final, checked against official sources. The Bundesanzeiger notice prints F as 0.6619; the statutory formula and the Stammdatendatei give 0.7683 |
-| Childless surcharge 0.9 % and the PV ceiling | **In transition.** From the Pflegeneuordnungsgesetz, passed by the Bundesrat on 18 December 2026, contained in the Stammdatendatei, not found in the Bundesgesetzblatt up to no. 431. `svParams(2027, { pvVorherigesRecht: true })` returns the old law |
+| Childless surcharge 0.9 % and the PV ceiling 6,375 € | Final: § 55 SGB XI in the wording of the Pflegeneuordnungsgesetz, BGBl. 2026 I Nr. 438 of 30 December 2026 |
 | Wage tax | **2026 PAP is mandatory** from January 2027. The published 2027 plan is a draft, implemented as `pap2027Entwurf` |
 | Ausgleichsabgabe | **Open.** No notice found; 170 / 300 / 445 / 895 € are our own calculation |
 
 Every block in `params.json` has its own `status` and `source`.
 
+Compared with the gazette on 30 and 31 December 2026 [O]:
+
+| Law | Change | From | Program | State |
+|---|---|---|---|---|
+| § 3b EStG, BGBl. 2026 I Nr. 408 | Base pay for tax-free surcharges is taxed regular pay plus what is free under § 3 Nr. 56 and 63. Out of it: pay changed into a support fund, a direct promise, a bicycle or a car, pay saved in a Wertguthaben, and the Aktivrente (§ 3 Nr. 21). What becomes taxable bears contributions (§ 1 Abs. 1 Satz 1 Nr. 1 SvEV). Without a weekly pattern the paid hours of the month count | pay periods that end after 31.12.2026 (§ 52 Abs. 1 EStG) | `core/payroll/lines.ts` | fixed |
+| §§ 6, 223 SGB V, Nr. 383 | Annual limits 84,150, 80,550 and 72,900 euro, ceiling 76,500 euro | 1.1.2027 | `params.json` | right |
+| § 55 SGB XI, Nr. 438 | Childless surcharge 0.9 %, ceiling like the Krankenversicherung | 1.1.2027 | `params.json` | status set to final |
+| § 249b SGB V, Nr. 228 | Minijob 17.5 % to the Krankenversicherung | 1.1.2027 | `params.json` | right |
+| § 47 Abs. 2a SGB V, Nr. 228 | Sick pay | 1.1.2027 | note in the certificate for sick pay | right |
+| SGB III, Nr. 411 | Insolvenzgeldumlage 0.12 %, short-time work on paper until 31.12.2027 | 1.1.2027 | `params.json`, handbook | right; handbook fixed |
+| Nr. 262, 263, 324, 387 | KSA 5.0 %, winter levy, SvEV, ceilings | 1.1.2027 | `src/data/lohn` | right |
+| § 126 SGB IV, § 8 Abs. 3 BVV, Nr. 438 | Exemption from the digital audit until 31.12.2027 | 31.12.2026 | section 6 | text fixed |
+
+BUrlG, ArbZG, TzBfG, NachwG and KSchG have no change for 2027.
+
 ## 12. Open points
 
-1. Promulgation of the Pflegeneuordnungsgesetz. Check the Bundesgesetzblatt before the first real run in January.
+1. Changes published for 2028. They belong into the values of 2028, nothing of it applies in 2027:
+   - from 1.1.2028 contribution of the employer to the Pflegeversicherung for Minijobs (3.6 %, private households 1.5 %, § 59b SGB XI), surcharge of 0.52 % for a co-insured spouse (§ 55c SGB XI), another factor F (§ 20 Abs. 2a SGB IV) (BGBl. 2026 I Nr. 438)
+   - from 1.1.2028 surcharge of 2.5 % in the Krankenversicherung for a co-insured spouse, paid by the employee and reported by the insurer (§ 242b SGB V, BGBl. 2026 I Nr. 228)
+   - from 1.1.2028 Insolvenzgeldumlage 0.15 % again, short-time work only electronically (§§ 99, 323 SGB III), list of severely disabled persons per establishment (§ 163 SGB IX) (BGBl. 2026 I Nr. 411)
+   - from 1.7.2028 partial incapacity for work of 25, 50 or 75 % with partial sick pay (§ 44c SGB V, § 109 SGB IV, § 1 AAG; BGBl. 2026 I Nr. 383)
 2. Final 2027 PAP and the changeover date.
 3. Notice about the Ausgleichsabgabe 2027.
 4. Church tax caps and flat rates: checked officially only for Saxony and Baden-Württemberg, the other states come from publishers [2].

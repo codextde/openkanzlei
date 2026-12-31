@@ -8,7 +8,7 @@ import { type FieldValues, type FormPerson, personKinds, personOf } from '../../
 import { attachmentApplication, attachmentOrder, bailiffForm, type EnforcementCase, settlements, thirdPartyKinds } from '../../../core/legal/forms/orderForms.ts'
 import { statementSheets } from '../../../core/legal/forms/statementForm.ts'
 import { titleKinds } from '../../../core/legal/labels.ts'
-import { formatEuro, sum } from '../../../core/money.ts'
+import { type Cents, formatEuro, sum } from '../../../core/money.ts'
 import { getClient } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Ctx, fileResponse, type RouteCtx, zCents, zDate, zId } from '../../module.ts'
@@ -44,7 +44,7 @@ const zInput = z.discriminatedUnion('kind', [
 ])
 export type EnforcementInput = z.output<typeof zInput>
 
-interface EnforcementRow {
+export interface EnforcementRow {
   id: number
   matterId: number
   input: string
@@ -62,7 +62,7 @@ interface Titled extends ClaimRow {
 }
 
 /** Claims of this matter with a title, all against the same debtor. */
-function titledClaims(db: Db, matter: MatterRow, ids: number[]): Titled[] {
+export function titledClaims(db: Db, matter: MatterRow, ids: number[]): Titled[] {
   const claims = ids.map((id) => {
     const row = db.one<ClaimRow>('SELECT * FROM legalClaims WHERE id = ? AND matterId = ?', [id, matter.id])
     if (!row) throw new AppError('Diese Forderung gibt es nicht.', 'claimIds', 404)
@@ -144,13 +144,38 @@ const paymentList = (db: Db, matter: MatterRow, claim: Titled) => {
   ])
 }
 
-const inputOf = (row: EnforcementRow) => readRow('Vollstreckungsauftrag', row, (r) => JSON.parse(r.input) as EnforcementInput)
-const rowOf = (c: Ctx, id: number, level: 'read' | 'write' = 'write') => partOf<EnforcementRow>(c, 'legalEnforcements', id, 'Diesen Auftrag', level)
+export const inputOf = (row: EnforcementRow) => readRow('Vollstreckungsauftrag', row, (r) => JSON.parse(r.input) as EnforcementInput)
+export const rowOf = (c: Ctx, id: number, level: 'read' | 'write' = 'write') => partOf<EnforcementRow>(c, 'legalEnforcements', id, 'Diesen Auftrag', level)
 const draftOf = (c: Ctx, id: number) => {
   const row = rowOf(c, id)
   if (row.status !== 'draft') throw new AppError('Dieser Auftrag ist verschickt und bleibt in der Akte.')
   return row
 }
+/** Steps whose fee arises only when the bailiff takes them. */
+export const laterSteps = { disclosure: 'Vermögensauskunft nach erfolgloser Pfändung', inquiry: 'Auskünfte Dritter, § 802l ZPO' } as const
+type LaterStep = keyof typeof laterSteps
+export interface Booked {
+  id: number
+  step: LaterStep | 'bailiff'
+  date: string
+  text: string
+  amount: Cents
+}
+
+export const orderedLater = (i: EnforcementInput): LaterStep[] => (i.kind !== 'bailiff' || i.settlement === 'only' ? [] : [...(waits(i) ? ['disclosure' as const] : []), ...(i.askEmployer || i.askBanks || i.askVehicles ? ['inquiry' as const] : [])])
+/** 0.3 on what the title still gives, 2,000 euro at most (§ 25 Abs. 1 Nr. 4 RVG). */
+export function laterFee(db: Db, matter: MatterRow, i: EnforcementInput, on: string): Cents {
+  const value = sum(titledClaims(db, matter, i.claimIds).map((c) => claimStatement(c.entries, on, c.creditOrder).total))
+  return value > 0 ? bailiffFees(value, ['disclosure'], refundableVat(db, !i.creditor.noInputTax))[0]!.total : 0
+}
+export function afterFiling(db: Db, matter: MatterRow, row: EnforcementRow, i: EnforcementInput): { booked: Booked[]; later: { step: LaterStep; fee: Cents }[] } {
+  if (row.status !== 'filed') return { booked: [], later: [] }
+  const booked = db.all<Booked>('SELECT id, step, date, text, amount FROM legalClaimEntries WHERE enforcementId = ? AND step IS NOT NULL ORDER BY date, id', [row.id])
+  const open = orderedLater(i).filter((step) => !booked.some((b) => b.step === step))
+  const fee = open.length ? laterFee(db, matter, i, today()) : 0
+  return { booked, later: open.map((step) => ({ step, fee })) }
+}
+
 /** Everything the file already knows about an order; the user adds the office and what should happen. */
 export function draftEnforcement(db: Db, matter: MatterRow, i: { claimIds: number[]; kind: EnforcementInput['kind'] }, signer: string): EnforcementInput {
   const [claim] = titledClaims(db, matter, i.claimIds)
@@ -176,7 +201,7 @@ export const enforcementApi = {
       const input = inputOf(row)
       const sums = calculate(c.db, matter, basisOf(input))
       return {
-        id: row.id, status: row.status, filedOn: row.filedOn, input, to: input.kind === 'bailiff' ? input.office.name : input.thirdParties.map((t) => t.name).join(', '), costs: row.costs ?? costsOf(sums),
+        id: row.id, status: row.status, filedOn: row.filedOn, input, to: input.kind === 'bailiff' ? input.office.name : input.thirdParties.map((t) => t.name).join(', '), costs: row.costs ?? costsOf(sums), ...afterFiling(c.db, matter, row, input),
         papers: row.status === 'draft'
           ? papersOf(c.db, matter, input, sums).map((p) => ({ key: p.key, title: p.title, documentId: null }))
           : (JSON.parse(row.documents) as number[]).map((id) => ({ key: String(id), title: named(id, c.db.value<string>('SELECT title FROM documents WHERE id = ?', [id]) ?? ''), documentId: id })),

@@ -1,10 +1,11 @@
 import { z } from 'zod'
 import { today } from '../../../core/dates.ts'
+import { formatCents } from '../../../core/money.ts'
 import { nextStep, reasonCode, reasonText } from '../../../core/bank/returns.ts'
 import type { Db } from '../../db.ts'
 import { AppError, client, zId } from '../../module.ts'
 import { openItems } from '../opos/service.ts'
-import { getPayments, isWage, mandateProblem, mandates, type PaymentRow } from './payments.ts'
+import { euroOf, getPayments, isWage, mandateProblem, mandates, type PaymentRow } from './payments.ts'
 import { earliest } from './runs.ts'
 import { insertPayment } from './service.ts'
 
@@ -39,7 +40,7 @@ export function noteReturn(db: Db, transactionId: number): void {
 }
 /** Keeps a payment the bank refused before it was booked. */
 export function noteReject(db: Db, p: PaymentRow, reason: string | null): void {
-  db.insert('bankReturns', { clientId: p.clientId, date: today(), kind: 'reject', reason, name: p.name, iban: p.iban, amount: p.kind === 'transfer' ? -p.amount : p.amount, text: p.text, paymentId: p.id, createdAt: new Date().toISOString() })
+  db.insert('bankReturns', { clientId: p.clientId, date: today(), kind: 'reject', reason, name: p.name, iban: p.iban, amount: (p.kind === 'transfer' ? -1 : 1) * (euroOf(db, p) ?? 0), text: p.currency === 'EUR' ? p.text : `${formatCents(p.amount)} ${p.currency}, ${p.text}`, paymentId: p.id, createdAt: new Date().toISOString() })
 }
 
 const load = (db: Db, clientId: number, id: number): ReturnRow => {

@@ -1,3 +1,4 @@
+import { localDay } from '../../../core/dates.ts'
 import { AppError } from '../../module.ts'
 
 const starts = (bytes: Uint8Array, ...signature: number[]) => signature.every((b, i) => bytes[i] === b)
@@ -47,8 +48,10 @@ export interface ParsedMail {
 interface Headers {
   get(name: string): string
 }
+/** Longer than any head people write, with room for thousands of receivers. What stands behind it is not read. */
+export const longestHead = 256 * 1024
 function headers(block: string): Headers {
-  const lines = block.replace(/\r?\n[ \t]+/g, ' ').split(/\r?\n/)
+  const lines = block.slice(0, longestHead).replace(/\r?\n[ \t]+/g, ' ').split(/\r?\n/)
   const map = new Map<string, string>()
   for (const line of lines) {
     const colon = line.indexOf(':')
@@ -110,4 +113,29 @@ export function parseMail(bytes: Uint8Array): ParsedMail {
   const date = new Date(head.get('date'))
   const from = encodedWords(head.get('from'))
   return { from, subject: encodedWords(head.get('subject')), date: Number.isNaN(date.getTime()) ? '' : date.toISOString(), text: text.trim(), attachments }
+}
+
+export interface MailHead {
+  from: string
+  subject: string
+  /** Day in Germany, empty when the mail says none. */
+  day: string
+  senders: string[]
+  receivers: string[]
+  id: string
+  /** The sender marked it as personal or private (Sensitivity, RFC 4021). */
+  personal: boolean
+}
+/** Addresses in a header, names in quotes left out. An open quote ends the search, so that no character is looked at twice. */
+export const addressesIn = (header: string): string[] =>
+  [...new Set(header.replace(/"(?:[^"\\]|\\[\s\S])*(?:"|\\?$)/g, '').split(/[\s<>,;:()]+/).filter((part) => /^[^@]+@./.test(part)).map((address) => address.toLowerCase()))]
+/** Who wrote to whom; the text is not looked at. */
+export function mailHead(bytes: Uint8Array): MailHead {
+  const text = new TextDecoder('latin1').decode(bytes.subarray(0, longestHead))
+  const head = headers(text.slice(0, /\r?\n\r?\n/.exec(text)?.index ?? text.length))
+  const date = new Date(head.get('date'))
+  return {
+    from: encodedWords(head.get('from')), subject: encodedWords(head.get('subject')), day: Number.isNaN(date.getTime()) ? '' : localDay(date.toISOString()), id: head.get('message-id').replace(/[<>\s]/g, '').slice(0, 998),
+    senders: addressesIn(head.get('from')), receivers: addressesIn(`${head.get('to')},${head.get('cc')},${head.get('bcc')}`), personal: /^(personal|private)$/i.test(head.get('sensitivity').trim()),
+  }
 }

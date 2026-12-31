@@ -54,6 +54,8 @@ export function createApp({ db, modules, webDir, secure = () => false }: AppOpti
   const routes = Object.values(modules).flatMap((m) => Object.entries(m.routes ?? {}).map(([pattern, run]) => ({ ...compile(pattern), pattern, run })))
   const publicRoutes = Object.values(modules).flatMap((m) => Object.entries(m.publicRoutes ?? {}).map(([pattern, run]) => ({ ...compile(pattern), run })))
 
+  const heads = Object.values(modules).flatMap((m) => Object.entries(m.heads ?? {}).map(([path, run]) => ({ ...compile(`GET ${path}`), run })))
+
   const whoIs = (req: Request): { user: User | null; viaToken: boolean } => {
     const bearer = req.headers.get('authorization')?.match(/^Bearer (.+)$/)?.[1]
     if (bearer) return { user: withLoad(tokenUser(db, bearer)), viaToken: true }
@@ -160,7 +162,10 @@ export function createApp({ db, modules, webDir, secure = () => false }: AppOpti
     if (path !== '/' && !path.includes('..') && (await file.exists())) {
       return new Response(file, { headers: { 'cache-control': path.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache' } })
     }
-    return new Response(Bun.file(join(webDir, 'index.html')), {
+    const index = Bun.file(join(webDir, 'index.html'))
+    const head = /^[\w/-]+$/.test(url.pathname) ? heads.map((h) => ({ params: h.match(url.pathname), run: h.run })).find((h) => h.params) : undefined
+    const extra = head?.run({ db, params: head.params! })
+    return new Response(extra ? (await index.text()).replace('</head>', () => `${extra}</head>`) : index, {
       headers: {
         'content-type': 'text/html; charset=utf-8',
         'cache-control': 'no-cache',

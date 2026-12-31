@@ -150,3 +150,10 @@ export const libraryOwnSchema = `
   CREATE TRIGGER bookTextInsert AFTER INSERT ON bookParts BEGIN INSERT INTO bookText(rowid, heading, text) VALUES (NEW.id, NEW.heading, NEW.text); END;
   CREATE TRIGGER bookTextDelete AFTER DELETE ON bookParts BEGIN INSERT INTO bookText(bookText, rowid, heading, text) VALUES ('delete', OLD.id, OLD.heading, OLD.text); END;
 `
+
+/** Costs that arise after an order went out know the order and the step, so none is booked twice. */
+export const legalBailiffSchema = `
+  ALTER TABLE legalClaimEntries ADD COLUMN enforcementId INTEGER REFERENCES legalEnforcements(id) ON DELETE SET NULL;
+  ALTER TABLE legalClaimEntries ADD COLUMN step TEXT CHECK (step IN ('disclosure','inquiry','bailiff'));
+  CREATE INDEX legalClaimEntriesByEnforcement ON legalClaimEntries(enforcementId);
+`

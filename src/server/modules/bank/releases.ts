@@ -1,7 +1,7 @@
 import type { TableCell } from 'pdfmake/interfaces'
 import { formatIban } from '../../../core/checks.ts'
 import { formatDate, today } from '../../../core/dates.ts'
-import { formatCents, sum } from '../../../core/money.ts'
+import { formatCents } from '../../../core/money.ts'
 import type { Db } from '../../db.ts'
 import { getClient } from '../../access.ts'
 import { AppError, type Client } from '../../module.ts'
@@ -39,7 +39,7 @@ export async function requestRelease(db: Db, client: Client, ids: number[], user
     withdrawReleases(db, client.id, list)
     for (const { area, part, bytes } of drawn) {
       const ref = `payments:${client.id}:${crypto.randomUUID()}`
-      const title = `${part.length === 1 ? 'Eine Zahlung' : `${part.length} ${area === 'lohn' ? 'Lohnzahlungen' : 'Zahlungen'}`} über ${formatCents(sum(part.map((p) => p.amount)))} €`
+      const title = `${part.length === 1 ? 'Eine Zahlung' : `${part.length} ${area === 'lohn' ? 'Lohnzahlungen' : 'Zahlungen'}`} über ${inWords(sumsOf(part))}`
       const documentId = saveDocument(db, { clientId: client.id, name: 'Zahlungen zur Freigabe.pdf', mime: 'application/pdf', bytes, kind: area === 'lohn' ? 'payroll' : 'bank', status: 'filed', folder: 'Zahlungsdateien', title, date: today(), source: 'payments', userId })
       requestApproval(db, { clientId: client.id, title, message: 'Bitte prüfen Sie Empfänger und Beträge. Nach Ihrer Freigabe geht die Liste an die Bank.', documentId, ref, area, userId })
       for (const p of part) db.update('bankPayments', p.id, { releaseRef: ref, approvedHash: fingerprint(p), note: null })
@@ -67,19 +67,28 @@ export function followReleases(): void {
   })
 }
 
+/** One sum for each currency, euro first. */
+function sumsOf(list: Pick<PaymentRow, 'amount' | 'currency'>[], more = 0): [currency: string, total: number][] {
+  const sums = new Map<string, number>(more || list.length === 0 ? [['EUR', more]] : [])
+  for (const p of list.toSorted((a, b) => Number(b.currency === 'EUR') - Number(a.currency === 'EUR'))) sums.set(p.currency, (sums.get(p.currency) ?? 0) + p.amount)
+  return [...sums]
+}
+const money = (cents: number, currency: string, extra?: Record<string, unknown>) => moneyCell(cents, { ...extra, ...(currency !== 'EUR' && { text: `${formatCents(cents)} ${currency}` }) })
+const inWords = (sums: [string, number][]) => sums.map(([currency, total]) => `${formatCents(total)} ${currency === 'EUR' ? '€' : currency}`).join(' und ')
+
 /** List of payments to read and sign. `wages` stands for payments the reader may not see one by one. */
 export const listPdf = (db: Db, c: Client, title: string, list: PaymentRow[], subtitle?: string, wages?: { count: number; amount: number } | null) => {
-  const total = sum(list.map((p) => p.amount)) + (wages?.amount ?? 0)
+  const totals = sumsOf(list, wages?.amount)
   return reportPdf(db, c, {
-    title, subtitle: subtitle ?? `${list.length} Positionen, Summe ${formatCents(total)} €`,
+    title, subtitle: subtitle ?? `${list.length} Positionen, Summe ${inWords(totals)}`,
     content: {
       table: {
         headerRows: 1, widths: ['*', 118, '*', 50, 62],
         body: <TableCell[][]>[
-          ['Name', 'IBAN', 'Verwendungszweck', 'Termin', { text: 'Betrag', alignment: 'right' }].map((t) => (typeof t === 'string' ? { text: t, style: 'th' } : { ...t, style: 'th' })),
-          ...list.map((p) => [p.name, { text: formatIban(p.iban), noWrap: true, fontSize: 8 }, p.text, formatDate(p.date), moneyCell(p.amount)]),
+          ['Name', 'IBAN oder Konto', 'Verwendungszweck', 'Termin', { text: 'Betrag', alignment: 'right' }].map((t) => (typeof t === 'string' ? { text: t, style: 'th' } : { ...t, style: 'th' })),
+          ...list.map((p) => [p.name, { text: p.abroad ? [p.iban, p.bic ?? p.abroad.bank?.name].filter(Boolean).join('\n') : formatIban(p.iban), noWrap: !p.abroad, fontSize: 8 }, p.text, formatDate(p.date), money(p.amount, p.currency)]),
           ...(wages ? [[{ text: `Löhne und Abgaben, ${wages.count} ${wages.count === 1 ? 'Zahlung' : 'Zahlungen'}. Die Einzelheiten sieht, wer das Recht für Lohn hat.`, colSpan: 4 }, '', '', '', moneyCell(wages.amount)]] : []),
-          [{ text: 'Summe', style: 'sum' }, '', '', '', moneyCell(total, { style: 'sum' })],
+          ...totals.map(([currency, total]) => [{ text: totals.length > 1 ? `Summe ${currency}` : 'Summe', style: 'sum' }, '', '', '', money(total, currency, { style: 'sum' })]),
         ],
       },
       layout: plainTable,

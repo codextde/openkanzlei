@@ -35,6 +35,10 @@ export interface ProjectRow {
   costCenter: string | null
   note: string | null
   closed: number
+  /** Fixed price in the same basis; null when the work is billed by the hour. */
+  price: number | null
+  priceRate: number | null
+  orderId: number | null
 }
 export interface TimeRow {
   id: number
@@ -110,11 +114,12 @@ export function priceOpenTimes(db: Db, clientId: number, anew?: number): void {
   }
 }
 
-export function saveProject(db: Db, client: Client, input: z.infer<typeof zProject>, rates: z.infer<typeof zRate>[] | undefined, options: { id?: number; reprice?: boolean }): number {
+export function saveProject(db: Db, client: Client, input: z.infer<typeof zProject>, rates: z.infer<typeof zRate>[] | undefined, options: { id?: number; reprice?: boolean; includeOpen?: boolean }): number {
   getPartner(db, client.id, input.partnerId)
   let { id } = options
   const old = id ? getProject(db, client.id, id) : null
   if (old && old.partnerId !== input.partnerId && db.value('SELECT id FROM salesTimes WHERE projectId = $id AND docId IS NOT NULL UNION SELECT id FROM salesExpenses WHERE projectId = $id AND docId IS NOT NULL LIMIT 1', { id: old.id })) throw new AppError('Für dieses Projekt gibt es schon eine Rechnung. Der Kunde lässt sich nicht mehr wechseln.', 'partnerId')
+  if (old && old.partnerId !== input.partnerId && db.value("SELECT id FROM salesDocs WHERE id = ? AND status <> 'cancelled'", [old.orderId])) throw new AppError('Für dieses Projekt gibt es schon einen Auftrag. Der Kunde lässt sich nicht mehr wechseln.', 'partnerId')
   if (id) db.update('salesProjects', id, input)
   else id = db.insert('salesProjects', { ...input, clientId: client.id, createdAt: new Date().toISOString() })
   if (rates) {
@@ -131,11 +136,13 @@ export function saveProject(db: Db, client: Client, input: z.infer<typeof zProje
     }
   }
   priceOpenTimes(db, client.id, options.reprice ? id : undefined)
+  if (options.includeOpen) db.run('UPDATE salesTimes SET billable = 0 WHERE projectId = ? AND docId IS NULL', [id])
   return id
 }
 
 export function removeProject(db: Db, clientId: number, id: number): void {
-  getProject(db, clientId, id)
+  const { orderId } = getProject(db, clientId, id)
+  if (db.value("SELECT id FROM salesDocs WHERE orderId = ? AND kind IN ('advance','invoice','final') LIMIT 1", [orderId])) throw new AppError('Zu diesem Projekt gibt es schon Rechnungen. Sie können es abschließen.')
   if (db.value('SELECT id FROM salesTimes WHERE projectId = $id UNION SELECT id FROM salesExpenses WHERE projectId = $id LIMIT 1', { id })) throw new AppError('Auf diesem Projekt sind schon Zeiten oder Auslagen. Sie können es abschließen.')
   db.remove('salesProjects', id)
 }
@@ -146,8 +153,10 @@ const worth = 'ROUND(t.minutes * COALESCE(t.rate, 0) / 60.0)'
 export interface ProjectView extends Omit<ProjectRow, 'clientId'> {
   customer: string
   minutes: number
-  /** Everything that is or can be billed: times and expenses. */
+  /** Everything that is or can be billed: times, expenses and the fixed price. */
   value: number
+  /** All times and expenses at their rates, billed or not: what the work would cost by the hour. */
+  effort: number
   openMinutes: number
   billed: number
   rates: { workerId: number | null; articleId: number | null; price: number }[]
@@ -155,12 +164,12 @@ export interface ProjectView extends Omit<ProjectRow, 'clientId'> {
 export function projects(db: Db, clientId: number): ProjectView[] {
   const rates = Map.groupBy(db.all<ProjectView['rates'][number] & { projectId: number }>('SELECT projectId, workerId, articleId, price FROM salesRates WHERE clientId = ? ORDER BY id', [clientId]), (r) => r.projectId)
   return db.all<Omit<ProjectView, 'rates'>>(
-    `SELECT p.id, p.name, p.partnerId, p.rate, p.billable, p.budgetMinutes, p.budget, p.costCenter, p.note, p.closed, k.name AS customer, COALESCE(t.minutes, 0) AS minutes, COALESCE(t.openMinutes, 0) AS openMinutes,
+    `SELECT p.id, p.name, p.partnerId, p.rate, p.billable, p.budgetMinutes, p.budget, p.costCenter, p.note, p.closed, p.price, p.priceRate, p.orderId, k.name AS customer, COALESCE(t.effort, 0) + COALESCE(e.effort, 0) AS effort, COALESCE(t.minutes, 0) AS minutes, COALESCE(t.openMinutes, 0) AS openMinutes,
        COALESCE(t.value, 0) + COALESCE(e.value, 0) AS value, COALESCE(t.billed, 0) + COALESCE(e.billed, 0) AS billed
      FROM salesProjects p JOIN partners k ON k.id = p.partnerId
-     LEFT JOIN (SELECT t.projectId, SUM(t.minutes) AS minutes, SUM(CASE WHEN t.billable AND t.docId IS NULL THEN t.minutes ELSE 0 END) AS openMinutes, SUM(t.billable * ${worth}) AS value, SUM(CASE WHEN t.docId IS NULL THEN 0 ELSE ${worth} END) AS billed
+     LEFT JOIN (SELECT t.projectId, SUM(t.minutes) AS minutes, SUM(CASE WHEN t.billable AND t.docId IS NULL THEN t.minutes ELSE 0 END) AS openMinutes, SUM(t.billable * ${worth}) AS value, SUM(${worth}) AS effort, SUM(CASE WHEN t.docId IS NULL THEN 0 ELSE ${worth} END) AS billed
        FROM salesTimes t WHERE t.clientId = $c GROUP BY t.projectId) t ON t.projectId = p.id
-     LEFT JOIN (SELECT projectId, SUM(billable * amount) AS value, SUM(CASE WHEN docId IS NULL THEN 0 ELSE amount END) AS billed FROM salesExpenses WHERE clientId = $c GROUP BY projectId) e ON e.projectId = p.id
+     LEFT JOIN (SELECT projectId, SUM(billable * amount) AS value, SUM(amount) AS effort, SUM(CASE WHEN docId IS NULL THEN 0 ELSE amount END) AS billed FROM salesExpenses WHERE clientId = $c GROUP BY projectId) e ON e.projectId = p.id
      WHERE p.clientId = $c ORDER BY p.closed, p.name COLLATE NOCASE`, { c: clientId },
   ).map((p) => ({ ...p, rates: (rates.get(p.id) ?? []).map(({ projectId: _, ...r }) => r) }))
 }

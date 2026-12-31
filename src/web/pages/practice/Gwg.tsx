@@ -117,7 +117,7 @@ function SettingsDialog({ settings, onClose }: { settings: Board['settings']; on
       <Form id="gwg" className="grid gap-3.5" onSubmit={() => save.mutate(form)}>
         <Field label="Verantwortlich in der Leitung" hint="Gibt die Risikoanalyse frei (§ 4 Abs. 3 GwG)." error={wrong('leadId')}><StaffSelect value={form.leadId} onChange={(leadId) => set({ leadId })} /></Field>
         <Field label="Geldwäschebeauftragter" hint="Nur, wenn Ihre Kammer ihn angeordnet hat (§ 7 Abs. 3 GwG). Sonst entscheidet die Leitung über Meldungen."><StaffSelect value={form.officerId} onChange={(officerId) => set({ officerId })} empty="Nicht bestellt" /></Field>
-        <Field label="Vertretung" error={wrong('deputyId')}><StaffSelect value={form.deputyId} onChange={(deputyId) => set({ deputyId })} /></Field>
+        <Field label="Vertretung" hint="Ordnet die Kammer einen Geldwäschebeauftragten an, gehört ab 2027 ein Stellvertreter dazu." error={wrong('deputyId')}><StaffSelect value={form.deputyId} onChange={(deputyId) => set({ deputyId })} /></Field>
         <Field label="Schulung alle … Monate" error={wrong('trainingMonths')}><NumberInput digits={0} value={form.trainingMonths} onChange={(n) => set({ trainingMonths: n ?? 12 })} /></Field>
       </Form>
     </Dialog>

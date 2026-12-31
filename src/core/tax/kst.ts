@@ -22,6 +22,8 @@ export interface Participation {
   amount: Cents
   /** Direct holding at the start of the calendar year in basis points (1000 = 10 %), needed for dividends. Buying 10 % during the year counts from the start (§ 8b Abs. 4 Satz 6 KStG). */
   share?: number
+  /** A company of another member state of the EU: from 10 % its dividends stay out of the trade tax (§ 9 Nr. 7 Satz 3 GewStG). */
+  eu?: boolean
   name?: string
 }
 
@@ -224,6 +226,7 @@ export function computeKst(given: KstInput): KstResult {
   const { base, percent } = inYear(RULES.lossCarryForward.value, year)
   const forward = input.lossForward ?? 0
   const loss = lossDeduction({ forward, income: controlled ? 0 : totalIncome, limit: controlled ? 0 : lossLimit(totalIncome, base, percent), change: input.shareChange, continued: input.continuedLoss })
+  if (year >= 2027 && input.shareChange && loss.laws.includes('§ 8c Abs. 1 Satz 1 KStG')) warnings.push('Mit dem Verlustvortrag gehen ab 2027 auch gesondert festgestellte Verluste unter, etwa aus Termingeschäften oder nach § 15a EStG (§ 8c Abs. 1 Satz 9 KStG). Das Programm führt sie nicht.')
   if (loss.lost) add('Untergang des Verlustvortrags', loss.laws.at(-1)!, loss.lost)
   if (loss.lostCurrent) add('Verlust des Jahres bis zum Erwerb, nicht mehr abziehbar', '§ 8c Abs. 1 Satz 1 KStG', loss.lostCurrent)
   warnings.push(...loss.warnings)

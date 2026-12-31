@@ -33,6 +33,10 @@ export interface ProposalOptions {
   rate: 7 | 19
   /** Sales to consumers in other EU countries are taxed there; otherwise below the threshold here. */
   oss: boolean
+  /** Sales on which the threshold does not count, because the seller is registered for the One-Stop-Shop (§ 3f Satz 4 UStG). */
+  waived?: (row: SettlementRow) => boolean
+  /** Money back for a sale the program does not know, near the day the registration begins or ends. */
+  unsure?: (row: SettlementRow) => boolean
   /** Kleinunternehmer. */
   small: boolean
   /** What invoices of the marketplaces showed; otherwise what is usual. */
@@ -47,11 +51,13 @@ export interface ProposalLine {
   country: string | null
   vatRate: number | null
   account: string | null
+  /** Somebody has to look. small: a Kleinunternehmer whose sales are taxed abroad chooses the account; refund: the tax follows a sale the program does not know. */
+  check?: 'small' | 'refund'
   /** What the sum is made of, largest first. */
   parts: { label: string; amount: Cents }[]
 }
 
-function roleOf(platform: Platform, r: SettlementRow, o: ProposalOptions): { role: RetailRole; vatRate: number | null } {
+function roleOf(platform: Platform, r: SettlementRow, o: ProposalOptions): { role: RetailRole; vatRate: number | null; check?: ProposalLine['check'] } {
   if (isFeeKind(r.type)) {
     const { tax } = feeTaxOn(platform, r.type, r.date, o.feeRules ?? [])
     if (r.type === 'payment') return { role: tax === 'free' ? 'payment' : tax === 'reverse' ? 'paymentReverse' : 'feeVat', vatRate: null }
@@ -62,10 +68,12 @@ function roleOf(platform: Platform, r: SettlementRow, o: ProposalOptions): { rol
   const abroad = r.country && r.country !== 'DE' ? r.country : null
   const eu = abroad ? ossCountry(abroad) : undefined
   if (abroad && !eu) return { role: 'export', vatRate: null }
-  if (eu && o.oss && !o.small) return { role: 'oss', vatRate: r.rate && r.rate !== 7 && r.rate !== 19 ? r.rate : eu.standard }
-  if (o.small) return { role: 'small', vatRate: null }
+  const check = eu && o.unsure?.(r) && (o.small || !o.oss) ? { check: 'refund' as const } : {}
+  // § 19 UStG exempts sales in Germany only. Whether the other country exempts them too (§ 19a UStG) a person knows.
+  if (eu && (o.small ? o.waived?.(r) : o.oss || o.waived?.(r))) return { role: 'oss', vatRate: r.rate && r.rate !== 7 && r.rate !== 19 ? r.rate : eu.standard, ...(o.small ? { check: 'small' } : check) }
+  if (o.small) return { role: 'small', vatRate: null, ...check }
   const rate = r.rate ?? o.rate
-  return { role: rate === 7 ? 'sale7' : 'sale19', vatRate: rate }
+  return { role: rate === 7 ? 'sale7' : 'sale19', vatRate: rate, ...check }
 }
 
 const order = Object.keys(rowTypes)
@@ -73,11 +81,11 @@ const order = Object.keys(rowTypes)
 export function proposal(s: Settlement, o: ProposalOptions): ProposalLine[] {
   const groups = new Map<string, ProposalLine & { labels: Map<string, Cents> }>()
   for (const r of s.rows) {
-    const { role, vatRate } = roleOf(s.platform, r, o)
+    const { role, vatRate, check } = roleOf(s.platform, r, o)
     const month = r.date.slice(0, 7)
-    const key = [month, r.type, role, r.country ?? '', vatRate ?? ''].join('|')
+    const key = [month, r.type, role, r.country ?? '', vatRate ?? '', ...(check ? [check] : [])].join('|')
     const end = endOfMonth(r.date)
-    const g = groups.get(key) ?? { key, type: r.type, date: end < s.to ? end : s.to, amount: 0, country: r.country, vatRate, account: o.accounts[role], parts: [], labels: new Map<string, Cents>() }
+    const g = groups.get(key) ?? { key, type: r.type, date: end < s.to ? end : s.to, amount: 0, country: r.country, vatRate, account: check === 'small' ? null : o.accounts[role], ...(check ? { check } : {}), parts: [], labels: new Map<string, Cents>() }
     groups.set(key, g)
     g.amount += r.amount
     g.labels.set(r.label, (g.labels.get(r.label) ?? 0) + r.amount)

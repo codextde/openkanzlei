@@ -106,7 +106,7 @@ Alle Schlüssel zeigt die Liste, sobald Sie in das Feld tippen.
 - Bei Erwerb und § 13b geben Sie den Nettobetrag der Rechnung ein. Das Programm bucht Steuer und Vorsteuer dazu.
 - Bei Ist-Versteuerung steht die Umsatzsteuer erst auf einem Konto für nicht fällige Steuer. Mit der Zahlung wird sie fällig.
 - Bei einem Kleinunternehmer rechnet es keine Steuer heraus.
-- Schlüssel **240** ist für Verkäufe über den One-Stop-Shop. Land und Satz tragen Sie unter „Währung und mehr“ ein.
+- Für Verkäufe über den One-Stop-Shop erscheinen Felder für Land und Satz, sobald das Konto oder der Schlüssel dafür steht: **10** für die EU-Regelung, **51** für Importe (IOSS), **52** für die Nicht-EU-Regelung.
 
 ### Häufige Fehler
 

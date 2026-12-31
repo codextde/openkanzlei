@@ -25,7 +25,9 @@
   },
   "oss": {
     "threshold": 10000,
-    "thresholdLaw": "§ 3a Abs. 5 Satz 3, § 3c Abs. 4 UStG: bis 10.000 Euro netto im Jahr (EU-weit, Vorjahr und laufendes Jahr) Besteuerung in Deutschland möglich",
+    "thresholdLaw": "§ 3a Abs. 5 Satz 3, § 3c Abs. 4 UStG, ab 2027 § 3f UStG (BGBl. 2026 I Nr. 408): bis 10.000 Euro netto im Jahr (EU-weit, Vorjahr und laufendes Jahr) Besteuerung in Deutschland möglich",
+    "waiverSince": "2027-01-01",
+    "waiverLaw": "§ 3f Satz 4 UStG: Wer für das Verfahren nach § 18j registriert ist, hat auf die Schwelle verzichtet",
     "period": "Kalendervierteljahr (EU- und Nicht-EU-Regelung), Kalendermonat (IOSS)",
     "deadline": "letzter Tag des auf den Zeitraum folgenden Monats",
     "portal": "BZSt, Mein BOP",

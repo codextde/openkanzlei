@@ -21,7 +21,7 @@ export const gewstForm: FormDef = {
             money('movableRentElectric', 'Leasing für Elektrofahrzeuge und Fahrräder', { hint: 'zählt zu 10 %' }), money('immovableRent', 'Miete und Pacht für Grundstücke und Räume', { hint: 'zählt zu 50 %' }), money('licences', 'Lizenzen und Konzessionen', { hint: 'zählt zu 25 %' }),
           ],
         },
-        { id: 'additions', title: 'Übrige Hinzurechnungen', form: 'GewSt1A', fields: [money('partnershipLoss', 'Verlustanteile an Personengesellschaften'), money('shareWriteDowns', 'Abschreibungen auf Anteile'), money('foreignTax', 'Abgezogene ausländische Steuern'), money('freeDividends', 'Steuerfreie Dividenden aus Beteiligungen unter 15 %', { form: 'BEG' })] },
+        { id: 'additions', title: 'Übrige Hinzurechnungen', form: 'GewSt1A', fields: [money('partnershipLoss', 'Verlustanteile an Personengesellschaften'), money('shareWriteDowns', 'Abschreibungen auf Anteile'), money('foreignTax', 'Abgezogene ausländische Steuern'), money('freeDividends', 'Steuerfreie Dividenden aus Beteiligungen unter 15 %', { form: 'BEG', hint: 'Ohne Gesellschaften in anderen EU-Staaten, an denen eine Kapitalgesellschaft ab 10 % hält (§ 9 Nr. 7 Satz 3 GewStG)' })] },
       ],
     },
     {

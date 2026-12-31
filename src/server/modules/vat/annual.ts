@@ -3,16 +3,19 @@ import { annualVatPayload } from '../../../core/elster/annual.ts'
 import { formatEuro, percentOf, sum } from '../../../core/money.ts'
 import type { State } from '../../../core/tax/est.ts'
 import { annualReturn } from '../../../core/tax/deadlines.ts'
-import { type VatCode, vatRules } from '../../../core/vat/codes.ts'
+import { isOssCode, type VatCode, vatRules } from '../../../core/vat/codes.ts'
 import { type AnnualField, annualForm, computeAnnual, computedFields } from '../../../core/vat/annual.ts'
 import { computeVat, fieldTax, vatForm } from '../../../core/vat/form.ts'
 import { ossSplit } from '../../../core/vat/oss.ts'
+import { periodRange } from '../../../core/vat/periods.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
 import { prepareFiling, returnHead } from '../elster/service.ts'
 import { getChart } from '../ledger/chart.ts'
+import { bookedForeignTax } from './oss.ts'
+import { ossPostings } from './ossSales.ts'
 import { type PeriodState, saveReturn, vatYear } from './returns.ts'
-import { badDebtsOf, filedReturn, joinedVat, ossPostings, requireOwnReturn, returnsOf, returnTitle, type Sees, specialPrepaid, unseen, vatRows } from './service.ts'
+import { badDebtsOf, filedReturn, isTwice, joinedVat, requireOwnReturn, returnsOf, returnTitle, type Sees, specialPrepaid, unseen, vatRows } from './service.ts'
 
 export interface AnnualView {
   year: number
@@ -25,7 +28,7 @@ export interface AnnualView {
   prepaid: number
   balance: number
   /** Declared in the advance returns beside the books of the whole year. */
-  compare: { kz: string; label: string; line: number; declared: number; books: number; difference: number; tax: number }[]
+  compare: { kz: string; label: string; line: number; declared: number; books: number; difference: number; tax: number; /** Kz 45: part of it that version 0.4.0 left out. */ old: number }[]
   /** Periods without a filed return. */
   open: string[]
   overrides: Record<string, number>
@@ -45,6 +48,9 @@ export interface AccountCheck {
   expected: number
   booked: number
 }
+
+/** Sales that carry no VAT by their nature; the farm module takes the tax of § 24 UStG out of the sales by itself, and the margin of §§ 25, 25a UStG has an account of its own. */
+export const withoutVat = /\(§ 24\)|ohne USt|nicht steuerbar|Umsatzsteuervergütungen|Sonderbetriebseinnahmen|verbundene Steuern/i
 
 /** Revenue accounts beside what they contribute to the returns (Umsatzsteuerverprobung), for a calendar year or the days given. */
 export function accountCheck(db: Db, client: Client, year: number, sees: Sees, days = { from: `${year}-01-01`, to: `${year}-12-31` }): AccountCheck[] {
@@ -68,10 +74,17 @@ function checkBooks(db: Db, client: Client, days: { from: string; to: string }, 
     { ...params, repeats },
   )
   // The foreign tax of One-Stop-Shop sales is part of the price until it is booked out; the return takes the net amount.
-  for (const r of rows.filter((x) => x.code === 'OSS')) {
-    r.base = sum(ossPostings(db, client, params.from, params.to).filter((p) => p.account === r.account).map((p) => ossSplit(p.gross, p.rate ?? 0).net))
-    const moved = rows.findIndex((x) => x.account === r.account && x.code === null)
-    if (moved >= 0) r.balance += rows.splice(moved, 1)[0]!.balance
+  const abroad = rows.filter((r) => isOssCode(r.code)).sort((a, b) => Number(a.code === 'OSS') - Number(b.code === 'OSS'))
+  const sales = abroad.length ? ossPostings(db, client, params.from, params.to) : []
+  for (const r of abroad) {
+    r.base = sum(sales.filter((p) => p.account === r.account && p.code === r.code).map((p) => ossSplit(p.gross, p.rate ?? 0).net))
+    const rest = rows.findIndex((x) => x.account === r.account && x.code === null)
+    if (rest < 0) continue
+    // Schemes on one account: what the import and the non-EU scheme moved says so, the rest belongs to the EU scheme.
+    const moved = r.code === 'OSS' ? rows[rest]!.balance : -bookedForeignTax(db, client, r.code === 'IOSS' ? 'import' : 'nonEu', r.account, days)
+    r.balance += moved
+    rows[rest]!.balance -= moved
+    if (rows[rest]!.balance === 0) rows.splice(rest, 1)
   }
   // Under Ist-Versteuerung the base moves with the payment and sits on the tax account.
   const tax = new Map(
@@ -92,7 +105,8 @@ function checkBooks(db: Db, client: Client, days: { from: string; to: string }, 
   const codes = new Set(revenue.map((r) => r.code))
   const list = revenue.map((r): AccountCheck => {
     const rule = r.code ? vatRules[r.code] : null
-    return { account: r.account, name: chart.get(r.account)?.name ?? '', code: r.code, label: rule?.label ?? 'ohne Steuerschlüssel', kz: rule?.kzBase ?? null, balance: r.balance, base: r.base, difference: r.balance - r.base, expected: percentOf(r.base, rule?.rate ?? 0), booked: 0 }
+    const name = chart.get(r.account)?.name ?? ''
+    return { account: r.account, name, code: r.code, label: rule?.label ?? 'ohne Steuerschlüssel', kz: rule?.kzBase ?? null, balance: r.balance, base: r.base, difference: !r.code && withoutVat.test(name) ? 0 : r.balance - r.base, expected: percentOf(r.base, rule?.rate ?? 0), booked: 0 }
   })
   for (const code of codes) {
     if (!code) continue
@@ -127,11 +141,16 @@ export function annualView(db: Db, client: Client, year: number, sees: Sees, ove
   const books = computeVat(year, rows, { badDebts: badDebtsOf(rows) }).values
   const declared: Record<string, number> = {}
   for (const p of periods) for (const [kz, value] of Object.entries(filedReturn(db, client.id, 'ustva', p.period)?.figures ?? {})) declared[kz] = (declared[kz] ?? 0) + value
+  const old = sum(periods.filter((p) => p.filed && isTwice(db, client, p.period)).map(({ period }) => {
+    const { from, to } = periodRange(period)
+    const own = rows.filter((r) => r.month >= from.slice(0, 7) && r.month <= to.slice(0, 7))
+    return (computeVat(year, own, { badDebts: 0 }).values['45'] ?? 0) - (filedReturn(db, client.id, 'ustva', period)?.figures['45'] ?? 0)
+  }))
   const compare = form.fields
     .filter((f) => f.type !== 'flag' && f.kz !== '39' && f.kz !== '83' && (declared[f.kz] || books[f.kz]))
     .map((f) => {
       const difference = (books[f.kz] ?? 0) - (declared[f.kz] ?? 0)
-      return { kz: f.kz, label: f.label, line: f.line, declared: declared[f.kz] ?? 0, books: books[f.kz] ?? 0, difference, tax: f.sign * fieldTax(f, difference) }
+      return { old: f.kz === '45' ? old : 0, kz: f.kz, label: f.label, line: f.line, declared: declared[f.kz] ?? 0, books: books[f.kz] ?? 0, difference, tax: f.sign * fieldTax(f, difference) }
     })
   const state: PeriodState = draft ? 'prepared' : filed ? (filed.payable + prepaidOf(filed.figures) === figures.tax ? (filed.corrected ? 'corrected' : 'filed') : 'changed') : `${year}-12-31` < today() ? (rows.length ? 'ready' : 'none') : 'open'
   return {

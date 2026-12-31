@@ -10,6 +10,7 @@ import { fileApi, fileRoute, uploadRoute } from './files.ts'
 import { messageApi } from './messages.ts'
 import { mailNotices, noticeApi } from './notices.ts'
 import { peopleApi } from './people.ts'
+import { peopleGroupApi } from './peopleGroups.ts'
 import { remindRequests, requestApi } from './requests.ts'
 import { portalSchema } from './schema.ts'
 import { onApprovalAnswered } from './service.ts'
@@ -22,7 +23,7 @@ onApprovalAnswered((db, a) => emit(db, 'approval.answered', a.clientId, { approv
 
 export default defineModule({
   migrations: portalSchema,
-  api: { ...startApi, ...approvalApi, ...messageApi, ...requestApi, ...fileApi, ...noticeApi, ...peopleApi, ...appointmentApi },
+  api: { ...startApi, ...approvalApi, ...messageApi, ...requestApi, ...fileApi, ...noticeApi, ...peopleApi, ...peopleGroupApi, ...appointmentApi },
   routes: {
     'POST /portal/:clientId/upload': uploadRoute,
     'GET /portal/:clientId/files/:id': fileRoute,

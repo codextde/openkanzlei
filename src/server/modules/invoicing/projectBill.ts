@@ -33,7 +33,7 @@ export function unbilled(db: Db, clientId: number, until: string): Unbilled[] {
 }
 
 /** Head of an invoice for services with what is agreed with the customer. */
-function headFor(db: Db, client: Client, partnerId: number, date: string): Omit<DocInput, 'lines'> {
+export function headFor(db: Db, client: Client, partnerId: number, date: string): Omit<DocInput, 'lines'> {
   const s = settingsOf(client)
   const partner = getPartner(db, client.id, partnerId)
   const own = db.one<{ discountPercent: number | null; language: Language | null; format: OutputFormat | null; buyerReference: string | null; taxCase: TaxCase | null; paymentMeans: Means | null }>(

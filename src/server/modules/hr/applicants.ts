@@ -52,7 +52,7 @@ export function getApplicant(db: Db, clientId: number, id: number): Row {
   if (!row) throw new AppError('Diese Bewerbung gibt es nicht.', undefined, 404)
   return row
 }
-const event = (db: Db, row: Pick<Row, 'id' | 'clientId'>, kind: 'note' | 'stage' | 'letter', text: string, user: Pick<User, 'id' | 'name'>) =>
+export const event = (db: Db, row: Pick<Row, 'id' | 'clientId'>, kind: 'note' | 'stage' | 'letter', text: string, user: { id: number | null; name: string }) =>
   db.insert('hrApplicantEvents', { clientId: row.clientId, applicantId: row.id, kind, text, at: new Date().toISOString(), userId: user.id, userName: user.name })
 
 /** A decision starts the clock for the deletion; back in the process stops it. */

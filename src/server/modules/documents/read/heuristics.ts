@@ -156,7 +156,7 @@ export function readText(source: Extract, context: Context): { reading: Reading;
     f.partner = { value: named.name, sure: known ? 0.98 : 0.92, from: 'master', place: cell && placeOf(l, cell) }
     reading.partnerId = named.id
   } else if (printed) Object.assign(f, { partner: printed.name, street: printed.street, zip: printed.zip, city: printed.city })
-  const mail = /[\w.+-]+@[\w-]+\.[\w.-]+\w/.exec(flat)
+  const mail = /(?<![\w.+-])[\w.+-]+@[\w-]+\.[\w.-]+\w/.exec(flat)
   if (mail && !written) f.email = { value: mail[0], sure: 0.8, from }
   const buyerRow = l.rows.flatMap((r) => r.cells).find((c) => mentions(c.text, context.self.name))
   if (buyerRow && !outgoing) f.buyer = { value: context.self.name, sure: 0.95, from, place: placeOf(l, buyerRow) }

@@ -13,6 +13,7 @@ import { feedApi, feedRoutes, feedSchema } from './feed.ts'
 import { clearCases, gwgApi, gwgRoutes, gwgSchema } from './gwg.ts'
 import { inspectionApi, inspectionRoutes, inspectionSchema } from './inspection.ts'
 import { letterApi } from './letters.ts'
+import { mailApi, mailSchema, readOwnBoxes } from './mails.ts'
 import { mailingApi, mailingRoutes, mailingSchema, sendWaiting } from './mailings.ts'
 import { manualApi, manualRoutes, manualSchema } from './manual.ts'
 import { noteApi, noteSchema } from './notes.ts'
@@ -35,8 +36,8 @@ import { timeApi } from './times.ts'
 import { notifyWarnings, watchApi, watchSchema } from './watch.ts'
 
 export default defineModule({
-  migrations: [deadlineSchema, workSchema, feeSchema, postSchema, crmSchema, orderSchema, quotaSchema, feedSchema, staffSchema, gwgSchema, orderTypeSchema, offerSchema, noteSchema, mailingSchema, watchSchema, manualSchema, inspectionSchema, qualityRiskSchema, poaSchema],
-  api: { ...deadlineApi, ...planApi, ...procedureApi, ...taskApi, ...engagementApi, ...timeApi, ...feeApi, ...feeIssueApi, ...feeMoneyApi, ...statsApi, ...letterApi, ...postApi, ...requestApi, ...crmApi, ...quotaApi, ...feedApi, ...staffApi, ...capacityApi, ...gwgApi, ...expenseApi, ...orderTypeApi, ...renewalApi, ...offerApi, ...paperApi, ...poaApi, ...noteApi, ...mailingApi, ...watchApi, ...manualApi, ...inspectionApi, ...qualityRiskApi },
+  migrations: [deadlineSchema, workSchema, feeSchema, postSchema, crmSchema, orderSchema, quotaSchema, feedSchema, staffSchema, gwgSchema, orderTypeSchema, offerSchema, noteSchema, mailingSchema, watchSchema, manualSchema, inspectionSchema, qualityRiskSchema, poaSchema, mailSchema],
+  api: { ...deadlineApi, ...planApi, ...procedureApi, ...taskApi, ...engagementApi, ...timeApi, ...feeApi, ...feeIssueApi, ...feeMoneyApi, ...statsApi, ...letterApi, ...postApi, ...requestApi, ...crmApi, ...quotaApi, ...feedApi, ...staffApi, ...capacityApi, ...gwgApi, ...expenseApi, ...orderTypeApi, ...renewalApi, ...offerApi, ...paperApi, ...poaApi, ...noteApi, ...mailingApi, ...mailApi, ...watchApi, ...manualApi, ...inspectionApi, ...qualityRiskApi },
   routes: { ...deadlineRoutes, ...taskRoutes, ...feeRoutes, ...feeMoneyRoutes, ...postRoutes, ...crmRoutes, ...poaRoutes, ...gwgRoutes, ...offerRoutes, ...manualRoutes, ...inspectionRoutes },
   publicRoutes: { ...feedRoutes, ...mailingRoutes },
   jobs: [
@@ -47,6 +48,7 @@ export default defineModule({
     { name: 'renewEngagements', every: 720, run: (db) => void renewDue(db) },
     { name: 'sendMailings', every: 1, run: async (db) => void (await sendWaiting(db)) },
     { name: 'clearCases', every: 1440, run: clearCases },
+    { name: 'ownMail', every: 10, run: readOwnBoxes },
   ],
   demo,
   demoLast: practiceDemoLast,

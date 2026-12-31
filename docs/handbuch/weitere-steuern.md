@@ -317,7 +317,7 @@ Produzierende Betriebe und Landwirte bekommen Teile der Steuer erstattet, manche
 5. Stellen Sie den Antrag im Zoll-Portal. Das Unternehmen braucht dafür sein ELSTER-Organisationszertifikat.
 6. Klicken Sie auf „Als gestellt eintragen“, später auf „Erstattung eintragen“.
 
-Der Antrag muss bis 31. Dezember des Folgejahres beim Hauptzollamt sein. Nach dem Eintrag sind die Mengen gesperrt.
+Der Antrag muss bis 31. Dezember des Folgejahres bei der Zolldirektion sein. So heißen die Hauptzollämter seit 1. Januar 2027 (§ 1 Nr. 3 FVG). Auf Vordrucken und Bescheiden darf bis Ende 2027 noch der alte Name stehen. Nach dem Eintrag sind die Mengen gesperrt.
 
 ### Nach Monat, Quartal oder Halbjahr beantragen
 
@@ -327,7 +327,7 @@ Wer viel verbraucht, muss nicht auf das Jahresende warten.
 2. Öffnen Sie die Entlastung und wählen Sie den „Zeitraum des Antrags“. Darunter steht, welche Bedingung gilt.
 3. Beantragen Sie die Zeiträume der Reihe nach. Der Selbstbehalt von 250 € geht nur einmal ab, vom ersten Zeitraum.
 
-Die Wahl gilt für das ganze Jahr und geht nur, solange kein Antrag gestellt ist. Sie geht auch dann nicht, wenn der Versorger oder das Hauptzollamt die Entlastung schon bei den Vorauszahlungen berücksichtigt. Das prüfen Sie selbst. Agrardiesel gibt es nur für das Kalenderjahr.
+Die Wahl gilt für das ganze Jahr und geht nur, solange kein Antrag gestellt ist. Sie geht auch dann nicht, wenn der Versorger oder die Zolldirektion die Entlastung schon bei den Vorauszahlungen berücksichtigt. Das prüfen Sie selbst. Agrardiesel gibt es nur für das Kalenderjahr.
 
 ### Welche Verwendung wofür
 
@@ -438,7 +438,7 @@ Eine neue Liste ersetzt die alte. Die nächste Datei enthält nur Änderungen, e
 
 Für § 138 Abs. 2 AO tragen Sie jeden Vorgang des Jahres ein. Das Programm sagt, ob er mitzuteilen ist und warum. Die Angaben gehen mit der Steuererklärung an das Finanzamt.
 
-Für das Transparenzregister übernimmt das Programm die Personen aus [Gesellschafter](/m/:id/gesellschafter). Ergänzen Sie Geburtsdatum, Wohnort und Staatsangehörigkeiten. Steht eine Gesellschaft dazwischen, wählen Sie, wer sie beherrscht. Ihr Anteil zählt dann ganz bei dieser Person.
+Für das Transparenzregister übernimmt das Programm die Personen aus [Gesellschafter](/m/:id/gesellschafter). Ergänzen Sie Geburtsdatum, Geburtsort, Wohnort und Staatsangehörigkeiten. Den Geburtsort verlangt das Register ab 10. Juli 2027, vorher ist er freiwillig. Steht eine Gesellschaft dazwischen, wählen Sie, wer sie beherrscht. Ihr Anteil zählt dann ganz bei dieser Person.
 
 ### Berichtigung beim Länderbericht
 

@@ -1,10 +1,9 @@
 import { useState } from 'react'
-import { taxCaseInfo, type TaxCase } from '~/core/einvoice/sales.ts'
 import type { CustomerInput } from '~/server/modules/invoicing/customers.ts'
 import { api, ApiError } from '../../api.ts'
 import { useClient } from '../../context.tsx'
 import { Button, Combobox, DateInput, Details, Field, Fields, Form, MoneyInput, NumberInput, Select, Sheet, TextArea, TextInput } from '../../kit/index.ts'
-import { countries, type Customer } from './shared.tsx'
+import { caseLabels, countries, type Customer } from './shared.tsx'
 
 const blank: CustomerInput = {
   name: '', contact: null, street: null, zip: null, city: null, country: 'DE', email: null, phone: null, vatId: null, customerNumber: null, termDays: null, discountDays: null, discountPercent: null, iban: null, bic: null, mandateRef: null, mandateDate: null, notes: null,
@@ -13,7 +12,6 @@ const blank: CustomerInput = {
 const inputOf = (c: Customer): CustomerInput => Object.fromEntries(Object.keys(blank).map((k) => [k, c[k as keyof Customer]])) as CustomerInput
 export const formats = { zugferd: 'PDF mit Rechnungsdaten (ZUGFeRD)', xrechnung: 'XRechnung (Behörden)', pdf: 'Nur PDF' }
 export const means = { transfer: 'Überweisung', debit: 'Lastschrift', cash: 'Bar', card: 'Karte', online: 'Online bezahlt', none: 'Ohne Angabe' }
-const caseLabels = Object.fromEntries(Object.entries(taxCaseInfo).map(([k, v]) => [k, v.label])) as Record<TaxCase, string>
 
 /** Name and address first; everything else is optional. */
 export function CustomerSheet({ customer, name, onClose, onSaved }: { customer: Customer | null; name?: string; onClose: () => void; onSaved?: (id: number) => void }) {

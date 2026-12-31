@@ -16,8 +16,8 @@ import { applyTheme } from './shell/theme.ts'
 applyTheme()
 startWorker()
 
-/** The forms for new employees and new clients open with a link and need no account. */
-const Guest = location.pathname === '/eintritt' ? lazy(() => import('./pages/hr/Joiner.tsx')) : location.pathname === '/aufnahme' ? lazy(() => import('./pages/portal/Intake.tsx')) : null
+/** The forms for new employees, new clients and applicants open with a link and need no account. */
+const Guest = location.pathname.startsWith('/stelle/') ? lazy(() => import('./pages/hr/Job.tsx')) : location.pathname === '/eintritt' ? lazy(() => import('./pages/hr/Joiner.tsx')) : location.pathname === '/aufnahme' ? lazy(() => import('./pages/portal/Intake.tsx')) : null
 
 const Offline = lazy(() => import('./shell/Offline.tsx'))
 

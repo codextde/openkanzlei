@@ -44,27 +44,21 @@ export interface SvParams {
   haushalt: { kv: number; rv: number; pauschsteuer: number }
 }
 
-export interface SvParamsOptions {
-  /** 2027 only: long-term care values of the law before the Pflegeneuordnungsgesetz (0.6 and 6,075 EUR), see params.json. */
-  pvVorherigesRecht?: boolean
-}
-
-export function svParams(year: SvYear, options: SvParamsOptions = {}): SvParams {
+export function svParams(year: SvYear): SvParams {
   const y = data.jahre[String(year) as keyof typeof data.jahre]
   if (!y) throw new RangeError(`No social security parameters for ${year}`)
-  const alt = options.pvVorherigesRecht && 'vorherigesRecht' in y.sv.pv ? y.sv.pv.vorherigesRecht : null
   return {
     kvAllgemein: y.sv.kv.allgemein,
     kvErmaessigt: y.sv.kv.ermaessigt,
     kvZusatzDurchschnitt: y.sv.kv.zusatzbeitragDurchschnitt,
     pv: y.sv.pv.satz,
-    pvKinderlos: alt ? alt.zuschlagKinderlos : y.sv.pv.zuschlagKinderlos,
+    pvKinderlos: y.sv.pv.zuschlagKinderlos,
     pvAbschlagJeKind: y.sv.pv.abschlagJeKind,
     rv: y.sv.rv.allgemein,
     alv: y.sv.alv,
     insolvenzgeldumlage: y.sv.insolvenzgeldumlage,
     bbgKvJahr: y.grenzen.kvJahr,
-    bbgPvJahr: alt ? alt.bbgMonat * 12 : y.grenzen.pvJahr,
+    bbgPvJahr: y.grenzen.pvJahr,
     bbgRvAlvJahr: y.grenzen.rvAlvJahr,
     geringfuegigkeitsgrenze: y.minijob.grenzeMonat,
     midijobObergrenze: y.midijob.obergrenze,

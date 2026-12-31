@@ -988,13 +988,9 @@
           },
           "zuschlagAb": "after the end of the month in which the 23rd birthday falls; not for persons born before 1940",
           "abschlagKinderBis": 25,
-          "status": "transition",
-          "quelle": "https://dserver.bundestag.de/brd/2026/0727-26.pdf",
-          "hinweis": "0.9 and the pay ceiling of 6,375 EUR come from the Pflegeneuordnungsgesetz (Bundesrat 18.12.2026, in force 01.01.2027). The official Stammdatendatei already carries them, but the law was not in the Bundesgesetzblatt up to Nr. 431 (28.12.2026). Until then § 55 SGB XI says 0.6 and 6,075 EUR.",
-          "vorherigesRecht": {
-            "zuschlagKinderlos": 0.6,
-            "bbgMonat": 607500
-          }
+          "status": "final",
+          "quelle": "https://www.recht.bund.de/bgbl/1/2026/438/VO.html",
+          "hinweis": "0.9 and the pay ceiling of 6,375 EUR: § 55 SGB XI in the wording of the Pflegeneuordnungsgesetz, BGBl. 2026 I Nr. 438 of 30.12.2026, in force 01.01.2027."
         },
         "rv": {
           "allgemein": 18.6,

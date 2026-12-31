@@ -15,7 +15,7 @@ export function takeBack(db: Db, clientId: number, report: StatusReport): string
     for (const { id } of meant ?? []) if (!refused.has(id)) refused.set(id, reason)
   }
   for (const [id, why] of refused) {
-    reopenPayments(db, clientId, [id], `Von der Bank abgelehnt: ${reasonText(why)}`)
+    reopenPayments(db, clientId, [id], `Von der Bank abgelehnt: ${reasonText(why)}`, null, true)
     noteReject(db, getPayments(db, clientId, [id])[0]!, why)
   }
   return refused.size === 0 ? 'Die Bank meldet keine abgelehnte Zahlung.' : refused.size === 1 ? 'Eine Zahlung hat die Bank abgelehnt. Sie steht wieder in der Zahlungsliste.' : `${refused.size} Zahlungen hat die Bank abgelehnt. Sie stehen wieder in der Zahlungsliste.`

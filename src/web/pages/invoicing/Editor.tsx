@@ -3,15 +3,14 @@ import { AlertTriangle, CircleX, Eye, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useLocation } from 'wouter'
 import { formatDate, today } from '~/core/dates.ts'
 import { formatEuro, sum } from '~/core/money.ts'
-import { isBill, itemsOf, type SalesKind, salesKinds, salesTotals, taxCaseInfo, taxCases, type TaxCase } from '~/core/einvoice/sales.ts'
+import { foreignRate, isBill, itemsOf, type SalesKind, salesKinds, salesTotals, taxCaseInfo } from '~/core/einvoice/sales.ts'
 import { api, type ApiError, fileUrl, queryClient } from '../../api.ts'
 import { useCan, useClient } from '../../context.tsx'
 import { Button, Callout, Card, Combobox, confirm, DateInput, Details, Dialog, Field, Fields, NumberInput, Page, Select, Spinner, Switch, TextArea, TextInput, toast } from '../../kit/index.ts'
 import { CustomerSheet, formats, means } from './CustomerForm.tsx'
 import { Lines, Sums } from './Lines.tsx'
-import { blankDoc, type Customer, countries, type Detail, type DocInput, LivePreview, pathOf, suggestedCase, useQueryParam, withCustomer, withDate, withGross } from './shared.tsx'
+import { blankDoc, caseLabels, ConsumerHint, type Customer, countries, type Detail, type DocInput, euRatesOf, LivePreview, pathOf, suggestedCase, useQueryParam, withCase, withCustomer, withDate, withGross } from './shared.tsx'
 
-const caseLabels = Object.fromEntries(Object.keys(taxCases).map((k) => [k, taxCaseInfo[k as TaxCase].label])) as Record<TaxCase, string>
 const docInput = ({ doc }: Pick<Detail, 'doc'>): DocInput => ({
   date: doc.date, partnerId: doc.partnerId, language: doc.language, currency: doc.currency, fxRate: doc.fxRate, taxCase: doc.taxCase, grossPrices: doc.grossPrices, deliveryDate: doc.deliveryDate, periodStart: doc.periodStart, periodEnd: doc.periodEnd, dueDate: doc.dueDate, validUntil: doc.validUntil,
   skontoDays: doc.skontoDays, skontoPercent: doc.skontoPercent, discountPercent: doc.discountPercent, intro: doc.intro, closing: doc.closing, exemptionReason: doc.exemptionReason, buyerReference: doc.buyerReference, orderNumber: doc.orderNumber, contractNumber: doc.contractNumber, title: doc.title, format: doc.format,
@@ -33,21 +32,26 @@ export function Editor({ kind, detail, onCreated }: Props) {
   const suppliers = api.invoicing.suppliers.use(kind === 'purchase' ? { clientId: client.id } : false)
   const articles = api.invoicing.articles.use({ clientId: client.id })
   const lists = api.invoicing.priceLists.use({ clientId: client.id })
-  if (!settings.data || !articles.data || !lists.data || (kind === 'purchase' ? !suppliers.data : !customers.data)) return <Spinner />
-  return <Form kind={kind} detail={detail} onCreated={onCreated} settings={settings.data} customers={customers.data ?? []} suppliers={suppliers.data ?? []} articles={articles.data} lists={lists.data} />
+  const margin = api.margin.choices.use(kind === 'purchase' ? false : { clientId: client.id })
+  if (!settings.data || !articles.data || !lists.data || (kind !== 'purchase' && !margin.data) || (kind === 'purchase' ? !suppliers.data : !customers.data)) return <Spinner />
+  return <Form kind={kind} detail={detail} onCreated={onCreated} settings={settings.data} customers={customers.data ?? []} suppliers={suppliers.data ?? []} articles={articles.data} lists={lists.data} margin={margin.data ?? { items: [], trips: [] }} />
 }
 
-type Loaded = { settings: Parameters<typeof blankDoc>[1]; customers: Customer[]; suppliers: { id: number; name: string; account: string; city: string | null }[]; articles: Parameters<typeof Lines>[0]['articles']; lists: NonNullable<Parameters<typeof Lines>[0]['priceList']>[] }
+type Loaded = { settings: Parameters<typeof blankDoc>[1]; customers: Customer[]; suppliers: { id: number; name: string; account: string; city: string | null }[]; articles: Parameters<typeof Lines>[0]['articles']; lists: NonNullable<Parameters<typeof Lines>[0]['priceList']>[]; margin: NonNullable<Parameters<typeof Lines>[0]['margin']> }
 
-function Form({ kind, detail, onCreated, settings, customers, suppliers, articles, lists }: Props & Loaded) {
+function Form({ kind, detail, onCreated, settings, customers, suppliers, articles, lists, margin }: Props & Loaded) {
   const client = useClient()
   const [, navigate] = useLocation()
   const mayWrite = useCan('auftrag:write')
   const preset = Number(useQueryParam('kunde')) || null
+  const [piece, trip] = [Number(useQueryParam('stueck')), Number(useQueryParam('reise'))]
   const [doc, setDoc] = useState<DocInput>(() => {
     if (detail) return docInput(detail)
     const blank = blankDoc(kind, settings, today())
     const first = { ...blank, lines: [{ type: 'item' as const, articleId: null, articleNumber: null, name: '', details: null, quantity: 1, unit: 'H87', unitPrice: 0, discountPercent: null, rate: 19, costCenter: null, rootLineId: null }] }
+    const [item, tour] = [margin.items.find((x) => x.id === piece), margin.trips.find((x) => x.id === trip)]
+    if (item) Object.assign(first, { taxCase: 'margin', lines: [{ ...first.lines[0]!, name: item.name, articleId: item.articleId, marginItemId: item.id }] })
+    if (tour) Object.assign(first, { taxCase: 'travel', deliveryDate: tour.endsOn, lines: [{ ...first.lines[0]!, name: tour.name, marginTripId: tour.id }] })
     const known = customers.find((c) => c.id === preset)
     return known ? withCustomer(first, known, settings, articles) : first
   })
@@ -87,7 +91,7 @@ function Form({ kind, detail, onCreated, settings, customers, suppliers, article
 
   const bill = isBill(kind)
   const suggestion = customer && bill ? suggestedCase(customer, doc, settings, articles) : doc.taxCase
-  const ossRates = settings.euRates.find((r) => r.country === customer?.country)?.rates ?? []
+  const ossRates = euRatesOf(settings, customer?.country)
   const title = doc.title || salesKinds[kind].title
   const list = customer ? (lists.find((l) => l.id === customer.priceListId) ?? null) : null
   const advances = detail?.advances ?? []
@@ -134,17 +138,17 @@ function Form({ kind, detail, onCreated, settings, customers, suppliers, article
                   : period ? <Field label="Leistung von / bis" className="sm:col-span-2"><div className="grid grid-cols-[1fr_1fr_auto] gap-2"><DateInput aria-label="Von" value={doc.periodStart} reference={doc.date} onChange={(v) => set({ periodStart: v })} /><DateInput aria-label="Bis" value={doc.periodEnd} reference={doc.date} onChange={(v) => set({ periodEnd: v })} /><Button look="quiet" onClick={() => (setPeriod(false), set({ periodStart: null, periodEnd: null, deliveryDate: doc.periodEnd ?? doc.date }))}>Ein Tag</Button></div></Field>
                   : <Field label={kind === 'purchase' ? 'Lieferung bis' : kind === 'delivery' ? 'Geliefert am' : 'Geleistet am'} hint={bill && <button type="button" className="text-accent" onClick={() => (setPeriod(true), set({ deliveryDate: null, periodStart: doc.deliveryDate, periodEnd: doc.date }))}>Zeitraum angeben</button>}><DateInput value={doc.deliveryDate} reference={doc.date} onChange={(v) => set({ deliveryDate: v })} /></Field>}
                 {doc.dueDate !== null && ['invoice', 'advance', 'final'].includes(kind) && <Field label="Zahlbar bis"><DateInput value={doc.dueDate} reference={doc.date} onChange={(v) => v && set({ dueDate: v })} /></Field>}
-                {kind !== 'purchase' && kind !== 'delivery' && <Field label="Umsatzsteuer" className={period ? 'sm:col-span-2' : ''}><Select value={doc.taxCase} options={caseLabels} onChange={(taxCase) => set({ taxCase, lines: doc.lines.map((l) => ({ ...l, rate: taxCase === 'oss' ? (ossRates[0] ?? 19) : [19, 7, 0].includes(l.rate) ? l.rate : 19 })) })} /></Field>}
+                {kind !== 'purchase' && kind !== 'delivery' && <Field label="Umsatzsteuer" className={period ? 'sm:col-span-2' : ''}><Select value={doc.taxCase} options={caseLabels} onChange={(taxCase) => setDoc((d) => withCase(d, taxCase, ossRates))} /></Field>}
               </Fields>
               {bill && doc.taxCase !== 'domestic' && <p className="text-muted -mt-1">{taxCaseInfo[doc.taxCase].hint}{taxCaseInfo[doc.taxCase].text && ` Auf der Rechnung steht: „${taxCaseInfo[doc.taxCase].text}“`}</p>}
-              {suggestion !== doc.taxCase && <Callout tone="warn" title={`Für diesen Kunden passt eher: ${taxCaseInfo[suggestion].label}`} actions={<Button size="sm" onClick={() => set({ taxCase: suggestion })}>Übernehmen</Button>}>{taxCaseInfo[suggestion].hint}</Callout>}
-              {customer && customer.country !== 'DE' && !customer.vatId && doc.taxCase === 'domestic' && settings.euRates.some((r) => r.country === customer.country) && <Callout title="Privatkunde im EU-Ausland">Bis 10.000 € solcher Verkäufe im Jahr gilt deutsche Umsatzsteuer, darüber der Satz des Landes (One-Stop-Shop).</Callout>}
+              {suggestion !== doc.taxCase && <Callout tone="warn" title={`Für diesen Kunden passt eher: ${taxCaseInfo[suggestion].label}`} actions={<Button size="sm" onClick={() => setDoc((d) => withCase(d, suggestion, ossRates))}>Übernehmen</Button>}>{taxCaseInfo[suggestion].hint}</Callout>}
+              {customer && <ConsumerHint customer={customer} doc={doc} settings={settings} />}
               {doc.taxCase === 'exempt' && <Field label="Grund der Steuerbefreiung"><TextInput placeholder="Heilbehandlung, steuerfrei nach § 4 Nr. 14 UStG" value={doc.exemptionReason} onChange={(v) => set({ exemptionReason: v || null })} /></Field>}
             </div>
           </Card>
           <Card>
             <div className="pt-1 grid gap-5">
-              <Lines doc={doc} onChange={(lines) => set({ lines })} articles={articles} priceList={list} grossMaster={settings.grossPrices} ossRates={ossRates} mode={kind === 'purchase' ? 'purchase' : kind === 'delivery' ? 'quantity' : 'sale'} />
+              <Lines doc={doc} onChange={(lines) => set({ lines })} articles={articles} margin={margin} priceList={list} grossMaster={settings.grossPrices} ossRates={ossRates} mode={kind === 'purchase' ? 'purchase' : kind === 'delivery' ? 'quantity' : 'sale'} />
               {kind !== 'delivery' && <Sums doc={doc} advances={advances} />}
               {openAdvances.length > 0 && <Callout tone="warn" title="Abschlag noch offen">{openAdvances.map((a) => `${a.number}: ${formatEuro(a.open)} offen.`).join(' ')} Abgezogen wird nur, was bezahlt ist (§ 14 Abs. 5 UStG).</Callout>}
             </div>
@@ -220,7 +224,7 @@ function Extras({ kind, doc, set, settings }: { kind: SalesKind; doc: DocInput; 
             {priced && <Field label="Währung"><Combobox value={doc.currency} options={['EUR', 'USD', 'CHF', 'GBP', 'PLN', 'CZK', 'DKK', 'SEK', 'NOK'].map((c) => ({ value: c, label: new Intl.DisplayNames('de', { type: 'currency' }).of(c)! }))} onChange={(v) => set({ currency: v || 'EUR', fxRate: null })} /></Field>}
             {priced && doc.currency !== 'EUR' && <Field label={`Kurs: ${doc.currency} für 1 €`} hint="Umrechnungskurs des Bundesfinanzministeriums für den Monat"><NumberInput digits={5} value={doc.fxRate} onChange={(v) => set({ fxRate: v || null })} /></Field>}
           </Fields>
-          {priced && kind !== 'purchase' && <Switch label="Preise enthalten die Umsatzsteuer" hint="Für Rechnungen an Privatkunden." checked={doc.grossPrices} onChange={(gross) => set({ grossPrices: gross, lines: doc.lines.map((l) => ({ ...l, unitPrice: doc.taxCase === 'domestic' || doc.taxCase === 'oss' ? withGross(l.unitPrice, l.rate, gross) : l.unitPrice })) })} />}
+          {priced && kind !== 'purchase' && <Switch label="Preise enthalten die Umsatzsteuer" hint="Für Rechnungen an Privatkunden." checked={doc.grossPrices} onChange={(gross) => set({ grossPrices: gross, lines: doc.lines.map((l) => ({ ...l, unitPrice: doc.taxCase === 'domestic' || foreignRate(doc.taxCase) ? withGross(l.unitPrice, l.rate, gross) : l.unitPrice })) })} />}
           <Fields>
             <Field label="Text vor den Positionen"><TextArea rows={3} value={doc.intro ?? standard('intro')} onChange={(v) => set({ intro: v === standard('intro') ? null : v })} /></Field>
             <Field label="Text am Ende"><TextArea rows={3} value={doc.closing ?? standard('closing')} onChange={(v) => set({ closing: v === standard('closing') ? null : v })} /></Field>

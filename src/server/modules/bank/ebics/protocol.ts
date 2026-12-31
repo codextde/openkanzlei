@@ -26,7 +26,7 @@ export interface Service {
   message: string
   version?: string
 }
-/** Business transactions of the DK (Anlage 3 DFÜ-Abkommen, chapters 2.3.5 and 9.2). */
+/** Business transactions of the DK (Anlage 3 DFÜ-Abkommen, chapters 2.3.5, 3.1, 9.2 and 11). */
 export const services = {
   C53: { label: 'C53', name: 'EOP', scope: 'DE', container: 'ZIP', message: 'camt.053', version: '08' },
   Z53: { label: 'Z53', name: 'EOP', scope: 'CH', container: 'ZIP', message: 'camt.053', version: '08' },
@@ -35,8 +35,11 @@ export const services = {
   CDZ: { label: 'CDZ', name: 'REP', scope: 'DE', option: 'SDD', container: 'ZIP', message: 'pain.002', version: '10' },
   CCT: { label: 'CCT', name: 'SCT', option: 'VOO', message: 'pain.001', version: '09' },
   CTV: { label: 'CTV', name: 'SCT', option: 'VOI', message: 'pain.001', version: '09' },
+  AXZ: { label: 'AXZ', name: 'XCT', scope: 'DE', message: 'pain.001', version: '09' },
   CDD: { label: 'CDD', name: 'SDD', option: 'COR', message: 'pain.008', version: '08' },
   CDB: { label: 'CDB', name: 'SDD', option: 'B2B', message: 'pain.008', version: '08' },
+  C07: { label: 'C07', name: 'SDD', message: 'pain.007', version: '09' },
+  C55: { label: 'C55', name: 'SDD', scope: 'DE', message: 'camt.055', version: '05' },
 } as const satisfies Record<string, Service>
 
 const codes: Record<string, string> = {

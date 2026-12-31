@@ -13,13 +13,39 @@ Hier lesen Sie Kontoauszüge ein, buchen die Umsätze und gleichen offene Rechnu
 
 ## Kontoauszüge einlesen
 
-1. Laden Sie im Onlinebanking die Umsätze herunter, am besten als CAMT. Auch MT940 und CSV gehen.
+1. Laden Sie im Onlinebanking die Umsätze herunter, am besten als CAMT. Auch MT940, CSV und Excel gehen. Haben Sie nur den Auszug als PDF, nehmen Sie den.
 2. Öffnen Sie [Bank](/m/:id/bank) und klicken Sie auf „Auszüge einlesen“.
 3. Ziehen Sie die Dateien in das Feld, auch mehrere oder als ZIP.
 4. Ist das Konto neu, prüfen Sie Bezeichnung, Art und Sachkonto. Klicken Sie dann auf „Anlegen und einlesen“.
 5. Lesen Sie die Meldung. Sie nennt neue, schon vorhandene und ausgelassene Umsätze.
 
-Umsätze aus PayPal, Stripe und von Kreditkarten lesen Sie als CSV ein. Kennt das Programm die Spalten einer CSV-Datei nicht, ordnen Sie sie einmal zu. Es merkt sich die Zuordnung für alle Mandanten.
+Umsätze aus PayPal, Stripe und von Kreditkarten lesen Sie als CSV ein. Kennt das Programm die Spalten einer CSV- oder Excel-Datei nicht, ordnen Sie sie einmal zu. Es merkt sich die Zuordnung für alle Mandanten. Hat eine Excel-Datei mehrere Blätter, wählen Sie das richtige bei „Tabellenblatt“.
+
+### Auszug als PDF einlesen
+
+Das Programm liest die Umsätze aus dem PDF, auch aus einem Scan. Ohne Frage übernimmt es einen Auszug nur, wenn alles darin eindeutig ist: Konto, Währung, jeder Tag mit seinem Jahr, jeder Betrag mit Vorzeichen, alle Überträge und die Summe.
+
+Sonst öffnet sich „Auszug prüfen“. Links steht das PDF, rechts die gelesenen Zeilen:
+
+1. Lesen Sie den Hinweis oben. Er nennt, was am ganzen Auszug unklar ist, zum Beispiel einen Betrag ohne Platz in der Tabelle.
+2. Steht „Gehört zu“ da, wählen Sie das Konto.
+3. Vergleichen Sie die Zeilen unter „Fraglich“ mit dem PDF. Bei jeder steht der Grund.
+4. Berichtigen Sie Tag, Betrag, Vorzeichen, Name oder Text. Fehlende Zeilen fügen Sie hinzu, überzählige entfernen Sie.
+5. Klicken Sie auf „Übernehmen“. Das geht erst, wenn die Summe stimmt. Vorher ist nichts gespeichert.
+
+Manche Banken drucken keinen Anfangsbestand. Dann fragt das Programm immer nach der ersten Zeile, denn nichts auf dem Papier bestätigt sie. Was Sie ändern, steht im Protokoll.
+
+Laden Sie denselben Zeitraum später als CAMT, entsteht keine zweite Buchung. Das Programm erkennt die Umsätze wieder und ergänzt fehlende Angaben.
+
+### „Ist dieser Umsatz schon da?“
+
+Diese Frage kommt, wenn ein Umsatz mit gleichem Tag und Betrag schon da ist, aber mit einem anderen Text. Das kann bei einem PDF und einer Datei derselben Bank vorkommen.
+
+1. Vergleichen Sie „In der Datei“ mit „Im Konto“.
+2. Wählen Sie „Derselbe“ oder „Ein anderer“.
+3. Klicken Sie auf „Einlesen“. Bis dahin ist aus der Datei nichts gespeichert.
+
+Beim Abruf über EBICS und im Archiv kann das Programm nicht fragen. Es nimmt den Umsatz dazu und nennt ihn in der Meldung.
 
 ### Was das Programm dabei tut
 
@@ -29,9 +55,10 @@ Umsätze aus PayPal, Stripe und von Kreditkarten lesen Sie als CSV ein. Kennt da
 
 ### Häufige Fehler
 
-- **Eine CSV-Datei landet beim falschen Konto.** Viele CSV-Dateien nennen keine IBAN. Das Programm nimmt dann das Konto, das auf der Seite gewählt ist. Wählen Sie es vor dem Einlesen. Einen falschen Auszug löschen Sie unter [Bankkonten](/m/:id/bankkonten).
-- **Für eine CSV-Datei gibt es noch kein Konto.** Legen Sie das Bankkonto zuerst an.
-- **Die Datei ist zu groß.** Laden Sie bei der Bank kürzere Zeiträume herunter.
+- **Eine Tabelle landet beim falschen Konto.** Viele CSV- und Excel-Dateien nennen keine IBAN. Das Programm nimmt dann das Konto, das auf der Seite gewählt ist. Wählen Sie es vor dem Einlesen. Einen falschen Auszug löschen Sie unter [Bankkonten](/m/:id/bankkonten).
+- **Für eine Tabelle oder ein PDF ohne IBAN gibt es noch kein Konto.** Legen Sie das Bankkonto zuerst an.
+- **Im PDF sind keine Umsätze zu finden.** Der Scan ist zu schlecht oder die Seite steht schief. Laden Sie die Umsätze im Onlinebanking als CAMT oder CSV herunter.
+- **Die Datei ist zu groß.** Laden Sie bei der Bank kürzere Zeiträume herunter. Ein PDF darf 400 Seiten haben, davon zwölf eingescannte. Ein längeres teilen Sie, denn einen halben Auszug liest das Programm nicht.
 
 ## Alte Auszüge als Archiv einlesen
 
@@ -42,7 +69,7 @@ Auszüge mehrerer Konten und Jahre lesen Sie auf einmal ein, am einfachsten als 
 3. Prüfen Sie bei neuen Konten Bezeichnung, Art und Sachkonto. Konten, die Sie nicht brauchen, wählen Sie ab.
 4. Tragen Sie ein, ab wann Umsätze zum Buchen angeboten werden, und klicken Sie auf „Einlesen“.
 
-Ältere Umsätze liegen danach im Archiv. Sie finden sie unter [Bank](/m/:id/bank) bei „Archiv“, sie zählen aber nicht als offen. Das Kästchen-Symbol beim Auszug legt ihn ins Archiv oder bietet ihn wieder zum Buchen an. PDFs werden nur abgelegt, ihre Umsätze liest das Programm nicht.
+Ältere Umsätze liegen danach im Archiv. Sie finden sie unter [Bank](/m/:id/bank) bei „Archiv“, sie zählen aber nicht als offen. Das Kästchen-Symbol beim Auszug legt ihn ins Archiv oder bietet ihn wieder zum Buchen an. PDFs werden abgelegt. Ihre Umsätze liest das Programm mit, wenn IBAN und Kontostände darin stehen und die Summe stimmt. Einen Scan oder ein unklares PDF lesen Sie einzeln unter „Auszüge einlesen“ ein.
 
 ## Umsätze buchen
 
@@ -98,7 +125,7 @@ Eine Rechnung in Dollar steht mit dem Kurs ihres Tages in den Büchern. Beim Bez
 
 Ein Konto in fremder Währung legen Sie unter [Bankkonten](/m/:id/bankkonten) mit seiner Währung an. Seine Umsätze stehen in dieser Währung da und werden zum Kurs der EZB in Euro gebucht. Hat die Bank einen anderen Kurs genommen, ändern Sie „Betrag in Euro“. Unter „Währungen“ sehen Sie die Kurse und was in fremder Währung offen ist. Zum Jahresende rechnen die [Abschlussbuchungen](/m/:id/abschluss/buchungen) die Bestände um.
 
-Rechnungen in fremder Währung bezahlen Sie im Onlinebanking als Auslandszahlung. SEPA-Dateien gehen nur in Euro. Kommt der Umsatz mit dem Auszug, findet er die Rechnung.
+Rechnungen in fremder Währung bezahlen Sie als [Auslandszahlung](bank.md#ins-ausland-oder-in-anderer-waehrung-zahlen). Kommt der Umsatz mit dem Auszug, findet er die Rechnung.
 
 ### Häufige Fehler
 
@@ -159,6 +186,21 @@ Eine Regel sagt, wohin ein Umsatz gebucht wird. Gelernte Regeln entstehen beim B
 
 Eigene Regeln gehen gelernten vor. Eine offene Rechnung geht jeder Regel vor. Ist ein Vorschlag falsch gelernt, öffnen Sie die Regel und berichtigen oder löschen Sie sie.
 
+### Eine Regel für mehrere Mandanten
+
+Zahlen mehrere Mandanten an denselben Lieferanten, machen Sie aus einer Regel eine Regel der Kanzlei. Das kann nur, wer zur Kanzlei gehört.
+
+1. Öffnen Sie die Regel und klicken Sie auf „Für mehrere Mandanten übernehmen“. Eine neue legen Sie bei „Regeln der Kanzlei“ an.
+2. Prüfen Sie IBAN oder Text. Mit der USt-IdNr. findet die Regel auch die Rechnungen des Lieferanten unter [Belege](/m/:id/belege).
+3. Wählen Sie ein Konto aus dem Kontenrahmen. Debitoren, Kreditoren, Bankkonten und selbst angelegte Konten gehen nicht, denn andere Mandanten haben sie nicht.
+4. Wählen Sie bei „Gilt für“ alle Mandanten oder eine Gruppe und speichern Sie. Gruppen legt die Kanzleileitung unter [Personen und Rechte](/verwaltung/personen) an.
+
+Die Regel gilt nur für Mandanten mit demselben Kontenrahmen. SKR03 und SKR04 brauchen je eine eigene. Hat die Kanzlei Standorte, gilt Ihre Regel für die Mandanten Ihres Standorts. Was der Mandant selbst gebucht oder als Regel hat, geht vor.
+
+Anlegen, ändern und löschen kann eine Regel, wer bei allen Mandanten buchen darf, für die sie gilt. Für „Alle Mandanten“ brauchen Sie Zugang zu allen.
+
+Von welchem Mandanten die Regel kommt, steht nirgends. Schreiben Sie in den Text keine Namen von Kunden oder Beschäftigten. Namen von Mandanten und lange Nummern lehnt das Programm ab.
+
 ## Rechnungen bezahlen
 
 Der Weg hat vier Schritte: auswählen, freigeben, Datei erzeugen, bei der Bank hochladen.
@@ -190,6 +232,26 @@ In den Einstellungen oben rechts schalten Sie „Vier Augen“ ein. Dann gibt ni
 - **Die IBAN weicht von den Stammdaten ab.** Fragen Sie beim Empfänger telefonisch nach. Nehmen Sie dafür eine Nummer, die Sie schon kennen, nicht die auf der Rechnung.
 - **Der Knopf „Freigeben“ fehlt.** Dafür brauchen Sie das volle Recht bei Bank und Zahlungen. Rechte vergibt die [Verwaltung](/verwaltung/personen).
 - **Löhne erscheinen nur als Summe.** Namen und Beträge sieht nur, wer das Recht für Lohn hat. Ohne dieses Recht erzeugen Sie die Datei in der Karte „Löhne und Abgaben“, sobald jemand die Löhne freigegeben hat. Herunterladen muss sie jemand mit dem Recht.
+
+## Ins Ausland oder in anderer Währung zahlen
+
+SEPA geht nur in Euro und nur in bestimmte Länder. Für alles andere entsteht eine eigene Datei für Auslandszahlungen, eine je Währung.
+
+1. Kreuzen Sie die Rechnung unter „Fällige Rechnungen“ an. Eine Rechnung in Dollar zahlen Sie mit ihrem Dollarbetrag.
+2. Öffnen Sie die Zahlung in der Zahlungsliste. Tragen Sie IBAN oder Kontonummer, Anschrift und BIC ein. Kennen Sie den BIC nicht, tragen Sie Name, Ort und Land der Bank ein.
+3. Wählen Sie bei „Entgelte der Banken“, wer zahlt. Üblich ist „Geteilt“.
+4. Geben Sie frei und erzeugen Sie die Datei wie sonst. Sie heißt im Onlinebanking Auslandszahlung, pain.001 oder AXZ.
+
+Für eine Zahlung ohne Rechnung klicken Sie auf „Überweisung“ und wählen die Währung. Die nächste Zahlung an denselben Lieferanten übernimmt Konto und Bank.
+
+Gebucht wird mit dem Kontoauszug. Weicht der Eurobetrag vom Wert der Rechnung in den Büchern ab, bucht das Programm die Kursdifferenz. Haben Sie ein Konto in der Währung, wählen Sie es beim Erstellen der Datei.
+
+Bei mehr als 50.000 € ins Ausland erinnert das Programm an die Meldung bei der Bundesbank (§ 67 AWV). Zahlungen für eingeführte Waren sind davon ausgenommen. Die Meldung geben Sie selbst ab, bis zum siebten Werktag des Folgemonats.
+
+### Häufige Fehler
+
+- **Die Bank nimmt die Datei nicht an.** Fragen Sie, ob Auslandszahlungen als Datei für das Konto freigeschaltet sind.
+- **Beim Umsatz steht kein Vorschlag aus der Zahlungsliste.** Der Eurobetrag weicht mehr als 5 % vom Kurs der EZB ab. Wählen Sie den Lieferanten und im Menü „Rechnung in fremder Währung: Kursdifferenz“.
 
 ## Zahlungen vom Mandanten freigeben lassen
 
@@ -235,12 +297,33 @@ Kommt eine Lastschrift oder Überweisung zurück, steht sie unter [Zahlungen](/m
 4. Geben Sie den neuen Einzug frei und erzeugen Sie eine Datei. Die Gebühr der Bank ist nicht enthalten.
 5. Ist nichts mehr zu tun, klicken Sie auf „Erledigt“.
 
-Hat die Bank eine Zahlung gar nicht ausgeführt, steht sie wieder in der Zahlungsliste. Dort berichtigen Sie sie. „Ausgeben“ schreibt alle Rückgaben in eine CSV-Datei. Eine Lastschrift, die schon bei der Bank liegt, ruft das Programm nicht zurück. Das geht nur bei der Bank.
+Hat die Bank eine Zahlung gar nicht ausgeführt, steht sie wieder in der Zahlungsliste. Dort berichtigen Sie sie. „Ausgeben“ schreibt alle Rückgaben in eine CSV-Datei.
 
 ### Häufige Fehler
 
 - **„Erneut einziehen“ fehlt.** Die Rückgabe ist noch nicht gebucht oder das Mandat gilt nicht mehr. Bei Überweisungen gibt es den Knopf nicht.
 - **Der neue Einzug wird abgelehnt.** Die Rechnung ist inzwischen ganz oder teilweise bezahlt. Ziehen Sie den Rest unter „Fällige Rechnungen“ ein.
+
+## Lastschriften zurückholen
+
+War eine Lastschrift falsch oder doppelt, holen Sie sie selbst zurück. Vor der Fälligkeit bitten Sie die Bank, sie nicht einzuziehen (Rückruf). Danach zahlt die Bank dem Kunden den vollen Betrag zurück (Storno), aber nur bis fünf Banktage nach der Fälligkeit.
+
+1. Öffnen Sie unter [Zahlungen](/m/:id/zahlungen) „Dateien für die Bank“ und dort die Datei mit der Lastschrift.
+2. Klicken Sie auf „Zurückholen“ und kreuzen Sie die Lastschriften an.
+3. Wählen Sie den Grund und klicken Sie auf „Datei erstellen“.
+4. Laden Sie die Datei herunter und im Onlinebanking hoch, oder senden Sie sie direkt an die Bank.
+5. Tragen Sie nach der Antwort der Bank „Ausgeführt“ oder „Nicht ausgeführt“ ein.
+
+Müssen bei dem Mandanten zwei Personen Zahlungen freigeben, gilt das auch für ein Storno. Es wartet, bis eine zweite Person bei der Datei auf „Freigeben“ klickt. Vorher gibt es keine Datei.
+
+Nach einem ausgeführten Rückruf steht die Zahlung wieder in der Zahlungsliste und die Rechnung ist offen. Ein Storno buchen Sie, wenn es auf dem Kontoauszug steht. Der Vorschlag öffnet die Rechnung wieder. Solange ein Rückruf läuft, gibt es für dieselbe Lastschrift keinen zweiten.
+
+Banken müssen Rückruf und Storno als Datei nicht anbieten. Fragen Sie vorher nach camt.055 und pain.007.
+
+### Häufige Fehler
+
+- **„Zurückholen“ fehlt.** Die Frist ist vorbei oder die Lastschrift kam schon zurück. Überweisen Sie dem Kunden den Betrag.
+- **„Beim Bankkonto fehlt der BIC.“** Tragen Sie ihn beim Bankkonto ein und erzeugen Sie die Lastschriften neu.
 
 ## Direkt mit der Bank verbinden
 

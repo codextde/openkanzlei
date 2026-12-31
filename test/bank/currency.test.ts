@@ -146,11 +146,10 @@ describe('Eurokonto', () => {
     expect(result).toMatchObject({ state: 'account', iban: own, currency: 'USD' })
   })
 
-  test('SEPA geht nur in Euro: Rechnungen in Dollar stehen da, lassen sich aber nicht auswählen', async () => {
+  test('Rechnungen in Dollar stehen mit ihrem Dollarbetrag unter den fälligen', async () => {
     const bill = invoice('B-10', 'H')
     const [offer] = await call('suggestions', { kind: 'supplier', date: '2026-12-29', next: '2026-12-31' })
     expect(offer).toMatchObject({ entryId: bill, fx: { currency: 'USD', open: 110_000 } })
-    await expect(call('payItems', { kind: 'supplier', date: '2026-12-29', perPartner: false, items: [{ entryId: bill, amount: 100_000, discount: 0 }] })).rejects.toThrow('USD')
   })
 })
 

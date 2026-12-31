@@ -2,16 +2,17 @@ import { addDays, addMonths, today, year as yearOf } from '../../../core/dates.t
 import { sum } from '../../../core/money.ts'
 import type { State } from '../../../core/tax/est.ts'
 import { vatRhythm, vatSpecialPrepayment } from '../../../core/tax/deadlines.ts'
-import { periodAt, periodLabel, periodRange } from '../../../core/vat/periods.ts'
+import { ossSchemes, type OssScheme } from '../../../core/vat/oss.ts'
+import { periodAt, periodRange } from '../../../core/vat/periods.ts'
 import { getClient } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import { Failures } from '../../jobs.ts'
 import type { Client } from '../../module.ts'
 import type { FilingStatus } from '../elster/service.ts'
 import { finishDeadline, setDeadline } from '../practice/service.ts'
-import { ossDeadlinePeriods, ossDue, ossQuarter } from './oss.ts'
+import { ossDeadlines, ossDue, ossOld, ossPeriod, ossRef } from './oss.ts'
 import { type PeriodState, specialPrepaymentOf, vatYear } from './returns.ts'
-import { filedReturn, returnTitle, vatRhythmOf, vatRows } from './service.ts'
+import { filedReturn, ossTitle, returnTitle, vatRhythmOf, vatRows } from './service.ts'
 import { zmYear } from './zm.ts'
 
 export interface DueReturn {
@@ -19,6 +20,7 @@ export interface DueReturn {
   clientName: string
   clientNumber: number
   kind: 'ustva' | 'sva' | 'zm' | 'oss'
+  scheme?: OssScheme
   period: string
   title: string
   due: string
@@ -31,6 +33,8 @@ export interface DueReturn {
   /** Entries not locked yet, or sales without a VAT number. */
   openEntries: number
   issues: number
+  /** One-Stop-Shop: foreign tax this return makes up for, because version 0.4.0 reported invoices wrongly. */
+  short?: number
 }
 
 const base = (client: Client) => ({ clientId: client.id, clientName: client.name, clientNumber: client.number })
@@ -56,10 +60,14 @@ export function dueReturns(db: Db, client: Client, month: string): DueReturn[] {
       if (!endsIn(z.period, month) || z.state === 'none') continue
       list.push({ ...base(client), kind: 'zm', period: z.period, title: returnTitle('zm', z.period), due: z.due, state: z.state, amount: z.total, difference: 0, filingId: z.filingId, filingStatus: null, openEntries: 0, issues: z.issues })
     }
-    if (Number(month.slice(5)) % 3 === 0) {
-      const q = ossQuarter(db, client, periodAt(`${month}-01`, 'quarter'))
-      if (q.state !== 'none') list.push({ ...base(client), kind: 'oss', period: q.period, title: returnTitle('oss', q.period), due: q.due, state: q.state, amount: q.tax, difference: 0, filingId: null, filingStatus: null, openEntries: 0, issues: q.problems.length })
-    }
+  }
+  for (const scheme of Object.keys(ossSchemes) as OssScheme[]) {
+    const period = periodAt(`${month}-01`, ossSchemes[scheme].rhythm)
+    if (!endsIn(period, month)) continue
+    const q = ossPeriod(db, client, scheme, period)
+    // A period is never filed twice: what changed goes into the next return.
+    const old = scheme === 'eu' ? ossOld(db, client) : null
+    if (q.state !== 'none') list.push({ ...base(client), kind: 'oss', scheme, period: q.period, title: ossTitle(scheme, q.period), due: q.due, state: q.state === 'changed' ? 'filed' : q.state, amount: q.tax, difference: 0, filingId: null, filingStatus: null, openEntries: 0, issues: q.problems.length, ...(old?.rows.length && old.next === period ? { short: old.short } : {}) })
   }
   const status = new Map(list.some((r) => r.filingId) ? db.all<{ id: number; status: FilingStatus }>(`SELECT id, status FROM filings WHERE clientId = ? AND id IN (${list.flatMap((r) => r.filingId ?? []).join(',')})`, [client.id]).map((f) => [f.id, f.status]) : [])
   return list.map((r) => ({ ...r, filingStatus: r.filingId ? (status.get(r.filingId) ?? null) : null }))
@@ -110,13 +118,13 @@ export function noteDeadlines(db: Db, client: Client): void {
       }
     }
   }
-  for (const p of ossDeadlinePeriods(db, client)) if (!filedReturn(db, id, 'oss', p)) set('oss', `One-Stop-Shop ${periodLabel(p)}`, ossDue(p), `oss:${id}:${p}`)
+  for (const { scheme, period } of ossDeadlines(db, client)) set('oss', ossTitle(scheme, period), ossDue(period), `oss:${id}:${ossRef(scheme, period)}`)
   const special = Number(month.slice(5)) >= 11 ? yearOf(today()) + 1 : yearOf(today())
   if (client.vatExtension && vatRhythmOf(client, special) === 'month' && !filedReturn(db, id, 'sva', String(special))) set('ustva', `Sondervorauszahlung ${special}`, vatSpecialPrepayment(special, 0, client.state as State).due, `ustsva:${id}:${special}`)
 }
 export function noteAllDeadlines(db: Db): void {
   const failed = new Failures('Fristen der Umsatzsteuer')
-  for (const { id } of db.all<{ id: number }>("SELECT id FROM clients WHERE archived = 0 AND (vatPeriod IN ('month','quarter') OR vatMethod <> 'none')")) {
+  for (const { id } of db.all<{ id: number }>("SELECT id FROM clients WHERE archived = 0 AND (vatPeriod IN ('month','quarter') OR vatMethod <> 'none' OR settings ->> '$.vat.oss' IS NOT NULL)")) {
     try {
       db.tx(() => noteDeadlines(db, getClient(db, id)))
     } catch (error) {

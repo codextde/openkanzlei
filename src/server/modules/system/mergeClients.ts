@@ -6,6 +6,8 @@ import { admin, AppError, type Client } from '../../module.ts'
 import { type FiscalYear, settingsOf } from '../clients/index.ts'
 import { forgetChart } from '../ledger/chart.ts'
 import { nextPartnerAccount, type Partner } from '../ledger/service.ts'
+import type { MarginSettings } from '../margin/goodsTax.ts'
+import { givenNumbers, joinedMethod, settleJoined } from '../margin/merge.ts'
 import { feeSettings } from '../practice/feeData.ts'
 import { logDeadline } from '../practice/service.ts'
 import { originsOf } from './importOrigin.ts'
@@ -70,6 +72,7 @@ export async function mergeClients(db: Db, o: { from: number; into: number; user
     db.raw.run('PRAGMA defer_foreign_keys = ON')
     const ids = new Map<string, Map<number, number>>([['clients', new Map([[source.id, target.id]])]])
     const accounts = new Map<string, string>()
+    const numbers = new Map<string, string>()
     const find = (table: string, id: number) => ids.get(table)?.get(id) ?? id
     const map = (table: string, from: number, to: number) => void (ids.get(table) ?? ids.set(table, new Map()).get(table)!).set(from, to)
     // Everything is read before anything moves: afterwards the rows can no longer be told apart.
@@ -84,8 +87,10 @@ export async function mergeClients(db: Db, o: { from: number; into: number; user
     obstacles(rows)
     joinYears()
     joinPartners()
+    joinNumbers()
     if (result.refused.length) throw new Refused()
     const before = balances([source.id, target.id])
+    const goods = 'margin' in settingsOf(source) ? joinedMethod(db, source, target).settings : null
 
     const gone: { table: string; keys: string[]; row: Row }[] = []
     const lost = new Map<string, Set<Cell>>()
@@ -111,12 +116,16 @@ export async function mergeClients(db: Db, o: { from: number; into: number; user
     })
     for (const { table, keys, row } of gone) db.run(`DELETE FROM ${quoted(table)} WHERE ${keys.map((k) => `${quoted(k)} IS $${k}`).join(' AND ')}`, Object.fromEntries(keys.map((k) => [k, row[k]!])))
     otherClients(find)
+    // Groups of the same name have become one; whoever has other rights than it keeps them alone.
+    db.run('UPDATE clientAccess SET groupId = NULL WHERE clientId = $id AND EXISTS (SELECT 1 FROM peopleGroups g WHERE g.id = clientAccess.groupId AND (g.perms <> clientAccess.perms OR g.approve <> clientAccess.approve))', { id: target.id })
     result.access = db.all<{ id: number; name: string }>('SELECT u.id, u.name FROM clientAccess a JOIN users u ON u.id = a.userId WHERE a.clientId = ? ORDER BY u.name', [target.id]).filter((u) => !insiders.has(u.id)).map((u) => u.name)
-    finish(before)
+    finish(before, goods)
 
     function changed(table: string, info: Column[], row: Row): Row {
       const peek = (t: string, id: unknown, column: string) => db.value<Cell>(`SELECT ${quoted(column)} FROM ${quoted(t)} WHERE id = ?`, [id as number])
       const next = translate(table, info, { row, find, peek, unknown: (text) => text })
+      // Only in another installation an opening starts as a draft without an address.
+      if (table === 'hrOpenings') Object.assign(next, { token: row.token, publishedAt: row.publishedAt })
       if (accounts.size) for (const c of info) {
         const value = next[c.name]
         if (typeof value !== 'string') continue
@@ -124,6 +133,8 @@ export async function mergeClients(db: Db, o: { from: number; into: number; user
         else if (table === 'entries' && c.name === 'origin') next[c.name] = value.replace(/^(carry:\d+:)(\d+)$/, (_, start, nr) => start + (accounts.get(nr) ?? nr))
         else if (isJson(value)) next[c.name] = accountsIn(value, accounts)
       }
+      if (table in givenNumbers) next.number = numbers.get(String(row.number)) ?? next.number!
+      else if (numbers.size && typeof next.text === 'string' && (table === 'stockMoves' || String(row.origin).startsWith('margin:'))) next.text = next.text.replace(/\b(DB|RV)-\d{4}-\d+\b/g, (nr) => numbers.get(nr) ?? nr)
       return next
     }
 
@@ -204,6 +215,22 @@ export async function mergeClients(db: Db, o: { from: number; into: number; user
       }
     }
 
+    /** Both start with number 1: what the program numbered itself gets the next number that is free at both. */
+    function joinNumbers(): void {
+      for (const [table, given] of Object.entries(givenNumbers)) {
+        const theirs = new Set(db.all<{ number: string }>(`SELECT number FROM ${quoted(table)} WHERE clientId = ?`, [target.id]).map((r) => r.number))
+        const mine = rows(table).map((r) => String(r.number)).sort()
+        const last = new Map<string, number>()
+        for (const nr of [...theirs, ...mine].filter((n) => given.test(n))) last.set(nr.slice(0, 8), Math.max(last.get(nr.slice(0, 8)) ?? 0, Number(nr.slice(8))))
+        for (const nr of mine.filter((n) => theirs.has(n) && given.test(n))) {
+          const next = last.get(nr.slice(0, 8))! + 1
+          last.set(nr.slice(0, 8), next)
+          numbers.set(nr, `${nr.slice(0, 8)}${String(next).padStart(nr.length - 8, '0')}`)
+        }
+      }
+      if (numbers.size) result.hints.push(`Neue Nummern, weil beide dieselbe hatten: ${[...numbers].slice(0, 5).map(([a, b]) => `${a} wird ${b}`).join(', ')}${numbers.size > 5 ? ` und ${numbers.size - 5} weitere` : ''}.`)
+    }
+
     /** Same number and same name: one partner. Same number, another name: the partner of the dissolved client gets the next free number. */
     function joinPartners(): void {
       const next = new Map<string, number>()
@@ -244,6 +271,9 @@ export async function mergeClients(db: Db, o: { from: number; into: number; user
     const uses = rows('entries').length || rows('partners').length || rows('accountOverrides').length
     if (uses && (source.chart !== target.chart || source.accountLength !== target.accountLength)) refuse(`Die Kontenpläne passen nicht zusammen: ${source.chart.toUpperCase()} mit ${source.accountLength} Stellen und ${target.chart.toUpperCase()} mit ${target.accountLength} Stellen.`)
     if (rows('entries').length && (source.vatMethod !== target.vatMethod || source.profitMethod !== target.profitMethod)) refuse('Die beiden versteuern oder ermitteln ihren Gewinn verschieden (Soll oder Ist, Bilanz oder Einnahmenüberschussrechnung). Die Buchungen passen deshalb nicht zusammen.')
+    const method = joinedMethod(db, source, target)
+    if (method.refused) refuse(method.refused)
+    else if (method.both) result.hints.push(`Beide rechnen mit der Gesamtdifferenz (§ 25a Abs. 4 UStG). Danach ist es eine: Was das in einem schon gemeldeten Monat ändert, bucht das Programm heute.`)
     const twice = db.value<number>('SELECT COUNT(*) FROM bankTransactions a WHERE clientId = $from AND EXISTS (SELECT 1 FROM bankTransactions b WHERE b.clientId = $into AND b.hash = a.hash)', { from: source.id, into: target.id })!
     if (twice) refuse(`${plural(twice, 'Ein Bankumsatz steht', 'Bankumsätze stehen')} bei beiden. Bitte den Kontoauszug zuerst bei einem der beiden löschen.`)
     const booked = db.value<number>(
@@ -269,13 +299,13 @@ export async function mergeClients(db: Db, o: { from: number; into: number; user
     }
   }
 
-  function finish(before: Map<string, number>): void {
+  function finish(before: Map<string, number>, goods: MarginSettings | null): void {
     // Requests nobody has answered yet name the dissolved client and cannot be changed.
     const open = db.run("UPDATE approvals SET status = 'withdrawn' WHERE clientId = ? AND status = 'open'", [source.id]).changes
     if (open) result.hints.push(`${plural(open, 'Eine offene Freigabe-Anfrage wird', 'offene Freigabe-Anfragen werden')} zurückgezogen. Bitte neu anfordern.`)
 
-    const settings = settingsOf(target)
     const theirs = settingsOf(source)
+    const settings = { ...settingsOf(target), ...(goods && { margin: goods }) }
     result.settings = Object.keys(theirs).filter((k) => !(k in settings))
     for (const [key, label] of Object.entries(masterLabels)) {
       const value = source[key as keyof Client]
@@ -293,6 +323,7 @@ export async function mergeClients(db: Db, o: { from: number; into: number; user
     }
     const after = balances([target.id])
     if (JSON.stringify([...before].sort()) !== JSON.stringify([...after].sort())) throw new Error('Beim Zusammenführen stimmen die Summen der Konten nicht mehr.')
+    settleJoined(db, getClient(db, target.id), o.userId)
     const data = { from: result.from, into: result.into, moved: result.moved, partners: result.partners, accounts: result.accounts, dropped: result.dropped }
     for (const id of [source.id, target.id]) writeAudit(db, o.userId, id, 'merge', 'client', id, data)
   }

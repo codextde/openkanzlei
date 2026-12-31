@@ -147,10 +147,129 @@ describe('merge', () => {
     expect(w.db.value<string>('SELECT data FROM taxReturns WHERE id = ?', [id])).toBe(JSON.stringify({ partnership: [{ values: { client: keep.id } }] }))
   })
 
+  test('groups of the people follow; those of one name become one, and nobody gets other rights by that', async () => {
+    const { db } = w
+    const group = (clientId: number, name: string, perms: object) => db.insert('peopleGroups', { clientId, name, perms: JSON.stringify(perms), createdAt: '2026-01-01' })
+    const member = async (email: string, clientId: number, groupId: number, perms: object) => {
+      const { id } = await person(w, { email, clients: [{ clientId, perms }] })
+      db.run('UPDATE clientAccess SET groupId = ?, approve = 0 WHERE userId = ?', [groupId, id])
+      return id
+    }
+    group(keep.id, 'Büro', { belege: 'write' })
+    const anna = await member('anna@alpha.example', twin.id, group(twin.id, 'Büro', { lohn: 'read' }), { lohn: 'read' })
+    const own = group(twin.id, 'Lohn', { lohn: 'write' })
+    const ben = await member('ben@alpha.example', twin.id, own, { lohn: 'write' })
+    for (const c of [keep, twin]) db.insert('clientMails', { clientId: c.id, messageId: 'eins@alpha', date: '2026-02-01', direction: 'in', subject: 'Frage', partner: 'Anna', createdAt: '2026-02-01' })
+    await merge()
+    expect(db.all('SELECT userId, perms, groupId FROM clientAccess WHERE clientId = ? ORDER BY userId', [keep.id])).toEqual([{ userId: anna, perms: '{"lohn":"read"}', groupId: null }, { userId: ben, perms: '{"lohn":"write"}', groupId: own }])
+    expect(db.all<{ name: string }>('SELECT name FROM peopleGroups WHERE clientId = ? ORDER BY name', [keep.id]).map((g) => g.name)).toEqual(['Büro', 'Lohn'])
+    expect(db.value('SELECT COUNT(*) FROM clientMails WHERE clientId = ?', [keep.id])).toBe(1)
+  })
+
+  test('openings follow with their addresses; of the two lists for job boards the one of the client that stays counts', async () => {
+    const open = async (clientId: number) => {
+      const { id } = await w.call('hr.saveOpening', { clientId, title: 'Tischler (m/w/d)', text: 'Sie bauen Möbel nach Maß und montieren sie beim Kunden.', employment: 'full', city: 'Hall' })
+      return (await w.call('hr.publishOpening', { clientId, id, open: true })).token as string
+    }
+    const tokens = [await open(keep.id), await open(twin.id)]
+    const { feed } = await w.call('hr.openings', { clientId: keep.id })
+    await merge()
+    const after = await w.call('hr.openings', { clientId: keep.id })
+    expect([after.feed, after.list.map((o: { token: string }) => o.token).sort()]).toEqual([feed, tokens.sort()])
+    expect(w.db.value('SELECT COUNT(*) FROM hrJobFeeds')).toBe(1)
+  })
+
   test('the empty shell can be deleted at once', async () => {
     await merge()
     expect(await w.call('system.deleteClient', { clientId: twin.id, number: twin.number, password: 'sehr-geheim-1' })).toHaveProperty('proof')
     expect(sums(keep.id)['8400']).toBe(-15_000)
+  })
+})
+
+describe('goods with the tax in the margin (§ 25a UStG)', () => {
+  const at = (c: Client) => ({
+    buy: async (more = {}) => (await w.call<{ id: number }>('margin.saveItem', { clientId: c.id, item: { name: 'Uhr', kind: 'used', source: 'private', boughtOn: '2026-01-05', price: 50_000, contra: '1200', ...more } })).id,
+    sell: (itemId: number, date: string, price: number) => w.call('margin.sell', { clientId: c.id, sale: { itemId, date, price, contra: '1200' } }),
+    total: () => w.call('margin.setMethod', { clientId: c.id, year: 2026, total: true }),
+    lock: () => { for (const b of w.db.all<{ id: number }>("SELECT id FROM batches WHERE clientId = ? AND status = 'open'", [c.id])) commitBatch(w.db, c.id, b.id) },
+    file: async (...periods: string[]) => {
+      for (const period of periods) {
+        const { figures } = await w.call<any>('vat.period', { clientId: c.id, period })
+        w.db.insert('vatReturns', { clientId: c.id, kind: 'ustva', period, figures: JSON.stringify(figures.values), options: '{}', payable: figures.payable, corrected: 0, status: 'filed', filedAt: '2026-04-06', createdAt: '2026-04-06T09:00:00Z' })
+      }
+    },
+    vat: async (period: string) => (await w.call<any>('vat.period', { clientId: c.id, period })).figures.values['81'] ?? 0,
+    state: async (period: string) => (await w.call<any>('vat.year', { clientId: c.id, year: 2026 })).periods.find((p: any) => p.period === period).state,
+    check: () => w.call<any>('margin.check', { clientId: c.id, year: 2026 }),
+  })
+  test('one business has one method: both with pieces and another method is refused, with what to do', async () => {
+    await at(keep).sell(await at(keep).buy(), '2026-02-05', 169_000)
+    at(keep).lock()
+    await at(keep).file('2026-01', '2026-02')
+    await at(twin).total()
+    await at(twin).buy({ price: 10_000, boughtOn: '2026-10-01' })
+    const before = dump()
+    const reason = 'Alpha GmbH (doppelt) rechnet 2026 mit der Gesamtdifferenz, Alpha GmbH mit der Einzeldifferenz'
+    expect((await preview()).refused.join(' ')).toContain(reason)
+    await expect(merge()).rejects.toThrow(reason)
+    expect(dump()).toEqual(before)
+    // The other one is not filed yet and can change.
+    await w.call('margin.setMethod', { clientId: twin.id, year: 2026, total: false })
+    await merge()
+    expect([await at(keep).vat('2026-02'), await at(keep).state('2026-02')]).toEqual([100_000, 'filed'])
+    await at(keep).buy({ price: 5_000, boughtOn: '2026-11-02' })
+    expect([await at(keep).vat('2026-02'), await at(keep).state('2026-02'), (await at(keep).check()).books]).toEqual([100_000, 'filed', 119_000])
+  })
+  test('the method comes along only when the client that stays has no pieces', async () => {
+    await at(twin).total()
+    await at(keep).buy()
+    // A setting without pieces changes nothing.
+    await merge()
+    expect((await w.call<any>('margin.goods', { clientId: keep.id, year: 2026 })).total).toBe(false)
+  })
+  test('the pieces that come bring their method to a client without any', async () => {
+    await at(twin).total()
+    await at(twin).sell(await at(twin).buy(), '2026-02-05', 169_000)
+    await merge()
+    expect(await w.call<any>('margin.goods', { clientId: keep.id, year: 2026 })).toMatchObject({ total: true })
+    expect(await at(keep).check()).toMatchObject({ register: 119_000, books: 119_000 })
+  })
+  test('both with the total margin: one sum afterwards, filed months stay, nothing taxed twice', async () => {
+    await at(keep).total()
+    await at(twin).total()
+    await at(keep).sell(await at(keep).buy(), '2026-02-05', 169_000)
+    at(keep).lock()
+    await at(keep).file('2026-02')
+    await at(twin).buy({ price: 59_500, boughtOn: '2026-02-10' })
+    await at(twin).sell(await at(twin).buy({ price: 10_000, boughtOn: '2026-10-01' }), '2026-10-05', 129_000)
+    expect((await preview()).hints.join(' ')).toContain('Gesamtdifferenz')
+    await merge()
+    // 1,190 at one, 595 at the other (1,190 less 595 bought in February): 1,785 in all.
+    expect([await at(keep).vat('2026-02'), await at(keep).state('2026-02')]).toEqual([100_000, 'filed'])
+    expect(await at(keep).check()).toMatchObject({ register: 178_500, books: 178_500 })
+    const count = w.db.value('SELECT COUNT(*) FROM entries')
+    await at(keep).buy({ price: 100, boughtOn: '2026-12-30' })
+    await w.call('margin.removeItem', { clientId: keep.id, id: w.db.value<number>('SELECT MAX(id) FROM marginItems')! })
+    expect(w.db.value('SELECT COUNT(*) FROM entries')).toBe(count)
+  })
+  test('numbers the program gave twice: the next free one, also in the text of the entries', async () => {
+    await at(keep).buy()
+    const second = await at(twin).buy({ name: 'Ring' })
+    const trip = (c: Client) => w.call('margin.saveTrip', { clientId: c.id, trip: { name: 'Toskana', startsOn: '2026-10-03', endsOn: '2026-10-10', price: 100_000 } })
+    await trip(keep)
+    await trip(twin)
+    const seen = await preview()
+    expect(seen.refused).toEqual([])
+    expect(seen.hints.join(' ')).toContain('DB-2026-0001 wird DB-2026-0002')
+    await merge()
+    expect(w.db.value<string>('SELECT number FROM marginItems WHERE id = ?', [second])).toBe('DB-2026-0002')
+    expect(w.db.value<string>("SELECT text FROM entries WHERE origin = ?", [`margin:item:${second}:buy`])).toBe('Ankauf DB-2026-0002 Ring')
+    expect(w.db.all('SELECT number FROM marginTrips WHERE clientId = ? ORDER BY number', [keep.id])).toEqual([{ number: 'RV-2026-001' }, { number: 'RV-2026-002' }])
+  })
+  test('a number somebody typed stays: both with the same one is refused', async () => {
+    await at(keep).buy({ number: 'A-1' })
+    await at(twin).buy({ number: 'A-1' })
+    expect((await preview()).refused.join(' ')).toContain('das Stück mit der Nummer A-1')
   })
 })
 

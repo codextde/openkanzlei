@@ -80,6 +80,8 @@ export interface LineInput {
   pensionAt?: PensionAt
   /** Hours in a transfer company; the lost ones are an entry. */
   transfer?: Pick<TransferMonth, 'held' | 'sick'> | null
+  /** The Grundlohn of an hour from 2027: regular pay with the taxed extras of the month, and what is free of tax in it. */
+  basicPay?: { hourly: number; off: number; without: string[] }
 }
 
 const numberText = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 2 })
@@ -160,13 +162,41 @@ function entryLines(i: LineInput, m: Entry): PayLine[] {
   return [line(w, amount, [`${numberText(quantity)} × ${formatEuro(rate)}${w.percent === 100 ? '' : ` × ${w.percent} %`} = ${formatEuro(amount)}`], { ...extra, quantity, rate })]
 }
 
+/**
+ * § 3b Abs. 2 Satz 1 EStG in the wording of the JStG 2026: from January 2027 only taxed regular pay is Grundlohn, with the
+ * contributions of the employer free under § 3 Nr. 63. What is converted into a support fund, a direct promise, a bicycle or a
+ * car, saved in a Wertguthaben or free as Aktivrente no longer counts.
+ */
+function basicPayOf(i: LineInput, lines: PayLine[]): LineInput['basicPay'] {
+  const e = i.employee
+  if (i.month < '2027-01' || !i.entries.some((m) => isSfn(m.nr) && m.nr <= '1221')) return undefined
+  const free = (yearParams(Number(i.month.slice(0, 4))).aktivrente as { steuerfreiMonat?: number }).steuerfreiMonat ?? 0
+  const off = ([
+    ['Beträge an Unterstützungskasse oder Direktzusage', sumLines(lines, (l) => l.nr === '5103' && !l.fromOnce)],
+    ['Umwandlung für Fahrrad oder Fahrzeug', -sumLines(lines, (l) => l.nr === '5110')],
+    ['Einzahlung in das Wertguthaben', -sumLines(lines, (l) => l.nr === '6060')],
+    ['Aktivrente', e.activePension && e.taxMode === 'elstam' ? free : 0],
+  ] as [string, Cents][]).filter(([, amount]) => amount > 0)
+  // Without a weekly pattern the paid hours of the month count.
+  const hours = weekHours(e) * monthWeeks(e) || lines.reduce((n, l) => (l.unit === 'hour' && /^10/.test(l.nr) ? n + (l.quantity ?? 0) : n), 0)
+  if (!off.length || !hours) return undefined
+  const extras = sumLines(lines, (l) => (l.tax === 'laufend' && /^(1260|13[0-35-9]\d|14[23]0|1650|3\d{3}|5000)$/.test(l.nr)) || (l.nr === '5130' && l.tax === 'frei' && !l.outside63))
+  return { hourly: (e.payKind === 'hourly' ? e.salary : e.salary / hours) + extras / hours, off: off.reduce((n, [, amount]) => n + amount, 0) / hours, without: off.map(([name]) => name) }
+}
+
 /** § 3b EStG: free of tax up to 50 EUR an hour, free of contributions up to 25 EUR (§ 1 SvEV). */
 function surcharge(i: LineInput, w: WageType, quantity: number, rate: Cents, extra: Partial<PayLine>): PayLine[] {
   const p = yearParams(Number(i.month.slice(0, 4))).sfn
+  // Hours of a pay period that ended in 2026 keep the old Grundlohn (§ 52 Abs. 1 Satz 2 EStG).
+  const b = extra.period && extra.period.to < '2027-01-01' ? undefined : i.basicPay
+  const basic = b ? Math.max(0, Math.min(rate, round(Math.max(rate > hourlyRate(i.employee) ? rate : 0, b.hourly) - b.off))) : rate
+  const free = Math.min(basic, p.grundlohnMaxSteuer)
+  const most = formatEuro(p.grundlohnMaxSteuer)
+  const why = free < Math.min(rate, p.grundlohnMaxSteuer) ? `Grundlohn nur ${formatEuro(basic)}, denn es zählt nur steuerpflichtiger Lohn, hier ohne ${b!.without.join(' und ')} (§ 3b Abs. 2 Satz 1 EStG)${rate > p.grundlohnMaxSteuer ? `, und höchstens ${most}` : ''}` : `Grundlohn über ${most}`
   const steps: [WageType, Cents, string][] = [
-    [w, Math.min(rate, p.grundlohnMaxSv), 'steuer- und beitragsfrei'],
-    [{ ...standardWageType('1230'), percent: w.percent }, Math.max(0, Math.min(rate, p.grundlohnMaxSteuer) - p.grundlohnMaxSv), `Grundlohn über ${formatEuro(p.grundlohnMaxSv)}: beitragspflichtig`],
-    [{ ...standardWageType('1240'), percent: w.percent }, Math.max(0, rate - p.grundlohnMaxSteuer), `Grundlohn über ${formatEuro(p.grundlohnMaxSteuer)}: steuer- und beitragspflichtig`],
+    [w, Math.min(free, p.grundlohnMaxSv), 'steuer- und beitragsfrei'],
+    [{ ...standardWageType('1230'), percent: w.percent }, Math.max(0, free - p.grundlohnMaxSv), `Grundlohn über ${formatEuro(p.grundlohnMaxSv)}: beitragspflichtig`],
+    [{ ...standardWageType('1240'), percent: w.percent }, rate - free, `${why}: steuer- und beitragspflichtig`],
   ]
   return steps.filter(([, part]) => part > 0).map(([type, part, note]) => {
     const amount = round((quantity * part * w.percent) / 100)
@@ -206,7 +236,7 @@ function planLines(i: LineInput, bonus: Cents, warnings: string[]): PayLine[] {
       const free = Math.min(employee, support)
       support -= free
       push('5103', free, payee, [`Entgeltumwandlung in eine ${planKinds[plan.kind]}, steuer- und beitragsfrei`], { ...from, ...to })
-      push('5103', employee - free, payee, [`Steuerfrei, aber beitragspflichtig: über ${formatEuro(p.bavSvFreiJahr)} im Jahr (§ 14 Abs. 1 Satz 2 SGB IV)`], { sv: 'laufend', ...to })
+      push('5103', employee - free, payee, [`Steuerfrei, aber beitragspflichtig: über ${formatEuro(p.bavSvFreiJahr)} im Jahr (§ 14 Abs. 1 Satz 2 SGB IV)`], { sv: 'laufend', ...from, ...to })
       push('5130', plan.employer, payee, ['Beitrag des Arbeitgebers an die Unterstützungskasse'], { outside63: true })
       continue
     }
@@ -366,6 +396,9 @@ export function buildLines(i: LineInput): BuiltLines {
   const promoted = supported.length ? supportedLines({ ...i, plans: tariff.plans }, supported, [...bases, ...others, ...tariff.lines], once, warnings) : { lines: [], rest: [] }
   if (supported.length) others = [...others.filter((l) => l.nr !== '5131'), ...promoted.lines]
   const lines = [...bases, ...others, ...tariff.lines, ...(days.calendar ? [...carLines(i, warnings), ...bikeLines(i), ...planLines({ ...i, plans: [...tariff.plans, ...promoted.rest] }, once, warnings), ...pensionLines(i, warnings)] : [])]
+  const basicPay = i.basicPay ? undefined : basicPayOf(i, lines)
+  if (basicPay) return buildLines({ ...i, basicPay })
+  if (i.basicPay && i.month === '2027-01' && i.entries.some((m) => isSfn(m.nr) && m.nr <= '1221' && !m.day)) warnings.push('Zuschläge nach § 3b EStG: Ab Januar 2027 zählt ein niedrigerer Grundlohn. Stunden vom Dezember 2026 tragen Sie bitte im Dezember ein, für sie gilt noch der alte.')
 
   let fictive = 0
   if (shortTime && lost > 0) {

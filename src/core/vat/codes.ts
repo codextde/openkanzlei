@@ -46,6 +46,8 @@ const rules = {
   RC13BAUS: { label: 'Umsatz, für den der Empfänger die Steuer schuldet (§ 13b)', direction: 'none', rate: 0, kzBase: '60' },
   NSTB: { label: 'Nicht steuerbarer Umsatz', direction: 'none', rate: 0, kzBase: '45' },
   OSS: { label: 'Fernverkauf über One-Stop-Shop', direction: 'none', rate: 0, kzBase: '45' },
+  IOSS: { label: 'Fernverkauf aus einem Drittland über One-Stop-Shop (IOSS)', direction: 'none', rate: 0, kzBase: '45' },
+  OSSN: { label: 'Leistung über One-Stop-Shop, Nicht-EU-Regelung', direction: 'none', rate: 0 },
   KU: { label: 'Kleinunternehmer (§ 19)', direction: 'none', rate: 0, kzBase: '48' },
   IGE19: { label: 'Innergemeinschaftlicher Erwerb 19 %', direction: 'both', rate: 19, taxOut: both('1774', '3804'), taxIn: both('1574', '1404'), kzBase: '89', kzIn: '61' },
   IGE7: { label: 'Innergemeinschaftlicher Erwerb 7 %', direction: 'both', rate: 7, taxOut: both('1772', '3802'), taxIn: both('1572', '1402'), kzBase: '93', kzIn: '61' },
@@ -79,6 +81,10 @@ const rules = {
 export type VatCode = keyof typeof rules
 
 export const vatRules = Object.fromEntries(Object.entries(rules).map(([code, rule]) => [code, { code, ...rule }])) as Record<VatCode, VatRule>
+
+/** Sales with the tax of the customer's country, reported to the BZSt and not to the tax office. */
+export const ossCodes = ['OSS', 'IOSS', 'OSSN'] as const satisfies VatCode[]
+export const isOssCode = (code: VatCode | null | undefined): boolean => ossCodes.some((c) => c === code)
 
 export const isVatCode = (value: string): value is VatCode => value in rules
 

@@ -46,7 +46,7 @@ const privateSale: Calculator = {
   fields: [
     { key: 'bought', label: 'Kaufvertrag vom', kind: 'date', value: () => addMonths(today(), -96) },
     { key: 'sold', label: 'Verkaufsvertrag vom', kind: 'date', value: today },
-    { key: 'use', label: 'Nutzung', kind: 'select', options: { rented: 'vermietet', always: 'immer selbst bewohnt', lately: 'im Verkaufsjahr und den zwei Jahren davor selbst bewohnt' }, value: 'rented' },
+    { key: 'use', label: 'Nutzung', kind: 'select', options: { rented: 'vermietet', always: 'immer selbst bewohnt', lately: 'im Verkaufsjahr und den zwei Jahren davor selbst bewohnt', divorce: 'bis zur Trennung selbst bewohnt, Verkauf wegen Scheidung' }, value: 'rented' },
     { key: 'cost', label: 'Kaufpreis mit Nebenkosten', kind: 'money', value: 280_000_00 },
     { key: 'write', label: 'Bisher abgezogene Abschreibung', kind: 'money', value: 34_000_00 },
     { key: 'price', label: 'Verkaufspreis', kind: 'money', value: 390_000_00 },
@@ -65,10 +65,10 @@ const privateSale: Calculator = {
         { label: 'Letzter Tag der Zehnjahresfrist', value: last, kind: 'date', how: `zehn Jahre nach dem Kaufvertrag vom ${formatDate(bought)}` },
         { label: 'Steuerfrei ab Verkauf am', value: addDays(last, 1), kind: 'date', strong: true },
         money('Gewinn', gain, `${eur(v.num('price'))} − ${eur(v.num('selling'))} − (${eur(v.num('cost'))} − ${eur(v.num('write'))})`),
-        money('Davon steuerpflichtig', taxable, free ? (sold > last ? 'Frist abgelaufen' : 'eigene Wohnzwecke, § 23 Abs. 1 Satz 1 Nr. 1 Satz 3 EStG') : taxable === 0 && gain > 0 ? 'unter der Freigrenze von 1.000 €' : undefined, true),
+        money('Davon steuerpflichtig', taxable, free ? (sold > last ? 'Frist abgelaufen' : `eigene Wohnzwecke, § 23 Abs. 1 Satz 1 Nr. 1 Satz ${v.text('use') === 'divorce' ? 4 : 3} EStG`) : taxable === 0 && gain > 0 ? 'unter der Freigrenze von 1.000 €' : undefined, true),
         money('Einkommensteuer', percentOf(Math.max(0, taxable), v.num('rate')), `${pct(v.num('rate'))} × ${eur(Math.max(0, taxable))}, ohne Soli und Kirchensteuer`),
       ],
-      notes: [...(gain < 0 && !free ? ['Ein Verlust lässt sich nur mit Gewinnen aus privaten Veräußerungsgeschäften verrechnen (§ 23 Abs. 3 Satz 7 EStG).'] : []), 'Bei Erbe oder Schenkung zählt der Kauf des Vorgängers. Mehr als drei Verkäufe in fünf Jahren können gewerblich sein (R 15.7 EStR, H 15.7 EStH).'],
+      notes: [...(sold <= last && v.text('use') === 'divorce' ? ['Der Verkauf muss Teil oder Folge einer Scheidungsfolgenvereinbarung oder des Verfahrens vor dem Familiengericht sein. Bis zur räumlichen Trennung muss der Verkäufer immer dort gewohnt haben, oder im Jahr der Trennung und den beiden Jahren davor.'] : []), ...(gain < 0 && !free ? ['Ein Verlust lässt sich nur mit Gewinnen aus privaten Veräußerungsgeschäften verrechnen (§ 23 Abs. 3 Satz 7 EStG).'] : []), 'Bei Erbe oder Schenkung zählt der Kauf des Vorgängers. Mehr als drei Verkäufe in fünf Jahren können gewerblich sein (R 15.7 EStR, H 15.7 EStH).'],
     }
   },
 }

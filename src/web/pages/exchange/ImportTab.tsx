@@ -33,7 +33,7 @@ export function ImportTab() {
           ]} />
         </Card>
       )}
-      {rows?.length === 0 && <Empty icon={FileInput} title="Noch nichts eingelesen">Buchungsstapel, Debitoren und Kreditoren, Belegpakete, Prüferdaten mit index.xml oder eine CSV-Tabelle hier ablegen. Lexware Office und sevDesk geben ihre Buchungen im DATEV-Format aus. Vor dem Buchen sehen Sie, was passiert, und danach lässt sich alles zurücknehmen, solange nichts festgeschrieben ist.</Empty>}
+      {rows?.length === 0 && <Empty icon={FileInput} title="Noch nichts eingelesen">Buchungsstapel, Debitoren und Kreditoren, Belegpakete, Prüferdaten mit index.xml oder eine Tabelle als Excel oder CSV hier ablegen. Lexware Office und sevDesk geben ihre Buchungen im DATEV-Format aus. Vor dem Buchen sehen Sie, was passiert, und danach lässt sich alles zurücknehmen, solange nichts festgeschrieben ist.</Empty>}
       <ImportSheet id={open} onClose={() => setOpen(null)} />
     </>
   )
@@ -51,7 +51,7 @@ export function UploadZone({ onDone, children }: { onDone: (pack: string) => voi
     }
     setBusy(false)
   }
-  return <DropZone compact busy={busy} accept=".csv,.txt,.zip,.asc" onFiles={(files) => void send(files)}>{children ?? 'CSV- oder ZIP-Dateien hierher ziehen oder auswählen, höchstens 60 MB'}</DropZone>
+  return <DropZone compact busy={busy} accept=".csv,.txt,.zip,.asc,.xlsx,.xlsm" onFiles={(files) => void send(files)}>{children ?? 'CSV-, Excel- oder ZIP-Dateien hierher ziehen oder auswählen, höchstens 60 MB'}</DropZone>
 }
 
 const detail = (f: PackageFile) => {

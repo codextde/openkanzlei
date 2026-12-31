@@ -65,6 +65,10 @@ export const Presets = ({ items, onPick }: { items: Preset[]; onPick: (preset: P
   </div>
 )
 
+/** What `perms` allows beyond `limit`. */
+export const beyond = (perms: Permissions, limit: Permissions): Permissions =>
+  Object.fromEntries((Object.entries(perms) as [Area, Level][]).filter(([area, level]) => rank[level] > rank[limit[area] ?? 'none']))
+
 /** "Belege, Bank (bearbeiten); Steuern (lesen)" */
 export function describe(perms: Permissions): string {
   const parts = (['commit', 'write', 'read'] as const).flatMap((level) => {

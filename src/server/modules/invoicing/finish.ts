@@ -6,6 +6,7 @@ import { type Mail, sendMail } from '../../mail.ts'
 import { AppError, type Client } from '../../module.ts'
 import { getDocument, readDocument, saveDocument } from '../files/service.ts'
 import { getEntry } from '../ledger/service.ts'
+import { cancelDoc, enterDoc } from '../margin/docs.ts'
 import { advancesOf, bookInvoice, reverseBookings } from './booking.ts'
 import { progressOf } from './convert.ts'
 import { getDoc, getPartner, issuesOf, partyOf, type SalesDoc, saveDraft, titleOf, totalsOf, zDoc } from './docs.ts'
@@ -54,6 +55,7 @@ export async function finalize(db: Db, client: Client, id: number, userId: numbe
       const entryIds = isBill(doc.kind) ? bookInvoice(db, client, doc, number, documents.documentId, userId) : []
       moveStock(db, client, doc, userId)
       db.update('salesDocs', id, { ...documents, status: 'final', number, counter, counterYear: year, title: doc.title, buyer: JSON.stringify(buyer), entryIds: JSON.stringify(entryIds), finalizedAt: new Date().toISOString(), finalizedBy: userId })
+      if (isBill(doc.kind)) enterDoc(db, client, doc, userId)
       if (doc.sourceId && doc.kind !== 'credit') db.run("UPDATE salesDocs SET status = 'accepted' WHERE id = ? AND clientId = ? AND kind = 'quote' AND status = 'final'", [doc.sourceId, client.id])
       if (doc.orderId && (doc.kind === 'final' || (doc.kind === 'invoice' && progressOf(db, doc.orderId).every((p) => p.quantity - p.invoiced <= 1e-9) && advancesOf(db, client, doc.orderId, doc.date).length === 0))) db.run("UPDATE salesDocs SET status = 'done' WHERE id = ? AND clientId = ? AND kind = 'order'", [doc.orderId, client.id])
       writeAudit(db, userId, client.id, 'finalize', 'salesDoc', id, { number, gross: doc.gross })
@@ -91,6 +93,7 @@ export async function cancelInvoice(db: Db, client: Client, id: number, options:
       const entryIds = reverseBookings(db, client, source, { date: options.date, text: `Storno ${source.number}`, userId })
       db.update('salesDocs', draftId, { ...documents, number, counter, counterYear: year, status: 'final', buyer, entryIds: JSON.stringify(entryIds), finalizedAt: new Date().toISOString(), finalizedBy: userId })
       db.update('salesDocs', source.id, { status: 'cancelled' })
+      cancelDoc(db, client, source.id, draftId, options.date, userId)
       releaseWork(db, source.id)
       if (source.orderId) db.run("UPDATE salesDocs SET status = 'final' WHERE id = ? AND clientId = ? AND kind = 'order' AND status = 'done'", [source.orderId, client.id])
       moveStock(db, client, getDoc(db, client.id, draftId), userId)

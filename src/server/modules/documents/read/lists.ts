@@ -1,5 +1,7 @@
 import { decodeText } from '../../../../core/bank/csv.ts'
+import { isClear, readPaper } from '../../../../core/bank/paper/read.ts'
 import { StatementError } from '../../../../core/bank/statement.ts'
+import { today } from '../../../../core/dates.ts'
 import { FormatError, fromBytes, guessSeparator, readCsv } from '../../../../core/exchange/text.ts'
 import { readSettlements } from '../../../../core/industry/retail/read.ts'
 import { SettlementError } from '../../../../core/industry/retail/types.ts'
@@ -14,10 +16,11 @@ import { readMunicipalRates } from '../../../../core/tax/property/municipal.ts'
 import { readSellers } from '../../../../core/tax/reliefs/platform.ts'
 import { readWorkbook } from '../../../../core/xlsxRead.ts'
 import { isZip, ZipError } from '../../../../core/zip.ts'
-import { look, readStatement, type Seen, type Upload } from '../../bank/look.ts'
+import { type Content, look, readStatement, type Seen, type Upload } from '../../bank/look.ts'
 import { type Incoming, type Looked, lookThrough } from '../../exchange/look.ts'
 import { type Openers, openSealed, readReply } from '../../payroll/transport/sealed.ts'
-import { ReadError } from './types.ts'
+import { layout } from './layout.ts'
+import { type Extract, ReadError } from './types.ts'
 
 type Sheets = { name: string; rows: string[][] }[]
 /** More lines than any list of people, movements or accounts has. */
@@ -73,22 +76,58 @@ export const readUpload = (files: Incoming[]): Looked => saying(() => lookThroug
 export interface Portion {
   files: Seen[]
   more: boolean
+  /** Time this took, without the time it waited. */
+  ms: number
+  /** The thread was stopped since the last portion and does not know the upload any more. */
+  lost?: true
 }
-let open: Generator<Seen> | null = null
-/** Statements come a few megabytes at a time. Null goes on with the upload before. */
-export function readStatements(upload: Upload | null): Portion {
-  if (upload) open = look(upload)
-  if (!open) throw new ReadError('Das Lesen ist abgebrochen. Bitte noch einmal versuchen.')
-  const files: Seen[] = []
-  for (let [bytes, lines] = [0, 0]; files.length < 200 && bytes < 8 * 1024 * 1024 && lines < 20_000; ) {
-    const next = open.next()
-    if (next.done) {
-      open = null
-      return { files, more: false }
-    }
-    files.push(next.value)
-    bytes += next.value.bytes.length
-    if ('statements' in next.value.content) for (const s of next.value.content.statements) lines += s.lines.length
+/** One upload of statements, a portion at a time; several take turns. */
+export interface Wish {
+  id: number
+  /** The first time, and again after the thread was stopped. */
+  upload?: Upload
+  /** Files that came with portions before. */
+  skip?: number
+  /** Only one file: with the ones before it, reading failed. */
+  one?: boolean
+  /** Nobody waits for the rest. */
+  end?: boolean
+}
+type ReadPdf = (bytes: Uint8Array, recognise: boolean) => Promise<Extract>
+/** The statements in a PDF. In an archive nobody can be asked, so only what is clear counts there, and scans stay papers. */
+async function paperIn({ sha, bytes }: Seen, tables: Upload['tables'], readPdf: ReadPdf): Promise<Content> {
+  if (tables?.paper?.sha === sha) return { statements: tables.paper.statements, accountIds: tables.paper.accountIds }
+  try {
+    // The reader keeps the bytes it gets.
+    const { pages, ocr } = await readPdf(bytes.slice(), tables !== null)
+    const papers = readPaper(layout(pages).rows, { today: tables?.today ?? today(), accounts: tables?.accounts })
+    if (!tables) return papers.length && papers.every((p) => isClear(p) && p.statement.iban) ? { statements: papers.map((p) => p.statement) } : { pdf: true }
+    return papers.length ? { papers } : { error: ocr ? 'Auf dem Scan ist kein Kontoauszug zu erkennen. Mit einer schärferen Vorlage geht es vielleicht, sonst mit CAMT oder CSV aus dem Online-Banking.' : 'In dieser PDF-Datei steht kein Kontoauszug mit Umsätzen.' }
+  } catch (error) {
+    if (!tables) return { pdf: true }
+    if (error instanceof ReadError) return { error: error.message }
+    return { error: (error as Error).name === 'PasswordException' ? 'Die PDF-Datei ist mit einem Kennwort geschützt. Bitte ohne Kennwort speichern.' : 'Die PDF-Datei ist beschädigt und lässt sich nicht öffnen.' }
   }
-  return { files, more: true }
+}
+const opened = new Map<number, { files: Generator<Seen>; tables: Upload['tables'] }>()
+/** Statements come a few megabytes at a time, papers for a second or two: then it is the turn of the next upload. */
+export async function readStatements({ id, upload, skip, one, end }: Wish, readPdf: ReadPdf): Promise<Portion> {
+  const start = performance.now()
+  if (upload) opened.set(id, { files: look(upload, skip), tables: upload.tables })
+  const files: Seen[] = []
+  const portion = (more: boolean): Portion => {
+    if (!more) opened.delete(id)
+    return { files, more, ms: performance.now() - start }
+  }
+  const open = opened.get(id)
+  if (end || !open) return end ? portion(false) : { ...portion(true), lost: true }
+  for (let [bytes, lines] = [0, 0]; files.length < (one ? 1 : 200) && bytes < 8 * 1024 * 1024 && lines < 20_000 && performance.now() - start < 1500; ) {
+    const next = open.files.next()
+    if (next.done) return portion(false)
+    const file = 'pdf' in next.value.content ? { ...next.value, content: await paperIn(next.value, open.tables, readPdf) } : next.value
+    files.push(file)
+    bytes += file.bytes.length
+    if ('statements' in file.content) for (const s of file.content.statements) lines += s.lines.length
+  }
+  return portion(true)
 }

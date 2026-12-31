@@ -11,6 +11,7 @@ import type { Partner } from '../ledger/service.ts'
 import { sentWith } from './asked.ts'
 import { foreign } from './currency.ts'
 import { goods, guessAccount, sales } from './keywords.ts'
+import { firmAccount } from '../bank/service.ts'
 import { type Decision, decisionsFor, keywords, pastEntries } from './memory.ts'
 import type { Reading, TaxLine } from './read/types.ts'
 import { dataOf, type Doc, isVoucher, paidBy, paymentStates, unsure } from './store.ts'
@@ -137,6 +138,8 @@ function choose(db: Db, client: Client, chart: Chart, doc: Doc, reading: Reading
     const fitted = withTax(chart, client, partner.defaultAccount, code, twins)
     return { ...base, ...fitted, taxKey: fitted.taxKey ?? (code ? null : partner.defaultTaxKey), reason: `Hinterlegt bei ${partner.name}`, known: true }
   }
+  const common = direction === 'in' && firmAccount(db, client, { vatId: reading.fields.vatId?.value ?? partner?.vatId, iban: reading.fields.iban?.value ?? partner?.iban })
+  if (common) return { ...base, ...withTax(chart, client, common, code, twins), reason: 'Regel der Kanzlei', known: true }
   if (direction === 'out') {
     const account = twins[code ?? 'SF']
     if (account && chart.get(chart.std(account))) return { ...base, account: chart.std(account), taxKey: null, reason: `Erlöskonto für „${code ? vatRules[code].label : 'steuerfrei'}“`, known: true }

@@ -9,6 +9,7 @@ import { compareLegalForms, computeVariantYear, defaultLegalForm, retainedRate }
 import { rate } from '../../src/core/advisory/rating.ts'
 import { compulsoryShares, type Family, giftStillCounted, type Relative, showFraction, statutoryHeirs } from '../../src/core/advisory/succession.ts'
 import { assetValue, multipleValue, simplifiedValue } from '../../src/core/advisory/valuation.ts'
+import { others } from '../../src/server/modules/taxes/forms/estIncome.ts'
 
 const euro = (n: number) => Math.round(n * 100)
 const money = (value: number, extra: Partial<Item> = {}): Item => ({ id: 'x', label: 'Geld', kind: 'money', value: euro(value), debts: 0, reserved: null, ...extra })
@@ -122,6 +123,17 @@ test('rating: best and worst figures give the ends of the scale, missing ones do
 
 const run = (id: string, values: Values) => runCalculator(calculators.find((c) => c.id === id)!, values)
 const amounts = (id: string, values: Values) => run(id, values).lines.map((l) => l.value)
+test('§ 23 Abs. 1 Satz 1 Nr. 1 Satz 4 EStG: a home sold because of a divorce is free, in all open cases', () => {
+  // 390,000 - 9,000 - (280,000 - 0) = 101,000 within ten years
+  const home = { bought: '2020-05-04', sold: '2026-11-30', cost: euro(280_000), write: 0, price: euro(390_000), selling: euro(9_000), rate: 42 }
+  const taxed = (use: string) => run('spekulation', { ...home, use }).lines.find((l) => l.label === 'Davon steuerpflichtig')
+  expect(taxed('rented')!.value).toBe(euro(101_000))
+  expect(taxed('divorce')!.value).toBe(0)
+  expect(taxed('divorce')!.how).toContain('Satz 4')
+  expect(taxed('always')!.how).toContain('Satz 3')
+  // The form does not promise more: lived in until the separation, and sold as part or consequence of the divorce.
+  expect(others.groups[0]!.hint).toMatch(/nur, wenn sie bis dahin selbst bewohnt war und der Verkauf Teil oder Folge der Scheidungsfolgenvereinbarung/)
+})
 test('calculators against the law', () => {
   // § 9 Abs. 1 Satz 3 Nr. 4 EStG from 2026: 0.38 euro from the first kilometre
   expect(amounts('pendler', { year: '2026', km: 24, days: 150, home: 0 })).toContain(euro(1_368))

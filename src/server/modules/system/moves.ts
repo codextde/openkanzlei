@@ -6,7 +6,7 @@ import { moveTables } from './moveTables.ts'
 import type { ScopedTable } from './scope.ts'
 
 const settings: Partial<Record<Area, string>> = {
-  rewe: 'assets opos public', bank: 'bank', auftrag: 'invoicing', lohn: 'payroll payroll.fundNotice payroll.payGap payroll.survey hr hrPlan hrApplicants hrRetention', steuern: 'vat taxes.payees', abschluss: 'closing ebilanz',
+  rewe: 'assets margin opos public', bank: 'bank', auftrag: 'invoicing', lohn: 'payroll payroll.fundNotice payroll.payGap payroll.survey hr hrPlan hrApplicants hrRetention', steuern: 'vat taxes.payees', abschluss: 'closing ebilanz',
 }
 /** What a document says about the row it belongs to. What the reader found and what the firm noted stays. */
 const documentKeys = ['payment', 'salesDocId', 'taxReturn', 'year', 'month', 'kind', 'fiscalYearId', 'version']
@@ -86,7 +86,7 @@ const staff = 'Dateien von Bewerbern, das Zugriffsprotokoll der Personalakten un
 /** Tables another installation could read in, but that a client does not get: they are the work of the old firm. */
 export const stays: Record<string, string> = Object.fromEntries(
   Object.entries({
-    [notes]: 'entryNotes documentMessages clientNotes clientContacts deadlines deadlineLog firmTasks taskLog taskSteps postItems returnDemands documentRequests requestItems',
+    [notes]: 'entryNotes documentMessages clientNotes clientMails clientContacts deadlines deadlineLog firmTasks taskLog taskSteps postItems returnDemands documentRequests requestItems',
     [contracts]: 'engagements engagementMonths clientPapers amlChecks legalAssessments legalClaimEntries legalClaims legalDictations legalDocuments legalEnforcements legalFees legalHearings legalMatters legalMessages legalNotes legalParties legalReceived',
     [work]: `closings closingEvents closingNotes closingPapers closingPoints closingSteps closingWork taxItems taxReturnLog taxScenarios filingLog vatIdQueue opConfirmations assetPriceSplits reportChecks reportShifts reportTalks reportTemplates
       babTemplates businessPlans costAllocations costAssignments costCenterInfo costKeys costPlans costRules costRunLines costRuns imputedCosts liquidityItems liquidityMoves priceCalculations advisoryCases advisoryNotices charges chargeLetters dutyReports dutyFiles

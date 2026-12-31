@@ -9,6 +9,7 @@ import { file } from '../documents/demo.ts'
 import { type Paper, paperPdf, paperReading } from '../documents/demoPapers.ts'
 import { saveDocument } from '../files/service.ts'
 import type { EntryRow } from '../ledger/service.ts'
+import { writeAccess } from '../system/admission.ts'
 import { type FirmProfile, getSetting } from '../system/settings.ts'
 import { record, writeProof } from './approvals.ts'
 import { askClient, notify, requestApproval, shareWithClient } from './service.ts'
@@ -46,6 +47,8 @@ export async function demoPortal(db: Db): Promise<void> {
     return userId
   }
   const petra = guest('petra', 'Petra Brandt', brandt.id, { stammdaten: 'read', belege: 'write', lohn: 'write', auftrag: 'write' }, 0)
+  const desk = db.insert('peopleGroups', { clientId: brandt.id, name: 'Büro', perms: JSON.stringify({ stammdaten: 'read', belege: 'write', auftrag: 'write', bank: 'read' }), createdAt: ago(90), createdBy: jonas })
+  writeAccess(db, guest('miriam', 'Miriam Brandt', brandt.id, {}, 0), { clientId: brandt.id, perms: {}, groupId: desk })
   const marta = guest('linde', 'Marta Linde', linde.id, { stammdaten: 'read', belege: 'write', rewe: 'read', bank: 'read', steuern: 'read', abschluss: 'read' }, 1)
 
   const letter = async (client: Client, subject: string, paragraphs: string[], daysAgo: number, title = subject) =>

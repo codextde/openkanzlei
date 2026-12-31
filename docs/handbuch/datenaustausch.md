@@ -54,12 +54,12 @@ Das Paket enthält PDF, E-Rechnungen und Bilder bis 20 MB je Datei. Gutschriften
 
 ## Dateien einlesen
 
-Sie lesen Stapel im DATEV-Format, Belegpakete als ZIP und Tabellen als CSV ein. Auch der Datensatz für die Betriebsprüfung mit der Datei index.xml geht, den fast jede Buchführung ausgibt. Eine Datei darf 60 MB groß sein. Excel-Tabellen speichern Sie vorher als CSV. Einzelne Rechnungen gehören zu den [Belegen](/m/:id/belege).
+Sie lesen Stapel im DATEV-Format, Belegpakete als ZIP und Tabellen als Excel oder CSV ein. Auch der Datensatz für die Betriebsprüfung mit der Datei index.xml geht, den fast jede Buchführung ausgibt. Eine Datei darf 60 MB groß sein. Hat eine Excel-Datei mehrere Blätter, steht jedes Blatt mit einer Tabelle einzeln in der Liste. Lesen Sie nur die ein, die Sie brauchen. Einzelne Rechnungen gehören zu den [Belegen](/m/:id/belege).
 
 1. Öffnen Sie [Import und Export](/m/:id/datev), Reiter „Einlesen“. Legen Sie alle Dateien auf einmal ab.
 2. Klicken Sie auf „Alle einlesen“. Das Programm sortiert selbst: erst Stammdaten, dann Buchungen, zuletzt Belege.
 3. Hält es bei einer Datei an, beantworten Sie dort „Noch zu klären“. Unbekannte Konten legen Sie neu an oder ordnen ein anderes Konto zu.
-4. Wählen Sie bei einer CSV-Tabelle unter „Die Tabelle enthält“, worum es geht, etwa Buchungen oder Debitoren und Kreditoren. Ordnen Sie die Spalten zu und klicken Sie auf „Zuordnung übernehmen“. Das Programm merkt sich die Zuordnung.
+4. Wählen Sie bei einer Tabelle unter „Die Tabelle enthält“, worum es geht, etwa Buchungen oder Debitoren und Kreditoren. Ordnen Sie die Spalten zu und klicken Sie auf „Zuordnung übernehmen“. Das Programm merkt sich die Zuordnung.
 5. Prüfen Sie die „Vorschau“ und lesen Sie die Datei ein.
 
 Steht in einer Tabelle jede Buchung über mehrere Zeilen, wählen Sie bei „Aufbau“ die Einstellung „Eine Zeile je Konto“.

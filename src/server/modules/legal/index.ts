@@ -5,6 +5,7 @@ import { setSetting } from '../system/settings.ts'
 import { legalSettings } from './base.ts'
 import { accountApi, accountRoutes } from './account.ts'
 import { assessmentApi, assessmentRoutes } from './assessments.ts'
+import { bailiffApi } from './bailiff.ts'
 import { claimApi } from './claims.ts'
 import { dateApi } from './dates.ts'
 import { demo } from './demo.ts'
@@ -22,7 +23,7 @@ import { papersApi, papersRoutes } from './papersApi.ts'
 import { claimRoutes } from './printClaims.ts'
 import { readOwnLetters } from './quoting.ts'
 import { receivedApi, receivedRoutes } from './received.ts'
-import { legalAccountSchema, legalAssessmentSchema, legalEnforcementSchema, legalInputTaxSchema, legalRecordSchema, legalSchema, legalWritingSchema, libraryOwnSchema, librarySchema, libraryTriesSchema, libraryVersionSchema } from './schema.ts'
+import { legalAccountSchema, legalAssessmentSchema, legalBailiffSchema, legalEnforcementSchema, legalInputTaxSchema, legalRecordSchema, legalSchema, legalWritingSchema, libraryOwnSchema, librarySchema, libraryTriesSchema, libraryVersionSchema } from './schema.ts'
 import { blockApi } from './textBlocks.ts'
 import { bookApi, bookRoutes, tidyBooks } from './books.ts'
 import { anchorComments, commentApi, commentRoutes } from './comments.ts'
@@ -32,9 +33,9 @@ import { ownBooks } from './trust.ts'
 import { bankAccounts } from '../bank/accounts.ts'
 
 export default defineModule({
-  migrations: [legalSchema, legalAssessmentSchema, legalAccountSchema, legalEnforcementSchema, legalWritingSchema, legalInputTaxSchema, librarySchema, libraryVersionSchema, libraryTriesSchema, legalRecordSchema, libraryOwnSchema],
+  migrations: [legalSchema, legalAssessmentSchema, legalAccountSchema, legalEnforcementSchema, legalWritingSchema, legalInputTaxSchema, librarySchema, libraryVersionSchema, libraryTriesSchema, legalRecordSchema, libraryOwnSchema, legalBailiffSchema],
   api: {
-    ...matterApi, ...dateApi, ...fileApi, ...messageApi, ...receivedApi, ...feeApi, ...assessmentApi, ...accountApi, ...moneyApi, ...trustApi, ...claimApi, ...enforcementApi, ...blockApi, ...dictationApi, ...libraryApi, ...papersApi, ...commentApi, ...bookApi,
+    ...matterApi, ...dateApi, ...fileApi, ...messageApi, ...receivedApi, ...feeApi, ...assessmentApi, ...accountApi, ...moneyApi, ...trustApi, ...claimApi, ...enforcementApi, ...bailiffApi, ...blockApi, ...dictationApi, ...libraryApi, ...papersApi, ...commentApi, ...bookApi,
     settings: firm('kanzlei:read', {}, (c) => {
       const own = ownBooks(c.db)
       return { ...legalSettings(c.db), books: own && { name: c.can('kanzlei:read', own.id) ? own.name : 'Bücher der Kanzlei', accounts: bankAccounts(c.db, own.id).map((a) => ({ id: a.id, name: a.name, account: a.account })) } }

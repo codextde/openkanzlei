@@ -58,6 +58,14 @@ Einträge des Vormonats holen Sie mit der Schaltfläche über der Tabelle. Sie k
 
 Häufige Lohnarten sind 1100 Überstunden, 1200 bis 1221 Zuschläge für Nacht, Sonntag und Feiertag, 2000 Weihnachtsgeld, 2010 Urlaubsgeld, 2030 Bonus und 8100 Vorschuss.
 
+Zuschläge für Nacht, Sonntag und Feiertag sind frei, soweit der Lohn einer Stunde (Grundlohn) höchstens 50 € beträgt, ohne Sozialbeiträge bis 25 € (§ 3b EStG). Für Lohn ab Januar 2027 zählt dafür nur noch steuerpflichtiger Lohn. Nicht mehr mit zählen:
+
+- Lohn, den ein Mitarbeiter in eine Unterstützungskasse, eine Direktzusage, ein Fahrrad oder ein Fahrzeug umwandelt
+- Lohn, der in ein Wertguthaben geht
+- der steuerfreie Teil der Aktivrente
+
+Dadurch wird ein Teil des Zuschlags steuer- und beitragspflichtig. Das Programm rechnet ihn aus, zeigt ihn mit Lohnart 1240 und nennt im Rechenweg den Grund. Stunden vom Dezember 2026, die erst mit dem Januar bezahlt werden, tragen Sie im Dezember ein. Für sie gilt noch der alte Grundlohn.
+
 Urlaub, Krankheit und andere Fehlzeiten tragen Sie unter [Urlaub und Krankheit](/m/:id/abwesenheiten) ein, nicht hier. Den Lohn kürzt das Programm daraus selbst.
 
 ### Häufige Fehler
@@ -177,7 +185,7 @@ Antrag und Abrechnungsliste für die Agentur für Arbeit erstellt das Programm. 
 2. Tragen Sie Zeitraum, „Kug-Nummer“ und „Arbeitsausfall-Nummer“ aus dem Bescheid ein. Gilt er nur für eine Abteilung, wählen Sie sie.
 3. Schreiben Sie den Lohnmonat fest. Danach steht unter „Anträge“ je Monat eine Zeile.
 4. Öffnen Sie die Zeile und klären Sie die Hinweise. Holen Sie sich „Antrag und Liste“ als PDF.
-5. Lassen Sie den Antrag unterschreiben und schicken Sie ihn an die Agentur. Klicken Sie dann auf „Beantragt“.
+5. Lassen Sie den Antrag unterschreiben und schicken Sie ihn an die Agentur. Klicken Sie dann auf „Beantragt“. Auf Papier geht das noch bis Ende 2027, danach nur elektronisch (§ 323 Abs. 2 SGB III). Dasselbe gilt für die Anzeige des Arbeitsausfalls (§ 99 SGB III).
 6. Klicken Sie auf „Geld eingegangen“, sobald die Agentur gezahlt hat.
 
 Der Antrag muss innerhalb von drei Monaten bei der Agentur sein. Danach zahlt sie nichts mehr (§ 325 Abs. 3 SGB III). Das Programm trägt die Frist ein. Die Karte „Abgleich mit dem Hauptbuch“ zeigt, ob Anträge und Konto zusammenpassen.

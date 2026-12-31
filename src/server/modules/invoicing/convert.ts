@@ -1,10 +1,10 @@
 import { addDays, formatDate, today } from '../../../core/dates.ts'
 import { round } from '../../../core/money.ts'
-import { emptyLine, itemsOf, type SalesKind, salesKinds, type SalesLine } from '../../../core/einvoice/sales.ts'
+import { emptyLine, foreignRate, itemsOf, type SalesKind, salesKinds, type SalesLine } from '../../../core/einvoice/sales.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
 import { advancesOf } from './booking.ts'
-import { type DocInput, getDoc, type SalesDoc, saveDraft, totalsOf } from './docs.ts'
+import { type DocInput, getDoc, noOssAdvance, type SalesDoc, saveDraft, totalsOf } from './docs.ts'
 import { settingsOf } from './settings.ts'
 
 export interface Progress {
@@ -48,8 +48,16 @@ export function copyDoc(db: Db, client: Client, id: number, userId: number | nul
 
 const text = (name: string): SalesLine => ({ ...emptyLine(), type: 'text', name })
 
+export interface CreateOptions {
+  /** Down payment: a share or an amount of the order, and what it is for. */
+  percent?: number | null
+  amount?: number | null
+  note?: string
+  /** Part invoice: only these positions of the order. */
+  lineIds?: number[]
+}
 /** Next document of the chain as a draft: order from quote, delivery and invoices from an order, one invoice for several deliveries. */
-export function createFrom(db: Db, client: Client, ids: number[], kind: SalesKind, options: { percent?: number | null; amount?: number | null }, userId: number | null): number {
+export function createFrom(db: Db, client: Client, ids: number[], kind: SalesKind, options: CreateOptions, userId: number | null): number {
   const docs = ids.map((id) => getDoc(db, client.id, id))
   const first = docs[0]!
   if (docs.some((d) => d.status === 'draft')) throw new AppError(`${salesKinds[first.kind].title} bitte zuerst fertigstellen.`)
@@ -62,12 +70,13 @@ export function createFrom(db: Db, client: Client, ids: number[], kind: SalesKin
   const link = { kind, sourceId: ids.length === 1 ? first.id : null, orderId: first.kind === 'order' ? first.id : docs.every((d) => d.orderId === first.orderId) ? first.orderId : null }
 
   if (first.kind === 'order') {
+    if (kind === 'advance' && foreignRate(first.taxCase)) throw new AppError(noOssAdvance)
     if (kind === 'advance') return saveDraft(db, client, { ...input, discountPercent: null, skontoDays: null, skontoPercent: null, lines: advanceLines(db, first, options) }, link, userId)
     const open = new Map(progressOf(db, first.id).map((p) => [p.lineId, p.quantity - (kind === 'delivery' ? p.delivered : p.invoiced)]))
-    const lines = first.lines.flatMap(({ id, net: _, ...l }) => (l.type === 'text' ? [l] : (open.get(id) ?? 0) > 1e-9 ? [{ ...l, quantity: round(open.get(id)!, 6), rootLineId: id }] : []))
+    const lines = first.lines.flatMap(({ id, net: _, ...l }) => (options.lineIds && !options.lineIds.includes(id) ? [] : l.type === 'text' ? [l] : (open.get(id) ?? 0) > 1e-9 ? [{ ...l, quantity: round(open.get(id)!, 6), rootLineId: id }] : []))
     if (!lines.some((l) => l.type === 'item')) throw new AppError(kind === 'delivery' ? 'Dieser Auftrag ist vollständig geliefert.' : 'Dieser Auftrag ist vollständig abgerechnet.')
     const advances = kind === 'final' ? advancesOf(db, client, first.id, input.date).map(({ open: _, ...a }) => a) : []
-    if (kind === 'invoice' && db.value("SELECT id FROM salesDocs WHERE orderId = ? AND kind = 'advance' AND status = 'final'", [first.id])) throw new AppError('Zu diesem Auftrag gibt es Abschlagsrechnungen. Bitte eine Schlussrechnung schreiben, sie zieht die Abschläge ab.')
+    if (kind === 'invoice' && !options.lineIds && db.value("SELECT id FROM salesDocs WHERE orderId = ? AND kind = 'advance' AND status = 'final'", [first.id])) throw new AppError('Zu diesem Auftrag gibt es Abschlagsrechnungen. Bitte eine Schlussrechnung schreiben, sie zieht die Abschläge ab.')
     if (kind === 'final' && db.value("SELECT id FROM salesDocs WHERE orderId = ? AND kind = 'final' AND status <> 'cancelled'", [first.id])) throw new AppError('Zu diesem Auftrag gibt es schon eine Schlussrechnung.')
     const delivered = db.one<{ date: string }>("SELECT MAX(COALESCE(deliveryDate, date)) AS date FROM salesDocs WHERE orderId = ? AND kind = 'delivery' AND status = 'final'", [first.id])?.date ?? null
     return saveDraft(db, client, { ...input, lines, deliveryDate: kind === 'delivery' ? input.date : delivered }, { ...link, advances }, userId)
@@ -91,7 +100,7 @@ export function isBilled(db: Db, delivery: Pick<SalesDoc, 'lines'>): boolean {
 }
 
 /** A share or an amount of the order, one line per tax rate. */
-function advanceLines(db: Db, order: SalesDoc, options: { percent?: number | null; amount?: number | null }): SalesLine[] {
+function advanceLines(db: Db, order: SalesDoc, options: CreateOptions): SalesLine[] {
   const totals = totalsOf({ ...order, advances: [] })
   const whole = order.grossPrices ? totals.gross : totals.net
   const count = (db.value<number>("SELECT COUNT(*) FROM salesDocs WHERE orderId = ? AND kind = 'advance' AND status <> 'cancelled'", [order.id]) ?? 0) + 1
@@ -99,7 +108,7 @@ function advanceLines(db: Db, order: SalesDoc, options: { percent?: number | nul
   if (!(share > 0 && share <= 1)) throw new AppError('Der Abschlag muss größer als 0 sein und darf den Auftrag nicht übersteigen.', 'percent')
   const label = options.amount ? '' : ` ${String(options.percent ?? 30).replace('.', ',')} %`
   return totals.taxes.map((t) => ({
-    ...emptyLine(t.rate), unit: 'LS', unitPrice: round((order.grossPrices ? t.basis + t.amount : t.basis) * share), rate: t.rate,
+    ...emptyLine(t.rate), unit: 'LS', unitPrice: round((order.grossPrices ? t.basis + t.amount : t.basis) * share), rate: t.rate, details: options.note ?? null,
     name: order.language === 'en' ? `Down payment ${count}${label} for order ${order.number}` : `${count}. Abschlag${label} zum Auftrag ${order.number}`,
   }))
 }

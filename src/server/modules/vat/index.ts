@@ -2,8 +2,8 @@ import { z } from 'zod'
 import { isBic, isIban } from '../../../core/checks.ts'
 import { today, year as yearOf } from '../../../core/dates.ts'
 import { vatForm } from '../../../core/vat/form.ts'
-import { ossCountries, ossRates } from '../../../core/vat/oss.ts'
-import { isPeriod, parsePeriod, periodRange } from '../../../core/vat/periods.ts'
+import { ossCountries, ossRates, type OssScheme, ossSchemes, smallNoImport } from '../../../core/vat/oss.ts'
+import { isPeriod, parsePeriod, periodLabel, periodRange } from '../../../core/vat/periods.ts'
 import { getClient, visibleClients } from '../../access.ts'
 import { admin, AppError, client, type ClientCtx, defineModule, fileResponse, firm, type RouteCtx, zCents, zDate, zId, zMonth } from '../../module.ts'
 import { readRows } from '../../rows.ts'
@@ -15,12 +15,13 @@ import { getSetting, setSetting } from '../system/settings.ts'
 import { annualFields, annualView, prepareAnnual } from './annual.ts'
 import { vatDemo, vatDemoLast } from './demo.ts'
 import { officeBank, returnFiled } from './filed.ts'
-import { bookOssTax, ossFile, ossFiled, ossQuarter, ossYear } from './oss.ts'
+import { ossAdvances } from './ossAdvances.ts'
+import { bookOssTax, ossFile, ossFiled, ossOld, ossPeriod, ossSmall, ossYear } from './oss.ts'
 import { dueReturns, nextYear, noteAllDeadlines, openReturns, smallBusiness } from './overview.ts'
 import { annualPdf, confirmationsPdf } from './pdf.ts'
 import { changesSince, dropReturn, prepareExtension, prepareReturn, prepareSpecialPrepayment, specialPrepaymentOf, vatYear } from './returns.ts'
 import { vatSchema } from './schema.ts'
-import { type CheckRhythm, joinedNames, lineEntries, returnsOf, seesBooks, startedPeriods, vatDue, vatFiler, vatOf, vatRhythmOf, vatSettings } from './service.ts'
+import { type CheckRhythm, euRegistration, isSmall, joinedNames, lineEntries, ossFiledPeriods, returnsOf, seesBooks, startedPeriods, vatDue, vatFiler, vatOf, vatRhythmOf, vatSettings } from './service.ts'
 import { adjustAssets, bookAdjustment, bookSplit, removeAsset, saveAsset, setUse, splitView, undoAdjustment } from './split.ts'
 import { firmVatIds, queueFirm, queueVatIds, replan, runVatIds, stopVatIds, vatIdView, workVatIds } from './vatidRun.ts'
 import { checkVatId, vatIdChecks } from './vatids.ts'
@@ -31,6 +32,7 @@ onFilingSent((db, filing) => returnFiled(db, filing, db.value<number>('SELECT se
 const zPeriod = z.string().refine(isPeriod, 'Zeitraum fehlt')
 const zYear = z.number().int().min(2015).max(2100)
 const zRhythm = z.enum(['off', 'month', 'quarter', 'year'] satisfies CheckRhythm[])
+const zScheme = z.enum(Object.keys(ossSchemes) as [OssScheme]).default('eu')
 const zWhich = z.enum(['open', 'all'])
 const zFlags = z
   .object({ '22': z.literal('1'), '26': z.literal('1'), '29': z.literal('1'), '500': z.enum(['1', '2', '3', '4']), '500_Begruendung': z.string().trim().min(1).max(180), '70': z.string().regex(/^\d\d\.\d\d\.\d{4}$/) })
@@ -163,18 +165,54 @@ export default defineModule({
       return true
     }),
 
-    ossYear: client('steuern:read', { year: zYear }, (c, i) => ossYear(c.db, c.client, i.year)),
-    oss: client('steuern:read', { period: zPeriod }, (c, i) => ossQuarter(c.db, c.client, i.period)),
-    ossCountries: client('steuern:read', {}, () => ossCountries.map((x) => ({ ...x, rates: ossRates(x.code) }))),
-    ossFiled: client('steuern:commit', { period: zPeriod, date: zDate, reference: z.string().trim().max(60).nullable() }, (c, i) => {
+    ossYear: client('steuern:read', { year: zYear, scheme: zScheme }, (c, i) => ossYear(c.db, c.client, i.scheme, i.year)),
+    oss: client('steuern:read', { period: zPeriod, scheme: zScheme }, (c, i) => ossPeriod(c.db, c.client, i.scheme, i.period)),
+    ossSmall: client('steuern:read', { year: zYear }, (c, i) => ossSmall(c.db, c.client, i.year)),
+    /** Invoices reported wrongly up to version 0.4.0 that no return has corrected yet. */
+    ossOld: client('steuern:read', {}, (c) => ossOld(c.db, c.client)),
+    ossAdvances: client('steuern:read', { scheme: z.enum(['eu', 'import']).default('eu') }, (c, i) => ossAdvances(c.db, c.client, i.scheme)),
+    /** Registrations for the three schemes, and since when returns were filed under them. */
+    ossSettings: client('steuern:read', {}, (c) => {
+      const { oss, noOss } = vatSettings(c.client)
+      const since = (scheme: OssScheme) => ossFiledPeriods(c.db, c.clientId, scheme).slice(0, 1).map((p) => periodRange(p).from)[0] ?? null
+      return { ...oss, none: noOss === true, small: isSmall(c.client), filedSince: { eu: since('eu'), import: since('import'), nonEu: since('nonEu') } }
+    }),
+    saveOss: client('steuern:write', {
+      scheme: z.enum(['eu', 'import', 'nonEu']),
+      registration: z.object({ number: z.string().trim().max(20), from: zDate, until: zDate.nullable(), intermediary: z.string().trim().max(120).nullable() }).nullable(),
+    }, (c, i) => {
       staff(c)
-      ossFiled(c.db, c.client, i.period, i, c.user.id)
+      if (i.registration && i.scheme !== 'eu' && i.registration.number.length < 5) throw new AppError('Bitte die Nummer der Registrierung eintragen.', 'number')
+      if (i.registration?.until && i.registration.until < i.registration.from) throw new AppError('Das Ende liegt vor dem Beginn.', 'until')
+      const last = i.registration?.until ?? '9999-12-31'
+      if (i.registration && i.scheme === 'import' && isSmall(c.client) && last >= smallNoImport && (i.registration.from >= smallNoImport || today() >= smallNoImport)) throw new AppError('Kleinunternehmer sind seit 2027 vom Import-One-Stop-Shop ausgeschlossen (§ 18k Abs. 1 Satz 4 UStG). Bitte ein Ende bis zum 31.12.2026 eintragen.', 'until')
+      const { noOss, ...settings } = vatSettings(c.client)
+      const before = settings.oss?.[i.scheme]
+      // Whoever filed a return was registered. Only what lies in an earlier registration that has ended may come before the new one.
+      const filed = i.registration && ossFiledPeriods(c.db, c.clientId, i.scheme).find((p) => periodRange(p).to < i.registration!.from && !(before?.until && periodRange(p).from <= before.until))
+      if (filed) throw new AppError(`Für ${periodLabel(filed)} ist schon eine Meldung abgegeben. Die Anmeldung kann nicht erst danach beginnen. War der Mandant zwischendurch abgemeldet, tragen Sie zuerst die alte Anmeldung mit ihrem Ende ein.`, 'from')
+      saveClientSetting(c.db, c.clientId, 'vat', { ...settings, ...(noOss && !(i.scheme === 'eu' && i.registration) ? { noOss } : {}), oss: { ...settings.oss, [i.scheme]: i.registration ?? undefined } })
+      c.audit('setting', 'client', c.clientId, { oss: i })
+      return true
+    }),
+    /** The answer that the client is not registered for the EU scheme. It is asked once; a registration entered later replaces it. */
+    noOss: client('steuern:write', {}, (c) => {
+      staff(c)
+      if (euRegistration(c.db, c.client)) throw new AppError('Der Mandant ist zum One-Stop-Shop angemeldet. Das Ende tragen Sie auf der Seite „One-Stop-Shop“ ein.')
+      saveClientSetting(c.db, c.clientId, 'vat', { ...vatSettings(c.client), noOss: true })
+      c.audit('setting', 'client', c.clientId, { noOss: true })
+      return true
+    }),
+    ossCountries: client('steuern:read', {}, () => ossCountries.map((x) => ({ ...x, rates: ossRates(x.code) }))),
+    ossFiled: client('steuern:commit', { period: zPeriod, scheme: zScheme, date: zDate, reference: z.string().trim().max(60).nullable() }, (c, i) => {
+      staff(c)
+      ossFiled(c.db, c.client, i.scheme, i.period, i, c.user.id)
       c.audit('ossFiled', 'vatReturn', i.period, i)
       return true
     }),
-    ossBook: client('steuern:write', { period: zPeriod }, (c, i) => {
+    ossBook: client('steuern:write', { period: zPeriod, scheme: zScheme }, (c, i) => {
       staff(c)
-      return { entries: bookOssTax(c.db, c.client, i.period, c.user.id).length }
+      return { entries: bookOssTax(c.db, c.client, i.scheme, i.period, c.user.id).length }
     }),
 
     annual: client('steuern:read', { year: zYear, overrides: z.record(z.string(), zCents).optional() }, (c, i) => ({ ...annualView(c.db, c.client, i.year, seesBooks(c), i.overrides), fields: annualFields(i.year).map(({ id, kz, line, label }) => ({ id, kz, line, label })) })),
@@ -229,7 +267,8 @@ export default defineModule({
     },
     'GET /vat/:clientId/oss/:period/csv': (c) => {
       const cl = routeClient(c)
-      return fileResponse(ossFile(c.db, cl, routePeriod(c)), `OSS ${c.params.period} ${cl.number}.csv`, 'text/csv; charset=utf-8')
+      const scheme = zScheme.parse(c.url.searchParams.get('scheme') ?? undefined)
+      return fileResponse(ossFile(c.db, cl, scheme, routePeriod(c)), `${{ eu: 'OSS', import: 'IOSS', nonEu: 'OSS Nicht-EU' }[scheme]} ${c.params.period} ${cl.number}.csv`, 'text/csv; charset=utf-8')
     },
     /** Bulk file for the BZSt: ?account= is the BOP account number, ?clients= narrows the list. */
     'GET /vat-zm/:period/xml': (c) => {
@@ -263,5 +302,5 @@ export default defineModule({
 const startWork = (db: ClientCtx['db']) => void workVatIds(db).catch((error) => console.error('vatIds', error))
 
 function firmClients(c: { db: ClientCtx['db']; user: ClientCtx['user'] }) {
-  return visibleClients(c.db, c.user, 'steuern:read').map((id) => getClient(c.db, id)).filter((cl) => !cl.archived && (cl.vatMethod !== 'none' || startedPeriods(cl, yearOf(today())).length > 0))
+  return visibleClients(c.db, c.user, 'steuern:read').map((id) => getClient(c.db, id)).filter((cl) => !cl.archived && (cl.vatMethod !== 'none' || vatSettings(cl).oss || startedPeriods(cl, yearOf(today())).length > 0))
 }

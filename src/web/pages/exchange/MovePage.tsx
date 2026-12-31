@@ -36,7 +36,7 @@ export default function MovePage() {
   )
   const skip = (s: Step) => save.mutate({ clientId: client.id, skipped: state.skipped.includes(s.key) ? state.skipped.filter((k) => k !== s.key) : [...state.skipped, s.key] })
   return (
-    <Page title="Umzug" hint={{ datev: 'Übernahme aus Dateien im DATEV-Format', gobd: 'Übernahme aus Prüferdaten mit index.xml', other: 'Übernahme aus Tabellen (CSV)' }[state.source]} actions={(
+    <Page title="Umzug" hint={{ datev: 'Übernahme aus Dateien im DATEV-Format', gobd: 'Übernahme aus Prüferdaten mit index.xml', other: 'Übernahme aus Tabellen (Excel oder CSV)' }[state.source]} actions={(
       <>
         <Button icon={FileText} onClick={() => setLetter(true)}>Anforderung an die alte Kanzlei</Button>
         {mayWrite && !state.finishedAt && <Button look="primary" icon={Check} busy={finish.isPending} disabled={need > 0} onClick={() => finish.mutate({ clientId: client.id, finished: true })}>Umzug abschließen</Button>}

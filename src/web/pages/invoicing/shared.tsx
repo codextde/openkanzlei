@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { addDays, diffDays } from '~/core/dates.ts'
 import { readNumber } from '~/core/input.ts'
 import { round } from '~/core/money.ts'
-import { itemsOf, type SalesKind, type SalesLine, suggestTaxCase, type TaxCase } from '~/core/einvoice/sales.ts'
+import { foreignRate, itemsOf, type SalesKind, type SalesLine, suggestTaxCase, type TaxCase, taxCaseInfo } from '~/core/einvoice/sales.ts'
+import { inSpan } from '~/core/vat/oss.ts'
 import type { DocInput } from '~/server/modules/invoicing/docs.ts'
 import { fileUrl, type Out } from '../../api.ts'
-import { Badge, cx, ParsedInput, Spinner } from '../../kit/index.ts'
+import { Badge, Callout, cx, ParsedInput, Spinner } from '../../kit/index.ts'
 
 export type Row = Out<'invoicing', 'list'>[number]
 export type Detail = Out<'invoicing', 'get'>
@@ -43,13 +44,33 @@ const mostlyServices = (lines: SalesLine[], articles: Article[]) => {
   const known = itemsOf({ lines }).map((l) => articles.find((a) => a.id === l.articleId)?.kind ?? (['HUR', 'DAY', 'MIN', 'MON', 'LS'].includes(l.unit) ? 'service' : 'product'))
   return known.length > 0 && known.filter((k) => k === 'service').length * 2 > known.length
 }
+/** Registered for the One-Stop-Shop on the day of the sale: the threshold does not count (§ 3f UStG). */
+export const waivedOn = (doc: Pick<DocInput, 'date' | 'deliveryDate' | 'periodEnd'>, settings: Settings): boolean => inSpan(settings.ossWaiver, doc.deliveryDate ?? doc.periodEnd ?? doc.date)
+export const caseLabels = Object.fromEntries(Object.entries(taxCaseInfo).map(([k, v]) => [k, v.label])) as Record<TaxCase, string>
+/** Rates of the country of a customer in the EU, the usual one first. */
+export const euRatesOf = (settings: Settings, country: string | undefined): number[] => settings.euRates.find((r) => r.country === country)?.rates ?? []
+/** Another tax case brings the rates of its country along. */
+export const withCase = (doc: DocInput, taxCase: TaxCase, rates: number[]): DocInput => ({
+  ...doc, taxCase,
+  lines: doc.lines.map((l) => ({ ...l, rate: foreignRate(taxCase) ? (foreignRate(doc.taxCase) && rates.includes(l.rate) ? l.rate : (rates[0] ?? 19)) : [19, 7, 0].includes(l.rate) ? l.rate : 19 })),
+})
 export const suggestedCase = (c: Pick<Customer, 'country' | 'vatId' | 'taxCase'>, doc: DocInput, settings: Settings, articles: Article[]): TaxCase =>
-  c.taxCase ?? (settings.smallBusiness ? 'small' : suggestTaxCase({ smallBusiness: false, country: c.country, vatId: c.vatId, service: mostlyServices(doc.lines, articles) }))
+  doc.taxCase === 'margin' || doc.taxCase === 'travel' || doc.taxCase === 'ioss' ? doc.taxCase : c.taxCase ?? suggestTaxCase({ smallBusiness: settings.smallBusiness, country: c.country, vatId: c.vatId, service: mostlyServices(doc.lines, articles), waived: waivedOn(doc, settings) })
+
+/** Which tax a consumer in another EU country pays; nothing for everybody else. */
+export function ConsumerHint({ customer: c, doc, settings }: { customer: Pick<Customer, 'country' | 'vatId'>; doc: DocInput; settings: Settings }) {
+  if (c.country === 'DE' || c.vatId || !euRatesOf(settings, c.country).length || !['domestic', 'small'].includes(doc.taxCase)) return null
+  const waived = waivedOn(doc, settings)
+  if (doc.taxCase === 'small') return waived && <Callout tone="warn" title="Privatkunde im EU-Ausland">Der Mandant ist zum One-Stop-Shop angemeldet. Waren und elektronische Leistungen werden deshalb im Land des Kunden versteuert (§ 3f UStG), und § 19 UStG befreit nur Umsätze in Deutschland. Ohne Steuer bleibt es, wenn der Mandant auch in diesem Land als Kleinunternehmer befreit ist (§ 19a UStG).</Callout>
+  return waived
+    ? <Callout tone="warn" title="Privatkunde im EU-Ausland">Für Waren und elektronische Leistungen gilt der Satz des Landes, denn der Mandant ist zum One-Stop-Shop angemeldet (§ 3f UStG). Für andere Leistungen bleibt es meist bei deutscher Umsatzsteuer.</Callout>
+    : <Callout title="Privatkunde im EU-Ausland">Bis 10.000 € solcher Verkäufe im Jahr gilt deutsche Umsatzsteuer, darüber der Satz des Landes (One-Stop-Shop). Ab 2027 gilt er bei einer Anmeldung zum One-Stop-Shop vom ersten Verkauf an (§ 3f UStG). Die Anmeldung steht auf der Seite „One-Stop-Shop“.</Callout>
+}
 
 /** Takes over what is agreed with the customer: terms, language, format, reference. */
 export function withCustomer(doc: DocInput, c: Customer, settings: Settings, articles: Article[]): DocInput {
   return {
-    ...doc, partnerId: c.id, taxCase: suggestedCase(c, doc, settings, articles), language: c.language ?? (['DE', 'AT', 'CH', 'LI', 'LU'].includes(c.country) ? 'de' : 'en'), format: c.format ?? settings.format, buyerReference: c.buyerReference, paymentMeans: c.paymentMeans ?? 'transfer',
+    ...withCase(doc, suggestedCase(c, doc, settings, articles), euRatesOf(settings, c.country)), partnerId: c.id, language: c.language ?? (['DE', 'AT', 'CH', 'LI', 'LU'].includes(c.country) ? 'de' : 'en'), format: c.format ?? settings.format, buyerReference: c.buyerReference, paymentMeans: c.paymentMeans ?? 'transfer',
     dueDate: doc.dueDate ? addDays(doc.date, c.termDays ?? settings.termDays) : null, skontoDays: c.discountDays ?? settings.skontoDays, skontoPercent: c.discountPercent ?? settings.skontoPercent, discountPercent: c.rebate,
   }
 }

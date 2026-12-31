@@ -204,10 +204,16 @@ const lists: Partial<Record<Area, string>> = {
     bankTransactions: id bankAccountId statementId date valueDate amount name iban bic text type code endToEndId mandateRef creditorId bankRef batchId fee returned parts hash ignored documentId fxCurrency fxAmount reason archived
     bankLinks: transactionId entryId
     bankRepeats: transactionId statementId
-    bankRuns: id bankAccountId kind scheme messageId date amount count collective transit documentId sentAt orderId cancelledAt createdAt
-    bankPayments: id kind purpose status name iban bic amount text date partnerId ref account items approvedAt runId groupId endToEndId transactionId createdAt
+    bankRuns: id bankAccountId kind scheme messageId date amount count collective transit documentId sentAt orderId cancelledAt createdAt currency
+    bankPayments: id kind purpose status name iban bic amount text date partnerId ref account items approvedAt runId groupId endToEndId transactionId createdAt currency abroad recallId
+    bankRecalls: id runId kind reason messageId amount count documentId sentAt orderId result closedAt transactionId createdAt
     bankReturns: id date kind reason name iban amount fee text paymentId transactionId againId doneAt createdAt
     bankMandates: partnerId scheme once
+    marginItems: id number name kind source lot flat boughtOn price inputTax inputRate seller contra doc1 articleId documentId goneOn goneWhy createdAt
+    marginSales: id itemId kind saleId date price rate buyer contra doc1 docId createdAt
+    marginTrips: id number name startsOn endsOn price ownBy own foreignPart ownRate createdAt
+    marginTripCosts: id tripId bookingId kind supplier planned amount outside date contra doc1 documentId
+    marginBookings: id tripId kind bookingId date price persons buyer contra doc1 docId createdAt
   `,
   auftrag: `
     articles: id number name details category kind unit price cost rate account costCenter stock minStock supplierId active createdAt
@@ -216,10 +222,11 @@ const lists: Partial<Record<Area, string>> = {
     salesCustomers: partnerId priceListId discountPercent language format buyerReference taxCase delivery paymentMeans
     numberCounters: circle year next
     salesDocs: id kind status number counter counterYear date partnerId buyer language currency fxRate taxCase grossPrices deliveryDate periodStart periodEnd dueDate validUntil skontoDays skontoPercent discountPercent intro closing exemptionReason buyerReference orderNumber contractNumber title format paymentMeans advances net tax gross prepaid netEuro sourceId orderId subscriptionId entryIds documentId xmlDocumentId finalizedAt sentAt sentTo createdAt updatedAt timeSheet
-    salesLines: id docId position type articleId articleNumber name details quantity unit unitPrice discountPercent rate costCenter rootLineId net
+    salesLines: id docId position type articleId articleNumber name details quantity unit unitPrice discountPercent rate costCenter rootLineId marginItemId marginTripId net
     stockMoves: id articleId date kind quantity cost docId rootLineId text createdAt
     subscriptions: id name partnerId template months day nextDate endDate period mode active lastRun lastError createdAt
-    salesProjects: id name partnerId rate billable budgetMinutes budget costCenter closed createdAt
+    salesProjects: id name partnerId rate billable budgetMinutes budget costCenter closed createdAt price priceRate orderId
+    salesInstalments: id projectId position kind name percent amount milestone due reachedAt lineId docId
     salesWorkers: id name employeeId rate active
     salesRates: id projectId workerId articleId price
     salesTimes: id projectId workerId date minutes articleId text billable rate docId createdAt
@@ -283,7 +290,8 @@ const lists: Partial<Record<Area, string>> = {
     hrBonuses: employeeId year amount agreedAt paid paidMonth
     hrReminders: id employeeId title due ref doneAt createdAt
     hrPositions: id title department managerId fte salary salaries extra start end createdAt
-    hrApplicants: id positionId job name email phone street zip city source received stage decided consentUntil createdAt
+    hrOpenings: id positionId title text employment street zip city remote salaryFrom salaryTo salaryUnit start until contact phone email createdAt
+    hrApplicants: id positionId openingId job name email phone street zip city source received stage decided consentUntil createdAt
     hrApplicantEvents: id applicantId kind text at userName
     hrPaperStates: documentId proposedAt proposedName holdUntil holdReason
     hrDeletions: id at kind folder number date until basis files proposedName approvedName

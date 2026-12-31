@@ -79,7 +79,7 @@ export const others: Topic = {
   id: 'sonstiges', title: 'Verkäufe und Sonstiges', text: 'Privatverkäufe innerhalb der Spekulationsfrist, erhaltener Unterhalt und gelegentliche Einnahmen.',
   groups: [
     {
-      id: 'sale', title: 'Private Verkäufe', perPerson: true, list: 'Verkauf', name: 'object', form: 'SO', hint: 'Immobilien innerhalb von zehn Jahren, Kryptowerte und andere Dinge innerhalb eines Jahres (§ 23 EStG)',
+      id: 'sale', title: 'Private Verkäufe', perPerson: true, list: 'Verkauf', name: 'object', form: 'SO', hint: 'Immobilien innerhalb von zehn Jahren, Kryptowerte und andere Dinge innerhalb eines Jahres (§ 23 EStG). Die selbst bewohnte Immobilie gehört nicht hierher. Nach einer Trennung gilt das nur, wenn sie bis dahin selbst bewohnt war und der Verkauf Teil oder Folge der Scheidungsfolgenvereinbarung oder des Verfahrens vor dem Familiengericht ist (§ 23 Abs. 1 Satz 1 Nr. 1 Satz 4 EStG)',
       fields: [text('object', 'Was verkauft wurde', { once: true }), select('kind', 'Art', { property: 'Grundstück oder Wohnung', other: 'Kryptowerte, Gold, Kunst' }, { once: true }), date('bought', 'Gekauft am', { once: true }), date('sold', 'Verkauft am', { once: true }), money('price', 'Verkaufspreis'), money('cost', 'Kaufpreis, abzüglich Abschreibung'), money('expenses', 'Kosten des Verkaufs')],
     },
     {

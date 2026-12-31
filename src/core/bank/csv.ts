@@ -134,8 +134,11 @@ const mostColumns = 300
 /** Finds the header below the lines with account and period that many banks put on top. */
 export function readCsv(text: string): CsvTable {
   if (text.split('\n', 100_001).length > 100_000) throw new StatementError('Die Tabelle hat mehr als 100.000 Zeilen. Bitte in kürzeren Zeiträumen abrufen.')
-  const candidates = [';', ',', '\t'].map((separator) => {
-    const all = splitCsv(text, separator)
+  return tableIn([';', ',', '\t'].map((separator) => splitCsv(text, separator)))
+}
+/** The table in one of several ways to read a file, or in the rows of a sheet. */
+export function tableIn(readings: string[][][]): CsvTable {
+  const candidates = readings.map((all) => {
     const rows = all.some((r) => r.length > mostColumns) ? [] : all
     const index = rows.slice(0, 30).findIndex((r) => r.filter(Boolean).length >= 3 && words.date.some((w) => has(r, w)) && [...words.amount, ...words.debit, 'Brutto'].some((w) => has(r, w)))
     return { rows, index }
@@ -186,12 +189,13 @@ export function guessMapping({ header, rows }: CsvTable): { mapping: CsvMapping 
 /** Stable name of a file layout, so that a mapping is asked for only once. */
 export const csvSignature = (header: string[]): string => header.map(plain).join('|')
 
-/** Applies the mapping. Rows without a date or an amount are sums and remarks; they are skipped. */
+/** Applies the mapping. Rows without a date and an amount are sums and remarks; they are skipped. */
 export function parseCsv(table: CsvTable, mapping: CsvMapping, own: { iban: string | null; currency?: string } = { iban: null }): Statement {
   const places = new Map(table.header.map((name, i) => [name, i] as const).reverse())
   const at = (row: string[], column: string | undefined) => (column ? (row[places.get(column) ?? -1] ?? '').trim() : '')
   const lines: (StatementLine & { balance: number | null })[] = []
   let skipped = 0
+  const unread: string[] = []
   const currency = own.currency ?? 'EUR'
   const other: Record<string, number> = {}
   for (const row of table.rows) {
@@ -199,7 +203,11 @@ export function parseCsv(table: CsvTable, mapping: CsvMapping, own: { iban: stri
     const debit = parseAmount(at(row, mapping.debit), mapping.decimal)
     const credit = parseAmount(at(row, mapping.credit), mapping.decimal)
     let amount = mapping.amount ? parseAmount(at(row, mapping.amount), mapping.decimal) : credit || debit ? Math.abs(credit ?? 0) - Math.abs(debit ?? 0) : null
-    if (!date || !amount) continue
+    if (!date || !amount) {
+      // One without the other is a booking that cannot be read, unless it is a sum or a remark with nothing booked.
+      if (Boolean(date) !== Boolean(amount) && amount !== 0 && !/^(summe|gesamt|saldo|(end|anfangs)?(saldo|bestand)|(alter|neuer)? ?konto(stand|saldo)|total|uebertrag|übertrag)/i.test(row.find((c) => c.trim())?.trim() ?? '')) unread.push(row.map((c) => c.trim()).filter(Boolean).join(' ').slice(0, 80))
+      continue
+    }
     if (mapping.skip && mapping.skip.values.includes(at(row, mapping.skip.column))) {
       skipped++
       continue
@@ -246,5 +254,6 @@ export function parseCsv(table: CsvTable, mapping: CsvMapping, own: { iban: stri
     lines: lines.map(({ balance: _, ...line }) => line),
     pending: skipped,
     ...(Object.keys(other).length ? { other } : {}),
+    ...(unread.length ? { unread } : {}),
   }
 }

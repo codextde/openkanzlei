@@ -19,7 +19,7 @@ test('the cells of a workbook: shared and own texts, yes and no, gaps, empty row
   const shared = '<sst><si><t>Müller &amp; Söhne</t></si><si><r><t>zwei </t></r><r><t xml:space="preserve">Teile</t></r><rPh sb="0" eb="1"><t>stumm</t></rPh></si></sst>'
   const file = book({ 'A &lt;1&gt;': '<row r="1"><c r="A1" t="s"><v>0</v></c><c r="C1" s="1" t="s"><v>1</v></c><c r="D1"/></row><row r="2"/><row r="3"><c r="B3" t="b"><v>1</v></c><c t="inlineStr"><is><t>frei</t></is></c><c r="AA3"><v>1.5</v></c></row>', B: row }, { 'xl/sharedStrings.xml': shared })
   const [first, second] = readWorkbook(file)!
-  expect(first).toEqual({ name: 'A <1>', rows: [['Müller & Söhne', '', 'zwei Teile'], [], ['', 'ja', 'frei', ...Array(23).fill(''), '1.5']] })
+  expect(first).toEqual({ name: 'A <1>', rows: [['Müller & Söhne', '', 'zwei Teile'], [], ['', 'ja', 'frei', ...Array(23).fill(''), '1.5']], lines: [1, 2, 3] })
   expect(second!.rows).toEqual([['1']])
   expect(readWorkbook(file, 1)).toHaveLength(1)
   expect(readWorkbook(strToU8('Konto;Name'))).toBeNull()

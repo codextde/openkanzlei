@@ -9,6 +9,7 @@ import { getChart } from '../ledger/chart.ts'
 import type { Partner } from '../ledger/service.ts'
 import { openItems } from '../opos/service.ts'
 import { type BankAccount, bankAccounts, loneEntriesSql, specialAccounts } from './accounts.ts'
+import { firmMatches } from './firmRules.ts'
 import { foreignOpen, type Rate, rateOn, toEuro } from './rates.ts'
 import { isWage, paymentLines, paymentSql, taxKeysOf, toPayment } from './payments.ts'
 
@@ -30,10 +31,10 @@ export interface TransactionRow extends Omit<MatchLine, 'returned' | 'fx'> {
 }
 export const toTransaction = (row: Omit<TransactionRow, 'parts'> & { parts: string }): TransactionRow => readRow('Bankumsatz', row, (r) => ({ ...r, parts: json(r.parts, []) }))
 
-function payments(db: Db, client: Client, transit: string): MatchPayment[] {
+function payments(db: Db, client: Client, a: BankAccount, transit: string): MatchPayment[] {
   const rows = db.all<Parameters<typeof toPayment>[0] & { collective: number; transit: number }>(
-    `SELECT x.*, r.collective, r.transit FROM (${paymentSql} WHERE p.clientId = ? AND p.status = 'exported') x JOIN bankRuns r ON r.id = x.runId WHERE x.status = 'exported'`,
-    [client.id],
+    `SELECT x.*, r.collective, r.transit FROM (${paymentSql} WHERE p.clientId = ? AND p.status = 'exported') x JOIN bankRuns r ON r.id = x.runId WHERE x.status = 'exported' AND CASE WHEN x.abroad IS NULL THEN ? ELSE r.bankAccountId = ? END`,
+    [client.id, a.currency === 'EUR', a.id],
   )
   const groups = Map.groupBy(rows, (p) => (p.collective || p.purpose === 'salary' ? p.groupId! : `${p.id}`))
   return [...groups.values()].map((list) => {
@@ -41,8 +42,17 @@ function payments(db: Db, client: Client, transit: string): MatchPayment[] {
     const amount = sign * sum(list.map((p) => p.amount))
     const single = list.length === 1 ? list[0]! : null
     const lines = list[0]!.transit ? [{ amount, contra: transit, text: single && !isWage(single) ? `Überweisung ${single.name}`.slice(0, 60) : `Sammler ${list[0]!.groupId}` }] : paymentLines(db, client, list.map(toPayment))
-    return { ids: list.map((p) => p.id), endToEndId: single?.endToEndId ?? null, batchId: list[0]!.groupId, amount, date: list[0]!.date, lines }
+    return { ...(single?.abroad ? { fx: { currency: single.currency, amount }, name: single.name } : {}), ids: list.map((p) => p.id), endToEndId: single?.endToEndId ?? null, batchId: list[0]!.groupId, amount, date: list[0]!.date, lines }
   })
+}
+
+/** Collected money that goes back because we asked for it: the same bookings the other way round. */
+function reversals(db: Db, client: Client): MatchPayment[] {
+  const rows = db.all<Parameters<typeof toPayment>[0] & { messageId: string }>(`SELECT x.*, r.messageId FROM (${paymentSql} WHERE p.clientId = ? AND p.recallId IS NOT NULL) x JOIN bankRecalls r ON r.id = x.recallId WHERE r.kind = 'reversal' AND r.documentId IS NOT NULL AND r.transactionId IS NULL`, [client.id])
+  return [...Map.groupBy(rows, (r) => r.recallId!).values()].map((list) => ({
+    ids: list.map((p) => p.id), endToEndId: list.length === 1 ? list[0]!.endToEndId : null, batchId: `${list[0]!.messageId}-1`, amount: -sum(list.map((p) => p.amount)), date: list[0]!.date,
+    lines: paymentLines(db, client, list.map(toPayment)).map(({ itemId: _, settles: __, ...l }) => ({ ...l, amount: -l.amount, text: `Storno ${l.text ?? ''}`.slice(0, 60) })),
+  }))
 }
 
 /** A line in euro. On an account in another currency it takes the rate of its day; without one there is no value yet. */
@@ -63,8 +73,10 @@ export function matchContext(db: Db, client: Client, a: BankAccount, from: strin
     items: items.map((i) => ({ entryId: i.entryId, account: i.account, partnerId: i.partnerId, name: i.name, kind: i.kind, date: i.date, doc1: i.doc1, open: i.open, documentId: i.documentId, taxKey: keys.get(i.entryId) ?? null, fx: inFx.get(i.entryId) ?? null })),
     partners: db.all<Partner>('SELECT id, account, name, iban, kind, discountDays, discountPercent FROM partners WHERE clientId = ?', [client.id]),
     rules: db.all<MatchRule>('SELECT * FROM bankRules WHERE clientId = ? AND active = 1', [client.id]),
+    firmRules: firmMatches(db, client),
     own: bankAccounts(db, client.id).filter((o) => o.id !== a.id && o.iban).map((o) => ({ iban: o.iban!, name: o.name })),
-    payments: euro ? payments(db, client, nr.transit) : [],
+    payments: payments(db, client, a, nr.transit),
+    reversals: euro ? reversals(db, client) : [],
     entries: db.all<MatchEntry>(loneEntriesSql, { clientId: client.id, nr: a.account, currency: a.currency, from: addDays(from, -7), to: addDays(to, 7) }),
     rate: (currency, date) => rateOn(db, currency, date)?.rate ?? null,
     transfers: euro || !a.iban ? [] : db.all<{ iban: string; date: string; amount: number }>("SELECT b.iban, t.date, t.amount FROM bankTransactions t JOIN bankAccounts b ON b.id = t.bankAccountId WHERE t.clientId = ? AND t.iban = ? AND b.currency = 'EUR' AND b.iban IS NOT NULL AND t.date BETWEEN ? AND ?", [client.id, a.iban, addDays(from, -7), addDays(to, 7)]),
@@ -96,7 +108,7 @@ export function proposalsFor(db: Db, client: Client, a: BankAccount, list: Trans
     return all
   }
   // Money of others: what is booked already is found, everything else waits on the account for it.
-  const booked = proposeAll(lines, { ...context, items: [], partners: [], rules: [], own: [], payments: [], past: [] })
+  const booked = proposeAll(lines, { ...context, items: [], partners: [], rules: [], firmRules: [], own: [], payments: [], past: [] })
   const { trust } = specialAccounts(db, client)
   return new Map(lines.map((t) => {
     const hit = booked.get(t.id)

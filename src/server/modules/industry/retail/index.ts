@@ -9,6 +9,7 @@ import { type Client, client, type ClientCtx, zCents, zDate, zId, zMonth } from 
 import { fiscalYear } from '../../clients/index.ts'
 import { requirePack } from '../store.ts'
 import type { PackServer } from '../types.ts'
+import { thresholdWaiver } from '../../vat/service.ts'
 import { checks } from './checks.ts'
 import { demo } from './demo.ts'
 import { retailRoutes } from './output.ts'
@@ -25,7 +26,7 @@ export const retail = {
     retailSettings: client('rewe:read', {}, (c) => {
       const { db, client: me } = on(c)
       const categories = db.all<{ category: string }>("SELECT DISTINCT category FROM articles WHERE clientId = ? AND stock = 1 AND category IS NOT NULL AND category <> '' ORDER BY category", [me.id]).map((r) => r.category)
-      return { settings: shopOf(db, me), roles: retailRoles, platforms, trades: retailTrades, tradeSource, categories, feeFacts }
+      return { settings: shopOf(db, me), waiver: thresholdWaiver(db, me), roles: retailRoles, platforms, trades: retailTrades, tradeSource, categories, feeFacts }
     }),
     retailSaveSettings: client('rewe:write', { settings: zSettings }, (c, i) => {
       const { db, client: me } = on(c)

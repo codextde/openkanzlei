@@ -194,6 +194,8 @@ export interface Module {
   routes?: Record<string, (c: RouteCtx) => Response | Promise<Response>>
   /** Same without a session, e.g. webhooks. */
   publicRoutes?: Record<string, (c: { db: Db; params: Record<string, string>; url: URL; req: Request }) => Response | Promise<Response>>
+  /** What a public page of the web app carries in its head for readers that run no script, by its path. HTML, so the module escapes it. */
+  heads?: Record<string, (c: { db: Db; params: Record<string, string> }) => string | null>
   jobs?: Job[]
   /** Runs once with every start, after the migrations. */
   ready?: (db: Db) => void

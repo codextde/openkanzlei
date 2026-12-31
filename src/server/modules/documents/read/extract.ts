@@ -9,7 +9,7 @@ import type { Book, BookWish } from './book.ts'
 import type { Seen, Upload } from '../../bank/look.ts'
 import type { Incoming, Looked } from '../../exchange/look.ts'
 import type { Context } from './heuristics.ts'
-import type { ListInput, ListKind, ListResult, Portion } from './lists.ts'
+import type { ListInput, ListKind, ListResult, Portion, Wish } from './lists.ts'
 import type { PdfCheck, ReceivedMessage } from './message.ts'
 import type { Paper, Rulings } from './paper.ts'
 import { type Extract, ReadError, type Reading } from './types.ts'
@@ -23,6 +23,8 @@ export interface Quotable {
 
 const timeLimit = 180_000
 const idleLimit = 120_000
+/** How much the program may grow while a file is read. One page scanned with 600 dpi takes 670 MB with the recognition. */
+const memoryLimit = 900 * 1024 * 1024
 
 /** What the thread can do with a file. Files come from strangers: nothing of them is taken apart in the server's own thread. */
 export interface Tasks {
@@ -46,8 +48,8 @@ export interface Tasks {
   list: { input: { kind: ListKind; input: ListInput<ListKind> }; result: ListResult<ListKind> }
   /** The books of another program: files and archives, with the tables found in them. */
   upload: { input: Incoming[]; result: Looked }
-  /** Bank statements, some files at a time; null for the next ones of the same upload. */
-  statements: { input: Upload | null; result: Portion }
+  /** Bank statements, some files at a time. */
+  statements: { input: Wish; result: Portion }
   /** Whether a court takes the PDF. */
   filing: { input: undefined; result: PdfCheck }
   /** What the file says, ready for the document. */
@@ -75,7 +77,7 @@ class Thread {
   #queue: Job[] = []
   #now: Job | null = null
   #timer: ReturnType<typeof setTimeout> | undefined
-  #turn: Promise<void> = Promise.resolve()
+  #watch: ReturnType<typeof setInterval> | undefined
 
   constructor(readonly limit = timeLimit) {}
 
@@ -85,17 +87,10 @@ class Thread {
       this.#next()
     })
   }
-  /** For work of several orders: resolves when it is our turn, with what ends it. */
-  async turn(): Promise<() => void> {
-    const before = this.#turn
-    const { promise, resolve } = Promise.withResolvers<void>()
-    this.#turn = promise
-    await before
-    return resolve
-  }
   #next() {
     if (this.#now) return
     clearTimeout(this.#timer)
+    clearInterval(this.#watch)
     this.#now = this.#queue.shift() ?? null
     if (!this.#now) {
       // The recognition keeps a few hundred megabytes; give them back when nothing comes in.
@@ -103,6 +98,9 @@ class Thread {
       return
     }
     this.#timer = setTimeout(() => this.#stop('Das Lesen hat zu lange gedauert.'), this.limit)
+    // The thread shares the memory of the server, and a small file can be made to fill it.
+    const before = process.memoryUsage.rss()
+    this.#watch = setInterval(() => process.memoryUsage.rss() - before > memoryLimit && this.#stop('Die Datei braucht zu viel Speicher zum Lesen. Bitte teilen oder in kleinerer Auflösung speichern.'), 40)
     this.#start().postMessage({ ...this.#now.order, bytes: this.#now.order.bytes.slice() })
   }
   #done(finish: (job: Job) => void) {
@@ -140,8 +138,11 @@ const listing = new Thread(30_000)
 const opening = new Thread(30_000)
 /** Ten years of books in one archive may take their time. */
 const moving = new Thread(120_000)
-/** The time is for some megabytes of statements, not for the whole upload. Who reads those of the day does not wait behind an archive. */
-const banking = { day: new Thread(60_000), archive: new Thread(60_000) }
+/** The time is for some megabytes of statements, not for the whole upload; a scan may take most of it. Who reads those of the day does not wait behind an archive. */
+const banking = { day: new Thread(120_000), archive: new Thread(60_000) }
+/** For all files of an upload together. */
+const uploadLimit = { day: 180_000, archive: 900_000 }
+let uploads = 0
 
 export const extract = (bytes: Uint8Array, mime: string): Promise<Extract> => viewing.run({ task: 'extract', bytes, mime, input: undefined })
 export const readLong = (bytes: Uint8Array): Promise<string> => reading.run({ task: 'long', bytes, mime: 'application/pdf', input: undefined })
@@ -156,18 +157,37 @@ export const readList = <K extends ListKind>(bytes: Uint8Array, kind: K, ...[inp
 export const openSealed = (bytes: Uint8Array, input: ListInput<'sealed'>): Promise<ListResult<'sealed'>> => (opening.run({ task: 'list', bytes, mime: '', input: { kind: 'sealed', input } }) as Promise<ListResult<'sealed'>>).catch(refused)
 export const readReply = (bytes: Uint8Array, type: string): Promise<ListResult<'reply'>> => (opening.run({ task: 'list', bytes, mime: '', input: { kind: 'reply', input: type } }) as Promise<ListResult<'reply'>>).catch(refused)
 export const readUpload = (files: Incoming[]): Promise<Looked> => moving.run({ task: 'upload', bytes: new Uint8Array(), mime: '', input: files }).catch(refused)
-/** The files of an upload of statements, each as soon as it is read. */
+/** The files of an upload of statements, each as soon as it is read. Uploads take turns, and one bad file costs only itself. */
 export async function* readStatements(upload: Upload): AsyncGenerator<Seen> {
-  const thread = upload.tables ? banking.day : banking.archive
-  const done = await thread.turn()
+  const kind = upload.tables ? 'day' : 'archive'
+  const id = ++uploads
+  const ask = (wish: Omit<Wish, 'id'>) => banking[kind].run({ task: 'statements', bytes: new Uint8Array(), mime: '', input: { id, ...wish } })
+  const failed = (skip: number, error: string): Seen => ({ name: (upload.files[skip] ?? upload.files.at(-1)!).name, bytes: new Uint8Array(), sha: '', content: { error } })
+  let [skip, spent, more] = [0, 0, true]
+  let next: Omit<Wish, 'id'> = { upload }
   try {
-    for (let [input, more]: [Upload | null, boolean] = [upload, true]; more; input = null) {
-      const portion: Portion = await thread.run({ task: 'statements', bytes: new Uint8Array(), mime: '', input }).catch(refused)
-      yield* portion.files
-      more = portion.more
+    while (more) {
+      if (spent > uploadLimit[kind]) {
+        yield failed(skip, 'Das Lesen hat zu lange gedauert. Was fehlt, bitte in einer kleineren Datei noch einmal einlesen.')
+        return
+      }
+      const start = performance.now()
+      try {
+        const portion = await ask(next)
+        yield* portion.files
+        skip += portion.files.length
+        spent += portion.ms
+        more = portion.more
+        next = portion.lost ? { upload, skip } : {}
+      } catch (error) {
+        if (!(error instanceof ReadError)) throw error
+        spent += performance.now() - start
+        if (next.one) yield failed(skip++, error.message)
+        next = { upload, skip, one: !next.one }
+      }
     }
   } finally {
-    done()
+    if (more) void ask({ end: true }).catch(() => {})
   }
 }
 const refused = (error: unknown): never => {

@@ -1,5 +1,5 @@
 import { beforeAll, expect, test } from 'bun:test'
-import { managementCosts, type PropertyInput, splitPrice } from '../../src/core/assets/priceSplit.ts'
+import { managementCosts, type PropertyInput, splitPrice, splitRule } from '../../src/core/assets/priceSplit.ts'
 import { fiscalYearAt } from '../../src/server/modules/clients/index.ts'
 import { post } from '../../src/server/modules/ledger/service.ts'
 import { testClient, type World, world } from '../helpers.ts'
@@ -42,6 +42,12 @@ test('ImmoWertV: at least 30 % of the life is left, a proven one counts as it is
 
 test('land that is worth more than the whole has no split', () => {
   expect(() => splitPrice({ ...flat, share: [1, 1] })).toThrow('Bodenwert')
+})
+
+test('§ 6f Abs. 3 EStG: for contracts after 22 December 2026 only an expert who has seen the place can prove another split', () => {
+  expect(splitRule('2026-12-22')).toContain('BFH vom 10.10.2000')
+  expect(splitRule('2026-12-23')).toContain('§ 6f Abs. 1 EStG')
+  expect(splitRule('2026-12-23')).toContain('Besichtigung')
 })
 
 test('the split becomes two cards, and the purchase posting is divided with them', async () => {

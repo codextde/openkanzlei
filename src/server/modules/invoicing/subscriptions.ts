@@ -6,7 +6,7 @@ import { Failures } from '../../jobs.ts'
 import { mailReady } from '../../mail.ts'
 import { AppError, type Client, zDate } from '../../module.ts'
 import { readRows } from '../../rows.ts'
-import { type DocInput, getDoc, getPartner, saveDraft, totalsOf, zDoc } from './docs.ts'
+import { type DocInput, getDoc, getPartner, saveDraft, totalsOf, waiverProblem, zDoc } from './docs.ts'
 import { finalize, mailFor, sendDoc } from './finish.ts'
 
 export interface Subscription {
@@ -88,6 +88,9 @@ export async function runSubscription(db: Db, client: Client, s: Subscription, u
   })
   if (s.mode === 'draft') return id
   try {
+    // Nobody looks at this invoice before it goes out. What was chosen for the customer on purpose stays.
+    const problem = waiverProblem(db, client, getDoc(db, client.id, id))
+    if (problem && input.taxCase !== db.value<string>('SELECT taxCase FROM salesCustomers WHERE partnerId = ?', [input.partnerId])) throw new AppError(`${problem} Die Rechnung bleibt deshalb ein Entwurf. Ändern Sie hier die Umsatzsteuer, oder legen Sie beim Kunden unter „Umsatzsteuer“ fest, dass es so bleibt.`)
     await finalize(db, client, id, userId)
     if (s.mode === 'send') {
       if (!mailReady(db)) throw new AppError('Es ist kein Postausgang eingerichtet. Die Rechnung ist fertig, aber nicht versendet.')

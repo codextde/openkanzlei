@@ -1,5 +1,6 @@
 /** The readers of strangers' files outside the library, for patterns.ts: each gets the text at the place where its patterns look. */
 import { zipSync } from 'fflate'
+import { createMasker } from '../../../src/core/assistant/mask.ts'
 import { parseCamt } from '../../../src/core/bank/camt.ts'
 import * as bankCsv from '../../../src/core/bank/csv.ts'
 import { parseMt940 } from '../../../src/core/bank/mt940.ts'
@@ -46,7 +47,7 @@ import { readSellers } from '../../../src/core/tax/reliefs/platform.ts'
 import { readWorkbook } from '../../../src/core/xlsxRead.ts'
 import { readLifeTable } from '../../../src/server/modules/assets/lifeTables.ts'
 import { readAnswer as readBankAnswer, readBankKeys } from '../../../src/server/modules/bank/ebics/protocol.ts'
-import { parseMail, typeOf } from '../../../src/server/modules/documents/mime.ts'
+import { addressesIn, mailHead, parseMail, typeOf } from '../../../src/server/modules/documents/mime.ts'
 import { parseMsg } from '../../../src/server/modules/documents/msg.ts'
 import { readText } from '../../../src/server/modules/documents/read/heuristics.ts'
 import { lookThrough } from '../../../src/server/modules/exchange/look.ts'
@@ -113,5 +114,6 @@ export const readers: Record<string, Reader> = {
   ...xml('parseEInvoice', parseEInvoice, (s) => `<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"><ID>${s}</ID>${s}</Invoice>`), ...xml('validate', validate, (s) => `<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"><ID>${s}</ID>${s}</Invoice>`),
   'parseMail': (s) => parseMail(bytes(s)), 'parseMail, subject': (s) => parseMail(bytes(`Subject: ${s}\nFrom: ${s}\n\nx`)), 'parseMail, type': (s) => parseMail(bytes(`Content-Type: multipart/mixed; ${s}\n\nx`)), 'parseMail, name': (s) => parseMail(bytes(`Content-Type: application/pdf; name="${s}"\nContent-Disposition: attachment; filename*0="${s}"\nContent-Transfer-Encoding: base64\n\n${s}`)), 'parseMail, quoted': (s) => parseMail(bytes(`Content-Type: text/html\nContent-Transfer-Encoding: quoted-printable\n\n${s}`)),
   'parseMail, parts': (s) => parseMail(bytes(`Content-Type: multipart/mixed; boundary="x"\n\n--x\n${s}\n--x--`)), 'parseMail, boundary': (s) => parseMail(bytes(`Content-Type: multipart/mixed; boundary="${s.slice(0, 5)}"\n\n${s}`)),
+  'mailHead, addresses': (s) => mailHead(bytes(`From: ${s}\nTo: ${s}\nCc: "${s}\n\n`)), 'mailHead, the rest': (s) => mailHead(bytes(`Message-ID: ${s}\nSubject: ${s}\nDate: ${s}\nSensitivity: ${s}\n\n`)), addressesIn, 'hide, before a text goes to the assistant': (s) => createMasker([]).hide(s),
   'parseMsg': (s) => parseMsg(Uint8Array.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1, ...bytes(s)])), 'typeOf': (s) => typeOf('a.txt', bytes(s)), 'typeOf, name': (s) => typeOf(s, bytes('x')),
 }

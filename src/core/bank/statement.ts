@@ -42,7 +42,7 @@ export interface StatementLine {
 }
 
 export interface Statement {
-  format: 'camt.052' | 'camt.053' | 'camt.054' | 'mt940' | 'csv'
+  format: 'camt.052' | 'camt.053' | 'camt.054' | 'mt940' | 'csv' | 'pdf'
   iban: string | null
   bic: string | null
   /** Account as the file writes it, when it has no IBAN. */
@@ -58,6 +58,8 @@ export interface Statement {
   pending: number
   /** Rows of a table in other currencies than the account, by currency; they are left out too. */
   other?: Record<string, number>
+  /** Rows of a table with a day or an amount, but not both. */
+  unread?: string[]
 }
 
 export class StatementError extends Error {}

@@ -4,20 +4,21 @@ import { retail as pack } from '../../../../core/industry/packs/retail.ts'
 import { feeTaxOn } from '../../../../core/industry/retail/feeTax.ts'
 import { type Platform, platforms, type SettlementRow } from '../../../../core/industry/retail/types.ts'
 import { formatEuro, sum } from '../../../../core/money.ts'
-import { ossCountry } from '../../../../core/vat/oss.ts'
+import { thresholdLaw } from '../../../../core/vat/oss.ts'
 import { type Db, json } from '../../../db.ts'
 import type { Client } from '../../../module.ts'
 import type { FiscalYear } from '../../clients/index.ts'
 import { balances } from '../../ledger/service.ts'
-import { settlementsOf } from './settlements.ts'
+import { euSale, settlementsOf, waivedSales } from './settlements.ts'
 import { type Shop, shopOf } from './settings.ts'
 
 /** Net sales to consumers in other EU countries out of the settlements of a calendar year. */
-function euSales(db: Db, clientId: number, shop: Shop, year: string): number {
+function euSales(db: Db, clientId: number, shop: Shop, year: string): { row: SettlementRow; net: number }[] {
   const rows = db.all<{ rows: string }>('SELECT rows FROM retailSettlements WHERE clientId = ? AND end >= ? AND start <= ?', [clientId, `${year}-01-01`, `${year}-12-31`]).flatMap((s) => json<SettlementRow[]>(s.rows, []))
-  const eu = rows.filter((r) => (r.type === 'sale' || r.type === 'refund') && !r.marketTax && r.date.startsWith(year) && r.country && r.country !== 'DE' && ossCountry(r.country))
-  return Math.round(sum(eu.map((r) => (r.amount * 100) / (100 + (r.rate ?? shop.rate)))))
+  return rows.filter((r) => euSale(r) && r.date.startsWith(year)).map((row) => ({ row, net: (row.amount * 100) / (100 + (row.rate ?? shop.rate)) }))
 }
+
+const totalOf = (list: { net: number }[]) => Math.round(sum(list.map((s) => s.net)))
 
 export function checks(db: Db, client: Client, fy: FiscalYear): Check[] {
   const shop = shopOf(db, client)
@@ -40,8 +41,16 @@ export function checks(db: Db, client: Client, fy: FiscalYear): Check[] {
   if (shop.oss === false && client.vatMethod !== 'none') {
     const year = fy.end.slice(0, 4)
     const limit = rateAt(pack.rates!, 'euThreshold', fy.end)
-    const net = euSales(db, client.id, shop, year)
-    if (net > limit) result.push({ id: 'eu', tone: 'bad', tab: 'abrechnungen', title: 'Verkäufe in andere EU-Länder über der Schwelle', text: `${formatEuro(net)} netto in ${year}, erlaubt sind ${formatEuro(limit)}. Darüber gilt die Steuer des Ziellandes (§ 3c Abs. 4 UStG).` })
+    const { waived } = waivedSales(db, client)
+    const last = String(Number(year) - 1)
+    const now = euSales(db, client.id, shop, year)
+    const net = totalOf(now)
+    const before = totalOf(euSales(db, client.id, shop, last))
+    // Only the sales the registration does not cover carry German tax.
+    if ((net > limit || before > limit) && now.some((s) => !waived(s.row))) {
+      const [amount, when, then] = net > limit ? [net, year, 'Darüber gilt'] : [before, last, `Deshalb gilt ${year} vom ersten Verkauf an`]
+      result.push({ id: 'eu', tone: 'bad', tab: 'abrechnungen', title: 'Verkäufe in andere EU-Länder über der Schwelle', text: `${formatEuro(amount)} netto in ${when}, erlaubt sind ${formatEuro(limit)}. ${then} die Steuer des Ziellandes (${thresholdLaw(fy.end)}).` })
+    }
   }
   return result
 }

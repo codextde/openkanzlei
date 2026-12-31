@@ -58,7 +58,12 @@ export async function exportPlan(c: Ctx, client: Client): Promise<Plan> {
   const all = await clientTables(db)
   // Papers limited to a few people stay out for everybody else, with everything written about them.
   const hidden = `SELECT d.id FROM documents d WHERE d.clientId = $clientId AND NOT ${openTo(user.id)}`
-  const tables = (outside ? outsideView(all, mine) : all).map((t) => (t.table === 'documents' ? { ...t, where: `(${t.where}) AND id NOT IN (${hidden})` } : t.table.startsWith('document') && t.columns.includes('documentId') ? { ...t, where: `(${t.where}) AND documentId NOT IN (${hidden})` } : t))
+  const tables = (outside ? outsideView(all, mine) : all).map((t) => {
+    if (t.table === 'documents') return { ...t, where: `(${t.where}) AND id NOT IN (${hidden})` }
+    // The same for a mail somebody keeps to themselves.
+    if (t.table === 'clientMails') return { ...t, where: `(${t.where}) AND (private = 0 OR userId = $userId) AND (documentId IS NULL OR documentId NOT IN (${hidden}))` }
+    return t.table.startsWith('document') && t.columns.includes('documentId') ? { ...t, where: `(${t.where}) AND documentId NOT IN (${hidden})` } : t
+  })
   const params = { clientId: client.id, areas: JSON.stringify(mine), userId: user.id }
   if (outside) checkJson(db, 'Dokument', 'documents', 'data', 'clientId = $clientId', { clientId: client.id })
   const documents = outside && !mine.includes('belege') ? [] : db.all<DocumentRow>(`SELECT * FROM documents d WHERE clientId = $clientId AND deletedAt IS NULL AND ${outside ? `(${sightSql(c, client.id)} OR ${ownPapers(c, client.id, all, mine)})` : openTo(user.id)} ORDER BY id`, params)

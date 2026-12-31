@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { UserPlus } from 'lucide-react'
+import type { Permissions } from '~/server/module.ts'
 import { api, type Out } from '../../api.ts'
 import { useAdmin, useClient } from '../../context.tsx'
 import { Badge, Button, Callout, Card, Combobox, Dialog, Field, NumberInput, Segmented, Sheet, Switch, Table } from '../../kit/index.ts'
 import { when } from '../portal/parts.tsx'
+import { GroupsCard } from '../portal/PeopleGroups.tsx'
 import { type Invited, InviteDialog, waitingText } from './InviteDialog.tsx'
-import { allAreas, clientAreas, clientPresets, describe, PermsEditor, Presets, staffPresets } from './PermsEditor.tsx'
+import { allAreas, beyond, clientAreas, clientPresets, describe, PermsEditor, Presets, staffPresets } from './PermsEditor.tsx'
 
 type Row = Out<'clients', 'access'>[number]
 
@@ -28,13 +30,14 @@ export function ClientAccess() {
           { key: 'name', label: 'Name', render: (r) => <span className="block py-1.5"><span className="block font-medium">{r.name}</span><span className="block text-sm text-muted">{r.email}</span></span> },
           { key: 'kind', label: 'Seite', width: 110, render: (r) => (r.kind === 'staff' ? 'Kanzlei' : <Badge tone="accent">Mandant</Badge>) },
           { key: 'levels', label: 'Rechte', wide: true, sortable: false, render: (r) => <span className="block py-1.5 text-sm text-muted">{own(r) ? 'alles, als Kanzleileitung' : `${describe(r.levels)}${r.kind === 'client' && r.approve ? '; darf freigeben' : ''}`}</span> },
-          { key: 'own', label: '', width: 130, wide: true, render: (r) => r.kind === 'staff' && r.own && Object.keys(r.own).length > 0 && <Badge>abweichend</Badge> },
+          { key: 'own', label: '', width: 130, wide: true, render: (r) => (r.groupName ? <Badge>{r.groupName}</Badge> : r.kind === 'staff' && r.own && Object.keys(r.own).length > 0 && <Badge>abweichend</Badge>) },
           { key: 'lastLogin', label: 'Zuletzt da', width: 110, wide: true, render: (r) => when(r.lastLogin) || 'nie' },
         ]} />
       </Card>
       <Card title="Der Mandant verwaltet selbst">
         <div className="flex flex-wrap items-center justify-between gap-3"><span>Wie viele Zugänge darf er höchstens haben?<span className="block text-sm text-muted">Einladen kann nur, wer die Zugänge des Unternehmens verwaltet, und nur mit eigenen Rechten. 0: Nur Sie laden ein.</span></span><span className="w-24"><NumberInput digits={0} aria-label="Zugänge" value={client.seats} onChange={(seats) => seats !== null && seats !== client.seats && setSeats.mutate({ clientId: client.id, seats })} /></span></div>
       </Card>
+      {admin && <ClientGroups />}
       <Card title="Freigaben durch den Mandanten">
         <div className="flex flex-wrap items-center justify-between gap-3"><span>Wie viele Personen müssen zustimmen?</span><Segmented label="Personen" value={String(needed)} onChange={(v) => setNeeded.mutate({ clientId: client.id, needed: Number(v) })} items={['1', '2', '3'].map((n) => ({ value: n, label: n }))} /></div>
       </Card>
@@ -46,7 +49,13 @@ export function ClientAccess() {
   )
 }
 
-function EditAccess({ person, staff, start, onInvite, onClose }: { person: Pick<Row, 'id' | 'name' | 'email'>; staff: boolean; start: Pick<Row, 'own' | 'approve' | 'manage'> | null; onInvite: (i: Invited) => void; onClose: () => void }) {
+function ClientGroups() {
+  const client = useClient()
+  const { data } = api.portal.people.use({ clientId: client.id })
+  return data && data.rows.length > 0 ? <GroupsCard people={data} /> : null
+}
+
+function EditAccess({ person, staff, start, onInvite, onClose }: { person: Pick<Row, 'id' | 'name' | 'email'>; staff: boolean; start: Pick<Row, 'own' | 'approve' | 'manage' | 'groupName'> | null; onInvite: (i: Invited) => void; onClose: () => void }) {
   const client = useClient()
   const [perms, setPerms] = useState(start?.own ?? (staff ? {} : clientPresets[0]!.perms))
   const [approve, setApprove] = useState(start?.approve ?? true)
@@ -61,14 +70,26 @@ function EditAccess({ person, staff, start, onInvite, onClose }: { person: Pick<
       <Button look="primary" busy={save.isPending} onClick={() => save.mutate({ userId, clientId: client.id, access: { perms, approve, manage } })}>Speichern</Button>
     </>}>
       <div className="grid gap-3">
+        {start?.groupName && <Callout>Diese Person ist in der Gruppe „{start.groupName}“. Andere Rechte nehmen sie heraus.</Callout>}
         <Presets items={staff ? staffPresets : clientPresets} onPick={(p) => (setPerms(p.perms), !staff && (setApprove(p.approve ?? false), setManage(p.manage ?? false)))} />
         <PermsEditor perms={perms} onChange={setPerms} areas={areas} />
         {staff && <Callout>Hier gewählte Bereiche gelten nur bei diesem Mandanten und gehen den allgemeinen Rechten der Person vor.</Callout>}
         {!staff && <Switch checked={approve} onChange={setApprove} label="Darf freigeben" />}
         {!staff && <Switch checked={manage} onChange={setManage} label="Verwaltet die Zugänge des Unternehmens" />}
+        {!staff && (manage || start?.manage) && <StrongerGroups perms={perms} approve={approve} />}
       </div>
     </Sheet>
   )
+}
+
+/** Taking a right from the administrator of a client takes it from nobody in the groups. */
+function StrongerGroups({ perms, approve }: { perms: Permissions; approve: boolean }) {
+  const { data } = api.portal.people.use({ clientId: useClient().id })
+  return data?.groups.map((g) => {
+    const more = beyond(g.perms, perms)
+    const rights = [...(Object.keys(more).length ? [describe(more)] : []), ...(g.approve && !approve ? ['darf freigeben'] : [])]
+    return rights.length > 0 && <Callout key={g.id} tone="warn">Die Gruppe „{g.name}“ hat weiter mehr Rechte als diese Person: {rights.join('; ')}.</Callout>
+  })
 }
 
 function AddAccess({ taken, onInvite, onClose }: { taken: Row[]; onInvite: (i: Invited) => void; onClose: () => void }) {

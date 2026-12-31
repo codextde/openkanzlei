@@ -5,11 +5,16 @@ export const foundationRoles = { '': 'keine', founder: 'Treugeber oder Stifter',
 /** § 19 Abs. 3 Satz 2 GwG. */
 export const fictionReasons = { '': 'Bitte wählen', none: 'Es gibt niemanden mit mehr als 25 % oder vergleichbarer Kontrolle', unknown: 'Trotz umfassender Prüfung nicht zu ermitteln' } as const
 
+/** § 59 Abs. 16 GwG: until then the place of birth may be reported, from then on it has to be. */
+const birthPlaceFrom = '2027-07-10'
+
 export interface OwnerPerson {
   id: string
   first: string
   name: string
   birthDate: IsoDate | null
+  /** Not in what was saved before the law asked for it. */
+  birthPlace?: string
   city: string
   country: string
   nationalities: string[]
@@ -36,7 +41,7 @@ export interface OwnerReport {
   holders: OwnerHolder[]
   why: keyof typeof fictionReasons
 }
-export const emptyPerson = (id: string): OwnerPerson => ({ id, first: '', name: '', birthDate: null, city: '', country: 'DE', nationalities: [], capital: 0, votes: null, control: '', manager: false, role: '' })
+export const emptyPerson = (id: string): OwnerPerson => ({ id, first: '', name: '', birthDate: null, birthPlace: '', city: '', country: 'DE', nationalities: [], capital: 0, votes: null, control: '', manager: false, role: '' })
 export const emptyHolder = (id: string): OwnerHolder => ({ id, name: '', capital: 0, votes: null, by: '' })
 export const emptyOwners = (): OwnerReport => ({ persons: [], holders: [], why: '' })
 
@@ -64,12 +69,12 @@ export function beneficialOwners(o: OwnerReport, foundation: boolean): Beneficia
   return real.length ? real : o.persons.filter((p) => p.manager).map((person) => ({ person, grounds: ['Gesetzlicher Vertreter, geschäftsführender Gesellschafter oder Partner'], fictive: true }))
 }
 
-export function ownerProblems(o: OwnerReport, foundation: boolean): string[] {
+export function ownerProblems(o: OwnerReport, foundation: boolean, today: IsoDate): string[] {
   const found = beneficialOwners(o, foundation)
   const out = foundation ? [] : o.holders.filter((h) => !h.by && Math.max(h.capital, h.votes ?? 0) > 25).map((h) => `${h.name || 'Gesellschaft'}: Wer sie beherrscht`)
   if (!found.length) out.push(foundation ? 'Personen mit einer Funktion in der Stiftung' : 'Ein wirtschaftlich Berechtigter oder ein gesetzlicher Vertreter')
   for (const { person: p } of found) {
-    const missing = [!p.first && 'Vorname', !p.name && 'Name', !p.birthDate && 'Geburtsdatum', !p.city && 'Wohnort', !p.nationalities.length && 'Staatsangehörigkeiten'].filter(Boolean)
+    const missing = [!p.first && 'Vorname', !p.name && 'Name', !p.birthDate && 'Geburtsdatum', today >= birthPlaceFrom && !p.birthPlace && 'Geburtsort', !p.city && 'Wohnort', !p.nationalities.length && 'Staatsangehörigkeiten'].filter(Boolean)
     if (missing.length) out.push(`${[p.first, p.name].filter(Boolean).join(' ') || 'Ohne Namen'}: ${missing.join(', ')}`)
   }
   if (found[0]?.fictive && !o.why) out.push('Warum niemand sonst wirtschaftlich berechtigt ist')

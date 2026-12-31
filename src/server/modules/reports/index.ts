@@ -13,6 +13,7 @@ import { planFor } from '../costing/service.ts'
 import { getDocument, readDocument } from '../files/service.ts'
 import { chartKey } from '../ledger/chart.ts'
 import { shareWithClient } from '../portal/service.ts'
+import { keepSent } from '../practice/mails.ts'
 import { type FirmProfile, getSetting } from '../system/settings.ts'
 import { demo } from './demo.ts'
 import { clientOverview, clientStatuses, type FirmFigures } from './overview.ts'
@@ -63,7 +64,7 @@ const firmName = (c: Pick<Ctx, 'db'>) => getSetting<FirmProfile>(c.db, 'firm', {
 
 async function mailRun(c: Ctx, owner: Client, run: ReportRun, to: string): Promise<void> {
   const doc = getDocument(c.db, owner.id, run.documentId)
-  await sendMail(c.db, { to, subject: `${run.title}, ${owner.name}`, text: mailText(owner, run, firmName(c)), attachments: [{ name: doc.name, mime: doc.mime, bytes: readDocument(c.db, doc) }] })
+  await sendMail(c.db, { to, subject: `${run.title}, ${owner.name}`, text: mailText(owner, run, firmName(c)), attachments: [{ name: doc.name, mime: doc.mime, bytes: readDocument(c.db, doc) }], sent: (message) => keepSent(c.db, message, { clientId: owner.id, to, userId: c.user.id, documentId: run.documentId }) })
   c.db.tx(() => {
     c.db.update('reportRuns', run.id, { sentTo: to, sentAt: new Date().toISOString() })
     writeAudit(c.db, c.user.id, owner.id, 'mail', 'reportRun', run.id, { to })

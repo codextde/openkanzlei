@@ -4,6 +4,7 @@ import type { InRow } from './datevBookings.ts'
 import { type BalanceField, type BookingField, knownWords, type Mapping, norm } from './tableWords.ts'
 import { keyIn } from './taxKeyBridge.ts'
 import { guessSeparator, readCsv } from './text.ts'
+import { readWorkbook } from '../xlsxRead.ts'
 
 /** Tables from other programs: finds the heading, guesses the columns by their names, and the user corrects the rest. */
 
@@ -14,11 +15,18 @@ export interface CsvSheet {
   lines: number[]
 }
 
-/** Heading row = the first line in which at least two cells are known names. */
 export function readSheet(text: string): CsvSheet | null {
-  const separator = guessSeparator(text)
   const lines: number[] = []
-  const rows = readCsv(text, separator, lines)
+  const rows = readCsv(text, guessSeparator(text), lines)
+  return tableOf(rows, lines)
+}
+/** The sheets of a workbook that hold a table, each like a CSV file of its own. Null when it is no workbook. */
+export function readBook(bytes: Uint8Array): (CsvSheet & { name: string })[] | null {
+  const book = readWorkbook(bytes, undefined, { decimal: ',', date: 'dmy' })
+  return book && book.flatMap(({ name, rows, lines }) => { const sheet = tableOf(rows, lines); return sheet ? [{ ...sheet, name }] : [] })
+}
+/** Heading row = the first line in which at least two cells are known names. */
+function tableOf(rows: string[][], lines: number[]): CsvSheet | null {
   let head = rows.slice(0, 40).findIndex((r) => r.filter((c) => knownWords.has(norm(c))).length >= 2)
   if (head < 0) head = rows.findIndex((r) => r.length >= 3)
   if (head < 0 || rows.length < head + 2) return null

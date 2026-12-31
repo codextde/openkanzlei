@@ -95,6 +95,6 @@ export const zForeign = z.object({
   items: z.array(z.object({ id, kind: z.enum(keys(foreignKinds)), event: z.enum(keys(foreignEvents)), date: day, name: text, legalForm: text, ...address, country: state, taxNumber: text, activity: text, share: rate, indirect: rate, before: rate, cost: plus, listed: z.boolean() })).max(300),
 }) satisfies z.ZodType<ForeignReport>
 export const zOwners = z.object({
-  persons: z.array(z.object({ id, first: text, name: text, birthDate: day, city: text, country: state, nationalities: z.array(state).max(10), capital: rate, votes: rate.nullable(), control: text, manager: z.boolean(), role: z.enum(keys(foundationRoles)) })).max(300),
+  persons: z.array(z.object({ id, first: text, name: text, birthDate: day, birthPlace: text.optional(), city: text, country: state, nationalities: z.array(state).max(10), capital: rate, votes: rate.nullable(), control: text, manager: z.boolean(), role: z.enum(keys(foundationRoles)) })).max(300),
   holders: z.array(z.object({ id, name: text, capital: rate, votes: rate.nullable(), by: z.string().max(40) })).max(100), why: z.enum(keys(fictionReasons)),
 }) satisfies z.ZodType<OwnerReport>

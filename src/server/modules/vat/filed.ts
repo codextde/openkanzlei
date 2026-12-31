@@ -80,7 +80,7 @@ export function closeReturn(db: Db, client: Client, row: ReturnRow<any>, values:
     dfv: [],
     // A quarterly report also settles the monthly deadlines of a plan made before.
     zm: [`zm:${client.id}:${period}`, ...(period.includes('Q') ? periodsOf(Number(period.slice(0, 4)), 'month').filter((m) => m >= periodRange(period).from.slice(0, 7) && m <= periodRange(period).to.slice(0, 7)).map((m) => `zm:${client.id}:${m}`) : [])],
-    oss: [`oss:${client.id}:${period}`],
+    oss: [`oss:${client.id}:${row.options.scheme === 'nonEu' ? `n-${period}` : period}`],
     ust: [`return:${client.id}:ust:${period}`],
   }[row.kind]
   for (const ref of refs) finishDeadline(db, ref, userId)

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { buildingRate } from '../../../core/assets/depreciation.ts'
-import { type PriceSplit, priceSplitSource, type PropertyInput, splitPrice } from '../../../core/assets/priceSplit.ts'
+import { type PriceSplit, priceSplitSource, type PropertyInput, splitPrice, splitRule } from '../../../core/assets/priceSplit.ts'
 import { formatDate } from '../../../core/dates.ts'
 import { type Db, json } from '../../db.ts'
 import { AppError, client, type Client, zCents, zDate, zId } from '../../module.ts'
@@ -103,7 +103,7 @@ export function priceSplitReport(db: Db, clientId: number, id: number): Report {
     ],
     notes: [
       `Baujahr ${input.built}, Restnutzungsdauer ${r.remainingLife} von ${input.totalLife} Jahren, Fläche ${input.area.toLocaleString('de-DE')} m².`,
-      `Gerechnet nach der ${priceSplitSource}. Es ist eine Schätzung nach der ImmoWertV vom 14.07.2021 und lässt sich mit Marktdaten oder einem Gutachten widerlegen (BFH vom 10.10.2000, IX R 86/97). Eine Aufteilung im Kaufvertrag geht vor, solange sie die wirklichen Wertverhältnisse trifft (BFH vom 16.09.2015, IX R 12/14).`,
+      `Gerechnet nach der ${priceSplitSource}. Es ist eine Schätzung nach der ImmoWertV vom 14.07.2021. ${splitRule(input.contract)}`,
     ],
   }
 }

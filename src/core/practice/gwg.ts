@@ -29,7 +29,7 @@ export interface RiskFactor {
 /** Starting point of the analysis; the firm rates and adds. */
 export const riskFactors: RiskFactor[] = [
   { key: 'cash', area: 'clients', title: 'Betriebe mit viel Bargeld', source: 'Anlage 2 Nr. 1 e', likelihood: 2, impact: 2, fact: 'cash', note: '', measures: 'Kasse bei jeder Monatsbuchführung prüfen. Risiko des Mandanten jährlich neu bewerten.' },
-  { key: 'owners', area: 'clients', title: 'Gesellschaften mit undurchsichtigen Eigentümern', source: 'Anlage 2 Nr. 1 c, d, f', likelihood: 1, impact: 3, fact: 'companies', note: '', measures: 'Eigentümer bis zur natürlichen Person klären und mit dem Transparenzregister abgleichen.' },
+  { key: 'owners', area: 'clients', title: 'Gesellschaften mit undurchsichtigen Eigentümern', source: 'Anlage 2 Nr. 1 c, d, f, h', likelihood: 1, impact: 3, fact: 'companies', note: '', measures: 'Eigentümer bis zur natürlichen Person klären und mit dem Transparenzregister abgleichen. Auf Vermerke im Auszug achten.' },
   { key: 'pep', area: 'clients', title: 'Politisch exponierte Personen', source: '§ 15 Abs. 3 Nr. 1', likelihood: 1, impact: 3, fact: 'pep', note: '', measures: 'Annahme nur mit Zustimmung der Leitung. Herkunft des Vermögens klären.' },
   { key: 'unusual', area: 'clients', title: 'Ungewöhnliche Umstände bei der Annahme', source: 'Anlage 2 Nr. 1 a', likelihood: 1, impact: 2, note: '', measures: 'Grund für den Wechsel der Kanzlei erfragen. Bei Zweifeln kein Mandat.' },
   { key: 'wealth', area: 'services', title: 'Vermögende Privatpersonen', source: 'Anlage 2 Nr. 2 a', likelihood: 1, impact: 2, note: '', measures: 'Größere Zuflüsse erklären und belegen lassen.' },
@@ -58,14 +58,14 @@ export interface Safeguard {
 /** § 6 GwG in the order of the act. */
 export const safeguards: Safeguard[] = [
   { key: 'rules', law: '§ 6 Abs. 2 Nr. 1', title: 'Schriftliche Regeln für Annahme, Prüfung, Meldung und Aufbewahrung', hint: 'Wer prüft wen, womit, und wo steht das Ergebnis?', every: 12 },
-  { key: 'officer', law: '§ 7 Abs. 3', title: 'Geldwäschebeauftragter, wenn die Kammer ihn anordnet', hint: 'Die Anordnungen Ihrer Steuerberaterkammer prüfen. Bestellung vorab anzeigen.', every: 12 },
+  { key: 'officer', law: '§ 7 Abs. 3', title: 'Geldwäschebeauftragter, wenn die Kammer ihn anordnet', hint: 'Die Anordnungen Ihrer Steuerberaterkammer prüfen. Ab 2027 gehört ein Stellvertreter dazu. Bestellung vorab anzeigen.', every: 12 },
   { key: 'technology', law: '§ 6 Abs. 2 Nr. 4', title: 'Neue Programme und Verfahren auf Missbrauch geprüft', hint: 'Zum Beispiel Portale, Online-Identifizierung, neue Zahlungswege.', every: 12 },
   { key: 'staff', law: '§ 6 Abs. 2 Nr. 5', title: 'Zuverlässigkeit der Mitarbeiter', hint: 'Bei der Einstellung und bei Anlass, dokumentiert in der Personalakte.', every: 12 },
   { key: 'training', law: '§ 6 Abs. 2 Nr. 6', title: 'Unterrichtung aller Mitarbeiter', hint: 'Der Nachweis steht unten je Person.', every: 12 },
   { key: 'audit', law: '§ 6 Abs. 2 Nr. 7', title: 'Unabhängige Prüfung der Regeln', hint: 'Soweit Art und Umfang der Kanzlei das erfordern. Entbehrlich nur mit Begründung.', every: 24 },
   { key: 'whistleblowing', law: '§ 6 Abs. 5', title: 'Vertraulicher Weg für Hinweise', hint: 'Erfüllt durch „Verdacht melden“, auf Wunsch ohne Namen.', every: 24 },
   { key: 'inquiries', law: '§ 6 Abs. 6', title: 'Auskunft über Geschäftsbeziehungen der letzten fünf Jahre', hint: 'Mandanten nach dem Ende ablegen, nicht löschen.', every: 24 },
-  { key: 'goaml', law: '§ 45 Abs. 1', title: 'Registrierung bei der FIU (goAML)', hint: 'Pflicht auch ohne Verdacht. Zugang einmal im Jahr ausprobieren.', every: 12 },
+  { key: 'goaml', law: '§ 45 Abs. 1', title: 'Registrierung bei der FIU (goAML)', hint: 'Pflicht auch ohne Verdacht, ab 2027 mit Bußgeld (§ 56 Abs. 1 Nr. 69a). Zugang einmal im Jahr ausprobieren.', every: 12 },
 ]
 
 /** Last day a reported transaction has to wait: the third working day after the report, Saturdays not counted (§ 46 Abs. 1 GwG). */

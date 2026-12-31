@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { allowed, colleague, isChief, known, loadUser, visibleClients, writeAudit } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import { AppError, client, type Ctx, firm, self, zId } from '../../module.ts'
-import { checkJson } from '../../rows.ts'
+import { checkJson, jsonText } from '../../rows.ts'
 import { notify } from '../portal/service.ts'
 import { mayRead, readDoc, requireStaff } from './access.ts'
 import type { Doc } from './store.ts'
@@ -82,6 +82,9 @@ export const sharingApi = {
     if (used > 0) throw new AppError(`Diese Gruppe schützt ${used === 1 ? 'ein Dokument' : `${used} Dokumente`}. Bitte dort zuerst andere Personen eintragen.`)
     checkJson(c.db, 'Umlauf', 'documentFlows', 'stages', 'archived = 0')
     const flows = c.db.all<{ name: string }>("SELECT f.name FROM documentFlows f WHERE f.archived = 0 AND EXISTS (SELECT 1 FROM json_each(f.stages) s, json_each(json_extract(s.value, '$.groups')) g WHERE g.value = ?)", [i.id])
+    // Also for a paper on its way, whose next steps still name the group. A later group could get the same number.
+    checkJson(c.db, 'Umlauf', 'documentRunSteps', 'groups', "status = 'waiting'")
+    flows.push(...c.db.all<{ name: string }>(`SELECT r.name FROM documentRunSteps s JOIN documentRuns r ON r.id = s.runId, json_each(${jsonText('s.groups', '[]')}) g WHERE s.status = 'waiting' AND r.status = 'open' AND g.value = ?`, [i.id]))
     if (flows.length > 0) throw new AppError(`Der Umlauf „${flows[0]!.name}“ braucht diese Gruppe noch.`)
     c.audit('delete', 'documentGroup', i.id)
     return c.db.remove('documentGroups', i.id) > 0

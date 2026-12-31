@@ -4,6 +4,7 @@ import type { Db } from '../../db.ts'
 import { AppError, firm, zDate, zId } from '../../module.ts'
 import { isChief } from '../../access.ts'
 import { noteKinds } from './kinds.ts'
+import { mailsOf } from './mails.ts'
 import { inSight, mustBeStaff, mustSee, rowOf, seen } from './rights.ts'
 import { addTask } from './tasks.ts'
 
@@ -40,12 +41,14 @@ const followUpTask = (db: Db, n: Pick<NoteRow, 'clientId' | 'subject' | 'text' |
 
 /** Everything that went back and forth with a client, from all the places it is kept in. */
 export interface Contact {
-  source: 'post' | 'mailing' | 'invoice'
+  source: 'post' | 'mailing' | 'invoice' | 'mail'
   id: number
   date: string
   title: string
   detail: string | null
   href: string | null
+  /** A mail only this person sees. */
+  private?: boolean
 }
 const history = `
   SELECT 'post' AS source, id, date, subject AS title, CASE direction WHEN 'in' THEN 'Eingang: ' ELSE 'Ausgang: ' END || partner AS detail, '/post?id=' || id AS href FROM postItems WHERE clientId = $id AND status <> 'draft'
@@ -63,7 +66,7 @@ export const noteApi = {
   }),
   clientHistory: firm('kanzlei:read', { clientId: zId }, (c, i) => {
     mustSee(c, i.clientId, 'read')
-    return c.db.all<Contact>(`${history} ORDER BY date DESC LIMIT 300`, { id: i.clientId })
+    return [...c.db.all<Contact>(`${history} ORDER BY date DESC LIMIT 300`, { id: i.clientId }), ...mailsOf(c, i.clientId)].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 300)
   }),
   saveNote: firm('kanzlei:write', { id: zId.optional(), clientId: zId, date: zDate, kind: z.enum(Object.keys(noteKinds) as [keyof typeof noteKinds]), person: z.string().trim().max(120).nullable(), subject: z.string().trim().min(2, 'Worum ging es?').max(200), text: z.string().trim().max(20_000), followUp: z.object({ due: zDate, userId: zId.nullable() }).nullable().optional() }, (c, { id, followUp, ...i }) => {
     mustSee(c, i.clientId)

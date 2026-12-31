@@ -58,6 +58,9 @@ export interface MatchPayment {
   amount: Cents
   date: string
   lines: ProposalLine[]
+  /** Outside of SEPA: the sum in its currency; the amounts of the lines are in it too. The bank does not always give the id back. */
+  fx?: { currency: string; amount: Cents }
+  name?: string
 }
 export interface MatchEntry {
   id: number
@@ -81,8 +84,12 @@ export interface MatchContext {
   items: MatchItem[]
   partners: MatchPartner[]
   rules: MatchRule[]
+  /** Rules for many clients; what this one has done itself goes first. */
+  firmRules?: MatchRule[]
   own: { iban: string; name: string }[]
   payments: MatchPayment[]
+  /** Debits we had the bank give back. */
+  reversals?: MatchPayment[]
   /** Bookings on this bank account that no statement line belongs to yet. */
   entries: MatchEntry[]
   past: MatchPast[]
@@ -216,6 +223,40 @@ function matchForeign(t: Target, c: MatchContext, taken: Map<number, Cents>): Pr
   return only.length === 1 ? { kind: 'item', lines: lines([only[0]!]), confidence: 0.6, reason: `Nur der Betrag passt zu ${itemName(only[0]!)}, ${sum(only)}` } : null
 }
 
+const wording = (tx: MatchLine) => [tx.text, tx.endToEndId].filter(Boolean).join(' ')
+/** Among a few payments of ours a number as short as "CV-1" says enough when it stands there exactly so. */
+const quotes = (tx: MatchLine, doc: string | null | undefined): boolean =>
+  mentions(wording(tx), doc ?? null) || (/[a-z]/i.test(doc ?? '') && /\d/.test(doc!) && ` ${spelled(wording(tx)).replace(/[^A-Z0-9-/.]+/g, ' ')} `.includes(` ${spelled(doc!)} `))
+/** Two equal payments to the same company differ only by this. */
+const names = (tx: MatchLine, p: MatchPayment) => (p.endToEndId !== null && p.endToEndId === tx.endToEndId) || p.lines.some((l) => quotes(tx, l.doc1))
+
+/** A payment of ours abroad. The statement names its id, the sum in its currency or only the euro; what the euro gained or lost since the invoice is left over. */
+function matchSent(tx: MatchLine, c: MatchContext, used: Used): Proposal | null {
+  const hits = c.payments.flatMap((p) => {
+    if (!p.fx || used.payments.get(p) || Math.sign(p.fx.amount) !== Math.sign(tx.amount) || Math.abs(diffDays(p.date, tx.date)) > 14) return []
+    const { currency, amount } = p.fx
+    const rate = c.rate?.(currency, tx.date)
+    const expected = rate ? amount / rate : p.lines.reduce((n, l) => n + (l.settles ?? 0), 0)
+    const exact = tx.fx?.currency === currency ? Math.abs(tx.fx.amount) === Math.abs(amount) : currency === 'EUR' && !tx.fx && tx.amount === amount
+    if (!exact && (tx.fx?.currency === currency || !expected || Math.abs(tx.amount / expected - 1) > 0.05)) return []
+    if (p.endToEndId !== null && p.endToEndId === tx.endToEndId) return [{ p, score: 0.99 }]
+    if (names(tx, p)) return [{ p, score: exact ? 0.95 : 0.9 }]
+    // The number of another bill says that it is not this payment.
+    return nameSimilarity(tx.name, p.name ?? null) >= 0.8 && !used.named.has(p) && !c.items.some((i) => quotes(tx, i.doc1)) ? [{ p, score: exact ? 0.9 : 0.8 }] : []
+  })
+  const best = hits.filter((h) => !used.payments.has(h.p)).toSorted((a, b) => b.score - a.score || a.p.date.localeCompare(b.p.date))[0]
+  if (!best) return null
+  const { p } = best
+  const score = hits.filter((h) => h.score === best.score).length > 1 ? Math.min(best.score, 0.75) : best.score
+  let left = tx.amount
+  const lines = p.lines.map((l, i) => {
+    const share = i === p.lines.length - 1 ? left : Math.round((tx.amount * l.amount) / p.fx!.amount)
+    left -= share
+    return { ...l, amount: share }
+  })
+  return { kind: 'payment', lines, paymentIds: p.ids, confidence: score, reason: `Aus der Zahlungsliste, ${formatCents(Math.abs(p.fx!.amount))} ${p.fx!.currency}` }
+}
+
 /** Everything one incoming or outgoing amount can settle. `amount` is the full sum including a charge kept back. */
 function matchItems(t: Target, c: MatchContext, taken: Map<number, Cents>): Proposal | null {
   const foreign = matchForeign(t, c, taken)
@@ -331,20 +372,38 @@ function recurring(tx: MatchLine, past: MatchPast[]): MatchPast[] {
   return last.length === 2 && last.every((p, i) => Math.abs(diffDays(p.date, i === 0 ? tx.date : last[0]!.date) - 30.5) <= 5) ? last : []
 }
 
-function propose(tx: MatchLine, c: MatchContext, taken: Map<number, Cents>, used: Set<number>): Proposal | null {
-  const text = [tx.text, tx.endToEndId].filter(Boolean).join(' ')
+/** What lines before this one have taken. */
+interface Used {
+  entries: Set<number>
+  /** True when it was clear that it is this one; else it still makes the others uncertain. */
+  payments: Map<MatchPayment, boolean>
+  /** Payments abroad some line names by id or number, wherever it stands in the list. */
+  named: Set<MatchPayment>
+}
+
+function propose(tx: MatchLine, c: MatchContext, taken: Map<number, Cents>, used: Used): Proposal | null {
+  const text = wording(tx)
 
   const booked = tx.fx?.own ? tx.fx.amount : tx.amount
-  const entries = c.entries.filter((e) => !used.has(e.id) && e.amount === booked && Math.abs(diffDays(e.date, tx.date)) <= 6)
+  const entries = c.entries.filter((e) => !used.entries.has(e.id) && e.amount === booked && Math.abs(diffDays(e.date, tx.date)) <= 6)
   if (entries.length) {
     const score = (e: MatchEntry) => (mentions(text, e.doc1) ? 4 : 0) + (nameSimilarity(tx.name, e.text) >= 0.6 ? 2 : 0) - Math.abs(diffDays(e.date, tx.date)) / 10
     const best = entries.toSorted((a, b) => score(b) - score(a))[0]!
     return { kind: 'entry', entryId: best.id, lines: [{ amount: best.amount, contra: best.contra, doc1: best.doc1, text: best.text }], confidence: entries.length === 1 || score(best) >= 1.5 ? 0.97 : 0.85, reason: `Schon gebucht am ${formatDate(best.date)}` }
   }
 
-  const ours = c.payments.find((p) => p.amount === tx.amount && ((p.batchId && tx.batchId && (tx.batchId === p.batchId || p.batchId.startsWith(`${tx.batchId}-`))) || (p.endToEndId && p.endToEndId === tx.endToEndId)))
-    ?? c.payments.find((p) => p.amount === tx.amount && !tx.name && p.ids.length > 1 && Math.abs(diffDays(p.date, tx.date)) <= 5)
-  if (ours) return { kind: 'payment', lines: ours.lines, paymentIds: ours.ids, confidence: 0.99, reason: ours.ids.length === 1 ? 'Aus der Zahlungsliste' : `Sammler mit ${ours.ids.length} Zahlungen aus der Zahlungsliste` }
+  const isOurs = (p: MatchPayment) => p.amount === tx.amount && Boolean((p.batchId && tx.batchId && (tx.batchId === p.batchId || p.batchId.startsWith(`${tx.batchId}-`))) || (p.endToEndId && p.endToEndId === tx.endToEndId))
+  const reversed = c.reversals?.find(isOurs)
+  if (reversed) return { kind: 'return', lines: reversed.lines, confidence: 0.99, reason: reversed.ids.length === 1 ? 'Storno einer Lastschrift aus der Zahlungsliste' : `Storno von ${reversed.ids.length} Lastschriften aus der Zahlungsliste` }
+
+  const free = c.payments.filter((p) => !p.fx && !used.payments.get(p))
+  const known = free.find((p) => !used.payments.has(p) && isOurs(p))
+  const alike = known ? [] : free.filter((p) => p.amount === tx.amount && !tx.name && p.ids.length > 1 && Math.abs(diffDays(p.date, tx.date)) <= 5)
+  const ours = known ?? alike.find((p) => !used.payments.has(p))
+  if (ours) return { kind: 'payment', lines: ours.lines, paymentIds: ours.ids, confidence: alike.length > 1 ? 0.75 : 0.99, reason: ours.ids.length === 1 ? 'Aus der Zahlungsliste' : `Sammler mit ${ours.ids.length} Zahlungen aus der Zahlungsliste` }
+
+  const sent = matchSent(tx, c, used)
+  if (sent) return sent
 
   const own = c.own.find((o) => o.iban === tx.iban)
   if (own) {
@@ -393,8 +452,15 @@ function propose(tx: MatchLine, c: MatchContext, taken: Map<number, Cents>, used
   }
   if (item) return withFee(item)
 
+  // A supplier of its own comes first: straight to the expense, the invoice that follows would count twice.
   const partner = c.partners.find((p) => (tx.iban && p.iban?.replace(/\s/g, '') === tx.iban) || nameSimilarity(p.name, tx.name) >= 0.9)
   if (partner) return withFee({ kind: 'account', lines: [{ amount: gross, contra: partner.account, text: cut(`Zahlung ${partner.name}`) }], confidence: 0.55, reason: `${partner.name}, kein offener Posten` })
+
+  const common = matchRule(tx, c.firmRules ?? [])
+  if (common) {
+    const booking = common.bookingText || cut([tx.name, tx.text].filter(Boolean).join(' '))
+    return withFee({ kind: 'rule', lines: [{ amount: gross, contra: common.account, taxKey: c.deductsVat ? common.taxKey : null, text: booking }], confidence: common.iban ? 0.9 : 0.8, reason: 'Regel der Kanzlei' })
+  }
 
   const all = [tx.name, tx.text, tx.type].filter(Boolean).join(' ')
   const hint = hints.find((h) => Boolean(h.incoming) === tx.amount > 0 && h.words.test(all))
@@ -405,13 +471,18 @@ function propose(tx: MatchLine, c: MatchContext, taken: Map<number, Cents>, used
 /** Proposals for a list of statement lines. What a sure proposal settles is not offered to the next line again. */
 export function proposeAll(list: MatchLine[], c: MatchContext): Map<number, Proposal> {
   const taken = new Map<number, Cents>()
-  const used = new Set<number>()
+  const abroad = c.payments.filter((p) => p.fx)
+  const used: Used = { entries: new Set(), payments: new Map(), named: new Set() }
+  const sorted = list.toSorted((a, b) => a.date.localeCompare(b.date) || a.id - b.id)
+  if (abroad.length) for (const tx of sorted) for (const p of abroad) if (!used.named.has(p) && Math.sign(p.amount) === Math.sign(tx.amount) && names(tx, p)) used.named.add(p)
   const result = new Map<number, Proposal>()
-  for (const tx of list.toSorted((a, b) => a.date.localeCompare(b.date) || a.id - b.id)) {
+  for (const tx of sorted) {
     const p = propose(tx, c, taken, used)
     if (!p) continue
     result.set(tx.id, p)
-    if (p.entryId) used.add(p.entryId)
+    if (p.entryId) used.entries.add(p.entryId)
+    const payment = p.paymentIds && c.payments.find((x) => x.ids === p.paymentIds)
+    if (payment) used.payments.set(payment, p.confidence >= 0.8)
     if (p.confidence >= 0.8) for (const l of p.lines) if (l.itemId) taken.set(l.itemId, (taken.get(l.itemId) ?? 0) + Math.abs(l.settles ?? l.amount) + (l.discount ?? 0))
   }
   return result

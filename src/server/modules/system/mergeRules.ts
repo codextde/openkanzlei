@@ -6,7 +6,7 @@ export const staying = new Set('clients fiscalYears auditLog viewLog webhookDeli
 /** Both have it: the row of the client that stays counts, the other one goes. What hangs on it moves over. The label is shown before the merge. */
 export const united: Record<string, string> = {
   fiscalYears: 'Wirtschaftsjahre', partners: 'Geschäftspartner', accountOverrides: 'Eigene Konten', costCenters: 'Kostenstellen', costCenterInfo: 'Angaben zu Kostenstellen', clientCharts: 'Kontenplan', bankAccounts: 'Bankkonten',
-  clientAccess: 'Zugänge', waitingAccess: 'Offene Einladungen', clientGroupMembers: 'Gruppen', reportGroupMembers: 'Vergleichsgruppen', numberCounters: 'Nummernkreise', documentMailboxes: 'E-Mail-Postfach für Belege', industryPacks: 'Branchenpakete', wageTypes: 'Eigene Lohnarten',
+  clientAccess: 'Zugänge', waitingAccess: 'Offene Einladungen', peopleGroups: 'Gruppen der Zugänge', hrJobFeeds: 'Liste für Stellenbörsen', clientMails: 'E-Mails im Verlauf', clientGroupMembers: 'Gruppen', reportGroupMembers: 'Vergleichsgruppen', numberCounters: 'Nummernkreise', documentMailboxes: 'E-Mail-Postfach für Belege', industryPacks: 'Branchenpakete', wageTypes: 'Eigene Lohnarten',
   engagements: 'Aufträge', engagementMonths: 'Monatsstände der Aufträge', opPartners: 'Kreditlimits', bankMandates: 'Lastschriftmandate', salesCustomers: 'Angaben für Rechnungen', priceLists: 'Preislisten', costRules: 'Regeln für Kostenstellen', taxonomyMappings: 'Zuordnungen zur E-Bilanz',
   closings: 'Angaben zum Abschluss', closingSteps: 'Schritte im Abschluss', closingWork: 'Berechnungen im Abschluss', reportChecks: 'Prüfungen der Monate', reportTalks: 'Notizen zu Auswertungen', dutyAnswers: 'Antworten zu Meldepflichten', dutiesDone: 'Erledigte Meldepflichten', energyYears: 'Angaben zur Energiesteuer',
   exchangeMappings: 'Zuordnungen beim Import', exchangeMoves: 'Stand des Umzugs', exchangeTerms: 'Zahlungsbedingungen', exchangeControls: 'Kontrollsummen', exchangeGuids: 'Beleglinks', hrModels: 'Arbeitszeitmodelle', hrCourses: 'Schulungen', withholdingOptions: 'Einstellungen zum Steuerabzug', withholdingParties: 'Empfänger beim Steuerabzug',
@@ -23,7 +23,7 @@ export const once: Record<string, string[]> = { closingSteps: ['fiscalYearId', '
 /** Names of rows for "Beide haben …"; the columns that say which. */
 export const named: Record<string, string> = {
   bankAccounts: 'ein Bankkonto auf dem Sachkonto', cashBooks: 'eine Kasse auf dem Konto', employees: 'die Personalnummer', articles: 'die Artikelnummer', assets: 'die Inventarnummer', hrVehicles: 'ein Fahrzeug mit dem Kennzeichen', buildProjects: 'das Bauprojekt', taxReturns: 'die Steuererklärung', costRuns: 'die Umlage für',
-  salesDocs: 'die Rechnung', costPlans: 'eine Planung für', businessPlans: 'einen Businessplan', taxLosses: 'einen Verlustvortrag für', taxDues: 'Vorauszahlungen für', auditFiles: 'eine Prüfungsakte für',
+  salesDocs: 'die Rechnung', marginItems: 'das Stück mit der Nummer', marginTrips: 'die Reise mit der Nummer', costPlans: 'eine Planung für', businessPlans: 'einen Businessplan', taxLosses: 'einen Verlustvortrag für', taxDues: 'Vorauszahlungen für', auditFiles: 'eine Prüfungsakte für',
 }
 
 /** Not after something was locked, sent or decided. Each query counts rows of the client that is to be dissolved. */

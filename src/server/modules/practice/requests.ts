@@ -7,6 +7,7 @@ import { AppError, type Ctx, firm, zDate, zId } from '../../module.ts'
 import { notify } from '../portal/service.ts'
 import { type FirmProfile, getSetting } from '../system/settings.ts'
 import { fillLetter, letterTemplate, letterValues } from './letters.ts'
+import { keepSent } from './mails.ts'
 import { createLetter } from './post.ts'
 import { inSight, mustBeStaff, mustSee, rowOf, seen } from './rights.ts'
 
@@ -56,11 +57,11 @@ const sent = (db: Db, r: RequestRow) => {
   db.update('documentRequests', r.id, { ...(r.sentAt ? { reminders: r.reminders + 1, remindedAt: now } : { sentAt: now }), nextAt: r.every ? addDays(base, r.sentAt ? r.every : 1) : null })
 }
 
-async function mailRequest(db: Db, r: RequestRow, to: string, userName: string): Promise<void> {
+async function mailRequest(db: Db, r: RequestRow, to: string, userName: string, userId: number | null): Promise<void> {
   const { key, values } = textOf(db, r, userName)
   const text = fillLetter(letterTemplate(db, key), values)
   const own = getSetting<FirmProfile>(db, 'firm', { name: '' })
-  await sendMail(db, { to, subject: text.subject, text: text.body, fromName: own.name, replyTo: own.email })
+  await sendMail(db, { to, subject: text.subject, text: text.body, fromName: own.name, replyTo: own.email, sent: (message) => keepSent(db, message, { clientId: r.clientId, to, userId }) })
 }
 
 /** Reminds by e-mail where one is due; without a mail server or address the clerk gets a line instead. */
@@ -70,7 +71,7 @@ export async function remindJob(db: Db): Promise<void> {
     if (mailReady(db) && email) {
       const name = r.userId ? (db.value<string>('SELECT name FROM users WHERE id = ?', [r.userId]) ?? '') : ''
       try {
-        await mailRequest(db, r, email, name)
+        await mailRequest(db, r, email, name, null)
         sent(db, r)
         continue
       } catch (error) {
@@ -137,7 +138,7 @@ export const requestApi = {
   mailRequest: firm('kanzlei:write', { id: zId, to: z.email('Die E-Mail-Adresse stimmt nicht.') }, async (c, i) => {
     const r = load(c, i.id)
     if (missing(c.db, r.id).length === 0) throw new AppError('Es fehlt nichts mehr.')
-    await mailRequest(c.db, r, i.to, c.user.name)
+    await mailRequest(c.db, r, i.to, c.user.name, c.user.id)
     c.db.tx(() => (sent(c.db, r), c.audit('mail', 'documentRequest', r.id, { to: i.to })))
     return true
   }),

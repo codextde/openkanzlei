@@ -1,5 +1,5 @@
 import { type Cents, percentOf, splitGross } from '../money.ts'
-import { type VatRule, vatRules } from '../vat/codes.ts'
+import { isOssCode, type VatRule, vatRules } from '../vat/codes.ts'
 import { parseTaxKey } from './taxkeys.ts'
 import { type Account, type ChartName, type EntryInput, LedgerError, type Posting, type VatMethod } from './types.ts'
 
@@ -77,7 +77,8 @@ export function expand(entry: EntryInput, ctx: LedgerContext): Posting[] {
       return
     }
     if (rule.rate === 0 || !taxable) {
-      add(target, debitSide, gross, taxable ? { vatCode: rule.code, vatBase: sign * gross, vatRole: 'base' } : {})
+      // Small businesses may take part in the One-Stop-Shop too.
+      add(target, debitSide, gross, taxable || isOssCode(rule.code) ? { vatCode: rule.code, vatBase: sign * gross, vatRole: 'base' } : {})
       return
     }
     const { net, tax } = splitGross(gross, rule.rate)
@@ -91,7 +92,8 @@ export function expand(entry: EntryInput, ctx: LedgerContext): Posting[] {
   if (autos.length === 2) throw new LedgerError('Beide Konten rechnen Steuer automatisch. Mit Schlüssel 40 lässt sich das aufheben.', 'taxKey')
   const automatic = autos[0]
   const rule = key.code ? vatRules[key.code] : automatic ? vatRules[automatic.auto!] : null
-  if (key.code && automatic && automatic.auto !== key.code) {
+  // The One-Stop-Shop has three schemes but one account.
+  if (key.code && automatic && automatic.auto !== key.code && !(isOssCode(key.code) && isOssCode(automatic.auto))) {
     throw new LedgerError(`Konto ${automatic.nr} rechnet „${vatRules[automatic.auto!].label}“ automatisch. Ein anderer Schlüssel ist hier nicht möglich.`, 'taxKey')
   }
 

@@ -1,6 +1,5 @@
 import { z } from 'zod'
 import { endOfMonth, formatDate, formatMonth, today } from '../../../core/dates.ts'
-import { formatEuro } from '../../../core/money.ts'
 import { isCompanyNumber } from '../../../core/payroll/checks.ts'
 import { dueBy } from '../../../core/payroll/due.ts'
 import { farmFund, insurerList, insurerName, insurerRates, payrollYears, receivingOffice, yearParams } from '../../../core/payroll/params.ts'
@@ -39,10 +38,6 @@ function openPoints(year: number): { title: string; text: string }[] {
   const p = yearParams(year)
   const list: { title: string; text: string }[] = []
   if (p.pap.status === 'transition') list.push({ title: 'Lohnsteuer', text: `Ab Januar ${year} gilt vorerst der Programmablaufplan ${year - 1} (BMF-Schreiben vom 04.12.2026). Wird der endgültige Plan veröffentlicht, sind die Monate davor zu berichtigen, soweit das wirtschaftlich zumutbar ist (§ 41c EStG).` })
-  if (p.sv.pv.status === 'transition') {
-    const before = (p.sv.pv as unknown as { vorherigesRecht: { zuschlagKinderlos: number; bbgMonat: number } }).vorherigesRecht
-    list.push({ title: 'Pflegeversicherung', text: `Gerechnet wird mit ${String(p.sv.pv.zuschlagKinderlos).replace('.', ',')} % Zuschlag für Kinderlose und ${formatEuro(p.grenzen.pvMonat)} Beitragsgrenze. Das Gesetz dazu war am 28.12.2026 noch nicht verkündet. Bis dahin stehen im Gesetz ${String(before.zuschlagKinderlos).replace('.', ',')} % und ${formatEuro(before.bbgMonat)}.` })
-  }
   if (p.ausgleichsabgabe.status === 'open') list.push({ title: 'Ausgleichsabgabe', text: `Die Beträge für ${year} sind noch nicht bekannt gemacht. Angezeigt werden vorläufige Werte.` })
   return list
 }

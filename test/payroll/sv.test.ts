@@ -270,7 +270,6 @@ describe('general rules', () => {
     expect(an({ kinder: 7 })).toEqual([8_00, 18_00])
     expect(an({ kinderlos: true })).toEqual([24_00, 18_00])
     expect(an({ kinderlos: true }, P2027)).toEqual([27_00, 18_00])
-    expect(an({ kinderlos: true }, svParams(2027, { pvVorherigesRecht: true }))).toEqual([24_00, 18_00])
     expect(an({ sachsen: true })).toEqual([23_00, 13_00])
     expect(an({ sachsen: true, kinderlos: true })).toEqual([29_00, 13_00])
     expect(an({ beitragsgruppe: '1112' })).toEqual([9_00, 9_00])

@@ -33,7 +33,7 @@ Every value in the data files carries `source` and `status`. `final` is promulga
 
 | Act | Effect in the engines |
 |---|---|
-| Jahressteuergesetz 2026, [BGBl. 2026 I Nr. 408](https://www.recht.bund.de/bgbl/1/2026/408/VO.html), published 22.12.2026 [O] | Interest on tax claims **0.3 % a month from 1.1.2027** (§ 238 Abs. 1a AO), 0.15 % for 2019 to 2026. § 35c EStG from 2027: 5, 5, 5 % |
+| Jahressteuergesetz 2026, [BGBl. 2026 I Nr. 408](https://www.recht.bund.de/bgbl/1/2026/408/VO.html), published 22.12.2026 [O] | Interest on tax claims **0.3 % a month from 1.1.2027** (§ 238 Abs. 1a AO), 0.15 % for 2019 to 2026. § 35c EStG from 2027: 5, 5, 5 %. Every article: section 9 |
 | Steueränderungsgesetz 2025, BGBl. 2025 I Nr. 363 [O] | From 2026: 0.38 euro from the first kilometre, union dues on top of the lump sum, higher limits for party donations |
 | Investitionssofortprogramm, BGBl. 2025 I Nr. 161 [O] | Declining AfA up to 30 % for purchases from 1.7.2025 to 31.12.2027, 75 % in the first year for electric cars, corporation tax 14 to 10 % from 2028 to 2032 |
 | Wachstumschancengesetz, BGBl. 2024 I Nr. 108 [O] | Declining AfA 20 % for April to December 2024, § 7 Abs. 5a EStG, § 7g Abs. 5 EStG 40 %, loss carryforward 70 % for 2024 to 2027 |
@@ -169,3 +169,82 @@ Haufe's robots.txt shuts out AI crawlers. Do not collect its pages by script.
 2. When the BMF calculator offers the year: read at least five values (one request a minute, see its robots.txt) and add them to `est.test.ts`.
 3. In August and September: take over the new forms and compare the codes.
 4. Check the windows that end soon: declining AfA and electric cars on 31.12.2027, loss carryforward 70 % after 2027, § 7 Abs. 5a and § 7b EStG on 30.9.2029.
+
+## 9. Law of 2027, compared with the program
+
+Read on 30 and 31 December 2026 in the Federal Law Gazette [O]. "Right" means the program already did it, "fixed" means this comparison changed it, "none" means the program has no such function and claims none.
+
+### 9.1 Jahressteuergesetz 2026 (BGBl. 2026 I Nr. 408), article by article
+
+| Article | Change | From | Program | State |
+|---|---|---|---|---|
+| 1, 2 | § 7c EStG dropped, § 33b Abs. 5 EStG | 2020, 2026 | neither rule was built in | right |
+| 3 | § 4 Abs. 2a EStG: interest on tax follows the notice | 23.12.2026 | `charges/report.ts` | right |
+| 3 | § 4 Abs. 5 Nr. 14 EStG: no deduction for cash payments above 10,000 euro | 10.7.2027 | text in Kasse, "Was das Gesetz verlangt" | **open**: explained, not checked in the cash book |
+| 3 | § 6 Abs. 3 Satz 4 EStG: business handed over against a usufruct | transfers after 31.12.2026 | | none |
+| 3 | § 6f EStG: split of a purchase price for land and building | contracts after 22.12.2026 | `core/assets/priceSplit.ts` | fixed |
+| 3 | §§ 16, 17 EStG: conditional purchase price counts in the year of the sale | sales after 31.12.2026 | | **open**: a price that depends on later profits needs its own fields |
+| 3 | § 20 Abs. 4a EStG: exchange of shares | 23.12.2026 | | none: the certificate of the bank decides |
+| 3 | § 22 Nr. 6 EStG: payment for giving up a usufruct | paid after 31.12.2026 | | **open**: needs a field in the return for 2027 |
+| 3 | § 23 Abs. 1 Satz 1 Nr. 1 Satz 4 EStG: sale of the home as part or consequence of a divorce | all open cases | calculator "Verkauf einer Immobilie", hint in the return | fixed |
+| 3 | §§ 32, 33a EStG: no cut for children in the EU and EEA | all open cases | the program never cuts | right. **Open**: the cut for children in other states is only a hint |
+| 3 | § 34a Abs. 1 Satz 5 EStG; § 7g EStG | profits of 2025 on; all open cases | no text names the old rule | right |
+| 3 | § 50c EStG: small amounts up to 100,000 euro | 2027 | `core/tax/deductions/foreign.ts` | right |
+| 4 | § 3b EStG: base pay is taxed regular pay only, so without amounts changed into a support fund, direct promise, bicycle or car, saved in a Wertguthaben or free as Aktivrente | pay periods that end after 31.12.2026 | `core/payroll/lines.ts` | fixed |
+| 4 | § 34 Abs. 2 Nr. 1 EStG: gains exempt under the InvStG have no reduced rate | 2027 | the preparer enters the gain that counts | **open**: no hint yet |
+| 4 | § 35c EStG 5, 5, 5 %; § 50a EStG 500 euro | 1.1.2027 | `est.json`, `deductions` | right |
+| 4, 5, 10 | § 39a EStG, § 39b EStG, §§ 41b, 41c, 48b EStG, LStDV | 2028, 2030, 2029 | | **open**: values and forms of those years |
+| 6 | § 8c Abs. 1 Satz 9 KStG: a change of shareholders also ends losses under §§ 2a, 15 Abs. 4, 15a and 15b EStG, held directly or through partnerships | 2027 | warning in `core/tax/kst.ts` | fixed (warning). § 8b Abs. 6 KStG: none |
+| 7 | § 9 Nr. 7 Satz 3 GewStG: EU companies count from 10 % | all open cases | switch at the participation, `taxes/corporate.ts` | fixed |
+| 8, 9 | InvStG for funds in liquidation, § 10 Abs. 3 AStG | 23.12.2026, 2027 | | none |
+| 11, 12 | FZulG: ceiling and time limits | 2026, 23.12.2026 | `core/tax/reliefs/research.ts` | right |
+| 13, 14 | § 3f UStG: who registers for the OSS gives up the 10,000 euro, small businesses too, because § 19 UStG exempts sales in Germany only | 1.1.2027 | `core/vat/oss.ts`, invoices, recurring invoices, marketplaces | fixed. **Open**: the waiver binds for two calendar years (Satz 3); whether that holds after leaving the OSS (Satz 4) the text does not say. The page names the question beside the end of the registration |
+| 14 | § 18k Abs. 1 Satz 4 UStG: small businesses are shut out of the import scheme | 1.1.2027 | `vat/index.ts`, `invoicing/docs.ts` | fixed |
+| 14 | OSS for sellers taxed when paid | 1.1.2027 | `vat/oss.ts` | right |
+| 14 | § 3g UStG, § 28 Abs. 7: gas and electricity in the OSS | 1.1.2027 | | none |
+| 14 | § 13b Abs. 2 Nr. 6 UStG: emission certificates | 1.1.2027 | tax keys 541, 542 | right |
+| 14, 15 | § 6b UStG only until 30.6.2029; § 2c UStG, declaration for a VAT group | 2028 to 2030 | code in the EC sales list | **open**: belongs to 2028 and 2029 |
+| 18 | § 30 ErbStG: electronic notice | day not fixed | | **open** until the ministry names the day |
+| 19 | BewG: farms, Anlagen 27, 27a | 2029 | | **open**: values for 2029 |
+| 20 to 24 | AO: § 238 Abs. 1a (0.3 %), §§ 122, 152, 172, 352, 367; FGO § 48 | 1.1.2027 | `charges`; no text names the others | right |
+| 25 | MinStG | 2026, 2027 | `meldungen.json`, `globe.ts` | right |
+| 28 | PStTG: sellers in third states with an agreement | reports for 2027, due 31.1.2028 | `reliefs/platform.ts` refuses them | **open**: the list of states comes by notice |
+| 31 | ESanMV: new minimum values for the building work | work begun after 31.12.2026 | | none: the certificate of the firm decides |
+| 23, 26, 27, 29, 30, 32 to 34 | administration, exchange of data, statistics | | | none |
+
+### 9.2 Other laws and ordinances for 2027
+
+| Gazette 2026 I | Change | From | Program | State |
+|---|---|---|---|---|
+| Nr. 412, cash registers | Unannounced visit is § 146d AO | 1.1.2027 | text in Kasse, kasse.md | fixed |
+| Nr. 412 | Duty to use a cash register above 100,000 euro sales and 12,000 euro in cash | 1.1.2028, later cases 1.7. of the next year | explained in Kasse | **open**: no check per client; receipt by e-mail and report of a new TSE from 2028 |
+| Nr. 412 | § 147 Abs. 2 AO, § 257 Abs. 3 HGB: scans, also of annual accounts | 1.1.2027 | `core/exchange/procedureDoc.ts` | right |
+| Nr. 432, customs | Hauptzollämter are called Zolldirektionen. The old name may be used until 31.12.2027 | 1.1.2027 | energy tax pages, data and PDF | fixed |
+| Nr. 432, GwG | § 19 Abs. 1 Nr. 2: place of birth for the Transparenzregister | duty from 10.7.2027, voluntary before | `reliefs/beneficialOwners.ts` | fixed |
+| Nr. 432, GwG | § 7 Abs. 3 deputy, § 56 Abs. 1 Nr. 69a fine without goAML, Anlage 2 | 1.1.2027 | `core/practice/gwg.ts` | fixed |
+| Nr. 197 | Trade tax at least 280 % | 2027 | `kst-gewst.json` | right |
+| Nr. 197 | § 142 AO: record of crops for farms with books | fiscal years from 2.9.2026 | | **open**: the program has no such record and does not remind of it |
+| Nr. 393 | Electricity tax and § 9b StromStG | 2027 | `zulagen-energie.json` | right |
+| Nr. 393 | New tax on sugared drinks | 1.1.2028 | | **open**: needs a module |
+| Nr. 156, 371 | Private pension, § 10a EStG; Frühstartrente | 2027 | `est.json` | right; Frühstartrente: none |
+| Nr. 262, 263, 324, 387 | Künstlersozialabgabe 5.0 %, winter levy, SvEV, ceilings | 1.1.2027 | `src/data/lohn` | right, see lohn.md 11 |
+| Nr. 152 | ZPO: seizure orders and debt collection | 2027 | `payroll`, `recht` | right |
+| Nr. 398, 321, 361, 410 | WPO, HGB (references only), online notary, BGB | 2026 | | nothing to change |
+| Nr. 300, 419, 434 | AWV, customs ordinances, list of tax havens | 2026, 2027 | | nothing to change |
+| Nr. 199, 215, 289, 320 | Less paperwork in trade law, MaBV §§ 15b, 18, BDSG, AO § 30 | 2026, 2027 | | nothing to change |
+| Nr. 307, 376, 409, 436 | Child benefit without application, minimum child support, statistics, BewG § 177 (reference) | 2027 | | nothing to change |
+
+Not opened, because the title shows no link to the program: the gazette numbers on air traffic, training rules, energy supply and the civil service, and the laws of January to June 2026 other than Nr. 132, 137, 143, 152, 156, 192 and 197.
+
+Last changes read at gesetze-im-internet.de on 31 December: no change for 2027 in HGB §§ 267, 267a (size classes), RVG, GKG, StBVV, InsO, UStZustV and EStDV. The GoBD letter of 14.7.2025 is the last one we found.
+
+### 9.3 Yearly values that were not published on 31 December 2026
+
+| Value | Expected | Until then |
+|---|---|---|
+| Flat amounts for goods taken by the owner 2027 (`sachentnahmen.json`) | January | the closing says that the year is missing, nothing is booked |
+| Building price index 2027 (`erbschaft-bewertung.json`) | January | the index of 2026 with a note in the calculation |
+| Income tax reform (1.2) | session of the Bundesrat on 29 January | values of 2026 |
+| KSt and GewSt forms 2026 | spring | lines of 2025 with a note |
+
+VAT returns 2027, the VAT declaration 2027, the base interest rate and the travel allowances for 2027 are in the data. E-invoices: from 1.1.2027 businesses with more than 800,000 euro sales in the year before have to issue them, the others from 1.1.2028 (§ 27 Abs. 38 UStG). The program states this on the invoice page. It does not stop a PDF invoice.

@@ -30,8 +30,8 @@ const steps = (year: number) => (data.calculation.steps as unknown as Record<str
 /** Lines the form adds up itself. */
 export const computedFields = (year: number): Set<string> => new Set(steps(year).flatMap((s) => [s.id, ...Object.keys(s.transfers ?? {})]))
 
-/** A group of postings with the name of its account, which tells special cases apart. */
-export type AnnualSum = VatSum & { name: string }
+/** A group of postings with the name of its account, which tells special cases apart. `scheme`: tax out of a margin, §§ 25 and 25a UStG. */
+export type AnnualSum = VatSum & { name: string; scheme?: 'goods' | 'travel' | null }
 
 const byKz = new Map((data.mappingFromUstva as { ustva: string[]; annual: string[] }[]).map((m) => [m.ustva[0]!, m.annual[0]!]))
 const isService = (name: string) => /^(Verwendung von|Unentgeltliche Erbringung)/.test(name)
@@ -39,12 +39,13 @@ const isFree = (name: string) => /^(Entnahme durch|Unentgeltliche|Verwendung von
 const land = (name: string) => /unbewegliche/i.test(name)
 
 /** Kennzahl or field name of the annual return for an amount of the advance return. */
-function target(kz: string, amount: Cents, s: AnnualSum): string {
+function target(kz: string, amount: Cents, s: AnnualSum, has: (field: string) => boolean): string {
   const free = isFree(s.name)
   switch (kz) {
-    case '81': return free ? (isService(s.name) ? '179' : '178') : '177'
+    // Lines of their own since the form for 2026.
+    case '81': return s.scheme === 'travel' && has('308') ? '308' : s.scheme === 'goods' && has('310') ? '310' : free ? (isService(s.name) ? '179' : '178') : '177'
     case '86': return free ? (isService(s.name) ? '196' : '195') : '275'
-    case '43': return s.name.includes('§ 4') && !s.name.includes('1a') ? 'E3103902' : '752'
+    case '43': return s.name.includes('§ 25 Abs. 2') ? 'E3104101' : s.name.includes('§ 4') && !s.name.includes('1a') ? 'E3103902' : '752'
     case '48': return s.code === 'KU' ? '236' : /§ 4 Nr\. 12|Vermietung/.test(s.name) ? '286' : '287'
     case '45': return s.code === 'OSS' ? '214' : '205'
     case '66': return s.code === 'DREI2' ? '760' : s.code === 'LAG19' || s.code === 'LAG7' ? '466' : '320'
@@ -83,7 +84,7 @@ export function computeAnnual(year: number, sums: AnnualSum[], extra: AnnualExtr
   }
   const advance = vatForm(year)
   for (const s of sums) {
-    for (const { kz, amount } of contributions(advance, s)) add(target(kz, amount, s), kz === '64' ? Math.abs(amount) : amount)
+    for (const { kz, amount } of contributions(advance, s)) add(target(kz, amount, s, (f) => field.has(f)), kz === '64' ? Math.abs(amount) : amount)
     if (s.code === 'DREI2' && s.base) add('E3101701', s.base)
     if ((s.code === 'LAG19' || s.code === 'LAG7') && s.base) add('E3102804', s.base)
   }
@@ -97,7 +98,8 @@ export function computeAnnual(year: number, sums: AnnualSum[], extra: AnnualExtr
     if (!amount) continue
     values[f.id] = f.type === 'base' ? Math.trunc(amount / 100) * 100 || 0 : amount
   }
-  for (const f of form) if (f.rate && f.taxId && values[f.id]) values[f.taxId] = round((values[f.id]! * f.rate) / 100)
+  // The line for trips (Kz 308) leaves the rate open; the margin always takes the general one (§ 12 Abs. 1 UStG).
+  for (const f of form) if (f.taxId && values[f.id] && (f.rate || (f.kz === '308' && !values[f.taxId]))) values[f.taxId] = round((values[f.id]! * (f.rate ?? 19)) / 100)
   const get = (id: string) => values[id] ?? 0
   for (const step of steps(year)) {
     for (const [to, from] of Object.entries(step.transfers ?? {})) values[to] = get(from)

@@ -2,20 +2,22 @@ import { ChevronLeft, ChevronRight, MoreHorizontal } from 'lucide-react'
 import { type ReactNode, useMemo, useState } from 'react'
 import { useSearchParams } from 'wouter'
 import { addMonths, formatMonth, today } from '~/core/dates.ts'
+import { formatEuro } from '~/core/money.ts'
 import { periodLabel } from '~/core/vat/periods.ts'
 import { api, fileUrl, type Out } from '../../api.ts'
 import { useCan } from '../../context.tsx'
 import { Badge, Button, Callout, Card, type Column, cx, Dialog, Empty, Field, Form, Menu, Money, Page, SearchInput, Segmented, Select, Spacer, Stat, Stats, Table, Tabs, TextInput, toast, Toolbar } from '../../kit/index.ts'
 import { FilingSheet } from '../elster/FilingSheet.tsx'
 import { FirmVatIds } from './FirmVatIds.tsx'
+import { ossView } from './cards.tsx'
 import { type Job, Runner } from './Runner.tsx'
 import { StateBadge } from './parts.tsx'
 
 type Row = Out<'vat', 'firmMonth'>[number]
-const keyOf = (r: Row) => `${r.clientId}:${r.kind}:${r.period}`
+const keyOf = (r: Row) => `${r.clientId}:${r.kind}:${r.period}${r.scheme === 'nonEu' ? ':nonEu' : ''}`
 const kinds = { ustva: 'Voranmeldungen', sva: 'Sondervorauszahlungen', zm: 'Zusammenfassende Meldungen', oss: 'One-Stop-Shop' } as const
 const short = { ustva: 'Voranmeldung', sva: 'Sondervorauszahlung', zm: 'ZM', oss: 'One-Stop-Shop' } as const
-const titleOf = (r: Row) => `${short[r.kind]} ${periodLabel(r.period)}`
+const titleOf = (r: Row) => `${r.scheme === 'import' ? 'IOSS' : r.scheme === 'nonEu' ? 'One-Stop-Shop Nicht-EU' : short[r.kind]} ${periodLabel(r.period)}`
 const done = (r: Row) => r.state === 'filed' || r.state === 'corrected'
 const pages = { ustva: 'umsatzsteuer', sva: 'umsatzsteuer', zm: 'zm', oss: 'oss' } as const
 const mayPrepare = (r: Row) => (r.state === 'ready' || r.state === 'changed') && r.issues === 0 && r.kind !== 'oss'
@@ -120,12 +122,12 @@ function FirmMonth({ tabs }: { tabs: ReactNode }) {
 }
 
 const note = (r: Row) =>
-  [r.issues > 0 && (r.kind === 'zm' ? `${r.issues} ohne USt-IdNr.` : `${r.issues} ohne Land oder Satz`), r.state === 'changed' && r.difference !== 0 && `Unterschied ${(r.difference / 100).toLocaleString('de-DE', { minimumFractionDigits: 2 })} €`, r.openEntries > 0 && `${r.openEntries} Buchungen offen`].filter(Boolean).join(', ')
+  [r.issues > 0 && (r.kind === 'zm' ? `${r.issues} ohne USt-IdNr.` : `${r.issues} ohne Land oder Satz`), r.state === 'changed' && r.difference !== 0 && `Unterschied ${(r.difference / 100).toLocaleString('de-DE', { minimumFractionDigits: 2 })} €`, r.openEntries > 0 && `${r.openEntries} Buchungen offen`, r.short !== undefined && (r.short > 0 ? `berichtigt zu niedrige Meldungen: ${formatEuro(r.short)}` : 'berichtigt falsche Meldungen')].filter(Boolean).join(', ')
 
 /** Nothing prepared yet: where to look and what holds it up. */
 function Preview({ row: r, onClose }: { row: Row; onClose: () => void }) {
   return (
-    <Dialog open onClose={onClose} size="sm" title={r.title} hint={`${r.clientNumber} ${r.clientName}`} footer={<><Button onClick={onClose}>Schließen</Button><Button look="primary" href={`/m/${r.clientId}/${pages[r.kind]}`}>Beim Mandanten öffnen</Button></>}>
+    <Dialog open onClose={onClose} size="sm" title={r.title} hint={`${r.clientNumber} ${r.clientName}`} footer={<><Button onClick={onClose}>Schließen</Button><Button look="primary" href={`/m/${r.clientId}/${pages[r.kind]}${ossView(r.scheme)}`}>Beim Mandanten öffnen</Button></>}>
       <p className={cx('text-xl font-semibold tabular-nums')}><Money cents={r.amount} euro /></p>
       <p className="text-muted mt-1">{note(r) || (r.state === 'open' ? 'Der Zeitraum läuft noch.' : 'Bereit zum Vorbereiten.')}</p>
     </Dialog>

@@ -90,3 +90,21 @@ export const projectsSchema = `
     text TEXT NOT NULL, amount INTEGER NOT NULL, vatRate REAL NOT NULL DEFAULT 19, billable INTEGER NOT NULL DEFAULT 1, documentId INTEGER, docId INTEGER REFERENCES salesDocs(id) ON DELETE SET NULL, createdAt TEXT NOT NULL, createdBy INTEGER);
   CREATE INDEX salesExpensesByProject ON salesExpenses(projectId, docId);
   CREATE INDEX salesExpensesByDoc ON salesExpenses(docId) WHERE docId IS NOT NULL;`
+
+/** Fixed price of a project with its payment plan. `orderId`: the order the invoices belong to; `lineId`: its position that a part invoice bills. */
+export const projectPlanSchema = `
+  ALTER TABLE salesProjects ADD COLUMN price INTEGER;
+  ALTER TABLE salesProjects ADD COLUMN priceRate REAL;
+  ALTER TABLE salesProjects ADD COLUMN orderId INTEGER REFERENCES salesDocs(id) ON DELETE SET NULL;
+  CREATE UNIQUE INDEX salesProjectsByOrder ON salesProjects(orderId) WHERE orderId IS NOT NULL;
+  CREATE TABLE salesInstalments (
+    id INTEGER PRIMARY KEY, clientId INTEGER NOT NULL REFERENCES clients(id), projectId INTEGER NOT NULL REFERENCES salesProjects(id) ON DELETE CASCADE, position INTEGER NOT NULL,
+    kind TEXT NOT NULL CHECK (kind IN ('advance','part')), name TEXT NOT NULL, percent REAL, amount INTEGER, milestone INTEGER NOT NULL DEFAULT 0, due TEXT, reachedAt TEXT,
+    lineId INTEGER REFERENCES salesLines(id) ON DELETE SET NULL, docId INTEGER REFERENCES salesDocs(id) ON DELETE SET NULL);
+  CREATE INDEX salesInstalmentsByProject ON salesInstalments(projectId, position);
+  CREATE INDEX salesInstalmentsByClient ON salesInstalments(clientId, due);`
+
+/** Pieces and trips with the tax in the margin, see the module "margin". */
+export const marginLinesSchema = `
+  ALTER TABLE salesLines ADD COLUMN marginItemId INTEGER REFERENCES marginItems(id);
+  ALTER TABLE salesLines ADD COLUMN marginTripId INTEGER REFERENCES marginTrips(id);`

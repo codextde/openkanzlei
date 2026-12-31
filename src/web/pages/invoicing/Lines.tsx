@@ -1,11 +1,15 @@
-import { ArrowDown, ArrowUp, EllipsisVertical, MessageSquareText, Percent, Plus, Trash2, Type } from 'lucide-react'
-import { articlePrice, emptyLine, itemsOf, ratesFor, salesTotals, type SalesLine } from '~/core/einvoice/sales.ts'
+import { ArrowDown, ArrowUp, EllipsisVertical, MessageSquareText, Percent, Plus, Tags, Trash2, Type } from 'lucide-react'
+import { useState } from 'react'
+import { articlePrice, emptyLine, foreignRate, itemsOf, ratesFor, salesTotals, type SalesLine } from '~/core/einvoice/sales.ts'
 import { units } from '~/core/einvoice/units.ts'
+import type { Out } from '../../api.ts'
 import { Button, Menu, Money, NumberInput, Select, TextArea, TextInput } from '../../kit/index.ts'
 import { ArticleInput } from './ArticleInput.tsx'
 import { type Article, type DocInput, type PriceList, PriceInput, withGross } from './shared.tsx'
 
 const unitOptions = Object.fromEntries(units.map((u) => [u.code, u.short]))
+
+const noMargin: Out<'margin', 'choices'> = { items: [], trips: [] }
 
 interface Props {
   doc: DocInput
@@ -15,12 +19,16 @@ interface Props {
   /** Article prices are gross in this company. */
   grossMaster: boolean
   ossRates: number[]
+  /** Pieces and trips with the tax in the margin (§§ 25 and 25a UStG). */
+  margin?: Out<'margin', 'choices'>
   /** Purchase orders take the purchase price; delivery notes show none. */
   mode?: 'sale' | 'purchase' | 'quantity'
 }
 
-export function Lines({ doc, onChange, articles, priceList, grossMaster, ossRates, mode = 'sale' }: Props) {
+export function Lines({ doc, onChange, articles, priceList, grossMaster, ossRates, margin = noMargin, mode = 'sale' }: Props) {
   const { lines } = doc
+  /** Line that sells a piece with the usual tax, before it is chosen. */
+  const [waiver, setWaiver] = useState<number | null>(null)
   const rates = mode === 'sale' ? ratesFor(doc.taxCase, ossRates) : null
   const totals = salesTotals(doc)
   const set = (index: number, change: Partial<SalesLine>) => onChange(lines.map((l, i) => (i === index ? { ...l, ...change } : l)))
@@ -30,9 +38,14 @@ export function Lines({ doc, onChange, articles, priceList, grossMaster, ossRate
     return doc.grossPrices === grossMaster ? price : withGross(price, rate, doc.grossPrices)
   }
   const pick = (index: number, a: Article) => {
-    const rate = doc.taxCase === 'oss' ? (ossRates[0] ?? a.rate) : a.rate
+    const rate = foreignRate(doc.taxCase) ? (ossRates[0] ?? a.rate) : a.rate
     const quantity = lines[index]!.quantity || 1
-    set(index, { articleId: a.id, articleNumber: a.number, name: a.name, details: a.details, unit: a.unit, rate, unitPrice: priceOf(a, quantity, rate), costCenter: a.costCenter })
+    set(index, { articleId: a.id, articleNumber: a.number, name: a.name, details: a.details, unit: a.unit, rate, unitPrice: priceOf(a, quantity, rate), costCenter: a.costCenter, ...(doc.taxCase === 'margin' ? { marginItemId: margin.items.find((x) => x.articleId === a.id)?.id ?? null } : {}) })
+  }
+  const pickPiece = (index: number, id: number) => {
+    const piece = margin.items.find((x) => x.id === id)
+    set(index, piece ? { marginItemId: id, articleId: piece.articleId, name: piece.name, quantity: 1 } : { marginItemId: null })
+    if (!piece) setWaiver(null)
   }
   const quantity = (index: number, value: number) => {
     const line = lines[index]!
@@ -55,7 +68,7 @@ export function Lines({ doc, onChange, articles, priceList, grossMaster, ossRate
     <div style={{ '--rate': rates ? '78px' : '0px' } as never}>
       <div className={`hidden md:grid ${grid} gap-2 pb-1 text-xs font-medium text-muted`}>
         <span>Bezeichnung</span><span className="text-right">Menge</span><span>Einheit</span>
-        {priced && <><span className="text-right">{doc.grossPrices ? 'Preis brutto' : 'Preis netto'}</span><span>{rates && 'USt'}</span><span className="text-right">Gesamt</span></>}<span />
+        {priced && <><span className="text-right">{doc.taxCase === 'margin' || doc.taxCase === 'travel' ? 'Preis' : doc.grossPrices ? 'Preis brutto' : 'Preis netto'}</span><span>{rates && 'USt'}</span><span className="text-right">Gesamt</span></>}<span />
       </div>
       <div className="grid gap-2 max-md:gap-4">
         {lines.map((l, i) => {
@@ -64,6 +77,7 @@ export function Lines({ doc, onChange, articles, priceList, grossMaster, ossRate
             <Menu trigger={(p) => <Button look="quiet" icon={EllipsisVertical} aria-label={`Position ${i + 1} bearbeiten`} {...p} />} items={[
               l.details === null && { label: 'Beschreibung ergänzen', icon: MessageSquareText, onSelect: () => set(i, { details: '' }) },
               priced && l.type === 'item' && l.discountPercent === null && { label: 'Rabatt geben', icon: Percent, onSelect: () => set(i, { discountPercent: 0 }) },
+              mode === 'sale' && l.type === 'item' && doc.taxCase !== 'margin' && doc.taxCase !== 'travel' && !l.marginItemId && margin.items.length > 0 && { label: 'Stück aus der Differenzbesteuerung', icon: Tags, onSelect: () => setWaiver(i) },
               i > 0 && { label: 'Nach oben', icon: ArrowUp, onSelect: () => move(i, -1) },
               i < lines.length - 1 && { label: 'Nach unten', icon: ArrowDown, onSelect: () => move(i, 1) },
               { label: 'Entfernen', icon: Trash2, danger: true, onSelect: () => onChange(lines.filter((_, k) => k !== i)) },
@@ -80,6 +94,12 @@ export function Lines({ doc, onChange, articles, priceList, grossMaster, ossRate
             <div key={i} className={`grid grid-cols-6 ${grid} gap-2 max-md:pb-4 max-md:border-b max-md:border-line max-md:last:border-0`}>
               <div className="grid gap-2 content-start max-md:col-span-5">
                 <ArticleInput value={l.name} articles={articles} placeholder="Artikel oder Leistung" autoFocus={i === lines.length - 1 && l.name === '' && lines.length > 1} onChange={(name) => set(i, { name })} onPick={(a) => pick(i, a)} />
+                {mode === 'sale' && doc.taxCase !== 'travel' && (doc.taxCase === 'margin' || l.marginItemId || waiver === i) && (
+                  <Select aria-label="Stück" value={l.marginItemId} empty={doc.taxCase === 'margin' ? 'Welches Stück? Leer bei Versand und Ähnlichem' : 'Welches Stück?'} onChange={(id) => pickPiece(i, id)} options={margin.items.map((x) => ({ value: x.id, label: `${x.number} ${x.name}` }))} />
+                )}
+                {mode === 'sale' && doc.taxCase === 'travel' && (
+                  <Select aria-label="Reise" value={l.marginTripId} empty="Welche Reise?" onChange={(id) => set(i, { marginTripId: id || null, ...(l.name ? {} : { name: margin.trips.find((x) => x.id === id)?.name ?? '' }) })} options={margin.trips.map((x) => ({ value: x.id, label: `${x.number} ${x.name}` }))} />
+                )}
                 {more}
                 {priced && l.discountPercent !== null && (
                   <label className="flex items-center gap-2 text-sm text-muted">Rabatt<span className="w-20"><NumberInput min={0} max={100} value={l.discountPercent} onChange={(discountPercent) => set(i, { discountPercent })} /></span>%</label>

@@ -247,6 +247,8 @@ Wie das geht, steht in [Personal verwalten](personal.md) und [Lohn abrechnen](lo
 2. Klicken Sie auf eine Person, um ihre Rechte zu ändern. Mehr Rechte, als Sie selbst haben, können Sie nicht vergeben.
 3. Verlässt jemand das Unternehmen, klicken Sie sofort auf „Zugang beenden“.
 
+**Gruppen:** Haben mehrere Kollegen dieselben Aufgaben, legen Sie unter „Gruppen“ eine Gruppe an, zum Beispiel „Büro“. Geben Sie ihr Rechte und haken Sie die Personen an. Ändern Sie später die Gruppe, gilt es sofort für alle darin. Eine Person gehört zu höchstens einer Gruppe, und deren Rechte ersetzen ihre bisherigen. Nehmen Sie jemanden heraus oder löschen Sie die Gruppe, sieht die Person nur noch die Stammdaten, bis Sie neue Rechte vergeben. Auch eine Gruppe hat nie mehr Rechte als Sie selbst.
+
 ## Mitteilungen und E-Mails
 
 [Mitteilungen](/m/:id/mitteilungen) zeigt, was seit Ihrem letzten Besuch passiert ist. Auf Wunsch bekommen Sie dazu eine E-Mail. Sie sagt nur, dass etwas wartet, nie den Inhalt. Wie oft sie kommt, stellen Sie unter [Mein Zugang](/ich/zugang) ein: zeitnah, einmal am Tag oder nie.

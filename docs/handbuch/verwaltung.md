@@ -225,7 +225,7 @@ Das ist für einen Mandanten, der versehentlich zweimal angelegt ist.
 Buchungen, Belege und alles andere ziehen um. Gleiche Geschäftspartner werden einer. Das lässt sich nicht rückgängig machen. Der leere Mandant kommt ins Archiv, Sie können ihn danach löschen.
 
 ### Häufige Fehler
-- **„Diese beiden lassen sich nicht zusammenführen“** Darunter steht der Grund. Beim aufgelösten Mandanten darf nichts festgeschrieben, gemeldet oder abgeschlossen sein. Auch Kontenrahmen und Art der Gewinnermittlung müssen gleich sein.
+- **„Diese beiden lassen sich nicht zusammenführen“** Darunter steht der Grund. Beim aufgelösten Mandanten darf nichts festgeschrieben, gemeldet oder abgeschlossen sein. Auch Kontenrahmen und Art der Gewinnermittlung müssen gleich sein. Handeln beide mit [Gebrauchtwaren](umsatzsteuer.md#gebrauchte-waren-mit-differenzbesteuerung-verkaufen), müssen beide die Einzeldifferenz oder beide die Gesamtdifferenz nutzen.
 - **Beide Mandanten haben schon festgeschriebene Buchungen.** Dann geht es nicht. Arbeiten Sie im richtigen weiter, archivieren Sie den anderen und bewahren Sie ihn auf.
 
 ## Systemstatus prüfen

@@ -107,8 +107,8 @@ export const setupApi = {
   access: client('stammdaten:read', {}, (c) => {
     requireFirm(c.user)
     return c.db
-      .all<Pick<User, 'id' | 'name' | 'email' | 'kind' | 'role'> & { own: string | null; approve: number | null; manage: number | null; lastLogin: string | null }>(
-        `SELECT u.id, u.name, u.email, u.kind, u.role, a.perms AS own, a.approve, a.manage, u.lastLogin FROM users u LEFT JOIN clientAccess a ON a.userId = u.id AND a.clientId = ?
+      .all<Pick<User, 'id' | 'name' | 'email' | 'kind' | 'role'> & { own: string | null; approve: number | null; manage: number | null; lastLogin: string | null; groupName: string | null }>(
+        `SELECT u.id, u.name, u.email, u.kind, u.role, a.perms AS own, a.approve, a.manage, u.lastLogin, g.name AS groupName FROM users u LEFT JOIN clientAccess a ON a.userId = u.id AND a.clientId = ? LEFT JOIN peopleGroups g ON g.id = a.groupId
          WHERE u.active = 1 AND u.kind <> 'employee' AND (a.userId IS NOT NULL OR u.kind = 'staff') AND ${colleague(c.user, 'u')} ORDER BY u.kind = 'staff', u.name`, [c.clientId])
       .map((u) => ({ ...u, own: u.own ? json<Permissions>(u.own, {}) : null, approve: Boolean(u.approve ?? 1), manage: Boolean(u.manage), levels: levelsAt(c.db, loadUser(c.db, u.id)!, c.clientId) }))
       .filter((u) => Object.values(u.levels).some((l) => l !== 'none'))

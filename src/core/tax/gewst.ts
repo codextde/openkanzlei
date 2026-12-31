@@ -186,7 +186,7 @@ export function computeGewst(input: GewstInput): GewstResult {
   const donations = (input.donations ?? 0) + (input.donationsForward ?? 0)
   const deducted = Math.min(donations, limit)
   change('Abziehbare Zuwendungen', '§ 9 Nr. 5 GewStG', -deducted)
-  change('Gewinne aus ausländischen Beteiligungen ab 15 %', '§ 9 Nr. 7 GewStG', -(reductions.foreignDividends ?? 0))
+  change('Gewinne aus ausländischen Beteiligungen ab 15 %, in der EU ab 10 %', '§ 9 Nr. 7 GewStG', -(reductions.foreignDividends ?? 0))
   for (const m of input.members ?? []) change(`Gewerbeertrag ${m.name}`, '§ 2 Abs. 2 Satz 2 GewStG', m.income)
   const tradeIncome = add('Maßgebender Gewerbeertrag', '§ 10 GewStG', income)
   if (input.controlled) change('Zählt beim Organträger', '§ 2 Abs. 2 Satz 2 GewStG', -tradeIncome)

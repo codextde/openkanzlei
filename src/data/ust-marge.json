@@ -1,0 +1,30 @@
+{
+  "$meta": {
+    "title": "Differenzbesteuerung (§ 25a UStG) und Margenbesteuerung der Reiseleistungen (§ 25 UStG)",
+    "checked": "2026-12-31",
+    "sources": {
+      "law": "https://www.gesetze-im-internet.de/ustg_1980/__25a.html, __25.html, __14a.html, __27.html",
+      "limit": "§ 25a Abs. 4 Satz 2 UStG: 750 Euro statt 500 Euro ab 1. Januar 2025 durch das Vierte Bürokratieentlastungsgesetz (BGBl. 2024 I Nr. 323); Abschnitt 25a.1 Abs. 11a bis 13 UStAE in der Fassung des BMF-Schreibens vom 8. Juli 2025, BStBl I S. 1479",
+      "flat": "§ 25a Abs. 3 Satz 2 UStG, Abschnitt 25a.1 Abs. 11a UStAE",
+      "notes": "§ 14a Abs. 6 UStG; andere Amtssprachen: Abschnitt 14a.1 Abs. 10 UStAE",
+      "vatex": "https://docs.peppol.eu/poacc/billing/3.0/codelist/vatex/",
+      "travelTotals": "§ 25 Abs. 3 UStG in der Fassung des Gesetzes vom 12. Dezember 2019 (BGBl. I S. 2451), anzuwenden auf Umsätze nach dem 31. Dezember 2021 (§ 27 Abs. 26 UStG)",
+      "travelOutside": "BMF-Schreiben vom 29. Januar 2021 und 28. April 2026, III C 2 - S 7419/00016/022/023"
+    }
+  },
+  "rate": 19,
+  "flat": 30,
+  "limits": [{ "from": "2002-01-01", "euros": 500 }, { "from": "2025-01-01", "euros": 750 }],
+  "goods": {
+    "used": { "label": "Gebrauchtgegenstände", "de": "Gebrauchtgegenstände/Sonderregelung", "en": "Margin scheme – Second-hand goods", "vatex": "VATEX-EU-F" },
+    "art": { "label": "Kunstgegenstände", "de": "Kunstgegenstände/Sonderregelung", "en": "Margin scheme – Works of art", "vatex": "VATEX-EU-I" },
+    "collector": { "label": "Sammlungsstücke und Antiquitäten", "de": "Sammlungsstücke und Antiquitäten/Sonderregelung", "en": "Margin scheme – Collectors's items and antiques", "vatex": "VATEX-EU-J" }
+  },
+  "travel": {
+    "de": "Sonderregelung für Reisebüros",
+    "en": "Margin scheme – Travel agents",
+    "freeVatex": "VATEX-EU-309",
+    "noTotalsAfter": "2021-12-31",
+    "outsideUntil": "2029-12-31"
+  }
+}

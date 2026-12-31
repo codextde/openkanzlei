@@ -209,7 +209,7 @@ export function energyForm(owner: Client, d: EnergyData, r: EnergyRelief): FormS
     ...r.rows.map((x) => section(`${energyLaw.energies[x.energy].label}: ${useName(x.use)}`, ['Menge', quantity(x.quantity, x.energy)], [`Entlastungssatz je ${energyLaw.energies[x.energy].rateUnit}`, x.rate], ['Betrag', x.amount])),
     ...d.rows.filter((x) => x.trip && reliefOf(x.use) === r.id && (r.part === 0 || partOf(r.period, x.month!) === r.part)).map((x) => busSection(x.note, x.trip!, x.energy)),
     section('Entlastung', ['Summe', r.gross], ['Selbstbehalt', r.deducted || null], ['Entlastungsbetrag', r.amount]),
-    section('Dazu gehört', ['Antrag', r.form ? `Vordruck ${r.form}` : r.portal], [energyLaw.selfDeclaration.title, r.selfDeclaration && `Vordruck ${energyLaw.selfDeclaration.form}`], ['Muss beim Hauptzollamt sein bis', formatDate(d.due)]),
+    section('Dazu gehört', ['Antrag', r.form ? `Vordruck ${r.form}` : r.portal], [energyLaw.selfDeclaration.title, r.selfDeclaration && `Vordruck ${energyLaw.selfDeclaration.form}`], ['Muss bei der Zolldirektion sein bis', formatDate(d.due)]),
   ]
 }
 export const energyNote = `Reihenfolge wie im amtlichen Antrag, zum Übertragen in den Antrag beim Zoll. Direkt senden geht nicht: Das Zoll-Portal verlangt das ELSTER-Organisationszertifikat des Unternehmens. Stand der Sätze ${formatDate(energyLaw.checked)}.`

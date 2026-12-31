@@ -14,7 +14,7 @@ import { ControlTotal } from './ControlTotal.tsx'
 import { DocumentPane, DocumentPicker } from './DocumentPicker.tsx'
 import { EntryLine, type LineField, type LineHandle } from './EntryLine.tsx'
 import { EntrySheet } from './EntrySheet.tsx'
-import { Extras } from './Extras.tsx'
+import { Extras, useAbroad } from './Extras.tsx'
 import { emptyLine, type EntryRow, fromEntry, hasExtras, isTouched, type Line, nextLine, type Suggestion, toEntry, withTemplate } from './line.ts'
 import { useBookingOptions } from './options.ts'
 import { alt, OptionsDialog } from './OptionsDialog.tsx'
@@ -253,6 +253,7 @@ export default function Entry() {
   )
 
   const l = line.current
+  const abroad = useAbroad(l)
   const editor = locked ? (
     <Callout tone="plain" title={`„${batch.name}“ ist festgeschrieben`} actions={<Button icon={Plus} onClick={() => setPicked(null)}>Weiter buchen</Button>}>Diese Buchungen lassen sich ansehen, kopieren und stornieren, aber nicht mehr ändern.</Callout>
   ) : (
@@ -260,7 +261,7 @@ export default function Entry() {
       <div key={round} ref={editing} onKeyDown={onKeyDown}>
         <EntryLine ref={handle} line={l} set={(change) => (setRefused(null), set(change))} skip={options.skip} problem={problem} onSubmit={submit} onDone={help.onDone}
           onAmountFocus={help.setChoosing} onAmountKey={(key) => help.onKey(key, () => handle.current?.focus('doc1'))} />
-        {(extras || hasExtras(l)) && <Extras line={l} set={set} onDone={() => handle.current?.focus('taxKey')} />}
+        {(extras || abroad || hasExtras(l)) && <Extras line={l} set={set} onDone={() => handle.current?.focus('taxKey')} />}
         <Outcome line={l} preview={help.preview} suggestions={help.suggestions} active={help.active} onTake={(s: Suggestion) => (help.take(s), handle.current?.focus('doc1'))} month={month} />
         {hint && <p className="mt-3 text-sm text-muted">{hint}</p>}
         {unknown && (
@@ -272,7 +273,7 @@ export default function Entry() {
         <div className="flex flex-wrap items-center gap-2 mt-3">
           <Button size="sm" look="quiet" icon={LayoutTemplate} title={`${alt} V`} onClick={() => setOpen('template')}>Vorlage</Button>
           <Button size="sm" look="quiet" icon={SplitIcon} title={`${alt} A`} onClick={() => setOpen('split')}>Aufteilen</Button>
-          <Button size="sm" look="quiet" title={`${alt} W`} onClick={() => setExtras(!extras)}>{extras || hasExtras(l) ? 'Weniger Angaben' : 'Währung und mehr'}</Button>
+          <Button size="sm" look="quiet" title={`${alt} W`} onClick={() => setExtras(!extras)}>{extras || abroad || hasExtras(l) ? 'Weniger Angaben' : 'Währung und mehr'}</Button>
           {!documentId && <Button size="sm" look="quiet" icon={FileText} title={`${alt} B`} onClick={() => setOpen('documents')}>Beleg{waiting.data?.length ? ` (${waiting.data.length} offen)` : ''}</Button>}
           <span className={cx('flex-1 min-w-0 truncate text-sm', refused ? 'text-bad' : 'text-muted')} role="status">{refused?.message ?? (l.id ? 'Sie ändern eine gebuchte Zeile.' : '')}</span>
           <span className="ml-auto flex items-center gap-2">

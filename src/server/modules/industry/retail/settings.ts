@@ -16,7 +16,7 @@ const accountList = z.array(zAccount).max(30)
 export const zSettings = z.object({
   /** Rate for sales in Germany when the file shows none. */
   rate: z.union([z.literal(7), z.literal(19)]),
-  /** Sales to consumers in other EU countries: taxed there (true), below the threshold here (false), not decided yet (null). */
+  /** Sales to consumers in other EU countries: taxed there (true), below the threshold here (false), not decided yet (null). A registration for the One-Stop-Shop goes before it from 2027. */
   oss: z.boolean().nullable(),
   /** Where a payout waits for the bank statement. */
   transit: zAccount.nullable(),

@@ -1,17 +1,18 @@
-import { addDays, formatDate } from '../../../../core/dates.ts'
+import { addDays, addMonths, formatDate } from '../../../../core/dates.ts'
 import { type FeeKind, feeFactOf, feeKinds, type FeeTax, feeTaxOn, taxesOf, taxOnInvoice } from '../../../../core/industry/retail/feeTax.ts'
 import { convert, proposal, type ProposalLine } from '../../../../core/industry/retail/proposal.ts'
-import { payoutNames, type Platform, platforms, rowTypes, type Settlement } from '../../../../core/industry/retail/types.ts'
+import { payoutNames, type Platform, platforms, rowTypes, type Settlement, type SettlementRow } from '../../../../core/industry/retail/types.ts'
 import type { EntryInput } from '../../../../core/ledger/types.ts'
 import { formatEuro, sum } from '../../../../core/money.ts'
 import { isVatCode, vatRules } from '../../../../core/vat/codes.ts'
-import { ossCountry } from '../../../../core/vat/oss.ts'
+import { inSpan, ossCountry, waiverSince } from '../../../../core/vat/oss.ts'
 import { type Db, json } from '../../../db.ts'
 import { AppError, type Client } from '../../../module.ts'
 import { readRow, readRows } from '../../../rows.ts'
 import type { FiscalYear } from '../../clients/index.ts'
 import { getChart } from '../../ledger/chart.ts'
 import { deleteEntry, getEntry, post, reverseEntry } from '../../ledger/service.ts'
+import { euRegistration, thresholdWaiver, vatSettings } from '../../vat/service.ts'
 import { type Shop, shopOf } from './settings.ts'
 
 interface Stored {
@@ -59,9 +60,28 @@ function stored(db: Db, clientId: number, id: number): Stored & { settlement: Se
   return readRow('Abrechnung', row, () => ({ ...row, settlement: { platform: row.platform, payoutId: row.payoutId, date: row.date, from: row.start, to: row.end, currency: row.currency, total: row.total, rows: json(row.rows, []), payouts: json(row.payouts, []) } }))
 }
 
+export const euSale = (r: SettlementRow): boolean => (r.type === 'sale' || r.type === 'refund') && !r.marketTax && Boolean(r.country && r.country !== 'DE' && ossCountry(r.country))
+/** Sales on which the registration for the One-Stop-Shop gives up the threshold (§ 3f Satz 4 UStG); what goes back follows its sale. `unsure`: money back for a sale the program does not know. */
+export function waivedSales(db: Db, client: Client): { waived: (r: SettlementRow) => boolean; unsure: (r: SettlementRow) => boolean } {
+  const waiver = thresholdWaiver(db, client)
+  let sold: Map<string, string> | undefined
+  const soldOn = (order: string) =>
+    (sold ??= new Map(db.all<{ rows: string }>('SELECT rows FROM retailSettlements WHERE clientId = ? ORDER BY start DESC', [client.id])
+      .flatMap((s) => json<SettlementRow[]>(s.rows, [])).filter((r) => r.type === 'sale' && r.order).map((r) => [r.order!, r.date]))).get(order)
+  // Goods come back within months, so a year after the registration began or ended the day of the refund is enough.
+  const near = (day: string) => waiver !== null && [waiver.from, waiver.until && addDays(waiver.until, 1)].some((d) => d && day >= d && day < addMonths(d, 12))
+  return {
+    waived: (r) => waiver !== null && inSpan(waiver, (r.type === 'refund' && r.order && soldOn(r.order)) || r.date),
+    unsure: (r) => r.type === 'refund' && near(r.date) && !(r.order && soldOn(r.order)),
+  }
+}
+/** Nobody has said whether the client is registered for the One-Stop-Shop, and from 2027 the tax of these sales hangs on it (§ 3f Satz 4 UStG). */
+const asksRegistration = (db: Db, client: Client, shop: Shop, rows: SettlementRow[]): boolean =>
+  (client.vatMethod === 'none' || shop.oss === false) && !vatSettings(client).noOss && euRegistration(db, client) === null && rows.some((r) => r.type === 'sale' && euSale(r) && r.date >= waiverSince)
+
 function linesOf(db: Db, client: Client, shop: Shop, s: Settlement): Line[] {
   const chart = getChart(db, client)
-  return proposal(s, { rate: shop.rate, oss: shop.oss ?? true, small: client.vatMethod === 'none', feeRules: shop.feeRules, accounts: shop.accounts }).map((l) => {
+  return proposal(s, { rate: shop.rate, oss: shop.oss ?? true, ...waivedSales(db, client), small: client.vatMethod === 'none', feeRules: shop.feeRules, accounts: shop.accounts }).map((l) => {
     const needsKey = l.vatRate !== null && (l.vatRate === 7 || l.vatRate === 19) && client.vatMethod !== 'none' && l.account && !chart.get(l.account)?.auto
     return { ...l, taxKey: needsKey ? (l.vatRate === 7 ? '2' : '3') : null }
   })
@@ -93,8 +113,6 @@ function feesOf(db: Db, client: Client, shop: Shop, s: Settlement) {
   const ask = list.some((f) => !f.confirmed && !feeFactOf(s.platform, f.kind)?.sure)
   return { list, ask, facts: facts.map(({ text, source, checked }) => ({ text, source, checked })), invoice: ask ? invoiceFor(db, client.id, s) : null }
 }
-const toOtherEu = (s: Settlement) => s.rows.some((r) => (r.type === 'sale' || r.type === 'refund') && !r.marketTax && r.country && r.country !== 'DE' && ossCountry(r.country))
-
 /** What the platform itself gave for the foreign money: units for one euro. */
 function exchangeRate(s: Settlement): number | null {
   const known = s.currency === 'EUR' ? [] : s.payouts.filter((p) => p.euro)
@@ -108,15 +126,17 @@ export function settlementDetail(db: Db, client: Client, id: number) {
   const chart = getChart(db, client)
   const s = row.settlement
   const lines = linesOf(db, client, shop, s)
+  const { waived } = waivedSales(db, client)
   const entries = liveEntries(db, client.id, readRow('Abrechnung', row, () => json<number[]>(row.entryIds, []))).map((entryId) => getEntry(db, client.id, entryId))
   const clearing = shop.clearing[row.platform]
   const { settlement: _, entryIds: __, ...plain } = row
   return {
     ...head(db, client.id, { ...plain, entryIds: row.entryIds }), payouts: s.payouts.map(({ date, amount, kind }) => ({ date, amount, name: payoutNames[kind ?? 'payout'] })), rate: exchangeRate(s), lines, clearing, transit: shop.transit,
-    names: Object.fromEntries([clearing, shop.transit, ...lines.map((l) => l.account ?? '')].filter(Boolean).map((nr) => [nr, chart.get(nr)?.name ?? ''])),
+    names: Object.fromEntries([clearing, shop.transit, ...lines.flatMap((l) => (l.check === 'small' ? [shop.accounts.oss ?? '', shop.accounts.small ?? ''] : (l.account ?? '')))].filter(Boolean).map((nr) => [nr, chart.get(nr)?.name ?? ''])),
     fees: feesOf(db, client, shop, s),
     /** Sales to other EU countries, and nobody has said yet where they are taxed. */
-    askEu: shop.oss === null && client.vatMethod !== 'none' && toOtherEu(s),
+    askEu: shop.oss === null && client.vatMethod !== 'none' && s.rows.some((r) => euSale(r) && !waived(r)),
+    askOss: asksRegistration(db, client, shop, s.rows),
     entries: entries.map((e) => ({ id: e.id, date: e.date, text: e.text, amount: e.amount, account: e.account, contra: e.contra, side: e.side, locked: e.journalNo !== null })),
   }
 }
@@ -131,6 +151,7 @@ export function bookSettlement(db: Db, client: Client, i: { id: number; lines: B
     const shop = shopOf(db, client)
     const chart = getChart(db, client)
     const s = row.settlement
+    if (asksRegistration(db, client, shop, s.rows)) throw new AppError('Bitte zuerst angeben, ob der Mandant zum One-Stop-Shop angemeldet ist. Davon hängt ab 2027 ab, in welchem Land seine Verkäufe versteuert werden (§ 3f UStG).')
     const foreign = s.currency !== 'EUR'
     if (foreign && !i.fxRate) throw new AppError(`Die Abrechnung lautet auf ${s.currency}. Bitte den Umrechnungskurs angeben.`, 'fxRate')
     const proposed = new Map(linesOf(db, client, shop, s).map((l) => [l.key, l]))

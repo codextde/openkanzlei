@@ -1,9 +1,10 @@
-import { ListFilter, Plus } from 'lucide-react'
+import { ListFilter, Plus, Share2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { formatIban } from '~/core/checks.ts'
 import { formatCents } from '~/core/money.ts'
 import { api, type Out } from '../../api.ts'
-import { useCan, useClient } from '../../context.tsx'
+import { useCan, useClient, useMe } from '../../context.tsx'
+import { FirmRules, FirmRuleSheet } from './FirmRules.tsx'
 import { AccountInput, Badge, Button, Card, confirm, CostInput, Empty, Field, Fields, Form, MoneyInput, SearchInput, Select, Sheet, Spacer, Switch, Table, TaxKeyInput, TextInput, Toolbar } from '../../kit/index.ts'
 
 type Rule = Out<'bank', 'rules'>[number]
@@ -15,15 +16,17 @@ const condition = (r: Rule) => [r.name, r.text && `Text „${r.text}“`, r.iban
 export function RulesTab() {
   const client = useClient()
   const mayWrite = useCan('bank:write')
+  const staff = useMe().kind === 'staff'
   const { data } = api.bank.rules.use({ clientId: client.id })
   const [search, setSearch] = useState('')
   const [open, setOpen] = useState<Rule | 'new' | null>(null)
+  const [sharing, setSharing] = useState<Rule | null>(null)
   const rows = useMemo(() => data?.filter((r) => `${condition(r)} ${r.account} ${r.accountName}`.toLowerCase().includes(search.trim().toLowerCase())), [data, search])
   return (
     <>
       <Toolbar><SearchInput value={search} onChange={setSearch} placeholder="Name, Text oder Konto" /><Spacer />{mayWrite && <Button icon={Plus} onClick={() => setOpen('new')}>Regel</Button>}</Toolbar>
       <Card flush className="overflow-hidden">
-        <Table rows={rows} rowKey={(r) => r.id} onRow={mayWrite ? (r) => setOpen(r) : undefined} height="calc(100dvh - 240px)" empty={<Empty icon={ListFilter} title={search ? 'Keine Regel passt zur Suche.' : 'Noch keine Regel'}>{search ? undefined : 'OpenKanzlei merkt sich, wohin Sie einen Umsatz buchen, und schlägt es beim nächsten Mal vor. Eigene Regeln gehen immer vor.'}</Empty>} columns={[
+        <Table rows={rows} rowKey={(r) => r.id} onRow={mayWrite ? (r) => setOpen(r) : undefined} height="max(320px, calc(100dvh - 420px))" empty={<Empty icon={ListFilter} title={search ? 'Keine Regel passt zur Suche.' : 'Noch keine Regel'}>{search ? undefined : 'OpenKanzlei merkt sich, wohin Sie einen Umsatz buchen, und schlägt es beim nächsten Mal vor. Eigene Regeln gehen immer vor.'}</Empty>} columns={[
           { key: 'name', label: 'Wenn der Umsatz enthält', value: condition, render: (r) => <div className={`py-1 ${r.active ? '' : 'text-faint line-through'}`}>{condition(r)}</div> },
           { key: 'direction', label: '', width: 116, wide: true, sortable: false, render: (r) => <span className="text-muted">{r.direction ? directions[r.direction] : ''}</span> },
           { key: 'account', label: 'Dann buchen auf', render: (r) => <div className="py-1"><span className="font-medium">{r.account}</span> {r.accountName}</div> },
@@ -32,12 +35,14 @@ export function RulesTab() {
           { key: 'source', label: '', width: 136, wide: true, sortable: false, render: (r) => (r.source === 'learned' ? <Badge>gelernt, {r.hits}-mal</Badge> : <Badge tone="accent">eigene Regel</Badge>) },
         ]} />
       </Card>
-      {open && <RuleSheet rule={open === 'new' ? null : open} onClose={() => setOpen(null)} />}
+      <FirmRules search={search} />
+      {open && <RuleSheet rule={open === 'new' ? null : open} onClose={() => setOpen(null)} onShare={staff && open !== 'new' ? () => (setOpen(null), setSharing(open)) : undefined} />}
+      {sharing && <FirmRuleSheet from={sharing} onClose={() => setSharing(null)} />}
     </>
   )
 }
 
-function RuleSheet({ rule: r, onClose }: { rule: Rule | null; onClose: () => void }) {
+function RuleSheet({ rule: r, onClose, onShare }: { rule: Rule | null; onClose: () => void; onShare?: () => void }) {
   const client = useClient()
   const [name, setName] = useState(r?.name ?? '')
   const [text, setText] = useState(r?.text ?? '')
@@ -74,12 +79,13 @@ function RuleSheet({ rule: r, onClose }: { rule: Rule | null; onClose: () => voi
           <h3 className="font-semibold">Dann</h3>
           <Fields>
             <Field label="Gegenkonto" error={error?.field === 'account' && error.text}><AccountInput value={account} onChange={setAccount} /></Field>
-            <Field label="Steuer"><TaxKeyInput value={taxKey} onChange={setTaxKey} /></Field>
+            <Field label="Steuer" error={error?.field === 'taxKey' && error.text}><TaxKeyInput value={taxKey} onChange={setTaxKey} /></Field>
             <Field label="Buchungstext" hint="Leer: Text vom Auszug"><TextInput value={bookingText} onChange={setBookingText} maxLength={60} /></Field>
             <Field label="Kostenstelle"><CostInput dimension={1} value={cost1} onChange={setCost1} /></Field>
           </Fields>
         </section>
         <Switch checked={active} onChange={setActive} label="Regel anwenden" />
+        {onShare && <section className="grid gap-2 justify-items-start border-t border-line pt-4"><h3 className="font-semibold">Auch bei anderen Mandanten</h3><p className="text-muted">Machen Sie daraus eine Regel der Kanzlei. Diese hier bleibt und geht bei diesem Mandanten vor.</p><Button icon={Share2} onClick={onShare}>Für mehrere Mandanten übernehmen</Button></section>}
       </Form>
     </Sheet>
   )

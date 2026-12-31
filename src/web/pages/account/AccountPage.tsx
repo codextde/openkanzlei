@@ -6,6 +6,7 @@ import { Button, Card, Facts, Field, Fields, Page, Segmented, Select, Spinner, T
 import { applyTheme, getTheme, type Theme } from '../../shell/theme.ts'
 import { About } from './About.tsx'
 import { DevicesCard } from './DevicesCard.tsx'
+import { OwnMailboxCard } from './OwnMailbox.tsx'
 import { PasskeyCard } from './PasskeyCard.tsx'
 import { PasswordCard } from './PasswordCard.tsx'
 import { PasswordDialog } from './PasswordDialog.tsx'
@@ -53,6 +54,7 @@ function Access() {
           <Segmented<Theme> label="Darstellung" value={theme} onChange={(t) => (applyTheme(t), setTheme(t))} items={[{ value: 'auto', label: 'wie das System' }, { value: 'light', label: 'hell' }, { value: 'dark', label: 'dunkel' }]} />
         </div>
       </Card>
+      <OwnMailboxCard />
       <TokensCard />
     </>
   )

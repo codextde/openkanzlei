@@ -23,6 +23,11 @@ describe('§ 8c Abs. 1 KStG', () => {
     expect(kst(0, 100_000, change({ percent: 50 }))).toMatchObject({ lost: 0, closing: 100_000 })
     expect(kst(0, 100_000, change({ percent: 50.1 }))).toMatchObject({ lost: 100_000, closing: 0, left: 0 })
   })
+  test('Satz 9: ab dem Veranlagungszeitraum 2027 gehen auch gesonderte Verluste unter', () => {
+    expect(kst(0, 100_000, change(), { year: 2027 }).text).toContain('§ 8c Abs. 1 Satz 9 KStG')
+    expect(kst(0, 100_000, change(), { year: 2026 }).text).not.toContain('Satz 9')
+    expect(kst(0, 100_000, change({ percent: 50 }), { year: 2027 }).text).not.toContain('Satz 9')
+  })
   test('Satz 4, Konzernklausel: nur mit einer der drei Ketten', () => {
     expect(kst(0, 100_000, change({ rescue: 'group', chain: 'same' }))).toMatchObject({ lost: 0, closing: 100_000, left: null })
     expect(kst(0, 100_000, change({ rescue: 'group' }))).toMatchObject({ lost: 100_000 })

@@ -63,7 +63,7 @@ const order: Category[] = ['S', 'Z', 'E', 'AE', 'K', 'G', 'O']
 /** Line total in the prices of the invoice (net or gross). */
 export const lineAmount = (l: Pick<InvoiceLine, 'quantity' | 'unitPrice' | 'discountPercent'>): Cents => round(l.quantity * l.unitPrice * (1 - (l.discountPercent ?? 0) / 100))
 
-export function compute(invoice: Pick<Invoice, 'lines' | 'adjustments' | 'grossPrices' | 'prepaid' | 'exemptionReason'>): Totals {
+export function compute(invoice: Pick<Invoice, 'lines' | 'adjustments' | 'grossPrices' | 'prepaid' | 'exemptionReason' | 'exemptionCode'>): Totals {
   const gross = Boolean(invoice.grossPrices)
   const parts = [
     ...invoice.lines.map((l) => ({ tax: l.tax, shown: lineAmount(l), net: 0 })),
@@ -88,7 +88,7 @@ export function compute(invoice: Pick<Invoice, 'lines' | 'adjustments' | 'grossP
         list.forEach((p, i) => (p.net = nets[i]!))
       } else for (const p of list) p.net = p.shown
       const [text, code] = reasons[tax.kind]
-      return { kind: tax.kind, rate: tax.rate, basis, amount: gross ? split.tax : percentOf(basis, tax.rate), reason: text && (tax.kind === 'E' && invoice.exemptionReason?.trim() ? invoice.exemptionReason.trim() : text), reasonCode: code }
+      return { kind: tax.kind, rate: tax.rate, basis, amount: gross ? split.tax : percentOf(basis, tax.rate), reason: text && (tax.kind === 'E' && invoice.exemptionReason?.trim() ? invoice.exemptionReason.trim() : text), reasonCode: tax.kind === 'E' ? (invoice.exemptionCode ?? code) : code }
     })
 
   const lines = invoice.lines.map((l, i): LineTotals => {

@@ -23,7 +23,7 @@ const forClient = `d.internal = 0 AND (d.kind IN ('invoice_in','invoice_out','re
 function sight(c: Ctx, clientId: number): string {
   const kinds = readableKinds(c, clientId).map((k) => `'${k}'`).join(',') || "''"
   const staff = c.user.kind === 'staff'
-  const secret = staff && c.can('kanzlei:read') ? '' : ` AND ${jsonAt('d.data', '$.confidential', '1')} IS NOT 1`
+  const secret = staff && c.can('kanzlei:read', clientId) ? '' : ` AND ${jsonAt('d.data', '$.confidential', '1')} IS NOT 1`
   return `d.kind IN (${kinds})${secret}${staff ? '' : ` AND ${forClient}`} AND ${openTo(c.user.id)}`
 }
 

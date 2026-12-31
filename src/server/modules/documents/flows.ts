@@ -212,13 +212,15 @@ function openRuns(c: Ctx, state: 'open' | 'finished') {
     })
 }
 
-const flowHere = (c: Ctx, id: number): boolean => c.db.value(`SELECT 1 FROM documentFlows WHERE id = ? AND archived = 0 AND ${madeHere(c.user, 'createdBy')}`, [id]) !== null
+/** One made for a client is only for people who may read the documents of this client. */
+const mayUse = (c: Ctx, flow: { clientId: number | null } | null): boolean => flow !== null && (flow.clientId === null || c.can('belege:read', flow.clientId))
+const flowHere = (c: Ctx, id: number): boolean => mayUse(c, c.db.one<{ clientId: number | null }>(`SELECT clientId FROM documentFlows WHERE id = ? AND archived = 0 AND ${madeHere(c.user, 'createdBy')}`, [id]))
 
 export const flowApi = {
   documentFlows: self({}, (c) => {
     if (c.user.kind !== 'staff') return []
     const names = new Map(c.db.all<{ id: number; name: string }>('SELECT id, name FROM clients').map((m) => [m.id, m.name]))
-    return readRows('Freigabeweg', c.db.all<FlowRow>(`SELECT * FROM documentFlows WHERE archived = 0 AND ${madeHere(c.user, 'createdBy')} ORDER BY name`), flowOf).map((f) => ({ ...f, stages: f.stages.map((s) => ({ ...s, who: [...s.groups.map((id) => c.db.value<string>('SELECT name FROM documentGroups WHERE id = ?', [id])), ...s.people.map((id) => c.db.value<string>('SELECT name FROM users WHERE id = ?', [id]))].filter((n) => n !== null) })), clientName: f.clientId ? (names.get(f.clientId) ?? null) : null }))
+    return readRows('Freigabeweg', c.db.all<FlowRow>(`SELECT * FROM documentFlows WHERE archived = 0 AND ${madeHere(c.user, 'createdBy')} ORDER BY name`), flowOf).filter((f) => mayUse(c, f)).map((f) => ({ ...f, stages: f.stages.map((s) => ({ ...s, who: [...s.groups.map((id) => c.db.value<string>('SELECT name FROM documentGroups WHERE id = ?', [id])), ...s.people.map((id) => c.db.value<string>('SELECT name FROM users WHERE id = ?', [id]))].filter((n) => n !== null) })), clientName: f.clientId ? (names.get(f.clientId) ?? null) : null }))
   }),
   saveDocumentFlow: firm('kanzlei:write', { id: zId.nullable().default(null), name: z.string().trim().min(2, 'Name fehlt').max(80), clientId: zId.nullable(), kinds: z.array(zKind).max(20), typeIds: z.array(zId).max(50), auto: z.boolean(), stages: z.array(zStage).min(1, 'Bitte mindestens eine Stufe anlegen').max(8) }, (c, { id, ...i }) => {
     if (i.kinds.includes('invoice_in')) throw new AppError('Für Eingangsrechnungen gibt es die Rechnungsfreigabe.', 'kinds')

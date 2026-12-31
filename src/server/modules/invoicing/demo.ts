@@ -10,7 +10,7 @@ import type { Client } from '../../module.ts'
 import { saveBytes } from '../files/service.ts'
 import type { Partner } from '../ledger/service.ts'
 import { type ArticleInput, saveArticle, zArticle } from './articles.ts'
-import { brandtProjects, nordlichtProjects } from './demoProjects.ts'
+import { brandtProjects, kitchenPlan, nordlichtProjects } from './demoProjects.ts'
 import { type DocInput, type DraftLinks, partyOf, saveDraft, zDoc } from './docs.ts'
 import { cancelInvoice, finalize } from './finish.ts'
 import { saveSettings, setCounter } from './settings.ts'
@@ -166,4 +166,5 @@ export async function demo(db: Db): Promise<void> {
     brandtProjects(db, demoClient(db, 'brandt'), demoEnd())
     nordlichtProjects(db, demoClient(db, 'nordlicht'), demoEnd())
   })
+  await kitchenPlan(db, demoClient(db, 'brandt'), demoEnd())
 }

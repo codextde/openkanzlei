@@ -38,6 +38,7 @@ export default function Vat() {
       actions={mayWrite && <Menu trigger={(p) => <Button {...p} icon={MoreHorizontal} aria-label="Weitere Funktionen" />} items={[
         { label: 'Einstellungen', onSelect: () => setSettings(true) },
         { label: 'Stammdaten', href: '/stammdaten' },
+        { label: 'Differenzbesteuerung', href: '/differenzbesteuerung' },
         data.rhythm === 'quarter' && { label: `Dauerfristverlängerung ab ${year} beantragen`, onSelect: () => extension.mutate({ clientId: client.id, year }) },
       ]} />}>
       {data.filer && <Callout title={`Die Umsatzsteuer steht in der Erklärung von ${data.filer}`}>Gemeinde und Betriebe sind zusammen ein Unternehmer (§ 2 Abs. 1 UStG). Was Sie hier mit Umsatzsteuer buchen, fließt in deren Voranmeldung ein. Eine eigene gibt es nicht.</Callout>}

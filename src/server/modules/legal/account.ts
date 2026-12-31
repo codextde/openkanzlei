@@ -65,7 +65,7 @@ function mustSeeBank(c: Ctx, level: 'read' | 'write') {
   if (!c.can(`bank:${level}`, own.id)) throw new AppError('Für die Bücher der Kanzlei fehlt das Recht.', undefined, 403)
   return { own, trust: trustBooks(c.db)?.bank.id ?? null }
 }
-const addOutlay = (db: Db, matter: MatterRow, i: { date: string; direction: 'in' | 'out'; amount: number; party: string; text: string; transactionId?: number }, userId: number) => db.insert('legalOutlays', { matterId: matter.id, ...i, createdAt: new Date().toISOString(), createdBy: userId })
+export const addOutlay = (db: Db, matter: MatterRow, i: { date: string; direction: 'in' | 'out'; amount: number; party: string; text: string; transactionId?: number }, userId: number) => db.insert('legalOutlays', { matterId: matter.id, ...i, createdAt: new Date().toISOString(), createdBy: userId })
 
 const party = z.string().trim().min(2, 'Name fehlt').max(160)
 const label = z.string().trim().min(2, 'Bitte benennen').max(160)

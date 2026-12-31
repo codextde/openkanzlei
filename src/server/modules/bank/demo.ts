@@ -1,16 +1,19 @@
 import { addDays, addMonths, diffDays, today } from '../../../core/dates.ts'
 import type { MatchRule } from '../../../core/bank/match.ts'
-import { bankDay, isBankDay } from '../../../core/bank/target.ts'
+import { addBankDays, bankDay, isBankDay } from '../../../core/bank/target.ts'
 import type { Db } from '../../db.ts'
 import type { Client } from '../../module.ts'
 import { demoClient, demoEnd, demoIban } from '../../demo.ts'
+import { readStatements } from '../documents/read/extract.ts'
 import { type Partner, post, savePartner } from '../ledger/service.ts'
 import { type OpenItem, openItems } from '../opos/service.ts'
 import { ledgerBalance, saveBankAccount } from './accounts.ts'
+import { paperStatement } from './demoPaper.ts'
 import { camtStatement, type DemoLine } from './demoStatement.ts'
 import { type ImportOptions, type ImportResult, storeFile, tablesFor } from './importer.ts'
 import { type Input, look } from './look.ts'
 import { approve, paymentText, suggestions } from './payments.ts'
+import { recall } from './recalls.ts'
 import { exportPayments } from './runs.ts'
 import { insertPayment } from './service.ts'
 
@@ -74,13 +77,16 @@ function statements(db: Db, client: Client, nr: string, extra: DemoLine[], userI
   }
 }
 
-/** The statement of the month before, as it comes from an archive: to look things up, not to book. */
-function archived(db: Db, client: Client, nr: string, userId: number): void {
+/** The statement of the month before as a PDF, read like one from an archive: to look things up, not to book. */
+async function archived(db: Db, client: Client, nr: string, userId: number): Promise<void> {
   const start = firstDay()
   const [from, to] = [addMonths(start, -1), addDays(start, -1)]
   const lines = repeated(db, client, nr, from, to).map((l) => l.line).sort((a, b) => a.date.localeCompare(b.date))
-  const xml = camtStatement({ iban: client.iban!, bic: client.bic, owner: client.name, number: 43, from, to, opening: ledgerBalance(db, client.id, nr, addDays(from, -1)), lines })
-  store(db, client, { name: 'Kontoauszug 43.xml', bytes: new TextEncoder().encode(xml) }, { source: 'demo', userId, archiveBefore: start })
+  const bytes = await paperStatement({ iban: client.iban!, owner: client.name, number: 43, from, to, opening: ledgerBalance(db, client.id, nr, addDays(from, -1)), lines })
+  for await (const file of readStatements({ files: [{ name: 'Kontoauszug 43.pdf', bytes }], tables: tablesFor(db, client, {}) })) {
+    const result = storeFile(db, client, file, { source: 'demo', userId, archiveBefore: start })
+    if (result.state !== 'done') throw new Error(`Demo: ${JSON.stringify(result)}`)
+  }
 }
 
 /** An invoice in dollars and the account they are paid to; without a rate of the ECB the euro are typed. */
@@ -186,12 +192,23 @@ function tradingCompany(db: Db, userId: number, clerk: number): void {
   const accountId = db.value<number>('SELECT id FROM bankAccounts WHERE clientId = ? AND account = ?', [client.id, '1200'])!
   exportPayments(db, client, run, accountId, userId)
   pay({ purpose: 'other', name: 'Innung Schreinerhandwerk', iban: demoIban('62050000', 700_113), amount: 38_500, text: 'Beitrag 1. Halbjahr, Mitglied 1180', account: '4380' })
+  pay({ purpose: 'supplier', name: 'Cascadia Veneer Inc.', iban: '5550104471', bic: 'TESTUS33XXX', amount: 18_000, currency: 'USD', abroad: { charges: 'SHA', street: '18 Mill Road', zip: '97103', city: 'Astoria, OR', country: 'US', bank: null }, text: 'Samples walnut, order 5530', partnerId: veneer })
+  // A debit handed in twice by mistake: the bank is asked not to collect it.
+  const collect = addBankDays(today(), 3)
+  const claim = suggestions(db, client.id, 'customer', collect, addDays(collect, 60)).find((s) => s.open > 0 && s.iban && !s.fx)
+  if (claim) {
+    const list = [{ entryId: claim.entryId, amount: claim.open, discount: 0, doc1: claim.doc1 }]
+    const debit = [insertPayment(db, client.id, { kind: 'debit', purpose: 'customer', name: claim.name, iban: claim.iban!, amount: claim.open, text: paymentText(list), date: collect, partnerId: claim.partnerId, items: list }, clerk)]
+    approve(db, client, debit, userId)
+    exportPayments(db, client, debit, accountId, userId)
+    recall(db, client, debit, 'recall', 'DUPL', userId)
+  }
   const course = pay({ purpose: 'other', name: 'Holzfachschule Süd', iban: demoIban('60050101', 700_224), amount: 64_900, text: 'Lehrgang CNC, Anmeldung 3307', account: '4945', date: bankDay(addDays(due, 7)) })
   approve(db, client, [course], userId)
 }
 
-/** Two months of statements that agree with the ledger, some lines to book, rules, mandates, a debit that came back, dollars and one payment run. */
-export function demo(db: Db): void {
+/** Two months of statements that agree with the ledger, some lines to book, rules of clients and of the firm, mandates, a debit that came back, dollars, a statement as PDF and one payment run. */
+export async function demo(db: Db): Promise<void> {
   const chief = db.value<number>("SELECT id FROM users WHERE role = 'admin' ORDER BY id LIMIT 1")!
   const clerk = db.value<number>("SELECT id FROM users WHERE email LIKE 'mehmet@%'") ?? chief
   db.tx(() => {
@@ -211,10 +228,15 @@ export function demo(db: Db): void {
       saveBankAccount(db, client, { kind: 'giro', name: `Girokonto ${client.bankName}`, account: nr, iban: client.iban, bic: client.bic, holder: client.name })
       statements(db, client, nr, extra, chief)
     }
-    archived(db, demoClient(db, 'weber'), '1200', chief)
     dollars(db, chief)
+    const common = (chart: 'skr03' | 'skr04', r: { iban?: string; text?: string; account: string; taxKey?: string; groupId?: number }) => db.insert('bankFirmRules', { chart, direction: 'out', createdAt: new Date().toISOString(), createdBy: chief, ...r })
+    common('skr03', { text: 'Hagner Werkzeuge', account: '4985', taxKey: '9' })
+    common('skr04', { iban: demoIban('37050198', 700_004), account: '6430' })
+    const groupId = db.value<number>("SELECT id FROM clientGroups WHERE name = 'Betriebe mit Lohn'")
+    if (groupId) common('skr03', { text: 'Kochertal-Anzeiger', account: '4600', taxKey: '9', groupId })
     rule(db, demoClient(db, 'linde'), { name: 'Großmarkt Hohenlohe', account: '5300', bookingText: 'Wareneinkauf Großmarkt' })
     rule(db, demoClient(db, 'weber'), { iban: demoIban('76050101', 700_005), account: '3200', source: 'learned', hits: 4 })
     rule(db, demoClient(db, 'petersen'), { iban: demoIban('21050170', 700_006), account: '4710', taxKey: '9', source: 'learned', hits: 2 })
   })
+  await archived(db, demoClient(db, 'weber'), '1200', chief)
 }

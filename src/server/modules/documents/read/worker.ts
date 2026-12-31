@@ -14,6 +14,7 @@ import { type PdfCheck, readMessages } from './message.ts'
 import { openText, readPaper, readRulings, unpackFiles } from './paper.ts'
 import { paragraphsOf } from './paragraphs.ts'
 import { type Extract, type PageText, ReadError, type TextItem } from './types.ts'
+import { unpacksTooMuch } from './unpacked.ts'
 
 declare const self: Worker
 
@@ -37,18 +38,34 @@ const library = () =>
     return (await import('pdfjs-dist/legacy/build/pdf.mjs' as string)) as Pdfjs
   })())
 
+interface Most {
+  pages: number
+  items: number
+  letters: number
+  scans: number
+  /** Everything or nothing: what is left out would be missing in the books. Also ends after this many milliseconds. */
+  all?: number
+}
 /** A decree has a thousand pages; whoever reads one wants all of it. */
-const whole = { pages: 2000, items: 2_000_000, letters: 12_000_000, scans: 0 }
+const whole: Most = { pages: 2000, items: 2_000_000, letters: 12_000_000, scans: 0 }
+/** A year of daily statements in one file. */
+const statements: Most = { pages: 400, items: 300_000, letters: 6_000_000, scans: maxOcrPages, all: 90_000 }
 
 const open = async (bytes: Uint8Array) => {
+  if (unpacksTooMuch(bytes)) throw new ReadError('Die PDF-Datei ist ausgepackt viel größer, als ein Schriftstück sein kann. Bitte neu drucken oder neu scannen.')
   const lib = await library()
   return { lib, task: lib.getDocument({ data: bytes, verbosity: 0, useSystemFonts: false, maxImageSize: maxPixels, standardFontDataUrl: `${join(pdfjsDir, 'standard_fonts')}/`, cMapUrl: `${join(pdfjsDir, 'cmaps')}/`, wasmUrl: `${join(pdfjsDir, 'wasm')}/` }) }
 }
 
-async function readPdf(bytes: Uint8Array, most = { pages: maxPages, items: maxItems, letters: maxLetters, scans: maxOcrPages }): Promise<Extract> {
+async function readPdf(bytes: Uint8Array, most: Most = { pages: maxPages, items: maxItems, letters: maxLetters, scans: maxOcrPages }): Promise<Extract> {
+  const start = performance.now()
+  const left = (why: string) => {
+    if (most.all) throw new ReadError(`${why} Bitte teilen und nacheinander einlesen.`)
+  }
   const { lib, task } = await open(bytes)
   const doc = await task.promise
   try {
+    if (doc.numPages > most.pages) left(`Die Datei hat ${doc.numPages} Seiten, gelesen werden höchstens ${most.pages}.`)
     const attachments: Extract['attachments'] = []
     for (const [id, file] of (await doc.getAttachments()) ?? []) {
       const bytes = await doc.getAttachmentContent(id)
@@ -56,6 +73,7 @@ async function readPdf(bytes: Uint8Array, most = { pages: maxPages, items: maxIt
     }
     const pages: PageText[] = []
     let ocr = false
+    let scans = 0
     let [room, letters] = [most.items, most.letters]
     for (let n = 1; n <= Math.min(doc.numPages, most.pages) && room > 0 && letters > 0; n++) {
       const page = await doc.getPage(n)
@@ -70,13 +88,19 @@ async function readPdf(bytes: Uint8Array, most = { pages: maxPages, items: maxIt
         // Text on its side is a margin note, not part of the lines.
         return Math.abs(t[1]!) > Math.abs(t[0]!) ? [] : [{ text: item.str.slice(0, longest), x: t[4]!, y: t[5]! - h, w: item.width, h, sure: 1 }]
       })
-      if (readable(items) || n > most.scans) pages.push({ width: viewport.width, height: viewport.height, items })
-      else if (items.length === 0 && (await isBlank(lib, page))) pages.push({ width: viewport.width, height: viewport.height, items })
-      else {
+      if (readable(items) || (items.length === 0 && (await isBlank(lib, page)))) pages.push({ width: viewport.width, height: viewport.height, items })
+      else if (scans >= most.scans) {
+        // A last page with two words on it is no scan.
+        if (items.length === 0 || (await hasPicture(lib, page))) left(most.scans ? `Die Datei hat mehr als ${most.scans} eingescannte Seiten.` : 'Die Datei enthält eingescannte Seiten.')
+        pages.push({ width: viewport.width, height: viewport.height, items })
+      } else {
+        scans++
         pages.push(await recognise(await draw(page), viewport.width))
         ocr = true
       }
       page.cleanup()
+      if (room <= 0 || letters <= 0) left('Die Datei enthält mehr Text, als sich auf einmal lesen lässt.')
+      if (most.all && performance.now() - start > most.all && n < doc.numPages) left(`Das Lesen dauert zu lange, nach ${n} von ${doc.numPages} Seiten war Schluss.`)
     }
     return { pages, count: doc.numPages, attachments, ocr, ...(most === whole && { labels: (await doc.getPageLabels()) ?? undefined }) }
   } finally {
@@ -113,6 +137,11 @@ function readable(items: TextItem[]): boolean {
 async function isBlank(lib: Pdfjs, page: PDFPageProxy): Promise<boolean> {
   const { fnArray } = await page.getOperatorList()
   return !fnArray.some((fn) => fn === lib.OPS.paintImageXObject || fn === lib.OPS.paintInlineImageXObject || fn === lib.OPS.paintImageMaskXObject || fn === lib.OPS.constructPath)
+}
+
+async function hasPicture(lib: Pdfjs, page: PDFPageProxy): Promise<boolean> {
+  const { fnArray } = await page.getOperatorList()
+  return fnArray.some((fn) => fn === lib.OPS.paintImageXObject || fn === lib.OPS.paintInlineImageXObject || fn === lib.OPS.paintImageMaskXObject)
 }
 
 async function draw(page: PDFPageProxy): Promise<Uint8Array> {
@@ -183,7 +212,7 @@ self.onmessage = async ({ data: { task, bytes, mime, input } }: MessageEvent<Ord
     // Loaded when somebody sends one: they bring half the program along.
     else if (task === 'list') answer({ result: (await import('./lists.ts')).readList(bytes, input as Tasks['list']['input']) })
     else if (task === 'upload') answer({ result: (await import('./lists.ts')).readUpload(input as Tasks['upload']['input']) })
-    else if (task === 'statements') answer({ result: (await import('./lists.ts')).readStatements(input as Tasks['statements']['input']) })
+    else if (task === 'statements') answer({ result: await (await import('./lists.ts')).readStatements(input as Tasks['statements']['input'], (file, recognise) => readPdf(file, { ...statements, scans: recognise ? maxOcrPages : 0 })) })
     else if (task === 'filing') answer({ result: await checkPdf(bytes) })
     else if (task === 'read') answer({ result: await read(bytes, mime, input as Context, extract) })
     else answer({ result: await invoiceOf(bytes, mime, extract) })

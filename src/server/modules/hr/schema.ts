@@ -145,4 +145,18 @@ export const hrSchema = [
   // The names of illnesses stay here; payroll learns which sick notes belong together.
   `UPDATE payAbsences SET sameRef = (SELECT 'leave:' || MIN(o.id) FROM hrAbsences h JOIN hrAbsences o ON o.employeeId = h.employeeId AND LOWER(TRIM(o.illness)) = LOWER(TRIM(h.illness))
      WHERE 'leave:' || h.id = payAbsences.ref AND h.kind = 'sick' AND TRIM(h.illness) <> '' AND o.kind = 'sick' AND o.status = 'approved' HAVING COUNT(*) > 1) WHERE kind = 'sick'`,
+  // Openings with a public page. Without publishedAt a draft; the token is its address.
+  `CREATE TABLE hrOpenings (
+     id INTEGER PRIMARY KEY, clientId INTEGER NOT NULL REFERENCES clients(id), positionId INTEGER REFERENCES hrPositions(id) ON DELETE SET NULL, title TEXT NOT NULL, text TEXT NOT NULL, employment TEXT NOT NULL,
+     street TEXT, zip TEXT, city TEXT, remote INTEGER NOT NULL DEFAULT 0, salaryFrom INTEGER, salaryTo INTEGER, salaryUnit TEXT NOT NULL DEFAULT 'month', start TEXT, until TEXT, contact TEXT, phone TEXT, email TEXT,
+     token TEXT, publishedAt TEXT, closedAt TEXT, createdAt TEXT NOT NULL, createdBy INTEGER);
+   CREATE INDEX hrOpeningsByClient ON hrOpenings(clientId);
+   CREATE INDEX hrOpeningsByToken ON hrOpenings(token) WHERE token IS NOT NULL;
+   CREATE TABLE hrJobFeeds (clientId INTEGER PRIMARY KEY REFERENCES clients(id), token TEXT NOT NULL UNIQUE);
+   ALTER TABLE hrApplicants ADD COLUMN openingId INTEGER REFERENCES hrOpenings(id) ON DELETE SET NULL;
+   CREATE INDEX hrApplicantsByOpening ON hrApplicants(openingId, createdAt) WHERE openingId IS NOT NULL;`,
+  // An invitation that still waits keeps the number of the person, and the next person may get the same.
+  `CREATE TRIGGER employeesGone AFTER DELETE ON employees BEGIN
+     DELETE FROM waitingAccess WHERE kind = 'employee' AND refId = OLD.id;
+   END`,
 ]

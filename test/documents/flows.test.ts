@@ -168,6 +168,27 @@ describe('round trips for other papers', () => {
     await expect(w.call('documents.startRun', { clientId: c.id, ids: [id], flowId: flow })).rejects.toThrow('zu wenige Personen')
     expect(w.db.value('SELECT COUNT(*) FROM documentRuns WHERE documentId = ?', [id])).toBe(0)
   })
+  test('a round trip for one client is open only to people who may read the documents of this client', async () => {
+    const shut = person(w, 'staff', [[c.id, { belege: 'none' }]])
+    w.db.update('users', shut.id, { perms: JSON.stringify({ belege: 'read', kanzlei: 'write' }) })
+    const id = await w.call('documents.saveDocumentFlow', { name: 'Kündigungen', clientId: c.id, kinds: ['letter'], typeIds: [], auto: false, stages: [{ name: 'Lesen', mode: 'work', people: [anna.id], groups: [], needed: 1, days: 2 }] })
+    const names = async (p: { call: World['call'] }) => (await p.call('documents.documentFlows', {})).map((f: { name: string }) => f.name)
+    expect(await names(anna)).toContain('Kündigungen')
+    expect(await names(shut)).toEqual(['Vertrag prüfen'])
+    await expect(shut.call('documents.removeDocumentFlow', { id })).rejects.toThrow('gibt es nicht mehr')
+    await w.call('documents.removeDocumentFlow', { id })
+  })
+  test('a group stays while a round trip waits for it, also after the way itself is gone: the next group would get its number and its vote', async () => {
+    const readers = await w.call('documents.saveDocumentGroup', { name: 'Lesekreis', people: [anna.id] })
+    const way = await w.call('documents.saveDocumentFlow', { name: 'Rundlauf', clientId: null, kinds: ['contract'], typeIds: [], auto: false, stages: [{ name: 'Vorab', mode: 'work', people: [bernd.id], groups: [], needed: 1, days: null }, { name: 'Lesen', mode: 'work', people: [], groups: [readers], needed: 1, days: null }] })
+    const id = add('Mietvertrag')
+    await w.call('documents.startRun', { clientId: c.id, ids: [id], flowId: way })
+    await w.call('documents.removeDocumentFlow', { id: way })
+    await expect(w.call('documents.removeDocumentGroup', { id: readers })).rejects.toThrow('braucht diese Gruppe noch')
+    // Once it is their turn, the people themselves stand there.
+    await on(bernd, 'decideRun', { id, stepId: (await state(id)).steps[0].id, yes: true })
+    await w.call('documents.removeDocumentGroup', { id: readers })
+  })
   test('invoices keep their own approval, and a deleted paper leaves its round trip', async () => {
     await expect(w.call('documents.saveDocumentFlow', { name: 'X1', clientId: null, kinds: ['invoice_in'], typeIds: [], auto: false, stages: [{ name: 'A1', mode: 'work', people: [anna.id], groups: [], needed: 1, days: null }] })).rejects.toThrow('Rechnungsfreigabe')
     const id = add('Irrtum')

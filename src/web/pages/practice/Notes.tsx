@@ -5,6 +5,7 @@ import { noteKinds } from '~/server/modules/practice/kinds.ts'
 import { api, type Out } from '../../api.ts'
 import { useCan, useMe } from '../../context.tsx'
 import { Badge, Button, Callout, Card, Checkbox, confirm, DateInput, Dialog, Empty, Field, Fields, Form, SearchInput, Select, Spacer, Switch, Table, TextArea, TextInput, Toolbar } from '../../kit/index.ts'
+import { MailDialog } from './MailDialog.tsx'
 import { ClientInput, ClientName, Due, PersonFilter, StaffSelect, usePerson } from './parts.tsx'
 
 export type Note = Out<'practice', 'notes'>[number]
@@ -78,18 +79,19 @@ export function NoteDialog({ note: n, clientId, onClose }: { note?: Note; client
   )
 }
 
-const sources = { post: 'Post', mailing: 'Rundschreiben', invoice: 'Rechnung' } as const
+const sources = { post: 'Post', mailing: 'Rundschreiben', invoice: 'Rechnung', mail: 'E-Mail' } as const
 /** One list for a client: what we noted, and what went out and came in. */
 export function ClientHistory({ clientId, onLeave }: { clientId: number; onLeave: (href: string) => void }) {
   const mayWrite = useCan('kanzlei:write')
   const notes = api.practice.notes.use({ clientId })
   const other = api.practice.clientHistory.use({ clientId })
   const [dialog, setDialog] = useState<Note | 'new' | null>(null)
-  const rows = [...(notes.data ?? []).map((n) => ({ key: `n${n.id}`, date: n.date, title: n.subject, label: noteKinds[n.kind] as string, detail: [n.person, n.text].filter(Boolean).join(': '), open: () => setDialog(n), due: n.followUp && !n.followDone ? n.followUp : null })), ...(other.data ?? []).map((o) => ({ key: `${o.source}${o.id}`, date: o.date, title: o.title, label: sources[o.source] as string, detail: o.detail ?? '', open: () => o.href && onLeave(o.href), due: null }))].sort((x, y) => y.date.localeCompare(x.date))
+  const [mail, setMail] = useState<number | null>(null)
+  const rows = [...(notes.data ?? []).map((n) => ({ key: `n${n.id}`, date: n.date, title: n.subject, label: noteKinds[n.kind] as string, detail: [n.person, n.text].filter(Boolean).join(': '), open: () => setDialog(n), due: n.followUp && !n.followDone ? n.followUp : null })), ...(other.data ?? []).map((o) => ({ key: `${o.source}${o.id}`, date: o.date, title: o.title, label: o.private ? 'E-Mail, privat' : (sources[o.source] as string), detail: o.detail ?? '', open: () => (o.href ? onLeave(o.href) : o.source === 'mail' && setMail(o.id)), due: null }))].sort((x, y) => y.date.localeCompare(x.date))
   return (
     <>
       {mayWrite && <Button icon={Plus} onClick={() => setDialog('new')}>Notiz schreiben</Button>}
-      {notes.data && other.data && rows.length === 0 && <p className="text-muted py-3">Telefonate, Besprechungen, Post und Rundschreiben stehen hier in einer Reihe.</p>}
+      {notes.data && other.data && rows.length === 0 && <p className="text-muted py-3">Telefonate, Besprechungen, Post, E-Mails und Rundschreiben stehen hier in einer Reihe. Ihr Postfach verbinden Sie unter „Mein Zugang“.</p>}
       <ol className="mt-2">
         {rows.slice(0, 200).map((r) => (
           <li key={r.key}><button type="button" onClick={r.open} className="grid grid-cols-[84px_minmax(0,1fr)_auto] gap-3 w-full text-left py-2.5 border-b border-line hover:bg-hover">
@@ -100,6 +102,7 @@ export function ClientHistory({ clientId, onLeave }: { clientId: number; onLeave
         ))}
       </ol>
       {dialog && <NoteDialog note={dialog === 'new' ? undefined : dialog} clientId={clientId} onClose={() => setDialog(null)} />}
+      {mail && <MailDialog id={mail} onLeave={onLeave} onClose={() => setMail(null)} />}
     </>
   )
 }

@@ -88,7 +88,7 @@ export default function Bank() {
         {mayImport && <Button look="primary" icon={Upload} onClick={() => setImporting(true)}>Auszüge einlesen</Button>}
       </>}>
       {!account ? (
-        <Card><Empty icon={Landmark} title="Noch kein Bankkonto" action={mayImport && <><Button look="primary" onClick={() => setImporting(true)}>Ersten Auszug einlesen</Button><Button href="/bankkonten">Konto anlegen</Button></>}>Lesen Sie einen Kontoauszug ein, das Konto legen Sie dabei gleich mit an. Es gehen CAMT, MT940 und CSV, auch gezippt.</Empty></Card>
+        <Card><Empty icon={Landmark} title="Noch kein Bankkonto" action={mayImport && <><Button look="primary" onClick={() => setImporting(true)}>Ersten Auszug einlesen</Button><Button href="/bankkonten">Konto anlegen</Button></>}>Lesen Sie einen Kontoauszug ein, das Konto legen Sie dabei gleich mit an. Es gehen CAMT, MT940, CSV, Excel und PDF, auch gezippt.</Empty></Card>
       ) : (
         <>
           <Balance account={account} />

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import type { PropertyInput } from '../../../../core/assets/priceSplit.ts'
 import { revisions } from '../../../../core/closing/ebilanz/master.ts'
+import type { Abroad } from '../../../../core/bank/abroad.ts'
 import type { CarTerms } from '../../../../core/closing/partnerCar.ts'
 import { type ChartProps, kindNames } from '../../../../core/ledger/chartTable.ts'
 import type { Account } from '../../../../core/ledger/types.ts'
@@ -82,7 +83,8 @@ export const books = {
   'approvalSteps.people': ids,
   'documentRunSteps.people': ids,
   'documentRunSteps.groups': ids,
-  'bankPayments.items': is<PaymentItem[]>()(z.array(z.object({ entryId: num, amount: num, discount: num, doc1: text.nullable() }))),
+  'bankPayments.items': is<PaymentItem[]>()(z.array(z.object({ entryId: num, amount: num, discount: num, doc1: text.nullable(), fx: num.optional() }))),
+  'bankPayments.abroad': is<Abroad>()(z.object({ charges: z.enum(['SHA', 'OUR', 'BEN']), street: text, zip: text, city: text, country: text, bank: z.object({ name: text, city: text, country: text }).nullable() })),
   'bankTransactions.parts': is<TransactionRow['parts']>()(z.array(z.object({ amount: cents, name: text.nullable(), iban: text.nullable(), text: text, endToEndId: text.nullable() }))),
   'assetEvents.data': is<AssetEventRow['data']>()(z.object({
     from: text.optional(), to: text.optional(), value: cents.optional(), books: z.array(keysOf(bookNames)).optional(), free: yes.optional(), monthsLeft: num.optional(), component: text.optional(),

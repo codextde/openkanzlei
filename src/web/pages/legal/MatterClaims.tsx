@@ -1,5 +1,5 @@
 import { type ReactNode, useMemo, useState } from 'react'
-import { FileText, Gavel, Landmark, PenLine, Plus } from 'lucide-react'
+import { FileText, Gavel, Landmark, PenLine, Plus, ReceiptEuro } from 'lucide-react'
 import { formatDate, today } from '~/core/dates.ts'
 import { type ClaimLine, claimStatement, interestModes, paymentPlan } from '~/core/legal/claim.ts'
 import { titleKinds } from '~/core/legal/labels.ts'
@@ -11,6 +11,7 @@ import { useParam } from '../practice/parts.tsx'
 import { EntryDialog, NewClaim, PlanDialog } from './ClaimForms.tsx'
 import { ClaimSettings } from './ClaimSettings.tsx'
 import { CourtOrder } from './CourtOrder.tsx'
+import { BailiffBillDialog } from './BailiffCosts.tsx'
 import { EnforcementSheet } from './EnforcementForm.tsx'
 import { Enforcements } from './Enforcements.tsx'
 import type { MatterData, TabProps } from './Matter.tsx'
@@ -34,7 +35,7 @@ export function MatterClaims({ matter, mayWrite }: TabProps) {
 
 function Account({ matter, claim, mayWrite, choose, add }: { matter: MatterData; claim: ClaimData; mayWrite: boolean; choose: ReactNode; add: ReactNode }) {
   const [entry, setEntry] = useState<Entry | Entry['kind'] | null>(null)
-  const [open, setOpen] = useState<'plan' | 'settings' | 'order' | null>(null)
+  const [open, setOpen] = useState<'plan' | 'settings' | 'order' | 'bailiff' | null>(null)
   const [enforcing, setEnforcing] = useState<'bailiff' | 'attachment' | null>(null)
   const s = useMemo(() => claimStatement(claim.entries, today(), claim.creditOrder), [claim])
   const plan = claim.plan && paymentPlan(claim.entries, claim.plan.first, claim.plan.monthly, today(), claim.creditOrder)
@@ -74,7 +75,7 @@ function Account({ matter, claim, mayWrite, choose, add }: { matter: MatterData;
           </Card>
           <Card title="Beitreiben">
             <div className="grid gap-2">
-              {mayWrite && claim.status === 'open' && (claim.titleKind ? <><Button look="primary" icon={Gavel} onClick={() => setEnforcing('bailiff')}>Gerichtsvollzieher beauftragen</Button><Button icon={Landmark} onClick={() => setEnforcing('attachment')}>Konto, Lohn oder Forderung pfänden</Button></> : <Button look={claim.orderServed ? 'plain' : 'primary'} icon={FileText} onClick={() => setOpen('order')}>Mahnbescheid beantragen</Button>)}
+              {mayWrite && claim.status === 'open' && (claim.titleKind ? <><Button look="primary" icon={Gavel} onClick={() => setEnforcing('bailiff')}>Gerichtsvollzieher beauftragen</Button><Button icon={Landmark} onClick={() => setEnforcing('attachment')}>Konto, Lohn oder Forderung pfänden</Button><Button icon={ReceiptEuro} onClick={() => setOpen('bailiff')}>Kosten des Gerichtsvollziehers</Button></> : <Button look={claim.orderServed ? 'plain' : 'primary'} icon={FileText} onClick={() => setOpen('order')}>Mahnbescheid beantragen</Button>)}
               {claim.orderServed && !claim.titleKind && <Button look="primary" icon={FileText} href={paper('vollstreckungsbescheid')}>Datenblatt Vollstreckungsbescheid</Button>}
               {mayWrite && !claim.plan && claim.status === 'open' && <Button onClick={() => setOpen('plan')}>Raten vereinbaren</Button>}
               <Button href="/rechner?r=pfaendung">Pfändbaren Lohn berechnen</Button>
@@ -86,6 +87,7 @@ function Account({ matter, claim, mayWrite, choose, add }: { matter: MatterData;
       </div>
       {entry && <EntryDialog claim={claim} entry={typeof entry === 'string' ? null : entry} kind={typeof entry === 'string' ? entry : entry.kind} onClose={() => setEntry(null)} />}
       {open === 'plan' && <PlanDialog claim={claim} onClose={() => setOpen(null)} />}
+      {open === 'bailiff' && <BailiffBillDialog claimId={claim.id} onClose={() => setOpen(null)} />}
       {open === 'order' && <CourtOrder claim={claim} matter={matter} onClose={() => setOpen(null)} />}
       {enforcing && <EnforcementSheet matter={matter} claimId={claim.id} kind={enforcing} onClose={() => setEnforcing(null)} />}
       {open === 'settings' && <ClaimSettings claim={claim} onClose={() => setOpen(null)} />}

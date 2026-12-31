@@ -1,5 +1,7 @@
 import { Plus, X } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
+import { formatDate } from '~/core/dates.ts'
+import { bailiffBill, expectedItems, scheduleSince } from '~/core/legal/bailiffCosts.ts'
 import { type FormPerson, type PersonKind, personKinds } from '~/core/legal/forms/fields.ts'
 import { settlements, thirdPartyKinds } from '~/core/legal/forms/orderForms.ts'
 import { formatEuro } from '~/core/money.ts'
@@ -57,10 +59,15 @@ function Editor({ matter, first, id, onClose }: { matter: MatterData; first: Inp
           {form.papers === 'files' && <Checkbox checked={form.assureCopies} onChange={(assureCopies) => set({ assureCopies })} label={`Dateien und Originale stimmen überein, die Forderung besteht noch in dieser Höhe (${form.kind === 'bailiff' ? '§ 754a' : '§ 829a'} Abs. 3 ZPO)`} />}
           <Fields><Field label="Es unterschreibt"><TextInput value={form.signer} onChange={(signer) => set({ signer })} /></Field><Field label={form.kind === 'bailiff' ? 'Hinweis an den Gerichtsvollzieher' : 'Weiterer Antrag'}><TextInput value={form.note} onChange={(note) => set({ note })} /></Field></Fields>
         </Part>
-        {costs && <p className="text-muted">Kosten dieses Schritts: {[...costs.lawyer.map((f) => `${f.label} ${formatEuro(f.total)} aus ${formatEuro(f.value)}`), ...(costs.court ? [`Gericht ${formatEuro(costs.court)}`] : [])].join(', ')}. Grundlage: § 25 RVG, Nr. 3309 VV RVG{costs.court ? ', Nr. 2111 KV GKG' : ''}.{costs.later && ` Scheitert die Pfändung, kommen für die Vermögensauskunft ${formatEuro(costs.later.total)} dazu; buchen Sie sie dann als Vollstreckungskosten auf die Forderung.`}{form.kind === 'bailiff' && (form.askEmployer || form.askBanks || form.askVehicles) && ' Holt der Gerichtsvollzieher Auskünfte ein, ist das eine weitere Gebühr von 0,3 aus höchstens 2.000 €.'}</p>}
+        {costs && <p className="text-muted">Kosten dieses Schritts: {[...costs.lawyer.map((f) => `${f.label} ${formatEuro(f.total)} aus ${formatEuro(f.value)}`), ...(costs.court ? [`Gericht ${formatEuro(costs.court)}`] : [])].join(', ')}. Grundlage: § 25 RVG, Nr. 3309 VV RVG{costs.court ? ', Nr. 2111 KV GKG' : ''}.{costs.later && ` Scheitert die Pfändung, kommen für die Vermögensauskunft ${formatEuro(costs.later.total)} dazu. Sie buchen sie dann in der Liste mit „Pfändung gescheitert“.`}{form.kind === 'bailiff' && (form.askEmployer || form.askBanks || form.askVehicles) && ' Holt der Gerichtsvollzieher Auskünfte ein, ist das eine weitere Gebühr von 0,3 aus höchstens 2.000 €, zu buchen mit „Auskünfte eingeholt“.'}{form.kind === 'bailiff' && ` ${bailiffText(form)}`}</p>}
       </Form>
     </Sheet>
   )
+}
+/** The bailiff's own costs, with the shortest way. */
+function bailiffText(form: Bailiff) {
+  const cost = (failed: boolean) => formatEuro(bailiffBill({ items: expectedItems(form, failed), hours: 0, distance: 1, double: false, other: 0 }).total)
+  return `Der Gerichtsvollzieher selbst kostet etwa ${form.seizure && form.settlement !== 'only' ? `${cost(false)}, wenn die Pfändung gelingt, und ${cost(true)}, wenn sie scheitert` : cost(false)} (GvKostG, Stand ${formatDate(scheduleSince)}).`
 }
 const Part = ({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) => (
   <section className="grid gap-3"><h3 className="flex items-center justify-between gap-2 font-semibold">{title}{action}</h3>{children}</section>

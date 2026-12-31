@@ -112,7 +112,7 @@ test('statements from the time before: a line that got lost shows, shared ones d
   // As the version before left it.
   w.db.run('DELETE FROM bankTransactions WHERE statementId = ?', [second!.id])
   w.db.raw.run('DROP TABLE bankRepeats; DROP INDEX bankTransactionsByStatement')
-  w.db.raw.run(bankSchema.at(-1)!)
+  w.db.raw.run(bankSchema.find((sql) => sql.includes('CREATE TABLE bankRepeats'))!)
   expect(lost.short().map((s) => s.id)).toEqual([second!.id])
   expect(shared.short()).toEqual([])
 })

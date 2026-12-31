@@ -85,4 +85,21 @@ export const bankSchema = [
      JOIN bankStatements o ON o.id = t.statementId
      WHERE s.lineCount > (SELECT COUNT(*) FROM bankTransactions WHERE statementId = s.id)
        AND NOT COALESCE((o.closing = s.opening AND o.toDate <= s.fromDate) OR (o.opening = s.closing AND o.fromDate >= s.toDate), 0);`,
+  // Payments outside of SEPA: amount in their currency, `iban` may be the number of an account, abroad: address, charges and bank (JSON).
+  `ALTER TABLE bankPayments ADD COLUMN currency TEXT NOT NULL DEFAULT 'EUR';
+   ALTER TABLE bankPayments ADD COLUMN abroad TEXT;
+   ALTER TABLE bankRuns ADD COLUMN currency TEXT NOT NULL DEFAULT 'EUR';`,
+  // Debits taken back at the bank: recall before the due day (camt.055), reversal after it (pain.007). With four eyes a reversal has no document until a second person approves it.
+  `CREATE TABLE bankRecalls (
+     id INTEGER PRIMARY KEY, clientId INTEGER NOT NULL REFERENCES clients(id), runId INTEGER NOT NULL REFERENCES bankRuns(id), kind TEXT NOT NULL CHECK (kind IN ('recall','reversal')), reason TEXT NOT NULL,
+     messageId TEXT NOT NULL, amount INTEGER NOT NULL, count INTEGER NOT NULL, documentId INTEGER, approvedBy INTEGER, sentAt TEXT, orderId TEXT, result TEXT CHECK (result IN ('done','refused')), closedAt TEXT,
+     transactionId INTEGER REFERENCES bankTransactions(id) ON DELETE SET NULL, createdAt TEXT NOT NULL, createdBy INTEGER, UNIQUE (clientId, messageId));
+   CREATE INDEX bankRecallsByRun ON bankRecalls(runId);
+   ALTER TABLE bankPayments ADD COLUMN recallId INTEGER REFERENCES bankRecalls(id) ON DELETE SET NULL;
+   CREATE INDEX bankPaymentsByRecall ON bankPayments(recallId) WHERE recallId IS NOT NULL;`,
+  // Rules of the firm for all clients of a chart or for a group of them. They do not say which client they came from.
+  `CREATE TABLE bankFirmRules (
+     id INTEGER PRIMARY KEY, chart TEXT NOT NULL CHECK (chart IN ('skr03','skr04')), siteId INTEGER REFERENCES sites(id) ON DELETE CASCADE, groupId INTEGER REFERENCES clientGroups(id) ON DELETE CASCADE, iban TEXT, vatId TEXT, text TEXT, direction TEXT CHECK (direction IN ('in','out')),
+     account TEXT NOT NULL, taxKey TEXT, bookingText TEXT, active INTEGER NOT NULL DEFAULT 1, createdAt TEXT NOT NULL, createdBy INTEGER);
+   CREATE INDEX bankFirmRulesByChart ON bankFirmRules(chart);`,
 ]

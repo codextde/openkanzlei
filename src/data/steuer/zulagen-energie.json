@@ -60,12 +60,12 @@
     "9a": {
       "law": "§ 9a StromStG", "title": "Stromsteuerentlastung für bestimmte Prozesse", "firms": ["production"], "form": "1452", "deduct": 0, "minimum": null, "stateAid": false, "selfDeclaration": null,
       "portal": "Zoll-Portal, „Entlastung Energie/Strom für Unternehmen“", "deadlineLaw": "§ 17a StromStV",
-      "periods": { "options": ["half", "quarter", "month"], "first": null, "over": null, "ownYear": true, "law": "§ 17a Abs. 2 StromStV", "consent": "Nach Monaten nur, wenn das Hauptzollamt es zulässt." },
+      "periods": { "options": ["half", "quarter", "month"], "first": null, "over": null, "ownYear": true, "law": "§ 17a Abs. 2 StromStV", "consent": "Nach Monaten nur, wenn die Zolldirektion es zulässt." },
       "rates": [{ "energy": "strom", "use": "prozess", "from": "2024-01-01", "rate": 20.5 }, { "energy": "strom", "use": "prozess", "from": "2027-01-01", "rate": 1 }]
     },
     "9c": {
       "law": "§ 9c StromStG", "title": "Stromsteuerentlastung für den Nahverkehr", "firms": ["production", "farm", "other"], "form": "1121", "deduct": 0, "minimum": 50, "stateAid": true, "selfDeclaration": "threshold",
-      "portal": "Vordruck 1121 beim Hauptzollamt, ab 1.1.2027 Vordruck 1120 online", "deadlineLaw": "§ 17d StromStV",
+      "portal": "Vordruck 1121 bei der Zolldirektion, ab 1.1.2027 Vordruck 1120 online", "deadlineLaw": "§ 17d StromStV",
       "periods": { "options": ["half", "quarter"], "first": null, "over": null, "ownYear": false, "law": "§ 17d Abs. 2 StromStV" },
       "rates": [{ "energy": "strom", "use": "oepnv", "from": "2024-01-01", "rate": 9.08 }]
     },
@@ -99,7 +99,7 @@
     "46": {
       "law": "§ 46 EnergieStG", "title": "Energiesteuerentlastung beim Verbringen aus Deutschland", "firms": ["production", "farm", "other"], "form": "1100, 1101, 1103 oder 1104", "deduct": 0, "minimum": null, "stateAid": false, "selfDeclaration": null,
       "portal": "Zoll-Portal, Vordruck 1100 für Kraftstoffe, 1101 für Heizstoffe, 1103 für Erdgas, 1104 für Kohle", "deadlineLaw": "§ 87 EnergieStV",
-      "periods": { "options": ["half", "quarter", "month"], "first": null, "over": null, "ownYear": false, "law": "§ 87 Abs. 2 EnergieStV", "consent": "Nach Monaten nur, wenn das Hauptzollamt es zulässt." },
+      "periods": { "options": ["half", "quarter", "month"], "first": null, "over": null, "ownYear": false, "law": "§ 87 Abs. 2 EnergieStV", "consent": "Nach Monaten nur, wenn die Zolldirektion es zulässt." },
       "rates": [
         { "energy": "heizoel", "use": "ausfuhr", "from": "2024-01-01", "rate": 61.35 },
         { "energy": "erdgas", "use": "ausfuhr", "from": "2024-01-01", "rate": 5.5 },
@@ -115,7 +115,7 @@
     "47": {
       "law": "§ 47 Abs. 1 Nr. 3 bis 5 EnergieStG", "title": "Energiesteuerentlastung für steuerfreie Zwecke", "firms": ["production", "farm", "other"], "form": "1100, 1101, 1103 oder 1104", "deduct": 0, "minimum": null, "stateAid": false, "selfDeclaration": null,
       "portal": "Zoll-Portal, Vordruck 1100 für Kraftstoffe, 1101 für Heizstoffe, 1103 für Erdgas, 1104 für Kohle, 1111b für selbst Hergestelltes", "deadlineLaw": "§ 90 EnergieStV",
-      "periods": { "options": ["half", "quarter", "month"], "first": null, "over": null, "ownYear": false, "law": "§ 90 Abs. 2 EnergieStV", "consent": "Nach Monaten nur, wenn das Hauptzollamt es zulässt." },
+      "periods": { "options": ["half", "quarter", "month"], "first": null, "over": null, "ownYear": false, "law": "§ 90 Abs. 2 EnergieStV", "consent": "Nach Monaten nur, wenn die Zolldirektion es zulässt." },
       "rates": [
         { "energy": "heizoel", "use": "stoff", "from": "2024-01-01", "rate": 61.35 },
         { "energy": "erdgas", "use": "stoff", "from": "2024-01-01", "rate": 5.5 },
@@ -130,7 +130,7 @@
     "48": {
       "law": "§ 48 EnergieStG", "title": "Energiesteuerentlastung für vermischtes Gasöl", "firms": ["production", "farm", "other"], "form": "1100", "deduct": 0, "minimum": null, "stateAid": false, "selfDeclaration": null,
       "portal": "Zoll-Portal, Vordruck 1100 mit der Nachweisung 1105 oder 1106", "deadlineLaw": "§ 92 EnergieStV",
-      "periods": { "options": ["half", "quarter", "month"], "first": null, "over": null, "ownYear": false, "law": "§ 92 Abs. 3 EnergieStV", "consent": "Nach Monaten nur, wenn das Hauptzollamt es zulässt." },
+      "periods": { "options": ["half", "quarter", "month"], "first": null, "over": null, "ownYear": false, "law": "§ 92 Abs. 3 EnergieStV", "consent": "Nach Monaten nur, wenn die Zolldirektion es zulässt." },
       "rates": [
         { "energy": "diesel", "use": "mischung", "from": "2024-01-01", "rate": 409.05 }, { "energy": "diesel", "use": "mischung", "from": "2026-05-01", "rate": 268.65 }, { "energy": "diesel", "use": "mischung", "from": "2026-07-01", "rate": 409.05 }, { "energy": "diesel", "use": "mischung", "from": "2026-10-01", "rate": 268.65 }, { "energy": "diesel", "use": "mischung", "from": "2027-01-01", "rate": 409.05 }
       ]
@@ -138,7 +138,7 @@
     "49": {
       "law": "§ 49 EnergieStG", "title": "Energiesteuerentlastung für verheizten Kraftstoff", "firms": ["production", "farm", "other"], "form": "1111c", "deduct": 0, "minimum": 50, "stateAid": false, "selfDeclaration": null,
       "portal": "Zoll-Portal, seit 1.1.2026 Pflicht", "deadlineLaw": "§ 93 EnergieStV",
-      "periods": { "options": ["half", "quarter", "month"], "first": null, "over": null, "ownYear": false, "law": "§ 93 Abs. 2 EnergieStV", "consent": "Nach Monaten nur, wenn das Hauptzollamt es zulässt." },
+      "periods": { "options": ["half", "quarter", "month"], "first": null, "over": null, "ownYear": false, "law": "§ 93 Abs. 2 EnergieStV", "consent": "Nach Monaten nur, wenn die Zolldirektion es zulässt." },
       "rates": [
         { "energy": "diesel", "use": "verheizt", "from": "2024-01-01", "rate": 409.05 }, { "energy": "diesel", "use": "verheizt", "from": "2026-05-01", "rate": 268.65 }, { "energy": "diesel", "use": "verheizt", "from": "2026-07-01", "rate": 409.05 }, { "energy": "diesel", "use": "verheizt", "from": "2026-10-01", "rate": 268.65 }, { "energy": "diesel", "use": "verheizt", "from": "2027-01-01", "rate": 409.05 },
         { "energy": "benzin", "use": "verheizt", "from": "2024-01-01", "rate": 593.15 }, { "energy": "benzin", "use": "verheizt", "from": "2026-05-01", "rate": 452.75 }, { "energy": "benzin", "use": "verheizt", "from": "2026-07-01", "rate": 593.15 }, { "energy": "benzin", "use": "verheizt", "from": "2026-10-01", "rate": 452.75 }, { "energy": "benzin", "use": "verheizt", "from": "2027-01-01", "rate": 593.15 },
@@ -149,7 +149,7 @@
     "51": {
       "law": "§ 51 Abs. 1 Nr. 1 EnergieStG", "title": "Energiesteuerentlastung für bestimmte Prozesse", "firms": ["production"], "form": "1115", "deduct": 0, "minimum": null, "stateAid": false, "selfDeclaration": null,
       "portal": "Zoll-Portal, ab 1.1.2027 Pflicht", "deadlineLaw": "§ 95 EnergieStV",
-      "periods": { "options": ["half", "quarter", "month"], "first": null, "over": null, "ownYear": true, "law": "§ 95 Abs. 2 EnergieStV", "consent": "Nach Monaten nur, wenn das Hauptzollamt es zulässt." },
+      "periods": { "options": ["half", "quarter", "month"], "first": null, "over": null, "ownYear": true, "law": "§ 95 Abs. 2 EnergieStV", "consent": "Nach Monaten nur, wenn die Zolldirektion es zulässt." },
       "rates": [
         { "energy": "heizoel", "use": "verfahren", "from": "2024-01-01", "rate": 61.35 },
         { "energy": "erdgas", "use": "verfahren", "from": "2024-01-01", "rate": 5.5 },
@@ -161,7 +161,7 @@
     "52": {
       "law": "§ 52 EnergieStG", "title": "Energiesteuerentlastung für Schiff- und Luftfahrt", "firms": ["production", "farm", "other"], "form": "1100, 1101 oder 1103", "deduct": 0, "minimum": null, "stateAid": false, "selfDeclaration": null,
       "portal": "Zoll-Portal, Vordruck 1100 für Kraftstoffe, 1101 für Heizstoffe, 1103 für Erdgas", "deadlineLaw": "§§ 96, 97 EnergieStV",
-      "periods": { "options": ["half", "quarter", "month"], "first": null, "over": null, "ownYear": false, "law": "§§ 96, 97 EnergieStV", "consent": "Nach Monaten nur, wenn das Hauptzollamt es zulässt." },
+      "periods": { "options": ["half", "quarter", "month"], "first": null, "over": null, "ownYear": false, "law": "§§ 96, 97 EnergieStV", "consent": "Nach Monaten nur, wenn die Zolldirektion es zulässt." },
       "rates": [
         { "energy": "heizoel", "use": "schiff", "from": "2024-01-01", "rate": 61.35 },
         { "energy": "schweroel", "use": "schiff", "from": "2024-01-01", "rate": 25 },
@@ -173,7 +173,7 @@
     "56": {
       "law": "§ 56 EnergieStG", "title": "Energiesteuerentlastung für den Nahverkehr", "firms": ["production", "farm", "other"], "form": "1120", "deduct": 0, "minimum": 50, "stateAid": true, "selfDeclaration": "threshold",
       "portal": "Zoll-Portal, ab 1.1.2027 Pflicht und für Busse und Bahnen derselbe Vordruck", "deadlineLaw": "§ 102 EnergieStV",
-      "periods": { "options": ["half", "quarter", "month"], "first": null, "over": null, "ownYear": false, "law": "§ 102 Abs. 2 EnergieStV", "consent": "Nach Monaten nur, wenn das Hauptzollamt es zulässt." },
+      "periods": { "options": ["half", "quarter", "month"], "first": null, "over": null, "ownYear": false, "law": "§ 102 Abs. 2 EnergieStV", "consent": "Nach Monaten nur, wenn die Zolldirektion es zulässt." },
       "rates": [
         { "energy": "diesel", "use": "nahverkehr", "from": "2024-01-01", "rate": 54.02 }, { "energy": "diesel", "use": "nahverkehr", "from": "2026-05-01", "rate": 0 }, { "energy": "diesel", "use": "nahverkehr", "from": "2026-07-01", "rate": 54.02 }, { "energy": "diesel", "use": "nahverkehr", "from": "2026-10-01", "rate": 0 }, { "energy": "diesel", "use": "nahverkehr", "from": "2027-01-01", "rate": 54.02 },
         { "energy": "benzin", "use": "nahverkehr", "from": "2024-01-01", "rate": 54.02 },
@@ -184,7 +184,7 @@
     "47lager": {
       "law": "§ 47 Abs. 1 Nr. 1 EnergieStG", "title": "Energiesteuerentlastung bei Aufnahme in ein Steuerlager", "firms": ["production", "farm", "other"], "form": "1100 oder 1101", "deduct": 0, "minimum": null, "stateAid": false, "selfDeclaration": null,
       "portal": "Zoll-Portal, Vordruck 1100 für Kraftstoffe, 1101 für Heizstoffe", "deadlineLaw": "§ 88 EnergieStV",
-      "periods": { "options": ["half", "quarter", "month"], "first": null, "over": null, "ownYear": false, "law": "§ 88 Abs. 2 EnergieStV", "consent": "Vorgesehen ist der Monat. Länger, höchstens ein Jahr, nur wenn das Hauptzollamt es zulässt." },
+      "periods": { "options": ["half", "quarter", "month"], "first": null, "over": null, "ownYear": false, "law": "§ 88 Abs. 2 EnergieStV", "consent": "Vorgesehen ist der Monat. Länger, höchstens ein Jahr, nur wenn die Zolldirektion es zulässt." },
       "rates": [
         { "energy": "heizoel", "use": "lager", "from": "2024-01-01", "rate": 61.35 },
         { "energy": "fluessiggas", "use": "lager", "from": "2024-01-01", "rate": 60.6 },
@@ -197,7 +197,7 @@
     "47netz": {
       "law": "§ 47 Abs. 1 Nr. 6 EnergieStG", "title": "Energiesteuerentlastung für eingespeistes Erdgas", "firms": ["production", "farm", "other"], "form": "1103", "deduct": 0, "minimum": null, "stateAid": false, "selfDeclaration": null,
       "portal": "Zoll-Portal, Vordruck 1103", "deadlineLaw": "§ 91a EnergieStV",
-      "periods": { "options": ["half", "quarter", "month"], "first": null, "over": null, "ownYear": false, "law": "§ 91a Abs. 2 EnergieStV", "consent": "Nach Monaten nur, wenn das Hauptzollamt es zulässt." },
+      "periods": { "options": ["half", "quarter", "month"], "first": null, "over": null, "ownYear": false, "law": "§ 91a Abs. 2 EnergieStV", "consent": "Nach Monaten nur, wenn die Zolldirektion es zulässt." },
       "rates": [
         { "energy": "erdgas", "use": "einspeisung", "from": "2024-01-01", "rate": 5.5 },
         { "energy": "cng", "use": "einspeisung", "from": "2024-01-01", "rate": 18.38 }, { "energy": "cng", "use": "einspeisung", "from": "2025-01-01", "rate": 22.85 }, { "energy": "cng", "use": "einspeisung", "from": "2026-01-01", "rate": 27.33 }, { "energy": "cng", "use": "einspeisung", "from": "2027-01-01", "rate": 31.8 }
@@ -206,7 +206,7 @@
     "47a": {
       "law": "§ 47a EnergieStG", "title": "Energiesteuerentlastung für den Eigenverbrauch", "firms": ["production", "farm", "other"], "form": "1100, 1101, 1103 oder 1104", "deduct": 0, "minimum": null, "stateAid": true, "selfDeclaration": "threshold",
       "portal": "Zoll-Portal, Vordruck 1100 für Kraftstoffe, 1101 für Heizstoffe, 1103 für Erdgas, 1104 für Kohle", "deadlineLaw": "§ 91b EnergieStV",
-      "periods": { "options": ["half", "quarter", "month"], "first": null, "over": null, "ownYear": false, "law": "§ 91b Abs. 2 EnergieStV", "consent": "Nach Monaten nur, wenn das Hauptzollamt es zulässt." },
+      "periods": { "options": ["half", "quarter", "month"], "first": null, "over": null, "ownYear": false, "law": "§ 91b Abs. 2 EnergieStV", "consent": "Nach Monaten nur, wenn die Zolldirektion es zulässt." },
       "rates": [
         { "energy": "diesel", "use": "eigen", "from": "2024-01-01", "rate": 140.4 }, { "energy": "diesel", "use": "eigen", "from": "2026-05-01", "rate": 0 }, { "energy": "diesel", "use": "eigen", "from": "2026-07-01", "rate": 140.4 }, { "energy": "diesel", "use": "eigen", "from": "2026-10-01", "rate": 0 }, { "energy": "diesel", "use": "eigen", "from": "2027-01-01", "rate": 140.4 },
         { "energy": "heizoel", "use": "eigen", "from": "2024-01-01", "rate": 40.35 },
@@ -219,7 +219,7 @@
     "51abluft": {
       "law": "§ 51 Abs. 1 Nr. 2 EnergieStG", "title": "Energiesteuerentlastung für Abfall- und Abluftbehandlung", "firms": ["production", "farm", "other"], "form": "1115", "deduct": 0, "minimum": null, "stateAid": false, "selfDeclaration": null,
       "portal": "Zoll-Portal, ab 1.1.2027 Pflicht", "deadlineLaw": "§ 95 EnergieStV",
-      "periods": { "options": ["half", "quarter", "month"], "first": null, "over": null, "ownYear": false, "law": "§ 95 Abs. 2a EnergieStV", "consent": "Nach Monaten nur, wenn das Hauptzollamt es zulässt." },
+      "periods": { "options": ["half", "quarter", "month"], "first": null, "over": null, "ownYear": false, "law": "§ 95 Abs. 2a EnergieStV", "consent": "Nach Monaten nur, wenn die Zolldirektion es zulässt." },
       "rates": [
         { "energy": "heizoel", "use": "abluft", "from": "2024-01-01", "rate": 61.35 },
         { "energy": "erdgas", "use": "abluft", "from": "2024-01-01", "rate": 5.5 },

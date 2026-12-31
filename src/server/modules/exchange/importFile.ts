@@ -29,7 +29,9 @@ export interface ImportInfo {
   /** A table out of a data set with an index.xml. */
   gobd?: Described
   /** documents: the table that says what each file is. */
-  list?: { sha: string; name: string; gobd?: Described }
+  list?: { sha: string; name: string; gobd?: Described; sheet?: string }
+  /** The sheet of a workbook. */
+  sheet?: string
 }
 export interface AccountRule {
   /** Another account of ours. */
@@ -132,6 +134,6 @@ function cached<T extends DatevFile | CsvSheet>(sha: string, load: () => T): T {
 export const datevOf = (db: Db, i: ImportRow): DatevFile => cached(i.sha, () => readDatev(readBytes(db, i.sha)))
 /** The table behind an import or its list of documents. */
 export function sheetOf(db: Db, i: { sha: string; info: ImportInfo }): CsvSheet {
-  const { sha, gobd } = i.info.list ?? { sha: i.sha, gobd: i.info.gobd }
-  return cached(gobd ? `${gobd.index}:${gobd.url}:${sha}` : sha, () => sheetIn((sha) => readBytes(db, sha), i))
+  const { sha, gobd, sheet } = i.info.list ?? { sha: i.sha, gobd: i.info.gobd, sheet: i.info.sheet }
+  return cached(gobd ? `${gobd.index}:${gobd.url}:${sha}` : `${sha}:${sheet ?? ''}`, () => sheetIn((sha) => readBytes(db, sha), i))
 }

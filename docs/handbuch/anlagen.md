@@ -72,6 +72,7 @@ Abgeschrieben wird nur das Gebäude, nicht der Boden. Nennt der Kaufvertrag kein
 - **Die Buchung des Kaufs wird nicht angeboten.** Das Programm bietet nur eine Buchung an, die genau den Kaufpreis hat und noch zu keiner Anlage gehört. Legen Sie die Anlagen sonst ohne sie an und buchen Sie selbst um.
 - **Die Aufteilung lässt sich nicht mehr ändern.** Die Anlagen sind schon angelegt. Ändern Sie die Anlagen selbst.
 - **Der Kaufvertrag nennt eigene Preise.** Sie gehen vor, wenn sie die wirklichen Werte treffen. Erfassen Sie dann Boden und Gebäude aus der Buchung.
+- **Sie halten eine andere Aufteilung für richtig.** Bei Kaufverträgen ab dem 23. Dezember 2026 brauchen Sie dafür das Gutachten eines öffentlich bestellten oder zertifizierten Sachverständigen, der das Grundstück besichtigt hat (§ 6f EStG). Für ältere Verträge genügen auch Marktdaten.
 
 ## Gebäude nach Steuerrecht abschreiben
 

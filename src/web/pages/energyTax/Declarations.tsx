@@ -31,7 +31,7 @@ export function Declarations({ data, mayWrite }: { data: Data; mayWrite: boolean
           <div className="grid gap-5">
             {sheet.stop.length > 0 && <Callout tone="bad" title="Keine Entlastung, solange das gilt">{sheet.stop.map((s) => <p key={s}>{s}</p>)}</Callout>}
             <Missing items={sheet.missing} />
-            <Callout>{sheet.kind === 'self' ? 'Zum Übertragen in den Vordruck 1139 oder in den Online-Antrag. Unter 10.000 € je Entlastung und Jahr nur, wenn das Hauptzollamt danach fragt.' : 'Zum Übertragen im Zoll-Portal. Die Zollverwaltung nimmt die Angaben nur elektronisch an, und nur vom Unternehmen selbst.'}</Callout>
+            <Callout>{sheet.kind === 'self' ? 'Zum Übertragen in den Vordruck 1139 oder in den Online-Antrag. Unter 10.000 € je Entlastung und Jahr nur, wenn die Zolldirektion danach fragt.' : 'Zum Übertragen im Zoll-Portal. Die Zollverwaltung nimmt die Angaben nur elektronisch an, und nur vom Unternehmen selbst.'}</Callout>
             <FormView sections={sheet.sections} />
           </div>
         </Sheet>

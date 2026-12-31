@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { type Abroad, abroadProblems, isAbroad, reportFrom, reportText } from '../../../core/bank/abroad.ts'
 import { addDays, addMonths, formatDate, today } from '../../../core/dates.ts'
 import { ibanProblem } from '../../../core/bank/iban.ts'
 import type { ProposalLine } from '../../../core/bank/match.ts'
@@ -13,7 +14,7 @@ import { readRows } from '../../rows.ts'
 import type { Partner } from '../ledger/service.ts'
 import { type OpenItem, openItems } from '../opos/service.ts'
 import { specialAccounts } from './accounts.ts'
-import { foreignOpen } from './rates.ts'
+import { foreignOpen, rateOn, toEuro } from './rates.ts'
 import type { PaymentInput, PaymentItem } from './service.ts'
 import { bankSettings } from './settings.ts'
 
@@ -22,6 +23,8 @@ export interface PaymentRow extends Omit<PaymentInput, 'entryId' | 'bic' | 'part
   clientId: number
   status: 'open' | 'approved' | 'exported' | 'paid'
   bic: string | null
+  currency: string
+  abroad: Abroad | null
   partnerId: number | null
   ref: string | null
   account: string | null
@@ -38,16 +41,24 @@ export interface PaymentRow extends Omit<PaymentInput, 'entryId' | 'bic' | 'part
   groupId: string | null
   endToEndId: string | null
   transactionId: number | null
+  recallId: number | null
+  /** The bank is asked to take it back, or the money went back; `waiting` for the second person. */
+  recalled: 'recall' | 'reversal' | 'waiting' | null
   /** Day on which it came back after it was booked. */
   returnedOn: string | null
   createdAt: string
   createdBy: number | null
 }
 
+type RawPayment = Omit<PaymentRow, 'items' | 'abroad'> & { items: string; abroad: string | null }
+/** One by one, because `p.*` beside a computed status gives two columns of that name, and a query around it reads the stored one. */
+const stored: Record<Exclude<keyof RawPayment, 'status' | 'returnedOn' | 'recalled'>, true> = {
+  id: true, clientId: true, kind: true, purpose: true, name: true, iban: true, bic: true, amount: true, currency: true, text: true, date: true, partnerId: true, ref: true, account: true, items: true, abroad: true, note: true,
+  approvedAt: true, approvedBy: true, approvedHash: true, fourEyes: true, releaseRef: true, runId: true, groupId: true, endToEndId: true, transactionId: true, recallId: true, createdAt: true, createdBy: true,
+}
 /** Exported and booked from a statement means paid; undoing that booking takes it back. */
-export const paymentSql = `SELECT p.*, CASE WHEN p.status = 'exported' AND EXISTS (SELECT 1 FROM bankLinks l WHERE l.transactionId = p.transactionId) THEN 'paid' ELSE p.status END AS status, (SELECT MAX(b.date) FROM bankReturns b WHERE b.paymentId = p.id AND b.kind = 'return') AS returnedOn FROM bankPayments p`
-type RawPayment = Omit<PaymentRow, 'items'> & { items: string }
-export const toPayment = (row: RawPayment): PaymentRow => ({ ...row, items: json<PaymentItem[]>(row.items, []) })
+export const paymentSql = `SELECT ${Object.keys(stored).map((c) => `p.${c}`).join(', ')}, CASE WHEN p.status = 'exported' AND EXISTS (SELECT 1 FROM bankLinks l WHERE l.transactionId = p.transactionId) THEN 'paid' ELSE p.status END AS status, (SELECT MAX(b.date) FROM bankReturns b WHERE b.paymentId = p.id AND b.kind = 'return') AS returnedOn, (SELECT CASE WHEN x.documentId IS NULL THEN 'waiting' ELSE x.kind END FROM bankRecalls x WHERE x.id = p.recallId) AS recalled FROM bankPayments p`
+export const toPayment = (row: RawPayment): PaymentRow => ({ ...row, items: json<PaymentItem[]>(row.items, []), abroad: row.abroad === null ? null : json<Abroad | null>(row.abroad, null) })
 
 export function getPayments(db: Db, clientId: number, ids: number[]): PaymentRow[] {
   const rows = db.all<RawPayment>(`${paymentSql} WHERE p.clientId = ? AND p.id IN (SELECT value FROM json_each(?)) ORDER BY p.id`, [clientId, JSON.stringify(ids)])
@@ -62,7 +73,14 @@ export const wageSql = "(p.purpose IN ('salary', 'social') OR (p.purpose <> 'tax
 /** Who a message is about; people without the right for payroll read it too. */
 export const payee = (p: PaymentRow) => (isWage(p) ? 'Eine Lohnzahlung' : p.name)
 /** An approval holds for exactly this. */
-export const fingerprint = (p: PaymentRow) => createHash('sha256').update(JSON.stringify([p.kind, p.name, p.iban, p.amount, p.text, p.date])).digest('hex')
+export const fingerprint = (p: PaymentRow) => createHash('sha256').update(JSON.stringify([p.kind, p.name, p.iban, p.amount, p.text, p.date, ...(p.abroad ? [p.currency, p.bic, p.abroad] : [])])).digest('hex')
+
+/** A payment in euro: another currency at the rate of its day, else as the bills stand in the books. */
+export function euroOf(db: Db, p: PaymentRow): number | null {
+  if (p.currency === 'EUR') return p.amount
+  const rate = rateOn(db, p.currency, p.date < today() ? p.date : today())
+  return rate ? toEuro(p.amount, rate.rate) : p.items.length ? sum(p.items.map((i) => i.amount)) : null
+}
 
 export interface Mandate {
   partnerId: number
@@ -108,20 +126,24 @@ export function checkPayments(db: Db, clientId: number, list: PaymentRow[]): Map
   const byId = new Map(partners.map((p) => [p.id, p]))
   const byIban = new Map(partners.filter((p) => p.iban).map((p) => [p.iban!.replace(/\s/g, ''), p]))
   const signed = new Map(mandates(db, clientId).map((m) => [m.partnerId, m]))
-  const earlier = db.all<{ id: number; iban: string; amount: number; date: string; text: string; kind: string; status: string }>("SELECT id, iban, amount, date, text, kind, status FROM bankPayments WHERE clientId = ? AND date >= ? AND purpose <> 'salary'", [clientId, addDays(today(), -400)])
+  const earlier = db.all<{ id: number; iban: string; amount: number; currency: string; date: string; text: string; kind: string; status: string }>("SELECT id, iban, amount, currency, date, text, kind, status FROM bankPayments WHERE clientId = ? AND date >= ? AND purpose <> 'salary'", [clientId, addDays(today(), -400)])
   return new Map(
     list.map((p) => {
       const found: Check[] = []
       const add = (level: Check['level'], text: string | null) => void (text && found.push({ level, text }))
-      add('block', ibanProblem(p.iban))
+      if (p.abroad) for (const problem of abroadProblems({ ...p, abroad: p.abroad })) add('block', problem)
+      else add('block', ibanProblem(p.iban))
       if (!p.name) add('block', 'Der Name fehlt.')
       const partner = p.partnerId ? byId.get(p.partnerId) : undefined
       const owner = byIban.get(p.iban)
       if (partner?.paymentBlocked && p.kind === 'transfer') add('warn', 'Der Lieferant ist für Zahlungen gesperrt.')
       if (partner?.iban && partner.iban.replace(/\s/g, '') !== p.iban) add('warn', 'Die IBAN weicht von den Stammdaten ab. Bitte beim Empfänger nachfragen, nicht per E-Mail.')
       else if (owner && owner.id !== p.partnerId && nameSimilarity(owner.name, p.name) < 0.6) add('warn', `Diese IBAN gehört in den Stammdaten zu ${owner.name}.`)
-      const twin = earlier.find((e) => e.id !== p.id && e.kind === p.kind && e.iban === p.iban && e.amount === p.amount && (e.text === p.text || Math.abs(Date.parse(e.date) - Date.parse(p.date)) <= 10 * 86_400_000) && (e.id < p.id || e.status !== 'open'))
-      if (twin && p.purpose !== 'salary') add('warn', `Gleicher Betrag an dieselbe IBAN am ${formatDate(twin.date)}.`)
+      const twin = earlier.find((e) => e.id !== p.id && p.iban && e.kind === p.kind && e.iban === p.iban && e.amount === p.amount && e.currency === p.currency && (e.text === p.text || Math.abs(Date.parse(e.date) - Date.parse(p.date)) <= 10 * 86_400_000) && (e.id < p.id || e.status !== 'open'))
+      if (twin && p.purpose !== 'salary') add('warn', `Gleicher Betrag an dasselbe Konto am ${formatDate(twin.date)}.`)
+      if (p.abroad && p.iban && !isAbroad(p.currency, p.iban)) add('warn', 'Für Euro auf dieses Konto reicht eine SEPA-Überweisung. Sie kostet meist weniger.')
+      const country = p.abroad?.country || (/^[A-Z]{2}\d\d/.test(p.iban) ? p.iban.slice(0, 2) : 'DE')
+      if ((country !== 'DE' || (partner?.country ?? 'DE') !== 'DE') && p.purpose !== 'tax' && (euroOf(db, p) ?? 0) > reportFrom) add('warn', reportText)
       if (p.kind === 'debit') add('block', mandateProblem(p.partnerId ? signed.get(p.partnerId) : undefined, p.date))
       return [p.id, found]
     }),
@@ -136,7 +158,7 @@ export function taxKeysOf(db: Db, clientId: number, entryIds: number[]): Map<num
 
 const wageTexts: Partial<Record<PaymentRow['purpose'], string>> = { salary: 'Löhne und Gehälter', social: 'Sozialversicherung' }
 
-/** How payments are booked, with the sign of the bank account: one line per invoice, wages as one sum per account. */
+/** How payments are booked, with the sign of the bank account: one line per invoice, wages as one sum per account. Abroad in the currency of the payment, with the euro each line settles. */
 export function paymentLines(db: Db, client: Client, list: PaymentRow[]): ProposalLine[] {
   const nr = specialAccounts(db, client)
   const partnerAccounts = new Map(db.all<{ id: number; account: string }>('SELECT id, account FROM partners WHERE clientId = ?', [client.id]).map((p) => [p.id, p.account]))
@@ -153,8 +175,9 @@ export function paymentLines(db: Db, client: Client, list: PaymentRow[]): Propos
     const sign = signOf(p)
     const contra = contraOf(p)
     const text = `${p.kind === 'transfer' ? 'Überweisung' : 'Lastschrift'} ${p.name}`.slice(0, 60)
-    const lines: ProposalLine[] = p.items.map((i) => ({ amount: sign * i.amount, contra: entryAccount(i.entryId) ?? contra, doc1: i.doc1, text, itemId: i.entryId, ...(i.discount ? { discount: i.discount, taxKey: keys.get(i.entryId) ?? null } : {}) }))
-    const rest = p.amount - p.items.reduce((n, i) => n + i.amount, 0)
+    const part = (i: PaymentItem) => i.fx ?? i.amount
+    const lines: ProposalLine[] = p.items.map((i) => ({ amount: sign * part(i), contra: entryAccount(i.entryId) ?? contra, doc1: i.doc1, text, itemId: i.entryId, ...(p.abroad ? { settles: sign * i.amount } : {}), ...(i.discount ? { discount: i.discount, taxKey: keys.get(i.entryId) ?? null } : {}) }))
+    const rest = p.amount - p.items.reduce((n, i) => n + part(i), 0)
     if (rest !== 0) lines.push({ amount: sign * rest, contra, text })
     return lines
   })]
@@ -169,7 +192,7 @@ export interface Suggestion extends Pick<OpenItem, 'entryId' | 'account' | 'part
   rate: number | null
   /** Already in the payment list. */
   pending: boolean
-  /** Owed in another currency. SEPA pays euro only. */
+  /** Owed in another currency and paid in it. */
   fx: { currency: string; open: number } | null
 }
 

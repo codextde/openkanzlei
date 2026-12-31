@@ -195,6 +195,20 @@ describe('Anteile an Kapitalgesellschaften aus der Buchführung', () => {
     await w.call('taxes.save', { clientId: c.id, id: r.id, changes: [{ path: `participation/${item}/kind`, value: 'dividend' }, { path: `participation/${item}/amount`, value: 4_000_00 }, { path: `participation/${item}/share`, value: 12 }] })
     expect(kstForYear(w.db, c.id, 2026)!.taxableIncome).toBe(700_00)
   })
+  test('§ 9 Nr. 7 Satz 3 GewStG: Dividenden einer EU-Tochter ab 10 % rechnet die Gewerbesteuer nicht hinzu, die einer deutschen unter 15 % schon', async () => {
+    const c = testClient(w.db, { tradeTaxRate: 400 })
+    book(c, '2026-05-01', '2625', 4_000_00, 'H')
+    const { id } = await read(c, 2026, 'kst')
+    const { item } = await w.call('taxes.addEntry', { clientId: c.id, id, key: 'participation' })
+    const save = (values: Record<string, unknown>) => w.call('taxes.save', { clientId: c.id, id, changes: Object.entries(values).map(([field, value]) => ({ path: `participation/${item}/${field}`, value })) })
+    await save({ kind: 'dividend', amount: 4_000_00, share: 12 })
+    // 5 % of 4,000 count for the corporation tax, the other 3,800 are added for the trade tax (§ 8 Nr. 5 GewStG).
+    expect(gewstForYear(w.db, c.id, 2026)!.tradeIncome).toBe(4_000_00)
+    await save({ eu: true })
+    expect(gewstForYear(w.db, c.id, 2026)!.tradeIncome).toBe(200_00)
+    await save({ share: 9 })
+    expect(gewstForYear(w.db, c.id, 2026)!.tradeIncome).toBe(4_000_00)
+  })
   test('Zuschreibung nach nicht abziehbarer Abschreibung ist ganz steuerfrei, § 8b Abs. 3 Satz 8 KStG', () => {
     const c = testClient(w.db)
     book(c, '2026-05-01', '2713', 3_000_00, 'H')

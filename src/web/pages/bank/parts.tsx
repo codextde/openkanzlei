@@ -2,7 +2,7 @@ import { useSearchParams } from 'wouter'
 import { formatIban } from '~/core/checks.ts'
 import { sure } from '~/core/bank/match.ts'
 import { today } from '~/core/dates.ts'
-import { formatCents, formatEuro } from '~/core/money.ts'
+import { formatCents, formatEuro, sum } from '~/core/money.ts'
 import { api, type Out } from '../../api.ts'
 import { useClient, usePeriod } from '../../context.tsx'
 import { Badge, Select } from '../../kit/index.ts'
@@ -18,6 +18,9 @@ export type Run = Out<'bank', 'runs'>[number]
 
 /** An amount in the currency of its account. */
 export const inCurrency = (cents: number, currency: string) => (currency === 'EUR' ? formatEuro(cents) : `${formatCents(cents)} ${currency}`)
+/** Sums of payments, one for each currency. */
+export const sumsText = (list: { amount: number; currency: string }[]) => [...Map.groupBy(list, (p) => p.currency)].map(([currency, part]) => inCurrency(sum(part.map((p) => p.amount)), currency)).join(' und ') || formatEuro(0)
+export const runName = (run: Pick<Run, 'kind' | 'scheme'>) => (run.scheme === 'AXZ' ? 'Auslandszahlungen' : run.kind === 'transfer' ? 'Überweisungen' : `Lastschriften ${run.scheme === 'B2B' ? 'Firmen' : 'Basis'}`)
 export const rateText = (rate: number) => rate.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 4 })
 
 export const kindNames: Record<Account['kind'], string> = { giro: 'Girokonto', savings: 'Tagesgeld, Festgeld', loan: 'Darlehen', card: 'Kreditkarte', wallet: 'PayPal, Stripe und andere' }
@@ -27,8 +30,9 @@ export const Confidence = ({ value }: { value: number }) => (value >= sure ? <Ba
 
 export const isSure = (t: Transaction) => t.proposal !== null && t.proposal.confidence >= sure
 
-export const State = ({ payment }: { payment: Pick<Payment, 'status' | 'releaseRef' | 'returnedOn'> }) =>
-  payment.returnedOn ? <Badge tone="warn">zurückgegeben</Badge>
+export const State = ({ payment }: { payment: Pick<Payment, 'status' | 'releaseRef' | 'returnedOn' | 'recalled'> }) =>
+  payment.recalled ? <Badge tone="warn">{{ recall: 'zurückgerufen', reversal: 'storniert', waiting: 'Storno wartet' }[payment.recalled]}</Badge>
+  : payment.returnedOn ? <Badge tone="warn">zurückgegeben</Badge>
   : payment.status === 'paid' ? <Badge tone="good">bezahlt</Badge>
   : payment.status === 'exported' ? <Badge tone="accent">in Datei</Badge>
   : payment.status === 'approved' ? <Badge tone="good">freigegeben</Badge>

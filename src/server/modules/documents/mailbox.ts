@@ -4,8 +4,8 @@ import type { Db } from '../../db.ts'
 import { AppError, client } from '../../module.ts'
 import { seal, unseal } from '../../secrets.ts'
 import { requireStaff } from './access.ts'
-import { collect, type Mailbox } from './imap.ts'
-import { parseMail } from './mime.ts'
+import { collect, type Mailbox, zFolder } from './imap.ts'
+import { addressesIn, parseMail } from './mime.ts'
 import { readSoon } from './reader.ts'
 import { type Incoming, keepMail, takeIn, usable } from './store.ts'
 
@@ -25,7 +25,7 @@ const rowOf = (db: Db, clientId: number) => db.one<MailboxRow>('SELECT * FROM do
 
 /** The client, one of the contacts or somebody with access writes, not a supplier. */
 const ownAddress = (db: Db, clientId: number, from: string): boolean => {
-  const address = /[^\s<>"]+@[^\s<>"]+/.exec(from)?.[0]
+  const [address] = addressesIn(from)
   return Boolean(address) && db.value('SELECT 1 WHERE lower($address) IN (SELECT lower(email) FROM clients WHERE id = $clientId UNION SELECT lower(email) FROM clientContacts WHERE clientId = $clientId UNION SELECT lower(u.email) FROM users u JOIN clientAccess a ON a.userId = u.id WHERE a.clientId = $clientId AND u.kind = \'client\')', { address, clientId }) !== null
 }
 
@@ -75,7 +75,7 @@ export async function fetchAllMail(db: Db): Promise<void> {
   readSoon(db)
 }
 
-const zBox = { host: z.string().trim().regex(/^[a-z0-9.-]+$/i, 'Server ohne http://').max(200), port: z.number().int().min(1).max(65535).default(993), user: z.string().trim().min(1, 'Benutzername fehlt').max(200), password: z.string().max(400).optional(), folder: z.string().trim().min(1).max(200).default('INBOX'), active: z.boolean().default(true) }
+const zBox = { host: z.string().trim().regex(/^[a-z0-9.-]+$/i, 'Server ohne http://').max(200), port: z.number().int().min(1).max(65535).default(993), user: z.string().trim().min(1, 'Benutzername fehlt').max(200), password: z.string().max(400).optional(), folder: zFolder.min(1).default('INBOX'), active: z.boolean().default(true) }
 
 export const mailboxApi = {
   mailbox: client('belege:write', {}, (c) => {
