@@ -235,6 +235,8 @@ describe('goods with the tax in the margin (§ 25a UStG)', () => {
     expect(await at(keep).check()).toMatchObject({ register: 119_000, books: 119_000 })
   })
   test('both with the total margin: one sum afterwards, filed months stay, nothing taxed twice', async () => {
+    // What a filed month gets wrong is posted today.
+    for (const c of [keep, twin]) for (let y = 2027; y <= new Date().getFullYear(); y++) addFiscalYear(w.db, c.id, `${y}-01-01`)
     await at(keep).total()
     await at(twin).total()
     await at(keep).sell(await at(keep).buy(), '2026-02-05', 169_000)

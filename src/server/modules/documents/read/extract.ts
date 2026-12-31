@@ -23,8 +23,8 @@ export interface Quotable {
 
 const timeLimit = 180_000
 const idleLimit = 120_000
-/** How much the program may grow while a file is read. One page scanned with 600 dpi takes 670 MB with the recognition. */
-const memoryLimit = 900 * 1024 * 1024
+/** How much the program may grow while a file is read. One page scanned with 600 dpi takes 670 MB with the recognition, a notice with 12 MB of papers inside 40 times its size. */
+const memoryLimit = (size: number) => Math.min(2000, 900 + 40 * (size / 1024 / 1024)) * 1024 * 1024
 
 /** What the thread can do with a file. Files come from strangers: nothing of them is taken apart in the server's own thread. */
 export interface Tasks {
@@ -99,8 +99,8 @@ class Thread {
     }
     this.#timer = setTimeout(() => this.#stop('Das Lesen hat zu lange gedauert.'), this.limit)
     // The thread shares the memory of the server, and a small file can be made to fill it.
-    const before = process.memoryUsage.rss()
-    this.#watch = setInterval(() => process.memoryUsage.rss() - before > memoryLimit && this.#stop('Die Datei braucht zu viel Speicher zum Lesen. Bitte teilen oder in kleinerer Auflösung speichern.'), 40)
+    const most = process.memoryUsage.rss() + memoryLimit(this.#now.order.bytes.length)
+    this.#watch = setInterval(() => process.memoryUsage.rss() > most && this.#stop('Die Datei braucht zu viel Speicher zum Lesen. Bitte teilen oder in kleinerer Auflösung speichern.'), 40)
     this.#start().postMessage({ ...this.#now.order, bytes: this.#now.order.bytes.slice() })
   }
   #done(finish: (job: Job) => void) {

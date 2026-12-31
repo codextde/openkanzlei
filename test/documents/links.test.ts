@@ -207,7 +207,7 @@ describe('the code itself', () => {
       // Only papers of trips, of the employee, or of the same connection.
       'hr/tripApi.ts': /source IN \('hr', 'self'\) AND kind = 'receipt'/, 'hr/trainings.ts': /employeeDocument\(/, 'exchange/connect/endpoints.ts': /broughtBy\(c, 'document', documentId\)/,
       // The shape only; the procedure that takes it stands beside it.
-      'cash/entries.ts': /./, 'assets/types.ts': /./, 'invoicing/projects.ts': /./,
+      'cash/entries.ts': /./, 'assets/types.ts': /./, 'invoicing/projects.ts': /./, 'margin/goods.ts': /./, 'margin/trips.ts': /./,
       // Hands it to documentText(), which looks.
       'assistant/index.ts': /./, 'assistant/letters.ts': /documentText\(/, 'assistant/matters.ts': /papersOf\(c, /,
     }

@@ -224,8 +224,8 @@ describe('Zahlungen ins Ausland', () => {
     expect(balance('70001')).toBe(-50_000)
     expect((await call('runs')).map((r: any) => [r.count, r.paid])).toEqual([[1, 1]])
     expect((await call('payments', { state: 'done' })).rows).toMatchObject([{ id: first.id, status: 'paid' }])
-    // The rest of the invoice is due; the paid half is no longer planned.
-    expect((await call('liquidity')).outgoing).toBe(50_000)
+    // The rest of the invoice is due; the paid half is no longer planned. On a day without banks the booking lies ahead and counts from its day on.
+    expect((await call('liquidity')).outgoing).toBe(day === today() ? 50_000 : 100_000)
     expect(await offered()).toEqual([['CV-1', 50_000, 55_000, false]])
 
     const second = await send(entryId, 55_000)

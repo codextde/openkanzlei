@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { formatDate } from '../../../core/dates.ts'
 import { getClient } from '../../access.ts'
 import { AppError, client, type ClientCtx, defineModule, fileResponse, zDate, zId } from '../../module.ts'
+import { requireLink } from '../documents/access.ts'
 import { requireStaff } from '../portal/service.ts'
 import { demo } from './demo.ts'
 import { choices } from './docs.ts'
@@ -25,6 +26,7 @@ export default defineModule({
       return { rows: goodsList(c.db, c.client), total: totalIn(settings, i.year), totals: totalYear(c.db, c.client, i.year), settings }
     }),
     saveItem: client('rewe:write', { id: zId.optional(), item: zItem }, (c, i) => {
+      requireLink(c, c.clientId, i.item.documentId, c.db.value<number>('SELECT documentId FROM marginItems WHERE id = ? AND clientId = ?', [i.id ?? 0, c.clientId]))
       const id = saveItem(c.db, c.client, i.item, i.id, c.user.id)
       c.audit(i.id ? 'update' : 'create', 'marginItem', id, i.item)
       return { id }
@@ -81,6 +83,7 @@ export default defineModule({
       return true
     }),
     saveCost: client('rewe:write', { id: zId.optional(), cost: zCost }, (c, i) => {
+      requireLink(c, c.clientId, i.cost.documentId, c.db.value<number>('SELECT documentId FROM marginTripCosts WHERE id = ? AND clientId = ?', [i.id ?? 0, c.clientId]))
       const id = saveCost(c.db, c.client, i.cost, i.id, c.user.id)
       c.audit(i.id ? 'update' : 'create', 'marginTripCost', id, i.cost)
       return { id }

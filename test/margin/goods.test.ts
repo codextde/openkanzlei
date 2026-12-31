@@ -1,6 +1,8 @@
 import { afterAll, beforeEach, describe, expect, setSystemTime, test } from 'bun:test'
 import type { Client } from '../../src/server/module.ts'
+import { saveDocument } from '../../src/server/modules/files/service.ts'
 import { commitBatch, post, savePartner } from '../../src/server/modules/ledger/service.ts'
+import { person } from '../admin/actors.ts'
 import { currentClient, testClient, type World, world } from '../helpers.ts'
 
 setSystemTime(new Date('2026-12-20T09:00:00Z'))
@@ -230,4 +232,17 @@ describe('stock and rights', () => {
     c = testClient(w.db, { vatMethod: 'none' })
     await expect(sell(await buy())).rejects.toThrow('§ 19')
   })
+})
+
+test('a receipt that is closed to somebody cannot be put behind a piece or a trip', async () => {
+  const documentId = saveDocument(w.db, { clientId: c.id, name: 'geheim.pdf', mime: 'application/pdf', bytes: new TextEncoder().encode('%PDF-1.4 geheim'), kind: 'letter', source: 'upload', userId: 1 })
+  w.db.update('documents', documentId, { limited: 1 })
+  const clerk = await person(w, { email: 'clerk@x.example', kind: 'staff', role: 'staff', allClients: true, perms: { rewe: 'write', belege: 'read' } as never })
+  const item = { name: 'Golf', kind: 'used', source: 'private', boughtOn: '2026-10-05', price: euro(4000), contra: '1200' }
+  await expect(clerk.call('margin.saveItem', { clientId: c.id, item: { ...item, documentId } })).rejects.toThrow('Diesen Beleg gibt es nicht.')
+  const { id: tripId } = await clerk.call<{ id: number }>('margin.saveTrip', { clientId: c.id, trip: { name: 'Toskana', startsOn: '2026-10-03', endsOn: '2026-10-10', price: euro(1000) } })
+  const cost = { tripId, kind: 'lodging', supplier: 'Hotel', planned: euro(500), documentId }
+  await expect(clerk.call('margin.saveCost', { clientId: c.id, cost })).rejects.toThrow('Diesen Beleg gibt es nicht.')
+  const { id } = await clerk.call<{ id: number }>('margin.saveItem', { clientId: c.id, item })
+  await expect(clerk.call('margin.saveItem', { clientId: c.id, id, item: { ...item, documentId } })).rejects.toThrow('Diesen Beleg gibt es nicht.')
 })
