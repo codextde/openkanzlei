@@ -5,6 +5,7 @@ import { fiscalYear } from '../../clients/index.ts'
 import { requireFirm } from '../../clients/setup.ts'
 import type { PackServer } from '../types.ts'
 import { checks } from './checks.ts'
+import { cropsFrom, cropsView, removeCrop, saveCrop, saveRelief, zCrop, zRelief } from './crops.ts'
 import { demo } from './demo.ts'
 import { herdView, removeHerd, removeMove, saveHerd, saveMove, zHerd, zMove } from './herds.ts'
 import { landView, ownRow, saveParcel, saveRow, zParcel, zPayment } from './land.ts'
@@ -52,6 +53,27 @@ export const farming = {
     farmRemovePayment: client('rewe:write', { id: zId }, (c, i) => {
       ownRow(farm(c).db, 'farmPayments', c.clientId, i.id)
       c.db.remove('farmPayments', i.id)
+      return true
+    }),
+
+    farmCrops: client('rewe:read', inYear, (c, i) => cropsView(c.db, c.client, yearOf(c, i.fiscalYearId))),
+    farmSaveCrop: client('rewe:write', { ...inYear, id: optionalId, crop: zCrop }, (c, i) => {
+      const id = saveCrop(c.db, c.client, yearOf(c, i.fiscalYearId), i.id, i.crop)
+      c.audit(i.id ? 'update' : 'create', 'farmCrop', id, i.crop)
+      return { id }
+    }),
+    farmRemoveCrop: client('rewe:write', { id: zId }, (c, i) => {
+      c.audit('delete', 'farmCrop', i.id, removeCrop(farm(c).db, c.client, i.id))
+      return true
+    }),
+    farmCropsFrom: client('rewe:write', { ...inYear, source: z.enum(['lastYear', 'parcels']) }, (c, i) => {
+      const rows = cropsFrom(c.db, c.client, yearOf(c, i.fiscalYearId), i.source)
+      c.audit('copy', 'farmCrop', i.fiscalYearId, { source: i.source, rows })
+      return { rows }
+    }),
+    farmSaveCropYear: client('rewe:write', { ...inYear, relief: zRelief }, (c, i) => {
+      saveRelief(c.db, c.client, yearOf(c, i.fiscalYearId), i.relief)
+      c.audit('save', 'farmCropYear', i.fiscalYearId, { relief: i.relief })
       return true
     }),
 

@@ -1,0 +1,13 @@
+{
+ "$comment": "Zuckergetränkesteuergesetz (ZuckergetränkeStG), Art. 1 of the Haushaltsbegleitgesetz 2027, BGBl. 2026 I Nr. 393 of 2026-12-21. Read on 2026-12-31. The ordinance under § 23 and the official form were not published then.",
+ "from": 2028,
+ "checked": "2026-12-31",
+ "rates": [
+  { "from": 5, "below": 7, "cents": 25, "law": "§ 3 Abs. 1 Nr. 1" },
+  { "from": 7, "below": 9, "cents": 30, "law": "§ 3 Abs. 1 Nr. 2" },
+  { "from": 9, "below": null, "cents": 35, "law": "§ 3 Abs. 1 Nr. 3" }
+ ],
+ "declareDay": 15,
+ "dueDay": 25,
+ "smallLitres": 70000
+}

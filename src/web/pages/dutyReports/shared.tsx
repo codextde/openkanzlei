@@ -35,10 +35,10 @@ export const Text = ({ label, value, onChange, hint, placeholder }: { label: Rea
 export const Choice = <T extends string>({ label, value, onChange, options, hint }: { label: ReactNode; value: T; onChange: (value: T) => void; options: Record<string, string>; hint?: ReactNode }) => <Field label={label} hint={hint}><Select<T> value={value} onChange={onChange} options={options} /></Field>
 
 /** Several states by their two letters. */
-export function Codes({ label, value, onChange }: { label: ReactNode; value: string[]; onChange: (value: string[]) => void }) {
+export function Codes({ label, value, onChange, example = 'DE, FR' }: { label: ReactNode; value: string[]; onChange: (value: string[]) => void; example?: string }) {
   const [text, setText] = useState(value.join(', '))
   const read = (typed: string) => (setText(typed), onChange([...new Set(typed.toUpperCase().split(/[^A-Z]+/).filter((c) => c in names))]))
-  return <Field label={label} hint={value.length ? value.map(stateName).join(', ') : 'Kürzel mit zwei Buchstaben, zum Beispiel DE, FR'}><TextInput value={text} onChange={read} /></Field>
+  return <Field label={label} hint={value.length ? value.map(stateName).join(', ') : `Kürzel mit zwei Buchstaben, zum Beispiel ${example}`}><TextInput value={text} onChange={read} /></Field>
 }
 
 /** Edits a copy and hands it back with one press. */

@@ -14,8 +14,10 @@ import { requireStaff } from '../portal/service.ts'
 import { placeOf, zDelivery } from '../practice/plan.ts'
 import { finishDeadline, setDeadline } from '../practice/service.ts'
 import { differences, type Line, linesFor } from './compare.ts'
-import { isEstYear } from './est.ts'
+import { estReader, isEstYear } from './est.ts'
 import { figuresOf, type Outcome } from './figures.ts'
+import { eventEffects } from './laterHints.ts'
+import { backToSale } from './laterPrice.ts'
 import { sendToOffice } from './letters.ts'
 import { objectionDraft, suspensionDraft } from './letterTexts.ts'
 import { contentOf } from './papersIn.ts'
@@ -195,7 +197,7 @@ function withTown(lines: Line[], amounts: ReadAssessment['amounts'], text: strin
 }
 
 function view(c: ClientCtx, row: AssessmentRow) {
-  const { outcome } = template(c.db, c.client, row.kind, row.year)
+  const { row: owned, outcome } = template(c.db, c.client, row.kind, row.year)
   const lines = readRow('Steuerbescheid', row, (r) => json<Line[]>(r.lines, []))
   const found = differences(lines, marginalRateOf(outcome, row.kind))
   // The return adds up all towns, a notice is about one.
@@ -206,7 +208,11 @@ function view(c: ClientCtx, row: AssessmentRow) {
   // § 233a AO: interest runs on the tax itself, not on surcharge and church tax; a changed assessment only on the change (Abs. 5).
   const before = row.amends ? getAssessment(c.db, c.clientId, row.amends) : null
   const beside = outcome?.paidBeside ?? (total ? Math.round((row.credited * (row.soli + row.church)) / total) : 0)
-  const expected = tax ? assessmentInterest({ taxYear: row.year, difference: row.main - (before ? before.main : row.credited - beside), effective: row.delivered }) : null
+  // What came of an event after the year has its own start (Abs. 2a); such years begin like a tax of that year.
+  const events = row.kind === 'est' && owned && row.year >= backToSale ? eventEffects(estReader(c.db, c.client, row.year, owned), c.client, row.year, before, row) : []
+  const difference = row.main - (before ? before.main : row.credited - beside)
+  const runs = tax ? [{ arose: row.year, amount: difference - sum(events.map((x) => x.amount)) }, ...events].filter((x) => x.amount || !events.length).map((x) => assessmentInterest({ taxYear: x.arose, difference: x.amount, effective: row.delivered })) : []
+  const expected = runs.length ? { amount: sum(runs.map((x) => x.interest)), months: runs[0]!.months, start: runs[0]!.start, split: runs.length > 1 } : null
   const taxable = lines.find((l) => l.key === 'Zu versteuerndes Einkommen')?.theirs
   const tariff = lines.find((l) => l.key === 'Tarifliche Einkommensteuer')?.theirs
   const special = lines.some((l) => l.key === 'Einkommensteuer nach besonderen Tarifvorschriften')
@@ -217,7 +223,7 @@ function view(c: ClientCtx, row: AssessmentRow) {
   return {
     ...row, lines, missingInstruction: Boolean(row.missingInstruction), reserved: Boolean(row.reserved), suspended: Boolean(row.suspended), name: nameOf(row),
     total, payable: total - row.credited, ours, differences: found, difference: ours === null || lossKind[row.kind] || row.kind === 'gewstm' || row.kind === 'fest' ? null : total - ours,
-    expectedInterest: expected && { amount: expected.interest, months: expected.months, start: expected.start }, arithmetic,
+    expectedInterest: expected, arithmetic,
     /** §§ 169, 170 AO: four years after the year of filing, at most three years after the year in which the tax arose. */
     changeableUntil: makeDate((filedAt ? yearOf(filedAt.slice(0, 10)) : row.year + 3) + 4, 12, 31),
     document: document && { ...document, name: namesFor(c, c.clientId)(document.id, document.name) },

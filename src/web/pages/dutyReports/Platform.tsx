@@ -1,15 +1,17 @@
 import { useState } from 'react'
 import { FileDown, FileText, PenLine, Plus } from 'lucide-react'
-import { dealsOf, emptyDeal, emptySeller, exemptions, nexusReasons, payOf, type Platform, platformActivities, type PlatformActivity, type PlatformDeal, platformProblems, type PlatformQuarter, type PlatformSeller, propertyKinds, reportable, sellerName, sellerProblems } from '~/core/tax/reliefs/platform.ts'
+import { formatDate } from '~/core/dates.ts'
+import { agreementFrom, dealsOf, emptyDeal, emptySeller, exemptions, inEu, nexusReasons, payOf, type Platform, platformActivities, type PlatformActivity, type PlatformDeal, platformProblems, type PlatformQuarter, type PlatformSeller, propertyKinds, reportable, sellerName, sellerProblems } from '~/core/tax/reliefs/platform.ts'
 import { fileUrl, upload } from '../../api.ts'
 import { useClient } from '../../context.tsx'
 import { Badge, Button, Callout, Card, DateInput, DropZone, Empty, Facts, Field, Fields, MoneyInput, NumberInput, Spinner, Table, toast } from '../../kit/index.ts'
-import { Choice, Codes, Editor, Files, Group, Line, Missing, newId, State, Text, useReport, type View } from './shared.tsx'
+import { Choice, Codes, Editor, Files, Group, Line, Missing, newId, State, stateName, Text, useReport, type View } from './shared.tsx'
 
 export default function PlatformPage({ year, mayWrite }: View) {
   const client = useClient()
   const { report, data, save, busy } = useReport('platform', year)
   const [head, setHead] = useState(false)
+  const [states, setStates] = useState(false)
   const [seller, setSeller] = useState<PlatformSeller | null>(null)
   const [reading, setReading] = useState(false)
   if (!report || !data) return <Spinner />
@@ -23,14 +25,20 @@ export default function PlatformPage({ year, mayWrite }: View) {
     upload<{ count: number }>(`reliefs/${client.id}/platform-sellers`, [files[0]], { year: String(year) }).then(({ count }) => toast(count === 1 ? 'Ein Anbieter eingelesen' : `${count.toLocaleString('de-DE')} Anbieter eingelesen`), (e: Error) => toast(e.message, 'bad')).finally(() => setReading(false))
   }
   const add = mayWrite && <><Button size="sm" icon={FileDown} href={fileUrl(`${path}/vorlage.csv`)}>Vorlage</Button><Button size="sm" icon={Plus} onClick={() => setSeller(emptySeller(newId()))}>Anbieter</Button></>
-  const rows = data.sellers.map((s) => ({ s, id: s.id, name: sellerName(s), pay: payOf(s.deals), deals: dealsOf(s.deals), ...reported(s) }))
+  const rows = data.sellers.map((s) => ({ s, id: s.id, name: sellerName(s), pay: payOf(s.deals), deals: dealsOf(s.deals), ...reported(s, data.agreement.states) }))
   return (
     <>
       {data.sellers.length > 0 && <Missing items={problems} />}
-      {report.files.length > 0 && report.next === 'correction' && data.sellers.length > 0 && <Callout tone="accent">Die nächste Datei berichtigt nur. Neue Anbieter gehen danach in einer zweiten Datei, weil das BZSt beides nicht zusammen annimmt.</Callout>}
+      {report.files.length > 0 && report.next === 'correction' && data.sellers.length > 0 && <Callout tone="accent">Die nächste Datei berichtigt nur. Neue Anbieter gehen danach in einer zweiten Datei, weil das BZSt beides nicht zusammen annimmt. Zeit ist bis zum Ende des Kalenderhalbjahres, in dem der Fehler bekannt wurde (§ 13 Abs. 1 PStTG).</Callout>}
       <Card title="Plattformbetreiber" actions={mayWrite && <Button size="sm" icon={PenLine} onClick={() => setHead(true)}>Ändern</Button>}>
         <Facts columns={2} items={[['Name', data.operator.name], ['Steuernummer', data.operator.taxNumber], ['Anschrift', [data.operator.street, [data.operator.zip, data.operator.city].filter(Boolean).join(' ')].filter(Boolean).join(', ')], ['Plattform', data.operator.names.join(', ')], ['Warum in Deutschland', nexusReasons[data.operator.nexus]]]} />
       </Card>
+      {year >= agreementFrom && (
+        <Card title="Drittstaaten mit Abkommen" actions={mayWrite && <Button size="sm" icon={PenLine} onClick={() => setStates(true)}>Ändern</Button>}>
+          {data.agreement.states.length > 0 && <Facts columns={2} items={[['Staaten', data.agreement.states.map(stateName).join(', ')], ['Bekanntgemacht am', data.agreement.date && formatDate(data.agreement.date)]]} />}
+          <p className="text-muted">Ab {agreementFrom} ist auch zu melden, wer in einem solchen Staat ansässig ist oder dort eine Unterkunft vermietet (§ 1 Abs. 1 Nr. 2, § 4 Abs. 6 PStTG). {data.agreement.states.length === 0 && 'Welche Staaten das für Deutschland sind, war am 31.12.2026 noch nicht bekannt gemacht. Die letzte Übersicht des BZSt vom 19.11.2025 führt Kanada, Neuseeland und das Vereinigte Königreich, für Deutschland alle drei als nicht aktiviert. Sobald die Liste da ist, tragen Sie Tag und Staaten hier ein; bis dahin meldet die Datei nur Anbieter mit Bezug zur EU.'}</p>
+        </Card>
+      )}
       <Card flush title="Anbieter" actions={data.sellers.length > 0 && add}>
         {data.sellers.length === 0 ? <Empty title="Noch keine Anbieter" action={<span className="inline-flex flex-wrap justify-center gap-2">{add}</span>}>Lesen Sie die Liste ein, die der Mandant aus seiner Plattform ausgibt. Die Vorlage nennt alle Spalten, eine Zeile je Anbieter und Tätigkeit.</Empty> : (
           <Table rows={rows} rowKey={(r) => r.id} onRow={(r) => setSeller(r.s)} height={rows.length > 200 ? 560 : undefined} columns={[
@@ -47,14 +55,19 @@ export default function PlatformPage({ year, mayWrite }: View) {
       </Files>
       {rows.some((r) => r.reported) && <div><Button icon={FileText} href={fileUrl(`${path}/sheet.pdf`)}>Mitteilungen an die Anbieter</Button></div>}
       {head && <HeadEditor data={data} busy={busy} onClose={() => setHead(false)} onSave={(d) => save(d, () => setHead(false))} />}
+      {states && (
+        <Editor start={data.agreement} title="Drittstaaten mit Abkommen" size="md" busy={busy} onSave={(agreement) => save({ ...data, agreement }, () => setStates(false))} onClose={() => setStates(false)}>
+          {(a, set) => <><Codes label="Staaten" value={a.states} onChange={(list) => set({ states: list.filter((code) => !inEu(code)) })} example="CA, GB" /><Field label="Bekanntgemacht am" hint="Tag der Liste, aus der die Staaten stammen"><DateInput value={a.date} onChange={(date) => set({ date })} /></Field></>}
+        </Editor>
+      )}
       {seller && <SellerEditor start={seller} busy={busy} onClose={() => setSeller(null)} onSave={mayWrite ? (s) => (data.sellers.some((x) => x.id === s.id && x.id !== seller.id) ? toast('Diese Nummer hat schon ein anderer Anbieter.', 'bad') : keep(known ? data.sellers.map((x) => (x.id === seller.id ? s : x)) : [...data.sellers, s])) : undefined} onRemove={known && mayWrite ? () => keep(data.sellers.filter((x) => x.id !== seller.id)) : undefined} />}
     </>
   )
 }
-function reported(s: PlatformSeller): { reported: boolean; state: string; tone: 'plain' | 'good' | 'warn'; note: string } {
-  const { deals, reason } = reportable(s)
+function reported(s: PlatformSeller, agreed: string[]): { reported: boolean; state: string; tone: 'plain' | 'good' | 'warn'; note: string } {
+  const { deals, reason } = reportable(s, agreed)
   if (!deals.length) return { reported: false, state: 'Nicht zu melden', tone: 'plain', note: reason ?? '' }
-  const missing = sellerProblems(s)
+  const missing = sellerProblems(s, agreed)
   return missing.length ? { reported: true, state: 'Es fehlt etwas', tone: 'warn', note: missing.join(', ') } : { reported: true, state: 'Zu melden', tone: 'good', note: '' }
 }
 
@@ -89,7 +102,7 @@ function SellerEditor({ start, busy, onSave, onRemove, onClose }: { start: Platf
             {person && !s.tin && <><Text label="Geburtsort" value={s.birthPlace} onChange={(birthPlace) => set({ birthPlace })} hint="Nur wenn es keine Steuer-ID gibt" /><State label="Geburtsstaat" value={s.birthState} onChange={(birthState) => set({ birthState })} /></>}
             {!person && <><Text label="Handelsregisternummer" value={s.register} onChange={(register) => set({ register })} /><Choice label="Freigestellt" value={s.exempt} onChange={(exempt) => set({ exempt })} options={exemptions} /></>}
             <Text label="USt-IdNr." value={s.vatId} onChange={(vatId) => set({ vatId: vatId.replace(/\s/g, '') })} />
-            {!person && <Codes label="Betriebsstätten in der EU" value={s.branches} onChange={(branches) => set({ branches })} />}
+            {!person && <Codes label="Betriebsstätten" value={s.branches} onChange={(branches) => set({ branches })} />}
           </Fields>
           <Group title="Tätigkeiten">
             {s.deals.length > 0 && <ul className="border border-line rounded-md">{s.deals.map((d, n) => <Line key={n} title={platformActivities[d.activity]} sub={[d.property && [d.property.street, d.property.city].filter(Boolean).join(', '), `${dealsOf([d]).toLocaleString('de-DE')} Geschäfte`].filter(Boolean).join(', ')} onClick={() => setAt(n)} />)}</ul>}

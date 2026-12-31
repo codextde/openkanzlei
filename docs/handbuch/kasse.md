@@ -44,6 +44,7 @@ Die Knöpfe ändern Sie im Menü unter „Vorlagen“. Jede Vorlage hat Konto, S
 - **Die Ausgabe wird abgelehnt.** So viel Geld war an diesem Tag nicht in der Kasse. Tragen Sie zuerst die fehlende Einnahme oder Einlage ein.
 - **Der Tag ist abgeschlossen.** In einen abgeschlossenen Tag lässt sich nichts nachtragen. Tragen Sie den Vorgang am ersten offenen Tag ein.
 - **Kartenzahlungen stehen im Kassenbuch.** Sie sind kein Bargeld. Bei Z-Berichten trennt das Programm sie selbst ab.
+- **„Mehr als 10.000 € in bar“ erscheint.** So viel dürfen Betriebe ab dem 10. Juli 2027 nicht mehr bar zahlen oder annehmen. Speichern können Sie trotzdem, siehe [Barzahlungen über 10.000 €](kasse.md#barzahlungen-ueber-10-000).
 
 ## Zählen und den Tag abschließen
 
@@ -175,13 +176,67 @@ Kartenumsätze sammeln sich auf einem eigenen Konto, bis der Anbieter sie überw
 
 Meist sind die Gebühren steuerfrei (§ 4 Nr. 8 UStG). Schalten Sie die Umsatzsteuer nur ein, wenn die Abrechnung sie ausweist.
 
+## Barzahlungen über 10.000 €
+
+Ab dem 10. Juli 2027 dürfen Betriebe höchstens 10.000 € in bar zahlen oder annehmen, auch in Teilbeträgen (Art. 80 der Verordnung (EU) 2024/1624). Wer mehr bar bezahlt, kann den Aufwand nicht abziehen (§ 4 Abs. 5 Satz 1 Nr. 14 EStG).
+
+Das Programm sagt es beim Eintragen, beim Buchen und beim Einlesen von Kassendaten. Zahlungen an denselben Partner für dieselbe Rechnung zählt es zusammen, ohne Rechnungsnummer die eines Tages. Löhne, Steuern, Privates, Geld zwischen Kasse und Bank und Tageseinnahmen zählen nicht.
+
+1. Öffnen Sie [Kasse](/m/:id/kasse) und klicken Sie beim Hinweis „Mehr als 10.000 € in bar“ auf „Ansehen“.
+2. Prüfen Sie, ob die Zahlungen zusammengehören. „Gehört nicht dazu“ nimmt eine heraus.
+3. Fällt der ganze Fall nicht unter die Grenze, klicken Sie auf „Fällt nicht darunter“ und nennen den Grund. Der Aufwand bleibt dann abziehbar.
+4. Sonst öffnen Sie die Umbuchung. Sie steht unter [Abschlussbuchungen](/m/:id/abschluss/buchungen) als „Barzahlungen über 10.000 €“. Prüfen Sie den Betrag und klicken Sie auf „Buchen“.
+
+### Was das Programm dabei tut
+
+- Es sperrt nichts. Eine Zahlung, die schon geflossen ist, gehört ins Kassenbuch.
+- Die Umbuchung bringt den Aufwand auf das Konto für nicht abziehbare Aufwendungen. Gewinn und Steuererklärung rechnen ihn wieder hinzu. Die Vorsteuer bleibt abziehbar.
+- Geht Ware zurück oder kommt Bargeld zurück, sinkt der Betrag. Ist alles zurück, verschwindet der Hinweis. Skonto und Gutschriften zieht es ab.
+- Umgebucht wird höchstens, was noch auf dem Konto des Aufwands steht.
+- Eine Anzahlung wird erst mit der Schlussrechnung zu Aufwand. Bis dahin bleibt der Fall offen.
+- Kommt nach „Erledigt“ noch eine Zahlung zu derselben Rechnung, zeigt es den Fall mit allen Zahlungen wieder.
+- Es bucht den ganzen Betrag um. Das Gesetz sagt nicht ausdrücklich, ob nur der Teil über der Grenze gemeint ist. In der Abschlussbuchung wählen Sie „Nur der Teil über 10.000 €“, wenn Sie das anders sehen.
+- Bei der Bilanz zählt das Jahr des Aufwands, bei der Einnahmenüberschussrechnung das Jahr der Zahlung.
+- Nimmt der Betrieb zu viel Bargeld an, ist nichts umzubuchen. Bitten Sie den Kunden, künftig zu überweisen, und klicken Sie auf „Erledigt“.
+
+### Häufige Fehler
+
+- **Zwei Teilzahlungen werden nicht zusammengezählt.** Es fehlt die gleiche Belegnummer oder die Zuordnung zur Rechnung. Tragen Sie die Nummer der Rechnung ein.
+- **Eine Tageseinnahme wird angezeigt.** Das Programm erkennt sie am Text. Schreiben Sie zum Beispiel Tageseinnahme, Kassenbericht oder Z-Bon in die Zeile.
+- **Die Rechnung fehlt in der Buchführung.** Ohne sie weiß das Programm nicht, welcher Aufwand betroffen ist. Buchen Sie zuerst die Rechnung und ordnen Sie die Zahlung zu.
+- **Bar gekauft wurde eine Anlage.** Dann ist jedes Jahr die Abschreibung nicht abziehbar. Erfassen Sie zuerst die [Anlage](/m/:id/anlagen) aus der Buchung. Die Abschlussbuchung nimmt danach jedes Jahr die Abschreibung mit, getrennt nach Handels- und Steuerbilanz.
+- **Das Jahr des Aufwands ist abgeschlossen.** Umbuchen geht dann nicht mehr. Berichtigen Sie die Steuererklärung und klicken Sie auf „In der Steuererklärung berichtigt“.
+
+## Kassenpflicht ab 2028
+
+Betriebe mit mehr als 100.000 € Gesamtumsatz im Jahr und mindestens 12.000 € Umsatz in bar brauchen eine elektronische Kasse mit TSE (§ 146b AO). Das Kassenbuch allein genügt dann nicht mehr.
+
+- Waren die Grenzen 2026 überschritten, gilt die Pflicht ab dem 1. Januar 2028 (Art. 101a EGAO).
+- Kommt das erstmals 2027 oder später vor, gilt sie ab dem 1. Juli des folgenden Jahres.
+- Sie endet, wenn der Umsatz zwei Jahre hintereinander nicht mehr über den Grenzen liegt. Dafür zählen erst die Jahre ab 2028.
+
+Betrifft es den Mandanten, steht der Tag auf der Seite [Kasse](/m/:id/kasse) und im Reiter „Kassensysteme“. Alle betroffenen Mandanten nennt [Auswertungen aller Mandanten](/auswertungen?ansicht=kassenpflicht) im Reiter „Kassenpflicht“.
+
+1. Gibt es schon eine Kasse mit TSE, tragen Sie sie unter „Kassensysteme“ ein oder lesen Sie ihren Export ein. Dann ist diese Pflicht erfüllt.
+2. Hat das Finanzamt den Betrieb befreit, klicken Sie auf „Befreiung eintragen“ und tragen das Datum des Bescheids ein.
+3. Sonst besprechen Sie mit dem Mandanten rechtzeitig, welche Kasse er kauft.
+
+### Was das Programm dabei tut
+
+- Es rechnet den Gesamtumsatz wie bei den [Grenzen für Kleinunternehmer](umsatzsteuer.md#rhythmus-umstellen-und-grenzen-fuer-kleinunternehmer).
+- Den Umsatz in bar nimmt es aus Kassenbuch und Kassenkonten, ohne Umsatzsteuer und ohne Kartenzahlungen.
+- Liegt der Mandant nur mit steuerfreien Einnahmen über den 12.000 €, steht dort „Kassenpflicht noch zu klären“. Das Gesetz sagt nicht, ob sie mitzählen.
+- Es prüft nur Gewerbe, Landwirtschaft und Selbständige. Wer nur vermietet oder Kapital anlegt, hat diese Pflicht nicht, Privatpersonen und Gemeinden auch nicht.
+
+### Häufige Fehler
+
+- **Ein Mandant fehlt in der Liste.** Geprüft wird nur, was gebucht ist, und das ab 2026. Führt der Mandant die Bücher woanders, prüfen Sie die Grenzen dort.
+- **Der Umsatz in bar ist zu hoch.** Kartenzahlungen sind dann nicht über ein Konto für Kartenzahlungen gelaufen. Stellen Sie sie im Reiter „Kartenzahlungen“ richtig.
+- **Der Mandant liegt knapp an einer Grenze.** Das Gesetz zählt, was im Jahr bezahlt wurde. Das Programm rechnet so nur bei Versteuerung nach Zahlungseingang, sonst nimmt es die gebuchten Umsätze. Rechnen Sie dann nach.
+
 ## Kassen dem Finanzamt melden
 
 Elektronische Kassen sind dem Finanzamt binnen eines Monats nach Anschaffung oder Abschaffung zu melden (§ 146a Abs. 4 AO). Eine offene Ladenkasse nicht.
-
-Ab 2028 gibt es eine Kassenpflicht (§ 146b AO). Sie trifft Betriebe mit mehr als 100.000 € Gesamtumsatz im Jahr und mindestens 12.000 € Umsatz in bar. Sie brauchen dann eine elektronische Kasse mit TSE, das Kassenbuch allein genügt nicht mehr. Waren die Grenzen 2026 überschritten, gilt das ab dem 1. Januar 2028. Kommt das erstmals 2027 oder später vor, gilt es ab dem 1. Juli des folgenden Jahres. Das Programm prüft die Grenzen nicht.
-
-Ab dem 10. Juli 2027 dürfen Betriebe höchstens 10.000 € in bar zahlen oder annehmen, auch in Teilbeträgen. Was darüber bar bezahlt wird, ist keine Betriebsausgabe (§ 4 Abs. 5 Satz 1 Nr. 14 EStG). Auch das prüft das Programm nicht.
 
 1. Öffnen Sie „Kassensysteme“ und klicken Sie auf „Kasse eintragen“.
 2. Tragen Sie Kasse, TSE und Tage ein. Die Seriennummer der TSE hat 64 Zeichen und steht auf dem Kassenbeleg.

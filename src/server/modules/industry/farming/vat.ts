@@ -7,9 +7,9 @@ import { isPeriod, periodAt, periodLabel, periodRange } from '../../../../core/v
 import type { Db } from '../../../db.ts'
 import { AppError, type Client } from '../../../module.ts'
 import type { FiscalYear } from '../../clients/index.ts'
-import { getChart } from '../../ledger/chart.ts'
 import { post } from '../../ledger/service.ts'
 import { vatRhythmOf } from '../../vat/service.ts'
+import { totalTurnover } from '../../vat/turnover.ts'
 import { packAccount } from '../store.ts'
 import { farmSettings } from './settings.ts'
 
@@ -148,13 +148,8 @@ export interface TurnoverLimit {
 /** Turnover of the last calendar year decides, all businesses of the entrepreneur together (§ 24 Abs. 1 Satz 1, § 19 Abs. 2 UStG). */
 export function turnoverLimit(db: Db, client: Client, taxYear: number): TurnoverLimit {
   const before = taxYear - 1
-  const [from, to] = [makeDate(before, 1, 1), makeDate(before, 12, 31)]
-  const chart = getChart(db, client)
-  const revenue = chart.all().filter((a) => a.kind === 'revenue' && a.hgb === 'guv.1').map((a) => a.nr)
-  const all = revenue.length ? (db.value<number>(`SELECT COALESCE(SUM(p.credit - p.debit), 0) FROM postings p JOIN entries e ON e.id = p.entryId WHERE p.clientId = ? AND p.date BETWEEN ? AND ? AND ${running} AND p.account IN (${quote(revenue)}) AND (e.origin IS NULL OR e.origin NOT LIKE 'farm:vat:%')`, [client.id, from, to]) ?? 0) : 0
-  const flatTax = sum(flatSales(db, client, from, to).map((s) => splitGross(s.amount, flatRate(s.group, s.date)).tax))
   const limit = farmRate('flatLimit', makeDate(taxYear, 1, 1))
-  const turnover = all - flatTax
+  const turnover = totalTurnover(db, client, before)
   return { year: before, turnover, limit, over: turnover > limit }
 }
 

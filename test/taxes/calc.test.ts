@@ -111,27 +111,32 @@ describe('Einkommensteuer aus den Angaben', () => {
         [`civil:${p}`]: one({ amount: 9_000_00, startYear: 2020 }), [`pensionCosts:${p}`]: one({ costs: 500_00 }), [`foreign:${p}`]: one({ exempt: 100_00 }), [`riester:${p}`]: one({ contribution: 1_000_00, allowance: 175_00 }), [`education:${p}`]: one({ amount: 100_00 }), [`replacement:${p}`]: one({ parental: 100_00 }),
       })
     }
-    const outcome = (data: Data) => {
-      const o = estOutcome(new Reader(estForm, data, estSuggestions(w.db, household, 2025, data)), household, 2025)
+    const outcome = (data: Data, year: 2025 | 2027 = 2025) => {
+      const o = estOutcome(new Reader(estForm, data, estSuggestions(w.db, household, year, data)), household, year)
       return JSON.stringify([o.payable, o.total, o.results])
     }
-    // Two groups count only after a request, or without a home in Germany.
+    // The law of the Jahressteuergesetz 2026 counts from 2027.
+    const sale = { saleGain: 90_000_00, saleTariff: 'fifth' }
+    const from2027: Data = { ...base, ...Object.fromEntries((['A', 'B'] as const).flatMap((p) => [[`business:${p}`, one({ kind: 'trade', ...sale })], [`farm:${p}`, one(sale)], [`laterPrice:${p}`, one({ sale: 'business/1', met: '2028-03-01' })], [`usufruct:${p}`, one({ paid: '2027-05-03', kind: 'capital', amount: 5_000_00 })]])) }
+    const since = new Set(['gainShares', 'gainFunds'])
+    // Two groups count only after a request, or without a home in Germany; a family benefit only from outside the EU.
     const farms = one({ claimed: true, farming2023: 50_000_00, positive2023: 80_000_00, taxable2023: 70_000_00, farming2024: 5_000_00, positive2024: 30_000_00, taxable2024: 28_000_00 })
     const single = { ...base, couple: one({ assessment: 'single' }) }
-    const own: Record<string, Data> = { farmAverage: { ...single, 'farmAverage:A': farms, 'farmAverage:B': farms }, withheld: { ...single, residence: one({ status: 'request' }) } }
+    const own: Record<string, Data> = { farmAverage: { ...single, 'farmAverage:A': farms, 'farmAverage:B': farms }, withheld: { ...single, residence: one({ status: 'request' }) }, child: { ...base, child: one({ firstName: 'Kind', birthDate: '2018-01-01', state: 'CH', familyBenefit: 1_000_00 }) } }
     const dead: string[] = []
     const plain = outcome(base)
     for (const g of allGroups(estForm)) {
-      const start = own[g.id] ?? base
-      const before = own[g.id] ? outcome(start) : plain
       for (const person of g.perPerson ? (['A', 'B'] as const) : [null]) {
         for (const f of g.fields.filter((x) => x.type === 'money' && !x.info)) {
           const key = groupKey(g, person)
+          const year = g.since || since.has(f.id) ? 2027 : 2025
+          const start = year === 2027 ? from2027 : (own[g.id] ?? base)
+          const before = start === base ? plain : outcome(start, year)
           const works = [100_00, -100_00].some((step) => {
             const data = structuredClone(start)
             const values = (data[key] ??= one({}))[0]!.values
             values[f.id] = Number(values[f.id] ?? 0) + step
-            return outcome(data) !== before
+            return outcome(data, year) !== before
           })
           if (!works) dead.push(`${key}/${f.id}`)
         }

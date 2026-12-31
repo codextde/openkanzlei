@@ -33,4 +33,10 @@ export const schema: string[] = [
    ALTER TABLE devUnits ADD COLUMN earlierDocIds TEXT NOT NULL DEFAULT '[]';
    ALTER TABLE devStages ADD COLUMN amount INTEGER;
    ALTER TABLE devStages ADD COLUMN kept INTEGER;`,
+  // Record of crops (§ 142 AO); relief: why a year needs none, or none for the forest.
+  `CREATE TABLE farmCrops (
+     id INTEGER PRIMARY KEY, clientId INTEGER NOT NULL REFERENCES clients(id), fiscalYearId INTEGER NOT NULL REFERENCES fiscalYears(id), parcelId INTEGER REFERENCES farmParcels(id) ON DELETE SET NULL,
+     name TEXT NOT NULL, place TEXT, area REAL NOT NULL, crop TEXT NOT NULL, extra INTEGER NOT NULL DEFAULT 0, sown TEXT, harvested TEXT, notes TEXT);
+   CREATE INDEX farmCropsByYear ON farmCrops(clientId, fiscalYearId);
+   CREATE TABLE farmCropYears (clientId INTEGER NOT NULL REFERENCES clients(id), fiscalYearId INTEGER NOT NULL REFERENCES fiscalYears(id), relief TEXT NOT NULL CHECK (relief IN ('forest','released')), PRIMARY KEY (clientId, fiscalYearId));`,
 ]

@@ -1,10 +1,12 @@
 import { useRef, useState } from 'react'
 import { Camera, FileText, Plus, Trash2, Undo2 } from 'lucide-react'
+import { cashLimit } from '~/core/cash/limit.ts'
 import { addDays, diffDays, formatDate, today } from '~/core/dates.ts'
 import { formatCents, formatEuro } from '~/core/money.ts'
 import { api, type ApiError, documentUrl, upload } from '../../api.ts'
 import { useCan, useClient } from '../../context.tsx'
 import { AccountInput, Badge, Button, Callout, Combobox, confirm, CostInput, cx, DateInput, Details, Dialog, Facts, Field, Fields, Form, MoneyInput, Segmented, Select, Sheet, TaxKeyInput, TextInput, toast } from '../../kit/index.ts'
+import { useSettled } from '../booking/useLineHelp.ts'
 import type { Book, Line, Template } from './shared.ts'
 
 type Way = 'in' | 'out'
@@ -54,6 +56,10 @@ export function EntrySheet({ book, line, way: startWay = 'out', onClose }: { boo
     if (names.has(text)) setText('')
   }
 
+  const typed = date && date >= cashLimit.from && first > 0 ? JSON.stringify({ date, text, receipt: receipt || null, documentId: line?.documentId ?? null, splits: parts.map((p, i) => ({ account: p.account, taxKey: p.taxKey, amount: sign * (i === 0 ? first : (p.amount ?? 0)) })) }) : ''
+  const settled = useSettled(typed)
+  const limit = api.cash.limitCheck.use(settled ? { clientId: client.id, bookId: book.id, id: line?.id, entry: JSON.parse(settled) } : false).data
+
   const save = api.cash.saveEntry.useMutation({
     success: line ? 'Geändert' : 'Eingetragen',
     onError: (e) => (setError(e), true),
@@ -83,6 +89,7 @@ export function EntrySheet({ book, line, way: startWay = 'out', onClose }: { boo
       <Form id="cash-entry" className="grid gap-4" onSubmit={submit}>
         <div><Segmented value={way} onChange={turn} items={[{ value: 'in', label: 'Einnahme' }, { value: 'out', label: 'Ausgabe' }]} /></div>
         <div ref={amountInput}><Field label="Betrag in Euro" error={problem('amount')}><MoneyInput autoFocus className="h-14! text-2xl! font-semibold" value={amount} onChange={(v) => (setAmount(v), setError(null))} /></Field></div>
+        {typed && limit && <Callout tone="warn" title="Mehr als 10.000 € in bar">{limit}</Callout>}
         <div className="flex flex-wrap gap-2" role="group" aria-label="Wofür">
           {own.map((t) => <button key={t.id} type="button" aria-pressed={parts[0]!.template === t.id} onClick={() => choose(t)} className={cx('h-[34px] pointer-coarse:h-[42px] px-3 rounded-full border font-medium transition-colors', parts[0]!.template === t.id ? 'bg-accent-soft border-accent text-accent' : 'border-line-strong hover:bg-hover')}>{t.name}</button>)}
         </div>
@@ -128,7 +135,7 @@ export function EntrySheet({ book, line, way: startWay = 'out', onClose }: { boo
           </Details>
         ) : !parts[0]!.account && text && <p className="text-muted">Nichts Passendes dabei? Einfach beschreiben, die Kanzlei ordnet es zu.</p>}
         {error && !['amount', 'text', 'date', 'account', 'contra', 'taxKey'].includes(error.field ?? '') && <Callout tone="bad" title={error.message} />}
-        {way === 'in' && (amount ?? 0) >= 10_000_00 && <Callout tone="warn" title="Bargeld ab 10.000 €">Wer mit Waren handelt, muss den Zahler jetzt feststellen: Ausweis zeigen lassen und Kopie aufbewahren (§§ 8, 10 bis 12 GwG).</Callout>}
+        {way === 'in' && (amount ?? 0) >= 10_000_00 && !(typed && limit) && <Callout tone="warn" title="Bargeld ab 10.000 €">Wer mit Waren handelt, muss den Zahler jetzt feststellen: Ausweis zeigen lassen und Kopie aufbewahren (§§ 8, 10 bis 12 GwG).</Callout>}
       </Form>
     </Sheet>
   )

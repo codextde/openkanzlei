@@ -121,6 +121,12 @@ describe('merge', () => {
     expect(w.db.value("SELECT f.clientId FROM entries e JOIN fiscalYears f ON f.id = e.fiscalYearId WHERE e.text = 'Vorjahr'")).toBe(keep.id)
   })
 
+  test('two farms: the relief from the record of crops of the client that stays counts (§ 142 Abs. 2 und 3 AO)', async () => {
+    for (const [id, relief] of [[keep.id, 'forest'], [twin.id, 'released']] as const) w.db.run('INSERT INTO farmCropYears (clientId, fiscalYearId, relief) VALUES (?, ?, ?)', [id, year(id), relief])
+    expect(await preview()).toMatchObject({ refused: [], dropped: expect.arrayContaining([{ label: 'Befreiungen vom Anbauverzeichnis', n: 1 }]) })
+    await merge()
+    expect(w.db.all('SELECT * FROM farmCropYears')).toEqual([{ clientId: keep.id, fiscalYearId: year(keep.id), relief: 'forest' }])
+  })
   test('deadlines both have are struck off with a reason, others move with their reference', async () => {
     const { db } = w
     for (const c of [keep, twin]) setDeadline(db, { clientId: c.id, kind: 'return', title: 'ESt 2025', due: '2027-02-28', ref: `return:${c.id}:est:2025` })

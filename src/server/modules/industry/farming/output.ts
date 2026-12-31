@@ -2,13 +2,15 @@ import { formatDate } from '../../../../core/dates.ts'
 import { profitMethods } from '../../../../core/industry/farming/year.ts'
 import { formatEuro, sum } from '../../../../core/money.ts'
 import type { Db } from '../../../db.ts'
-import { AppError, type Client, type RouteCtx } from '../../../module.ts'
+import { AppError, type Client, fileResponse, type RouteCtx } from '../../../module.ts'
 import type { Sheet } from '../../../xlsx.ts'
 import { type FiscalYear, fiscalYear } from '../../clients/index.ts'
 import { type Report, sendReport } from '../output.ts'
+import { csv } from '../../system/csv.ts'
 import { requirePack } from '../store.ts'
+import { cropsView } from './crops.ts'
 import { herdView } from './herds.ts'
-import { landView } from './land.ts'
+import { landView, placeOf } from './land.ts'
 import { profitView } from './profit.ts'
 import { stockView } from './stock.ts'
 import { vatView } from './vat.ts'
@@ -46,14 +48,13 @@ const vat: Maker = (db, client, fy) => {
 
 const land: Maker = (db, client, fy) => {
   const v = landView(db, client, fy)
-  const where = (p: (typeof v.rows)[number]) => [p.municipality, p.district && p.district !== p.municipality ? p.district : null, p.field && `Flur ${p.field}`, p.parcel && `Flurstück ${p.parcel}`].filter(Boolean).join(', ')
   return {
     file: 'Flaechen', title: 'Flächenverzeichnis', landscape: true,
     sheets: [
       {
         name: 'Flächen', title: [client.name, `Flächen am ${formatDate(v.day)}`], bold: [v.rows.length],
         columns: [text('Bezeichnung', 24), text('Lage', 44), count('ha'), text('Nutzung', 20), text('Besitz', 12), text('Partner', 24), money('Pacht je ha'), date('Bis'), money(`Pacht ${fy.name}`)],
-        rows: [...v.rows.map((p) => [p.name, where(p), p.area, p.useLabel, held[p.held], p.partner, p.rent, p.until, p.held === 'own' ? null : p.rentYear]), ['Bewirtschaftet', '', v.sums.farmed, '', '', '', null, null, v.lease.due]],
+        rows: [...v.rows.map((p) => [p.name, placeOf(p), p.area, p.useLabel, held[p.held], p.partner, p.rent, p.until, p.held === 'own' ? null : p.rentYear]), ['Bewirtschaftet', '', v.sums.farmed, '', '', '', null, null, v.lease.due]],
       },
       { name: 'Förderung', columns: [text('Art', 50), text('Antragsjahr', 12), text('Hinweis', 26), date('Ausgezahlt'), money('Betrag')], rows: v.payments.map((p) => [p.label, String(p.year), p.notes, p.paidOn, p.amount]) },
     ],
@@ -105,7 +106,27 @@ const profit: Maker = (db, client, fy) => {
   }
 }
 
-const reports: Record<string, Maker> = { umsatzsteuer: vat, flaechen: land, tiere: herds, inventar: stock, gewinn: profit }
+const crops: Maker = (db, client, fy) => {
+  const v = cropsView(db, client, fy)
+  return {
+    file: 'Anbauverzeichnis', title: 'Anbauverzeichnis nach § 142 AO', landscape: true,
+    sheets: [
+      {
+        name: 'Flächen', title: [client.name, `Anbauverzeichnis ${fy.name}`], bold: [v.rows.length],
+        columns: [text('Fläche', 24), text('Lage', 40), count('ha'), text('Fruchtart', 24), text('Stand', 22), date('Aussaat'), date('Ernte'), text('Notiz', 24)],
+        rows: [...v.rows.map((r) => [r.name, r.place, r.area, r.crop, r.extra ? 'zusätzlich im Jahr' : 'Hauptfrucht', r.sown, r.harvested, r.notes]), ['Hauptfrüchte zusammen', '', v.total, '', '', null, null, '']],
+      },
+      { name: 'Fruchtarten', columns: [text('Fruchtart', 40), count('ha'), count('zusätzlich ha')], rows: v.sums.map((s) => [s.crop, s.area, s.extra || null]) },
+    ],
+  }
+}
+/** One line per plot and crop, for other programs. */
+const cropsCsv = (db: Db, client: Client, fy: FiscalYear): string => {
+  const ha = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 4, useGrouping: false })
+  return csv(['Wirtschaftsjahr', 'Fläche', 'Lage', 'Hektar', 'Fruchtart', 'Stand', 'Aussaat', 'Ernte', 'Notiz'], cropsView(db, client, fy).rows.map((r) => [fy.name, r.name, r.place, ha(r.area), r.crop, r.extra ? 'zusätzlich im Jahr' : 'Hauptfrucht', r.sown && formatDate(r.sown), r.harvested && formatDate(r.harvested), r.notes]))
+}
+
+const reports: Record<string, Maker> = { umsatzsteuer: vat, flaechen: land, anbauverzeichnis: crops, tiere: herds, inventar: stock, gewinn: profit }
 
 export const farmingRoutes: Record<string, (c: RouteCtx) => Promise<Response>> = {
   'GET /industry/farming/:clientId/:report': async (c) => {
@@ -114,6 +135,7 @@ export const farmingRoutes: Record<string, (c: RouteCtx) => Promise<Response>> =
     const make = reports[c.params.report ?? '']
     if (!make) throw new AppError('Diese Auswertung gibt es nicht.', undefined, 404)
     const fy = fiscalYear(c.db, client.id, Number(c.url.searchParams.get('fy')))
+    if (c.params.report === 'anbauverzeichnis' && c.url.searchParams.get('format') === 'csv') return fileResponse(cropsCsv(c.db, client, fy), `Anbauverzeichnis_${client.number}.csv`, 'text/csv; charset=utf-8')
     return sendReport(c.db, client, { ...make(c.db, client, fy), subtitle: `Wirtschaftsjahr ${formatDate(fy.start)} bis ${formatDate(fy.end)}` }, c.url.searchParams.get('format'))
   },
 }

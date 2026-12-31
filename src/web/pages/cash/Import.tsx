@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { caseLabel } from '~/core/cash/report.ts'
+import { cashLimit, limitLaw } from '~/core/cash/limit.ts'
 import { formatDate } from '~/core/dates.ts'
+import { formatEuro } from '~/core/money.ts'
 import type { previewUpload } from '~/server/modules/cash/import.ts'
 import { upload } from '../../api.ts'
 import { useCan, useClient } from '../../context.tsx'
@@ -66,6 +68,10 @@ export function ImportDialog({ book, onClose }: { book: Book | null; onClose: ()
             ]} />
           </div>}
           {preview.closings.some((c) => c.problems.length > 0) && <Callout tone="warn" title="Bitte ansehen">{[...new Set(preview.closings.flatMap((c) => c.problems.map((p) => `Z ${c.number}: ${p}`)))].slice(0, 12).map((p) => <div key={p}>{p}</div>)}</Callout>}
+          {preview.overLimit.length > 0 && <Callout tone="warn" title="Mehr als 10.000 € in bar">
+            {preview.overLimit.map((r) => <div key={`${r.date}${r.closing}${r.receipt}`}>Beleg {r.receipt} vom {formatDate(r.date)}: {formatEuro(r.cash)}</div>)}
+            <p className="mt-1">Seit dem {formatDate(cashLimit.from)} dürfen Betriebe höchstens 10.000 € in bar annehmen, auch in Teilbeträgen ({limitLaw}). Einlesen können Sie die Datei trotzdem.</p>
+          </Callout>}
           {bookable && <Switch label="Auch in das Kassenbuch übernehmen" hint="Aus: Belege und Abschlüsse kommen nur in das Kassenarchiv, gebucht wird nichts." checked={wanted} onChange={setBooking} />}
           {booking && <div>
             <h3 className="font-semibold mb-1">Wohin gebucht wird</h3>

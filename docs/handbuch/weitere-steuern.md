@@ -21,10 +21,11 @@ pages:
 | Steuerabzug | Honorare ins Ausland (§ 50a EStG) und Bauleistungen (§ 48 EStG) | Von selbst |
 | Forschungszulage | Kosten sammeln, Antrag vorbereiten | Von selbst, sobald Kosten eingetragen sind |
 | Strom- und Energiesteuer | Entlastung für verbrauchte Energie | Von selbst |
+| Zuckergetränkesteuer | Steuer auf Getränke mit Zucker, ab 2028 | Von selbst, sobald Mengen eingetragen sind |
 | Meldepflichten | Prüfen, was der Mandant melden muss | Erst nach einem Klick |
 | Zinsen und Zuschläge | Bescheide nachrechnen, dagegen schreiben | Nie |
 
-Bei Privatpersonen fehlen Steuerabzug, Forschungszulage und Energiesteuer. Was Sie abgegeben haben, tragen Sie überall selbst ein. Dafür brauchen Sie bei Steuern das Recht „abschließen“.
+Bei Privatpersonen fehlen Steuerabzug, Forschungszulage, Energie- und Zuckergetränkesteuer. Was Sie abgegeben haben, tragen Sie überall selbst ein. Dafür brauchen Sie bei Steuern das Recht „abschließen“.
 
 ## Grundstück für die Grundsteuer anlegen
 
@@ -366,6 +367,22 @@ Klicken Sie auf „Angaben zum Unternehmen“ und beantworten Sie die Fragen. Be
 - **Alle Zeiträume stehen auf null.** Der erste Zeitraum erreicht den Mindestbetrag nicht. Wählen Sie einen längeren Zeitraum.
 - **§ 53 EnergieStG fehlt für 2025 und früher.** Das Programm kennt diese Entlastung erst ab dem Verbrauch 2026. Für 2025 lief die Frist am 31.12.2026 ab.
 
+## Zuckergetränkesteuer anmelden
+
+Ab 1. Januar 2028 kostet ein Liter 0,25 € ab 5 g, 0,30 € ab 7 g und 0,35 € ab 9 g Zucker je 100 ml. Sie trifft Steuerlager, Hersteller ohne Steuerlager, Bezieher aus anderen EU-Staaten und Versandhändler von dort.
+
+1. Öffnen Sie den Reiter [Zuckergetränkesteuer](/m/:id/weitere-steuern?ansicht=zuckergetraenke) und klicken Sie auf „Menge“.
+2. Wählen Sie, wie die Steuer entsteht, und tragen Sie Monat, Getränk, Zucker und Liter ein.
+3. Geben Sie unter „Betrieb“ an, ob der Mandant kleiner Hersteller ist, wie viele Liter er im Jahr herstellt und ob er monatlich anmelden darf.
+4. Laden Sie im Menü des Monats das „Blatt für die Anmeldung“ und übertragen Sie es in die Anmeldung beim Zoll.
+5. Klicken Sie im selben Menü auf „Ist angemeldet“. Danach sind die Mengen des Monats gesperrt.
+
+Angemeldet wird bis zum 15., gezahlt bis zum 25. des nächsten Monats. Wer ohne Steuerlager herstellt oder aus der EU bezieht, meldet sofort an, außer die Zolldirektion erlaubt den Monat. Beim Bezug aus der EU steht der Zahltag im Fristenbuch; haken Sie ihn dort ab.
+
+Unabhängige Hersteller bis 70.000 Liter im Jahr zahlen für eigene Getränke nichts (§ 24 ZuckergetränkeStG). Es zählt, was sie herstellen, auch wenn es im Lager bleibt oder ausgeführt wird. Zugekaufte Getränke im Steuerlager bleiben steuerpflichtig; setzen Sie bei der Menge den Schalter „Zugekauft“. Über 70.000 Litern zählt die ganze Jahresmenge.
+
+Verordnung und Vordruck waren am 31.12.2026 nicht veröffentlicht. Bei Sirup rechnet das Programm mit den Litern der verkauften Ware und dem Zucker des fertigen Getränks. Ob der Zoll das auch so sieht, sagt das Gesetz nicht ausdrücklich. Einfuhr aus Drittländern und die Steuerentlastung nach § 19 führen Sie außerhalb.
+
 ## Meldepflichten prüfen
 
 Die Liste prüft zehn Pflichten, etwa Transparenzregister, Verpackungen, Intrastat, DAC6 und Verrechnungspreise.
@@ -433,6 +450,8 @@ Beträge in anderer Währung rechnen Sie vorher in Euro um. Hat ein Unternehmen 
 5. Schicken Sie jedem Anbieter seinen Abschnitt aus „Mitteilungen an die Anbieter“.
 
 Eine neue Liste ersetzt die alte. Die nächste Datei enthält nur Änderungen, erst Berichtigungen, danach neue Anbieter.
+
+Für das Jahr 2027 und später zählen auch Anbieter in Drittstaaten mit Abkommen (§ 1 Abs. 1 Nr. 2 PStTG). Die Meldung für 2027 ist bis zum 31. Januar 2028 fällig. Welche Staaten das sind, war am 31.12.2026 nicht bekannt gemacht. Tragen Sie Tag und Staaten unter „Drittstaaten mit Abkommen“ ein, sobald die Liste da ist. Das nächste Jahr übernimmt sie. Nehmen Sie einen Staat wieder heraus, berichtigt die nächste Datei, was schon gemeldet ist. Bis dahin steht bei diesen Anbietern „Nicht zu melden“.
 
 ### Vorgänge im Ausland und wirtschaftlich Berechtigte
 

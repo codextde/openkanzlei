@@ -2,7 +2,7 @@ import { type Cents, formatCents, sum } from '../../../core/money.ts'
 import { computeEst, estParams, type EstYear, mulDiv, reasonableBurden } from '../../../core/tax/est.ts'
 import type { Client } from '../../module.ts'
 import { limits } from './limits.ts'
-import { type EstOutcome, estInputs, estOutcome, hasSpouse } from './est.ts'
+import { type EstOutcome, estInputs, estOutcome, hasSpouse, spouseAbroad } from './est.ts'
 import type { Reader } from './forms/types.ts'
 
 export interface Choice {
@@ -30,7 +30,7 @@ export function optimise(r: Reader, client: Client, year: EstYear, now: EstOutco
     list.push({ id, title, text, options, advantage: reference.amount - best!.amount, done, apply: done ? undefined : apply })
   }
 
-  if (hasSpouse(r)) {
+  if (hasSpouse(r) && !spouseAbroad(r)) {
     const other = estOutcome(r, client, year, { assessment: now.joint ? 'single' : 'joint' })
     const [joint, single] = now.joint ? [now, other] : [other, now]
     compare('assessment', 'Veranlagung', 'Zusammen gilt der Splittingtarif. Einzeln lohnt sich meist nur bei Lohnersatz, Verlusten oder einer Abfindung einer Person.',
@@ -53,7 +53,7 @@ export function optimise(r: Reader, client: Client, year: EstYear, now: EstOutco
     const taken = sum(now.results.map((x) => x.incomeTax))
     list.push({
       id: 'children', title: 'Kindergeld oder Kinderfreibetrag', advantage: Math.max(0, benefitOnly - taken), done: true,
-      text: count ? `Für ${count} ${count === 1 ? 'Kind' : 'Kinder'} ist der Freibetrag günstiger. Das Kindergeld von ${euro(added)} wird verrechnet.` : 'Das Kindergeld ist günstiger. Der Freibetrag mindert trotzdem Solidaritätszuschlag und Kirchensteuer.',
+      text: count ? `Für ${count} ${count === 1 ? 'Kind' : 'Kinder'} ist der Freibetrag günstiger.${added ? ` Das Kindergeld von ${euro(added)} wird verrechnet.` : ' Kindergeld ist keins zu verrechnen.'}` : 'Das Kindergeld ist günstiger. Der Freibetrag mindert trotzdem Solidaritätszuschlag und Kirchensteuer.',
       options: [{ label: 'Nur Kindergeld', amount: benefitOnly, used: count === 0 }, ...(count ? [{ label: 'Freibetrag, Kindergeld verrechnet', amount: taken, used: true }] : [])],
     })
   }
@@ -72,7 +72,7 @@ export function optimise(r: Reader, client: Client, year: EstYear, now: EstOutco
     })
   }))
 
-  const extraordinary = inputs.some((i) => i.persons.some((p) => p.employment?.extraordinary || p.business?.some((b) => b.saleGain)))
+  const extraordinary = inputs.some((i) => i.persons.some((p) => p.employment?.extraordinary || p.business?.some((b) => b.saleGain || b.saleLater)))
   if (extraordinary) {
     const without = estOutcome(r, client, year, { adjust: (i) => ({ ...i, persons: i.persons.map((p) => ({ ...p, employment: p.employment && { ...p.employment, wages: (p.employment.wages ?? 0) + (p.employment.extraordinary ?? 0), extraordinary: 0 }, business: p.business?.map((b) => ({ ...b, saleTariff: 'none' as const })) })) as typeof i.persons }) }).total
     compare('fifth', 'Abfindung und Verkaufsgewinn', 'Die Tarifermäßigung nach § 34 EStG verteilt das zusammengeballte Einkommen rechnerisch auf fünf Jahre. Seit 2025 gibt es sie bei Abfindungen nur noch über die Steuererklärung.',

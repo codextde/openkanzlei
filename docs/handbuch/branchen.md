@@ -192,7 +192,7 @@ Ausgewählte Buchungen berichtigt das Programm auf Knopfdruck. Offene ändert es
 
 ## Landwirtschaft
 
-Das Paket deckt Durchschnittssätze, Flächen, Tiere, Inventur und die Gewinnermittlung ab. Legen Sie in „Einstellungen“ fest, ob „Durchschnittssätze“ oder „Regelbesteuerung“ gilt. Das Wirtschaftsjahr ab Juli stellen Sie im Reiter „Gewinn“ über „Wirtschaftsjahr ändern“ ein. Das geht nur, solange für das Jahr nichts gebucht ist.
+Das Paket deckt Durchschnittssätze, Flächen, Anbauverzeichnis, Tiere, Inventur und die Gewinnermittlung ab. Legen Sie in „Einstellungen“ fest, ob „Durchschnittssätze“ oder „Regelbesteuerung“ gilt. Das Wirtschaftsjahr ab Juli stellen Sie im Reiter „Gewinn“ über „Wirtschaftsjahr ändern“ ein. Das geht nur, solange für das Jahr nichts gebucht ist.
 
 **Jeden Voranmeldungszeitraum.**
 
@@ -203,6 +203,16 @@ Das Paket deckt Durchschnittssätze, Flächen, Tiere, Inventur und die Gewinnerm
 Für andere Erzeugnisse fällt keine Zahlung an. Ihr Betrag gehört in die Jahreserklärung, Sie kopieren ihn dort von Hand hinein. „Vergleich mit der Regelbesteuerung“ zeigt, ob sich ein Wechsel lohnt.
 
 **Im Lauf des Jahres.** Führen Sie „Flächen“ mit Besitz und Pacht und tragen Sie Förderbescheide ein. Führen Sie unter „Tiere“ Gruppen und Bewegungen. Das Programm rechnet daraus die Vieheinheiten und warnt, wenn die Tierhaltung gewerblich wird. Beides sind Verzeichnisse, gebucht wird dabei nichts.
+
+**Anbauverzeichnis.** Hat das Finanzamt den Betrieb zur Buchführung aufgefordert, muss er für jedes Wirtschaftsjahr festhalten, was auf den selbst bewirtschafteten Flächen wuchs (§§ 141, 142 AO). Die Aufforderung tragen Sie in „Einstellungen“ ein. Andere Betriebe können das Verzeichnis freiwillig führen.
+
+1. Öffnen Sie „Anbauverzeichnis“. Jede Fläche aus dem Reiter „Flächen“ steht schon da, verpachtete nicht.
+2. Klicken Sie auf „Vorjahr übernehmen“ oder „Nach Nutzung füllen“. Das zweite trägt ein, was feststeht, zum Beispiel Grünland und Forst. Was schon eingetragen ist, bleibt.
+3. Tragen Sie die übrigen Fruchtarten direkt in der Liste ein. Mit der Tabulatortaste springen Sie zur nächsten Fläche.
+4. Teilen sich zwei Früchte eine Fläche, klicken Sie auf die Zeile, verkleinern die Hektar und legen mit „Eintrag“ den Rest an. Eine Zwischenfrucht schalten Sie auf „Zusätzlich im selben Jahr“.
+5. Geben Sie das Verzeichnis über „Ausgeben“ als PDF, Excel oder CSV aus.
+
+Für Wirtschaftsjahre, die nach dem 1. September 2026 beginnen, gibt es zwei Erleichterungen. Ein Forstbetriebswerk oder ein anerkanntes Betriebsgutachten ersetzt die Einträge für den Wald. Liegt ein geeigneter Flächen- und Nutzungsnachweis vor, kann das Finanzamt ganz befreien. Beides tragen Sie unter „Befreiung“ für das einzelne Jahr ein.
 
 **Am Ende des Wirtschaftsjahres.**
 
@@ -216,6 +226,7 @@ Für andere Erzeugnisse fällt keine Zahlung an. Ihr Betrag gehört in die Jahre
 
 - **Mehr Tiere gehen ab, als da sind.** Es fehlt ein Zugang oder eine Geburt. Tragen Sie zuerst diese Bewegung ein.
 - **Die Inventur ist „Nur zur Information“.** Der Mandant hat eine Einnahmenüberschussrechnung. Bestände ändern den Gewinn dort nicht, deshalb wird nichts gebucht.
+- **Das Anbauverzeichnis ist unvollständig.** Ist das Jahr vorbei und fehlt eine Fruchtart, sagen es die Hinweise des Pakets und der [Jahresabschluss](/m/:id/abschluss). Das gilt nur für Betriebe mit der Pflicht und solange das Jahr offen ist.
 - **Das Feldinventar soll nicht mehr bewertet werden.** Nach der ersten Bewertung gibt es keinen Weg zurück (R 14 Abs. 3 EStR).
 
 ## Bau und Handwerk

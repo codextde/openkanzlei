@@ -37,7 +37,7 @@ export interface CashEntry {
 }
 type Stored = Omit<CashEntry, 'splits' | 'entryIds'> & { splits: string; entryIds: string }
 const readEntry = (row: Stored): CashEntry => ({ ...row, splits: getSplits(row.splits), entryIds: json<number[]>(row.entryIds, []) })
-export const entriesWhere = (db: Db, where: string, params: (string | number)[]): CashEntry[] => readRows('Kassenbucheintrag', db.all<Stored>(`SELECT * FROM cashEntries WHERE ${where} ORDER BY date, number, id`, params), readEntry)
+export const entriesWhere = (db: Db, where: string, params: (string | number)[] | Record<string, string | number>): CashEntry[] => readRows('Kassenbucheintrag', db.all<Stored>(`SELECT * FROM cashEntries WHERE ${where} ORDER BY date, number, id`, params), readEntry)
 export function getEntry(db: Db, clientId: number, id: number): CashEntry {
   const [row] = entriesWhere(db, 'id = ? AND clientId = ?', [id, clientId])
   if (!row) throw new AppError('Diese Zeile gibt es nicht.', undefined, 404)

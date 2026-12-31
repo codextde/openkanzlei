@@ -12,7 +12,8 @@ import type { FilingStatus } from '../elster/service.ts'
 import { finishDeadline, setDeadline } from '../practice/service.ts'
 import { ossDeadlines, ossDue, ossOld, ossPeriod, ossRef } from './oss.ts'
 import { type PeriodState, specialPrepaymentOf, vatYear } from './returns.ts'
-import { filedReturn, ossTitle, returnTitle, vatRhythmOf, vatRows } from './service.ts'
+import { filedReturn, ossTitle, returnTitle, vatRhythmOf } from './service.ts'
+import { exemptSales, totalTurnover } from './turnover.ts'
 import { zmYear } from './zm.ts'
 
 export interface DueReturn {
@@ -92,10 +93,9 @@ export function nextYear(db: Db, client: Client, year: number) {
   return { year: year + 1, tax, complete: `${year}-12-31` < today(), rhythm, now, planned, change: planned !== (rhythm === 'exempt' || rhythm === 'year' ? null : rhythm), monthlyOption: tax < -900_000 }
 }
 
-/** § 19 UStG: 25,000 euros last year, 100,000 in the running one. */
+/** § 19 UStG: 25,000 euros last year, 100,000 in the running one. `mainAccount`: where exempt sales go that are the main business (§ 19 Abs. 2 Satz 1 Nr. 2). */
 export function smallBusiness(db: Db, client: Client, year: number) {
-  const turnover = (y: number) => sum(vatRows(db, client, `${y}-01-01`, `${y}-12-31`).filter((r) => r.role === 'base' && r.code && /^(UST|KU)/.test(r.code)).map((r) => r.base))
-  return { year, now: turnover(year), before: turnover(year - 1), limitNow: 10_000_000, limitBefore: 2_500_000 }
+  return { year, now: totalTurnover(db, client, year), before: totalTurnover(db, client, year - 1), limitNow: 10_000_000, limitBefore: 2_500_000, exempt: exemptSales(db, client, year - 1) + exemptSales(db, client, year), mainAccount: client.chart === 'skr03' ? '8160' : '4160' }
 }
 
 /** Enters the coming deadlines of a client in the firm's deadline book. */

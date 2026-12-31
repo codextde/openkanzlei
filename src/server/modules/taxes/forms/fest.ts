@@ -24,7 +24,7 @@ export const soleForm: FormDef = {
         id: 'result', title: 'Gewinn', form: 'FG',
         fields: [
           select('kind', 'Art der Einkünfte', { trade, free, farm }, { once: true }), money('profit', 'Laufender Gewinn', { hint: 'Ohne Gewinn aus dem Verkauf des Betriebs' }), money('ending', 'Davon aus dem Wirtschaftsjahr, das in diesem Jahr endet', { when: isFarm }), money('beginning', 'Davon aus dem Wirtschaftsjahr, das in diesem Jahr beginnt', { when: isFarm }),
-          money('saleGain', 'Gewinn aus Verkauf oder Aufgabe des Betriebs'),
+          money('saleGain', 'Gewinn aus Verkauf oder Aufgabe des Betriebs', { hint: 'Bei Verkäufen ab 2027 auch Kaufpreisteile, deren Bedingung später eintritt (§ 16 Abs. 2 Satz 4 EStG)' }),
         ],
       }],
     },

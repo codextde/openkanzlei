@@ -8,6 +8,7 @@ import { position } from '../../../core/reports/statements.ts'
 import type { Db } from '../../db.ts'
 import type { Client } from '../../module.ts'
 import { type FiscalYear } from '../clients/index.ts'
+import { cropDuty } from '../industry/farming/crops.ts'
 import { getChart } from '../ledger/chart.ts'
 import { balances } from '../ledger/service.ts'
 import { accountOf, balancesAt, previousYear } from '../reports/data.ts'
@@ -50,7 +51,7 @@ function bookedFlags(db: Db, client: Client, fy: FiscalYear, s: HgbStatement, si
     gkv: s.method === 'gkv', ukv: s.method === 'ukv', rumpfgeschaeftsjahr: short(fy) || short(before),
     gwg_sofort: has(/^Sofortabschreibung/), gwg_pool: has(/Sammelposten/), pauschalwertberichtigung: has(/^Pauschalwertberichtigung/), disagio_aktiviert: has(/^Damnum\/Disagio/),
     eigene_erzeugnisse: has(/^(Unfertige|Fertige) (Erzeugnisse|Leistungen)/), fremdwaehrung: has(/Währungs|Kursdifferenz/),
-    bargeschaeft: list.some((a) => a.cash), mitarbeiter: Boolean(position(s, 'guv.6')?.amount), vorraete: Boolean(position(s, 'aktiva.B.I')?.amount),
+    anbauverzeichnis: cropDuty(db, client, fy) !== null, bargeschaeft: list.some((a) => a.cash), mitarbeiter: Boolean(position(s, 'guv.6')?.amount), vorraete: Boolean(position(s, 'aktiva.B.I')?.amount),
   }
 }
 

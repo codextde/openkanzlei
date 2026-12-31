@@ -60,4 +60,14 @@ export const reliefSchema = [
    ALTER TABLE dutyReportsNew RENAME TO dutyReports;
    ALTER TABLE dutyFilesNew RENAME TO dutyFiles;
    CREATE INDEX dutyReportsByYear ON dutyReports(clientId, kind, year);`,
+  `CREATE TABLE drinkTaxRows (
+     id INTEGER PRIMARY KEY, clientId INTEGER NOT NULL REFERENCES clients(id), month TEXT NOT NULL, way TEXT NOT NULL, product TEXT NOT NULL DEFAULT '', sugar REAL NOT NULL, litres REAL NOT NULL CHECK (litres > 0));
+   CREATE INDEX drinkTaxRowsByMonth ON drinkTaxRows(clientId, month);
+   CREATE TABLE drinkTaxYears (
+     clientId INTEGER NOT NULL REFERENCES clients(id), year INTEGER NOT NULL, small INTEGER NOT NULL DEFAULT 0, makerMonthly INTEGER NOT NULL DEFAULT 0, buyerMonthly INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (clientId, year));
+   CREATE TABLE drinkTaxFiled (
+     clientId INTEGER NOT NULL REFERENCES clients(id), month TEXT NOT NULL, way TEXT NOT NULL, filedOn TEXT NOT NULL, amount INTEGER NOT NULL, PRIMARY KEY (clientId, month, way));`,
+  // What was made in the year decides about § 24, and only the own drinks are free.
+  `ALTER TABLE drinkTaxYears ADD COLUMN produced REAL;
+   ALTER TABLE drinkTaxRows ADD COLUMN bought INTEGER NOT NULL DEFAULT 0;`,
 ]

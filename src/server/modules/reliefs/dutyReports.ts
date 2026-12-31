@@ -10,7 +10,7 @@ import { girFile, girInput, girProblems, type GirSent } from '../../../core/tax/
 import { emptySetup, type IntrastatSetup } from '../../../core/tax/reliefs/intrastat.ts'
 import { emptyMatrix, type FromBooks, type Matrix, subjectOf } from '../../../core/tax/reliefs/matrix.ts'
 import { emptyMinimumTax, type MinimumTax } from '../../../core/tax/reliefs/minimumTax.ts'
-import { emptyPlatform, nextPlatformFile, type Platform, platformFile, platformProblems, type PlatformSent } from '../../../core/tax/reliefs/platform.ts'
+import { agreementFrom, emptyPlatform, nextPlatformFile, type Platform, platformFile, platformProblems, type PlatformSent } from '../../../core/tax/reliefs/platform.ts'
 import { type Db, json } from '../../db.ts'
 import { AppError, type Client, client, zId } from '../../module.ts'
 import { readRow, readRows } from '../../rows.ts'
@@ -69,7 +69,12 @@ function fresh<K extends ReportKind>(db: Db, c: Client, kind: K, year: number): 
     matrix: emptyMatrix,
     mintax: () => { const m = emptyMinimumTax(year); return { ...m, head: { ...m.head, ...own, taxNumber: c.taxNumber ?? '' }, contact: { name: firm.owner ?? firm.name, phone: firm.phone ?? '', email: firm.email ?? '' } } },
     intrastat: () => ({ ...emptySetup(c.state), taxNumber: c.taxNumber ?? '', phone: firm.phone ?? '', email: firm.email ?? '', filed: {} }),
-    platform: () => ({ ...emptyPlatform(), operator: { ...emptyPlatform().operator, ...own, taxNumber: elsterTaxNumber(c.taxNumber, c.state) ?? '' } }),
+    platform: () => {
+      // The states of the last report still count; the notice only adds to them or takes some away.
+      const last = db.value<number>("SELECT max(year) FROM dutyReports WHERE clientId = ? AND kind = 'platform' AND year BETWEEN ? AND ?", [c.id, agreementFrom, year - 1])
+      const { agreement, operator } = emptyPlatform()
+      return { sellers: [], agreement: last ? loadReport(db, c, 'platform', last).data.agreement : agreement, operator: { ...operator, ...own, taxNumber: elsterTaxNumber(c.taxNumber, c.state) ?? '' } }
+    },
     foreign: emptyForeign,
     owners: () => ownersFromMaster(db, c),
   }
@@ -103,8 +108,8 @@ export function loadReport<K extends ReportKind>(db: Db, c: Client, kind: K, yea
     : db.one<Row>(`SELECT id, year, kind, data, version FROM dutyReports WHERE clientId = $clientId AND kind = $kind AND ${id ? 'id = $id' : 'year = $year'}`, { clientId: c.id, kind, ...(id ? { id } : { year }) })
   if (id && !row) throw new AppError('Diese Meldung gibt es nicht.', undefined, 404)
   if (!row) return { id: null, year, kind, version: 0, data: fresh(db, c, kind, year), files: [] }
-  // The full calculation of the minimum tax came later than the first reports.
-  const data = { ...(kind === 'mintax' && { globe: emptyGlobe() }), ...readRow(`Meldung ${row.year}`, row, (r) => JSON.parse(r.data) as ReportData[K]) } as ReportData[K]
+  // The full calculation of the minimum tax and the states with an agreement came later than the first reports.
+  const data = { ...(kind === 'mintax' && { globe: emptyGlobe() }), ...(kind === 'platform' && { agreement: emptyPlatform().agreement }), ...readRow(`Meldung ${row.year}`, row, (r) => JSON.parse(r.data) as ReportData[K]) } as ReportData[K]
   return { ...row, kind, data, files: db.all<DutyFile>('SELECT id, seq, name, createdAt FROM dutyFiles WHERE reportId = ? ORDER BY seq DESC', [row.id]) }
 }
 
@@ -114,6 +119,7 @@ export function saveReport<K extends ReportKind>(db: Db, c: Client, i: { kind: K
     const issue = parsed.error.issues[0]!
     throw new AppError(`Eine Eingabe passt nicht: ${issue.message} (${issue.path.join('.')}).`, String(issue.path.at(-1) ?? ''))
   }
+  if (i.kind === 'platform' && i.year < agreementFrom && (parsed.data as Platform).agreement.states.length) throw new AppError(`Drittstaaten mit Abkommen zählen erst für Meldungen ab ${agreementFrom} (§ 29 PStTG).`, 'agreement')
   const now = loadReport(db, c, i.kind, i.year, i.id)
   if (now.version !== i.version) throw new AppError('Jemand anderes hat die Angaben inzwischen geändert. Laden Sie die Seite neu.')
   const row = { data: JSON.stringify(parsed.data), version: now.version + 1, updatedAt: new Date().toISOString(), updatedBy: userId }
@@ -182,7 +188,7 @@ export const reportApi = {
   dutyReport: client('steuern:read', zNew, (c, i) => {
     requireStaff(c.user)
     const report = loadReport(c.db, c.client, i.kind, i.year, i.id)
-    return { ...report, data: report.data as unknown, period: fiscalYearOf(c.db, c.clientId, i.year || yearOf(today())), place: placeOf(c.db, c.clientId), partners: i.kind === 'matrix' ? matrixPartners(c.db, c.client, i.year) : [], next: i.kind === 'platform' ? nextPlatformFile(report.data as Platform, lastSent(c.db, report.id)) : null, foundation: c.client.legalForm === 'stiftung' }
+    return { ...report, data: report.data as unknown, period: fiscalYearOf(c.db, c.clientId, i.year || yearOf(today())), place: placeOf(c.db, c.clientId), partners: i.kind === 'matrix' ? matrixPartners(c.db, c.client, i.year) : [], next: i.kind === 'platform' ? nextPlatformFile(report.data as Platform, lastSent(c.db, report.id), i.year) : null, foundation: c.client.legalForm === 'stiftung' }
   }),
   arrangements: client('steuern:read', {}, (c) => {
     requireStaff(c.user)

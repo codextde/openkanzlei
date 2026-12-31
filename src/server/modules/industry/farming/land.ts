@@ -26,7 +26,7 @@ export interface Payment extends z.infer<typeof zPayment> {
 }
 
 /** Deletes or changes only what belongs to the client. */
-export function ownRow<T>(db: Db, table: 'farmParcels' | 'farmPayments' | 'farmHerds' | 'farmMoves' | 'farmStock' | 'farmGains', clientId: number, id: number): T {
+export function ownRow<T>(db: Db, table: 'farmParcels' | 'farmPayments' | 'farmHerds' | 'farmMoves' | 'farmStock' | 'farmGains' | 'farmCrops', clientId: number, id: number): T {
   const row = db.one<T>(`SELECT * FROM ${table} WHERE id = ? AND clientId = ?`, [id, clientId])
   if (!row) throw new AppError('Diesen Eintrag gibt es nicht.', undefined, 404)
   return row
@@ -43,6 +43,8 @@ export function saveParcel(db: Db, client: Client, id: number | undefined, parce
   return saveRow(db, 'farmParcels', client.id, id, parcel)
 }
 
+/** "Musterhusen, Flur 3, Flurstück 41/2" */
+export const placeOf = (p: Pick<Parcel, 'municipality' | 'district' | 'field' | 'parcel'>): string => [p.municipality, p.district && p.district !== p.municipality ? p.district : null, p.field && `Flur ${p.field}`, p.parcel && `Flurstück ${p.parcel}`].filter(Boolean).join(', ')
 export const parcelsOf = (db: Db, clientId: number): Parcel[] => db.all<Parcel>('SELECT * FROM farmParcels WHERE clientId = ? ORDER BY name, id', [clientId])
 const activeOn = (p: Parcel, day: string) => p.from <= day && (p.until === null || p.until >= day)
 

@@ -6,11 +6,13 @@ import type { Client, LegalForm } from '../../module.ts'
 import { reconcile } from '../assets/capture.ts'
 import type { FiscalYear } from '../clients/index.ts'
 import { getChart } from '../ledger/chart.ts'
+import { cropDuty, cropsPage } from '../industry/farming/crops.ts'
 import { openItems } from '../opos/service.ts'
 import { balancesAt, previousYear } from '../reports/data.ts'
 import type { HgbStatement } from '../reports/service.ts'
+import { cashLimitHelper } from './helpers/cashLimit.ts'
 import { provisionHelper } from './helpers/provisions.ts'
-import { helperState, scopeOf } from './helpers/frame.ts'
+import { helperState, scopeOf, workInput } from './helpers/frame.ts'
 import { taxProvision } from './helpers/taxes.ts'
 import { entityOf, sizeName } from '../../../core/closing/entity.ts'
 import { openClearing } from './clearing.ts'
@@ -23,6 +25,8 @@ import { vatFindings } from './vatCheck.ts'
 export interface AutoCheck {
   ok: boolean
   text: string
+  /** Where one step puts it right. */
+  page?: string
 }
 interface Scope {
   db: Db
@@ -83,7 +87,14 @@ const checks: Record<string, (s: Scope) => AutoCheck | null> = {
         if (rest < 0) return bad(`Kasse ${nr} war am ${d.date.split('-').reverse().join('.')} im Minus`)
       }
     }
+    const s = scopeOf(db, client, fy)
+    const limit = helperState(s, 'cashLimit', cashLimitHelper.plan(s, workInput(db, fy, 'cashLimit', cashLimitHelper.input))).state
+    if (limit !== 'none' && limit !== 'booked') return { ...bad('Mehr als 10.000 € bar bezahlt: Der Aufwand ist noch nicht umgebucht'), page: 'abschluss/buchungen?hilfe=cashLimit' }
     return good('Kasse nie im Minus')
+  },
+  anbauverzeichnis({ db, client, fy }) {
+    const crops = cropDuty(db, client, fy)
+    return crops && (crops.problem ? { ...bad(crops.problem), page: cropsPage } : good(`${crops.total.toLocaleString('de-DE', { maximumFractionDigits: 4 })} ha eingetragen`))
   },
   verrechnungskonten_null({ db, client, fy }) {
     const open = openClearing(db, client, fy)

@@ -8,7 +8,7 @@ import { AccountInterest } from './AccountInterest.tsx'
 import { Cars } from './Cars.tsx'
 import { Currencies } from './Currencies.tsx'
 import { Deferrals } from './Deferrals.tsx'
-import { AppropriationForm, DeferredTaxForm, InventoryForm } from './HelperForms.tsx'
+import { AppropriationForm, CashLimitForm, DeferredTaxForm, InventoryForm } from './HelperForms.tsx'
 import { Liabilities } from './Liabilities.tsx'
 import { ClosedBadge, Hint, Law, StateBadge, useYear } from './parts.tsx'
 import { OwnGoods } from './OwnGoods.tsx'
@@ -21,7 +21,7 @@ type Key = Parameters<typeof api.closing.helper.use>[0] extends infer I ? (I ext
 /** Everything that is booked once a year: the program calculates and shows the entry, a person decides. */
 export default function Entries() {
   const { key, year, open, may, books } = useYear()
-  const [chosen, setChosen] = useState<string | null>(null)
+  const [chosen, setChosen] = useState(() => new URLSearchParams(location.search).get('hilfe'))
   const { data, error } = api.closing.helpers.use(key)
   const detail = useRef<HTMLDivElement>(null)
   // On a phone the calculation stands below the list.
@@ -74,6 +74,7 @@ function Helper({ name }: { name: Key }) {
       {name === 'ownGoods' && <OwnGoods input={data.input as never} />}
       {name === 'privateUse' && <Cars input={data.input as never} />}
       {name === 'inventory' && <InventoryForm input={data.input as never} />}
+      {name === 'cashLimit' && <CashLimitForm input={data.input as never} />}
       {name === 'deferredTax' && <DeferredTaxForm input={data.input as never} />}
       {name === 'appropriation' && <AppropriationForm input={data.input as never} />}
       {data.steps.length > 0 && (

@@ -77,7 +77,15 @@ Die Sondervorauszahlung ist ein Elftel der Vorauszahlungen des Vorjahres (§ 47 
 
 Ab November prüft das Programm, ob der Mandant im nächsten Jahr anders melden muss (§ 18 Abs. 2 UStG). Dann steht oben ein Hinweis mit dem Knopf „Umstellen“. Frühere Jahre behalten ihren Rhythmus.
 
-Bei Kleinunternehmern zeigt die Seite „Grenzen für Kleinunternehmer“ mit dem Umsatz des letzten und des laufenden Jahres. Muss ein Mandant ohne laufende Voranmeldung einmal melden, wählen Sie oben den Monat. Das kommt zum Beispiel bei Leistungen aus dem Ausland vor (§ 13b UStG).
+Bei Kleinunternehmern zeigt die Seite „Grenzen für Kleinunternehmer“ mit dem Umsatz des letzten und des laufenden Jahres. Was dazu gehört, regelt § 19 Abs. 2 UStG:
+
+- **Zählt mit:** steuerpflichtige Umsätze, Ausfuhren und Lieferungen in die EU, Umsätze nach § 13b UStG und Verkäufe mit Differenzbesteuerung.
+- **Zählt nicht:** Verkäufe von Anlagen, die meisten steuerfreien Umsätze wie Miete oder Heilbehandlung, Umsätze im Ausland, Entnahmen ohne Vorsteuerabzug und Bestandsänderungen.
+- **Kommt darauf an:** Kredite, Wertpapiere, Versicherungen und Grundstücksverkäufe zählen nur als Hauptgeschäft. Buchen Sie sie dann auf das Konto 8160, im SKR04 auf 4160.
+
+Bei Versteuerung nach Zahlungseingang zählen Umsätze mit Steuer, sobald sie bezahlt sind. Alle anderen zählen, sobald sie gebucht sind.
+
+Muss ein Mandant ohne laufende Voranmeldung einmal melden, wählen Sie oben den Monat. Das kommt zum Beispiel bei Leistungen aus dem Ausland vor (§ 13b UStG).
 
 ## Zusammenfassende Meldung abgeben
 

@@ -14,7 +14,7 @@ import { formIn, taxedAs } from './formChange.ts'
 import { estFigures, isEstYear } from './est.ts'
 import { figuresOf } from './figures.ts'
 import { formOf } from './forms/index.ts'
-import { type Data, effective, type Field, findGroup, type Group, groupKey, isAutomatic, only, type Reader, splitPath, type Value } from './forms/types.ts'
+import { type Data, effective, type Field, findGroup, type FormDef, type Group, groupKey, inYear, isAutomatic, linkChoices, only, type Person, type Reader, splitPath, type Value } from './forms/types.ts'
 import { type RequestKey, requests } from './forms/requests.ts'
 import { hintsFor } from './hints.ts'
 import { farmDeadline, homeOfficeOf, kindLabel, ownIncome, paysTradeTax, saveIncome } from './incomeKind.ts'
@@ -103,7 +103,7 @@ export function editable(row: ReturnRow): ReturnRow {
   return row
 }
 
-function check(c: ClientCtx, data: Data, group: Group, field: Field, value: Value): Value {
+function check(c: ClientCtx, form: FormDef, data: Data, group: Group, person: Person | null, field: Field, value: Value): Value {
   if (value === null || value === '') return null
   const wrong = () => new AppError(`${field.label}: Dieser Wert passt hier nicht.`)
   switch (field.type) {
@@ -123,7 +123,7 @@ function check(c: ClientCtx, data: Data, group: Group, field: Field, value: Valu
       if (typeof value !== 'string' || !field.options?.[value]) throw wrong()
       return value
     case 'entry':
-      if (typeof value !== 'string' || !data[field.from!]?.some((x) => x.id === value)) throw wrong()
+      if (typeof value !== 'string' || !linkChoices(form, field, data, person).includes(value)) throw wrong()
       return value
     case 'client':
       // The figures of the other client show up here, so the person needs the right there as well.
@@ -158,7 +158,7 @@ const zKey = z.string().regex(/^[a-zA-Z0-9]+(:[AB])?$/)
 function groupOf(row: ReturnRow, key: string): Group {
   const [id = '', person] = key.split(':')
   const group = findGroup(formOf(row), id)
-  if (!group || Boolean(group.perPerson) !== Boolean(person)) throw new AppError('Diesen Abschnitt gibt es in der Erklärung nicht.')
+  if (!group || Boolean(group.perPerson) !== Boolean(person) || !inYear(group, row.year)) throw new AppError('Diesen Abschnitt gibt es in der Erklärung nicht.')
   return group
 }
 
@@ -175,7 +175,7 @@ export function setValues(c: ClientCtx, row: ReturnRow, changes: { path: string;
         if (group.list || at.item !== only) throw new AppError('Diesen Eintrag gibt es nicht mehr.')
         items.push((item = { id: only, values: {} }))
       }
-      const checked = check(c, data, group, field, value)
+      const checked = check(c, formOf(row), data, group, at.person, field, value)
       if (checked === null) delete item.values[at.field]
       else item.values[at.field] = checked
     }

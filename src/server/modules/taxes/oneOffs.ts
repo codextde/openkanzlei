@@ -6,6 +6,8 @@ import { type Data, type Entry, entryTitle, findGroup, type Person, Reader } fro
 const groups: Record<string, (e: Entry) => Cents> = {
   sale: (e) => e.money('price') - e.money('cost') - e.money('expenses'),
   shares17: (e) => e.money('gain'),
+  laterPrice: (e) => e.money('amount'),
+  usufruct: (e) => e.money('amount'),
   fundSale: (e) => e.money('gain') || e.money('price') - e.money('cost'),
   timber: (e) => e.money('income'),
   replacement: (e) => e.money('parental') + e.money('unemployment') + e.money('sick') + e.money('other'),

@@ -3,7 +3,8 @@ import { formatCents } from '../../../core/money.ts'
 import type { XmlNode } from '../../../core/xml.ts'
 import { el } from '../../../core/xml.ts'
 import { csv } from '../system/csv.ts'
-import { allGroups, annexOf, entryTitle, type Field, linkedName, type Person, type Reader, type Value } from './forms/types.ts'
+import { allGroups, annexOf, aroundOf, entryTitle, type Field, linkedName, type Person, type Reader, type Value } from './forms/types.ts'
+import { laterPart } from './laterPrice.ts'
 import { type LineRef, linesOf } from './lines.ts'
 
 export interface AnnexRow {
@@ -31,6 +32,9 @@ export function show(field: Field, value: Value): string {
   return String(value)
 }
 
+/** Of a sale with a part of the price that depended on a condition. */
+export const wholeGain = 'Gewinn aus dem Verkauf mit späterem Kaufpreisteil'
+
 /** Everything filled in, sorted by the annexes of the official return: for the PDF, the entry aid and the payload. */
 export function annexes(reader: Reader, year: number): AnnexView[] {
   const refs = linesOf(reader, year)
@@ -41,11 +45,17 @@ export function annexes(reader: Reader, year: number): AnnexView[] {
       for (const entry of reader.list(group.id, person)) {
         const parts = new Map<string, AnnexRow[]>()
         const values = Object.fromEntries(group.fields.map((f) => [f.id, entry.value(f.id)]))
+        const around = aroundOf(reader.form, reader.data, year, entry.key, entry.id, reader.at)
+        // The line of the form takes the whole gain, with the parts of the price that came later.
+        const gain = group.id === 'shares17' ? 'gain' : 'saleGain'
+        const later = person && around.from.length ? laterPart(reader, person, year, `${group.id}/${entry.id}`) : 0
         for (const field of group.fields) {
           const value = entry.value(field.id)
-          if (field.info || value === null || value === '' || value === 0 || (field.when && !field.when(values))) continue
-          const annex = annexOf(group, field, values)
-          parts.set(annex, [...(parts.get(annex) ?? []), { label: field.label, value, text: field.type === 'entry' ? linkedName(reader.form, field, value, reader.at) : show(field, value), at: refs[entry.path(field.id)] ?? null, field, name: `${group.id}.${field.id}` }])
+          const annex = annexOf(group, field, values, around)
+          const whole = later && field.id === gain ? { label: wholeGain, value: entry.money(gain) + later, text: show(field, entry.money(gain) + later), at: refs[entry.path(gain)] ?? null, field } : null
+          if (whole) parts.set(annex, [...(parts.get(annex) ?? []), whole])
+          if (field.info || value === null || value === '' || value === 0 || (field.when && !field.when(values, around))) continue
+          parts.set(annex, [...(parts.get(annex) ?? []), { label: field.label, value, text: field.type === 'entry' ? linkedName(reader.form, field, value, reader.at, person) : show(field, value), at: whole ? null : (refs[entry.path(field.id)] ?? null), field, name: `${group.id}.${field.id}` }])
         }
         for (const [annex, rows] of parts) {
           // A choice alone, such as the kind of a business without figures, is no entry.

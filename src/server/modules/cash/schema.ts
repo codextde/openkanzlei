@@ -85,3 +85,12 @@ export const trustSchema = `
 
 /** Third step: the rest of the fields the notice to the tax office asks for (§ 146a Abs. 4 AO). */
 export const noticeSchema = ['model TEXT', 'version TEXT', 'started TEXT', 'tseStarted TEXT', 'reason TEXT', 'note TEXT'].map((column) => `ALTER TABLE cashTills ADD COLUMN ${column};`).join('\n')
+
+/** Fifth step: payments somebody looked at that do not fall under the cash limit or need nothing more. */
+export const clearedSchema = `
+  CREATE TABLE cashCleared (
+    id INTEGER PRIMARY KEY, clientId INTEGER NOT NULL REFERENCES clients(id), cashEntryId INTEGER REFERENCES cashEntries(id) ON DELETE CASCADE, entryId INTEGER REFERENCES entries(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL CHECK (kind IN ('apart','exempt','done')), reason TEXT NOT NULL, createdAt TEXT NOT NULL, createdBy INTEGER, CHECK ((cashEntryId IS NULL) <> (entryId IS NULL)));
+  CREATE INDEX cashClearedByClient ON cashCleared(clientId);
+  CREATE UNIQUE INDEX cashClearedByLine ON cashCleared(cashEntryId) WHERE cashEntryId IS NOT NULL;
+  CREATE UNIQUE INDEX cashClearedByEntry ON cashCleared(entryId) WHERE entryId IS NOT NULL;`

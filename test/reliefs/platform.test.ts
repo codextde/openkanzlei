@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { emptyDeal, emptyPlatform, emptySeller, type Platform, platformFile, platformProblems, type PlatformSeller, readSellers, reportable, sellerHead } from '../../src/core/tax/reliefs/platform.ts'
+import { emptyDeal, emptyPlatform, emptySeller, nextPlatformFile, type Platform, platformFile, platformProblems, type PlatformSeller, readSellers, reportable, sellerHead } from '../../src/core/tax/reliefs/platform.ts'
 import { valid } from './schema.ts'
 
 const euro = (n: number) => Math.round(n * 100)
@@ -31,6 +31,69 @@ describe('meldepflichtige Anbieter, § 4 Abs. 5 und 6 PStTG', () => {
   test('Abs. 6: ohne Bezug zur EU keine Meldung, eine Immobilie in der EU genügt', () => {
     expect(reportable(person('1', { country: 'CH', tinState: 'CH' })).reason).toContain('EU')
     expect(reportable(person('1', { country: 'CH', tinState: 'CH', deals: [{ ...emptyDeal('property'), quarters: quarters(500) }] })).deals).toHaveLength(1)
+  })
+})
+
+describe('§ 1 Abs. 1 Nr. 2, § 4 Abs. 6 Satz 1 Nr. 3 PStTG: Drittstaaten mit Abkommen', () => {
+  const british = person('G1', { country: 'GB', tinState: 'GB', tin: 'QQ123456C', city: 'Leeds' })
+  const listed = { date: '2027-05-04', states: ['GB', 'NZ'] }
+  test('wer dort wohnt, ist zu melden, sonst nicht', () => {
+    expect(reportable(british).deals).toEqual([])
+    expect(reportable(british, ['GB']).deals).toHaveLength(1)
+    expect(reportable(person('C1', { country: 'CH', tinState: 'CH', tin: '7561234567897' }), ['GB']).deals).toEqual([])
+  })
+  test('eine Immobilie dort oder eine von dort erteilte Steuernummer genügt', () => {
+    const swiss = { country: 'CH', tinState: 'CH', tin: '7561234567897' }
+    const house = { ...emptyDeal('property'), quarters: quarters(500), property: { ...emptyDeal('property').property!, city: 'Wanaka', country: 'NZ' } }
+    expect(reportable(person('1', { ...swiss, deals: [house] }), ['NZ']).deals).toHaveLength(1)
+    expect(reportable(person('1', { ...swiss, deals: [house] }), ['GB']).deals).toEqual([])
+    expect(reportable(person('1', { ...swiss, tinState: 'GB' }), ['GB']).deals).toHaveLength(1)
+  })
+  test('Betriebsstätten zählen nur in der EU und in diesen Staaten (§ 14 Abs. 3 Nr. 6 PStTG)', () => {
+    const p = data(person('A1'), firm('A2', { branches: ['CH', 'FR', 'GB'] }), british)
+    const without = platformFile(p, 2026, null, now, id)!
+    expect(without.xml).toContain('<dpi:PermanentEstablishment>FR</dpi:PermanentEstablishment>')
+    expect(without.xml).not.toMatch(/PermanentEstablishment>(GB|CH)</)
+    expect(without.sent.sellers.map((s) => s.id)).toEqual(['A1', 'A2'])
+    const all = platformFile({ ...p, agreement: listed }, 2027, null, now, id)!
+    expect(valid(all.xml, 'dpi/DPIXML_v1.0.xsd')).toBe('validates')
+    expect(all.xml).toContain('<dpi:PermanentEstablishment>GB</dpi:PermanentEstablishment>')
+    expect(all.xml).not.toContain('<dpi:PermanentEstablishment>CH</dpi:PermanentEstablishment>')
+    expect(all.xml).toContain('<dpi:ResCountryCode>GB</dpi:ResCountryCode>')
+    expect(all.sent.sellers.map((s) => s.id)).toEqual(['A1', 'A2', 'G1'])
+  })
+  test('kommt ein Staat später dazu, meldet die nächste Datei die neuen Anbieter', () => {
+    const p = { ...data(person('A1'), british), agreement: { date: '2027-03-01', states: ['NZ'] } }
+    const first = platformFile(p, 2027, null, now, id)!
+    expect(first.sent.sellers.map((s) => s.id)).toEqual(['A1'])
+    const more = platformFile({ ...p, agreement: listed }, 2027, first.sent, now, id)!
+    expect([more.kind, more.sent.sellers.map((s) => s.id)]).toEqual(['more', ['A1', 'G1']])
+  })
+  test('fällt ein Staat weg, wird berichtigt, was schon gemeldet ist', () => {
+    const p = { ...data(person('A1'), firm('A2', { branches: ['FR', 'GB'] }), british), agreement: listed }
+    const first = platformFile(p, 2027, null, now, id)!
+    expect(platformFile(p, 2027, first.sent, now, id)).toBeNull()
+    const without = { ...p, agreement: { ...listed, states: listed.states.filter((s) => s !== 'GB') } }
+    expect(nextPlatformFile(without, first.sent, 2027)).toBe('correction')
+    // The seller there goes, and so does the one with a permanent establishment there, to be reported anew
+    const fix = platformFile(without, 2027, first.sent, now, id)!
+    expect([fix.kind, fix.sent.sellers.map((s) => s.id)]).toEqual(['correction', ['A1']])
+    expect(fix.xml.match(/>OECD3</g)).toHaveLength(2)
+    const more = platformFile(without, 2027, fix.sent, now, id)!
+    expect([more.kind, more.sent.sellers.find((s) => s.id === 'A2')!.branches]).toEqual(['more', ['FR']])
+  })
+  test('eine Datei von früher, die noch eine Betriebsstätte außerhalb der EU nennt, braucht keine Berichtigung', () => {
+    const p = data(firm('A2', { branches: ['CH', 'FR'] }))
+    const first = platformFile(p, 2026, null, now, id)!
+    expect(platformFile(p, 2026, { ...first.sent, sellers: p.sellers }, now, id)).toBeNull()
+  })
+  test('ohne Tag der Bekanntmachung fehlt etwas', () => {
+    expect(platformProblems({ ...data(british), agreement: { date: null, states: ['GB'] } }).join()).toContain('Drittstaaten')
+    expect(platformProblems({ ...data(british), agreement: listed })).toEqual([])
+  })
+  test('die eingelesene Liste behält alle Betriebsstätten', () => {
+    const row = (values: Record<string, string>) => sellerHead.map((h) => values[h] ?? '')
+    expect(readSellers([sellerHead, row({ Anbieternummer: '1', Art: 'Firma', Name: 'A GmbH', Tätigkeit: 'Dienstleistung', Betriebsstätten: 'fr, gb/keine' })])[0]!.branches).toEqual(['FR', 'GB'])
   })
 })
 

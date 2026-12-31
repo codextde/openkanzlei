@@ -1,7 +1,9 @@
 import { addDays, addMonths, startOfMonth, today } from '../../../core/dates.ts'
+import { cashLimit } from '../../../core/cash/limit.ts'
 import { coins, notes, type Pieces } from '../../../core/cash/lines.ts'
 import type { Db } from '../../db.ts'
 import { demoClient, demoEnd, foodRate } from '../../demo.ts'
+import { post } from '../ledger/service.ts'
 import { settleCards } from './cards.ts'
 import { type Book, balanceAt, getBook, saveBook } from './books.ts'
 import { demoArchive, demoUnit } from './demoArchive.ts'
@@ -22,12 +24,24 @@ function piecesFor(amount: number): Pieces {
   return pieces
 }
 
+/** Hofladen Petersen: a conversion paid in cash in two parts. Only once the limit holds, from 10 July 2027. */
+function overLimit(db: Db, userId: number | null): void {
+  const day = addDays(demoEnd(), -20)
+  if (addDays(day, -6) < cashLimit.from) return
+  const part = (date: string, amount: number, text: string) => ({ date, amount, side: 'S' as const, account: '4809', contra: '1000', taxKey: '9', doc1: '2027-118', text })
+  post(db, demoClient(db, 'petersen').id, [
+    { date: addDays(day, -6), amount: 12_000_00, side: 'S', account: '1000', contra: '1890', text: 'Bareinlage für den Umbau' },
+    part(addDays(day, -6), 6_500_00, 'Umbau Verkaufsraum, Anzahlung'), part(day, 5_400_00, 'Umbau Verkaufsraum, Rest'),
+  ], { userId, origin: 'manual' })
+}
+
 /** Café Linde: the weekly takings already booked become cash lines, small purchases and card sales of the last weeks come on top. */
 export async function demo(db: Db): Promise<void> {
   const client = demoClient(db, 'linde')
   const end = demoEnd()
   const start = startOfMonth(addMonths(end, -1))
   const userId = db.value<number>("SELECT id FROM users WHERE role = 'admin' ORDER BY id LIMIT 1")
+  overLimit(db, userId)
   const opening = db.value<number>("SELECT SUM(debit - credit) FROM postings WHERE clientId = ? AND account = '1600' AND date < ? AND (phase <> 'open' OR fiscalYearId = (SELECT id FROM fiscalYears WHERE clientId = ? ORDER BY start LIMIT 1))", [client.id, start, client.id]) ?? 0
   const id = saveBook(db, client, { name: 'Ladenkasse', account: '1600', start, opening, kind: 'till', transfer: 'day', cardAccount: null, costCenter: null, active: true })
   const book: Book = getBook(db, client.id, id)

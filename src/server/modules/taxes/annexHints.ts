@@ -104,6 +104,7 @@ function residenceHints(r: Reader, persons: Person[], add: Add): void {
   const home = r.one('residence')
   const status = home.text('status')
   if (status === 'request' && !home.flag('certificate')) add('check', 'familie', 'Für den Antrag nach § 1 Abs. 3 EStG fehlt die Bescheinigung der ausländischen Steuerbehörde über die übrigen Einkünfte. Der Vordruck heißt „Bescheinigung EU/EWR“ oder „außerhalb EU/EWR“.')
+  if (status === 'request' && !home.has('state')) add('check', 'familie', `Bitte den Wohnsitzstaat wählen. Danach richtet sich, wie viel vom Grundfreibetrag im Vergleich nach § 1 Abs. 3 EStG zählt; bis dahin ${['1', '2', '3'].includes(home.text('quarters')) ? 'gilt der frühere Eintrag zum Preisniveau' : 'zählt er ganz'}.`)
   if (status === 'part' && !home.has('from') && !home.has('until')) add('check', 'familie', 'Bei einem Umzug über die Grenze fehlt der Tag, ab dem oder bis zu dem Sie in Deutschland gewohnt haben.')
   if (status === 'limited' && persons.some((p) => r.list('job', p).some((j) => j.money('gross')))) add('check', 'arbeit', 'Bei beschränkter Steuerpflicht ist die Lohnsteuer in der Regel endgültig. Eine Veranlagung können nur Staatsangehörige aus EU, EWR und der Schweiz mit Wohnsitz dort beantragen (§ 50 Abs. 2 Satz 7, 8 EStG).')
   if (!status && (home.money('foreign') || home.money('foreignSpouse'))) add('check', 'familie', 'Unter „Steuerpflicht“ stehen Einkünfte ohne deutsche Steuer, aber kein Umzug und kein Wohnsitz im Ausland.')

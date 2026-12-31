@@ -8,6 +8,7 @@ import { dutiesPdf, dutyApi } from './duties.ts'
 import { reportApi } from './dutyReports.ts'
 import { readSellerFile } from './sellerFile.ts'
 import { dutySheet, matrixCsv, sellerTemplate } from './dutySheets.ts'
+import { drinkApi, drinkNote, drinkSheet } from './drinks.ts'
 import { energyApi, energyForm, energyNote, loadEnergy, sheetsOf } from './energy.ts'
 import { sheetNote } from './energySheets.ts'
 import { formCsv, formPdf } from './form.ts'
@@ -68,7 +69,7 @@ const quantitiesOf = (c: RouteCtx) => {
 
 export default defineModule({
   migrations: reliefSchema,
-  api: { ...researchApi, ...certificateApi, ...energyApi, ...dutyApi, ...reportApi, ...intrastatApi, ...quantityApi },
+  api: { ...researchApi, ...certificateApi, ...energyApi, ...drinkApi, ...dutyApi, ...reportApi, ...intrastatApi, ...quantityApi },
   routes: {
     'GET /reliefs/:clientId/research/:end/entry-aid.pdf': async (c) => {
       const { owner, data, name, sections } = researchOf(c)
@@ -106,6 +107,15 @@ export default defineModule({
     'GET /reliefs/:clientId/energy-sheets/:year/:sheet/sheet.csv': (c) => {
       const { sheet, name } = sheetOf(c)
       return csvFile(formCsv(sheet.sections), name)
+    },
+    'GET /reliefs/:clientId/drinks/:month/:way/sheet.pdf': async (c) => {
+      const owner = open(c)
+      const { title, name, sections } = drinkSheet(c.db, owner, c.params.month!, c.params.way!)
+      return pdf(await formPdf(c.db, owner, { title, subtitle: c.params.month!.split('-').reverse().join('/'), note: drinkNote, sections }), name)
+    },
+    'GET /reliefs/:clientId/drinks/:month/:way/sheet.csv': (c) => {
+      const { name, sections } = drinkSheet(c.db, open(c), c.params.month!, c.params.way!)
+      return csvFile(formCsv(sections), name)
     },
     'GET /reliefs/:clientId/duties/:year/check.pdf': async (c) => {
       const owner = open(c)

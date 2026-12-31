@@ -11,7 +11,7 @@ const table = {
   rawStock: ['3970', '1000'], goodsStock: ['3980', '1140'], unfinishedStock: ['7050', '1050'], unfinishedServiceStock: ['7080', '1080'], finishedStock: ['7110', '1110'],
   rawChange: ['3955', '5885'], goodsChange: ['3950', '5881'], unfinishedChange: ['8960', '4810'], unfinishedServiceChange: ['8970', '4815'], finishedChange: ['8980', '4800'],
   privateUse: ['1880', '2130'], carVat: ['8921', '4645'], carFree: ['8924', '4639'], commuteRefused: ['4679', '6689'], commuteContra: ['4680', '6690'],
-  entertainment: ['4650', '6640'], entertainmentRefused: ['4654', '6644'],
+  entertainment: ['4650', '6640'], entertainmentRefused: ['4654', '6644'], otherRefused: ['2308', '6968'],
   legalReserveIn: ['2496', '7765'], legalReserve: ['0846', '2930'], reserveIn: ['2499', '7780'], reserve: ['0855', '2960'],
   profitCarried: ['0860', '2970'], profitUsed: ['2860', '7700'], lossCarried: ['0868', '2978'], lossUsed: ['2868', '7720'], paidOut: ['2870', '7790'], payoutLiability: ['0755', '3519'], capitalTaxLiability: ['1746', '3760'],
   currencyLoss: ['2150', '6880'], currencyGain: ['2660', '4840'], currencyReceivables: ['1499', '1259'], currencyPayables: ['1659', '3349'],

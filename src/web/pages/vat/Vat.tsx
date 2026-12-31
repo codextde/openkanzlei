@@ -172,6 +172,7 @@ function SmallBusiness({ small: s }: { small: NonNullable<Year['small']> }) {
     <Card title="Grenzen für Kleinunternehmer">
       <div className="grid gap-4 md:grid-cols-2">{line(`Umsatz ${s.year - 1}`, s.before, s.limitBefore)}{line(`Umsatz ${s.year}`, s.now, s.limitNow)}</div>
       {over && <p className="mt-3 text-warn">{s.now > s.limitNow ? 'Die Grenze des laufenden Jahres ist überschritten. Ab dem Umsatz, mit dem das geschah, ist Umsatzsteuer auszuweisen (§ 19 Abs. 1 UStG).' : 'Im Vorjahr lag der Umsatz über der Grenze. Die Befreiung gilt in diesem Jahr nicht mehr (§ 19 Abs. 1 UStG).'}</p>}
+      {s.exempt > 0 && <p className="mt-3 text-muted max-w-[90ch]">Nicht mitgezählt sind {formatEuro(s.exempt)} auf Konten für steuerfreie Umsätze aus beiden Jahren (§ 19 Abs. 2 UStG). Sind Kredite, Wertpapiere, Versicherungen oder Grundstücksverkäufe das Hauptgeschäft (§ 4 Nr. 8 a bis h, Nr. 9 a und Nr. 10 UStG), gehören sie auf das Konto {s.mainAccount}. Dann zählen sie mit.</p>}
     </Card>
   )
 }

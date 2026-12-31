@@ -15,6 +15,8 @@ import { hasSpouse, isEstYear, taxedSale } from './est.ts'
 import type { Outcome } from './figures.ts'
 import { type Person, type Reader, splitPath, type Value } from './forms/types.ts'
 import { formQuestion, lossNote, originalOf, taxedAs, tradeLoss } from './formChange.ts'
+import { familyHints } from './familyHints.ts'
+import { laterHints } from './laterHints.ts'
 import { limits } from './limits.ts'
 import { farmBooks } from './farmBooks.ts'
 import { kindLabel, ownIncome } from './incomeKind.ts'
@@ -40,6 +42,8 @@ export function hintsFor(db: Db, row: Pick<ReturnRow, 'kind' | 'year' | 'form'>,
   if (row.kind === 'est') {
     estHints(reader, row.year, add)
     ownHints(db, client, row.year, reader, hasSpouse(reader) ? ['A', 'B'] : ['A'], add)
+    laterHints(db, client, row.year, reader, hasSpouse(reader) ? ['A', 'B'] : ['A'], add)
+    if (reader.one('residence').text('status') !== 'limited') familyHints(reader, row.year, hasSpouse(reader), previous, add)
   } else if (row.kind === 'fest') festHints(db, client, row.year, reader, add)
   else if (row.kind === 'kst') kstHints(db, reader, client, row.year, add)
   else if (row.kind === 'gewst') gewstHints(db, reader, client, row.year, add)

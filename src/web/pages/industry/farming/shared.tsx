@@ -16,14 +16,14 @@ export function useYear() {
   return { clientId: client.id, fiscalYearId: year.id, year }
 }
 
-export function Tools({ report }: { report: 'umsatzsteuer' | 'flaechen' | 'tiere' | 'inventar' | 'gewinn' }) {
+export function Tools({ report }: { report: 'umsatzsteuer' | 'flaechen' | 'anbauverzeichnis' | 'tiere' | 'inventar' | 'gewinn' }) {
   const { clientId, fiscalYearId } = useYear()
   const mayWrite = useCan('rewe:write')
   const { data } = api.industry.farmSettings.use({ clientId })
   const [open, setOpen] = useState(false)
   return (
     <>
-      <ExportMenu base={`industry/farming/${clientId}/${report}`} params={{ fy: fiscalYearId }} />
+      <ExportMenu base={`industry/farming/${clientId}/${report}`} params={{ fy: fiscalYearId }} csv={report === 'anbauverzeichnis'} />
       {data && mayWrite && <Button icon={Settings2} onClick={() => setOpen(true)}>Einstellungen</Button>}
       {data && open && <SettingsDialog settings={data.settings} onClose={() => setOpen(false)} />}
     </>

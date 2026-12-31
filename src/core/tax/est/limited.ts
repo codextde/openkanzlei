@@ -26,12 +26,15 @@ export function limitedInput(input: EstInput): { input: EstInput; left: string[]
   drop(deductions.churchTaxPaid || deductions.maintenanceExSpouse || deductions.other || person.education, 'Kirchensteuer, Unterhalt, Ausgleichszahlungen und eigene Ausbildung')
   drop(insurance.basicPension || (insurance.other ?? 0) > 0 || (!wages && (insurance.health || insurance.longTermCare || insurance.pensionOwn)), 'Vorsorge, soweit sie nicht auf Arbeitslohn entfällt')
   drop(certified && (capital.other || capital.shares), 'Kapitalerträge mit Steuerabzug (abgegolten nach § 50 Abs. 2 EStG)')
+  // § 49 Abs. 1 EStG names Nr. 1 to 5 of § 22 only.
+  drop(person.usufruct, 'Ablösung eines Nießbrauchs')
   const kept: EstPerson = {
     ...person,
     church: null,
     disability: undefined,
     survivorLumpSum: undefined,
     education: undefined,
+    usufruct: undefined,
     business: person.business?.map((b) => ({ ...b, saleAllowance: false })),
     capital: certified ? { tariffIncome: capital.tariffIncome } : person.capital,
     insurance: wages ? { pensionOwn: insurance.pensionOwn, pensionEmployer: insurance.pensionEmployer, health: insurance.health, sickPay: insurance.sickPay, longTermCare: insurance.longTermCare, reducedMaximum: insurance.reducedMaximum } : {},

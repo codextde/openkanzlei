@@ -127,7 +127,7 @@ function Side({ data }: { data: Data }) {
           <SumRow label="Angerechnet">{formatEuro(-data.credited)}</SumRow>
           {data.interest !== 0 && <SumRow label="Zinsen">{formatEuro(data.interest)}</SumRow>}
           <SumRow strong label={data.payable + data.interest < 0 ? 'Erstattung' : 'Zu zahlen'}>{formatEuro(Math.abs(data.payable + data.interest))}</SumRow>
-          {e && e.amount !== data.interest && <p className="mt-2 text-sm text-warn">Nach § 233a AO wären {formatEuro(e.amount)} Zinsen zu erwarten ({e.months} volle Monate ab {formatDate(e.start)}).</p>}
+          {e && e.amount !== data.interest && <p className="mt-2 text-sm text-warn">Nach § 233a AO wären {formatEuro(e.amount)} Zinsen zu erwarten ({e.split ? 'für die Teile mit späterem Beginn getrennt gerechnet, Abs. 2a' : `${e.months} volle Monate ab ${formatDate(e.start)}`}).</p>}
           {data.arithmetic !== null && data.arithmetic !== 0 && <p className="mt-2 text-sm text-warn">Die tarifliche Steuer passt nicht zum zu versteuernden Einkommen. Differenz: {formatEuro(data.arithmetic)}.</p>}
         </Card>
       )}

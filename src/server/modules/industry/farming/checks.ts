@@ -5,6 +5,7 @@ import { formatEuro, sum } from '../../../../core/money.ts'
 import type { Db } from '../../../db.ts'
 import type { Client } from '../../../module.ts'
 import type { FiscalYear } from '../../clients/index.ts'
+import { cropsLate } from './crops.ts'
 import { herdView } from './herds.ts'
 import { landView } from './land.ts'
 import { farmSettings } from './settings.ts'
@@ -41,6 +42,9 @@ export function checks(db: Db, client: Client, fy: FiscalYear): Check[] {
   const ending = land.rows.filter((p) => p.held !== 'own' && p.until !== null && p.until >= today() && p.until <= soon)
   if (ending.length) result.push({ id: 'lease', tone: 'warn', tab: 'flaechen', title: ending.length === 1 ? 'Ein Pachtvertrag läuft aus' : `${ending.length} Pachtverträge laufen aus`, text: ending.map((p) => `${p.name} am ${formatDate(p.until!)}`).join(', ') })
   if (fy.end < today() && land.lease.due > 0 && Math.abs(land.lease.difference) >= 100) result.push({ id: 'rent', tone: 'warn', tab: 'flaechen', title: 'Pacht weicht von den Verträgen ab', text: `Gebucht sind ${formatEuro(land.lease.booked)}, laut Verträgen ${formatEuro(land.lease.due)}.` })
+
+  const crops = cropsLate(db, client, fy)
+  if (crops) result.push({ id: 'crops', tone: 'warn', tab: 'anbauverzeichnis', title: `Anbauverzeichnis ${fy.name} ist nicht vollständig`, text: `${crops}. Wer nach Aufforderung des Finanzamts Bücher führt, braucht es für jedes Wirtschaftsjahr (§ 142 AO).` })
 
   const stock = stockView(db, client, fy)
   const open = stock.kinds.filter((k) => k.open !== 0)

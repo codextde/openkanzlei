@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 import { formOf } from '~/server/modules/taxes/forms/index.ts'
-import { entryTitle, type Field, type Group, groupKey, isAutomatic, only, pathOf, type Person, type Topic, type Values } from '~/server/modules/taxes/forms/types.ts'
+import { aroundOf, entryTitle, type Field, type Group, groupKey, inYear, isAutomatic, only, pathOf, type Person, type Topic, type Values } from '~/server/modules/taxes/forms/types.ts'
 import { api } from '../../api.ts'
 import { useClient } from '../../context.tsx'
 import { Button, Card, confirm, cx, Segmented, Select } from '../../kit/index.ts'
@@ -21,7 +21,7 @@ export function Interview({ editor }: { editor: Editor }) {
   const form = formOf(data)
   const [chosen, setTopic] = useParam('thema', form.topics[0]!.id)
   const topic = form.topics.find((t) => t.id === chosen) ?? form.topics[0]!
-  const used = (t: Topic) => t.groups.some((g) => (g.perPerson ? (['A', 'B'] as const) : [null]).some((p) => hasContent(editor, g, groupKey(g, p))))
+  const used = (t: Topic) => t.groups.some((g) => inYear(g, data.year) && (g.perPerson ? (['A', 'B'] as const) : [null]).some((p) => hasContent(editor, g, groupKey(g, p))))
   const mark = (t: Topic) => {
     const worst = data.hints.filter((h) => h.topic === t.id && h.level !== 'tip')
     return worst.length ? (worst.some((h) => h.level === 'wrong') ? 'bg-bad' : 'bg-warn') : used(t) ? 'bg-good' : 'bg-line-strong'
@@ -55,8 +55,9 @@ function TopicView({ editor, topic }: { editor: Editor; topic: Topic }) {
   const take = api.taxes.takeOver.useMutation({ success: (o) => (o.taken ? `${o.taken} Werte aus ${data.year - 1} übernommen` : 'Es gab nichts zu übernehmen: Alle Felder mit Vorjahreswert sind schon gefüllt.') })
   const add = api.taxes.addEntry.useMutation()
   const name = (p: Person) => String(editor.value(`person:${p}/${only}/firstName`) ?? '') || (p === 'A' ? 'Erste Person' : 'Zweite Person')
-  const personal = topic.groups.some((g) => g.perPerson)
-  const keys = topic.groups.map((group) => ({ group, key: groupKey(group, group.perPerson ? person : null) }))
+  const groups = topic.groups.filter((g) => inYear(g, data.year))
+  const personal = groups.some((g) => g.perPerson)
+  const keys = groups.map((group) => ({ group, key: groupKey(group, group.perPerson ? person : null) }))
   const shown = keys.filter(({ group, key }, i) => (i === 0 && !group.list) || opened.includes(key) || hasContent(editor, group, key))
   const more = keys.filter((k) => !shown.includes(k))
   return (
@@ -102,6 +103,7 @@ function GroupCard({ editor, group, groupKey: key }: { editor: Editor; group: Gr
       {group.hint && <p className="text-muted mb-2">{group.hint}</p>}
       {items.map((item, n) => {
         const values = valuesOf(editor, group, key, item)
+        const around = aroundOf(formOf(data), data.data, data.year, key, item, editor.value)
         return (
           <div key={item} className={cx(n > 0 && 'mt-4 pt-3 border-t border-line-strong')}>
             {group.list && (
@@ -110,7 +112,7 @@ function GroupCard({ editor, group, groupKey: key }: { editor: Editor; group: Gr
                 {!locked && !isAutomatic(item) && <Button size="sm" look="quiet" icon={Trash2} aria-label={`${nameOf(item)} entfernen`} onClick={() => void removeItem(item)} />}
               </div>
             )}
-            {group.fields.filter((f) => (!f.when || f.when(values)) && !(isAutomatic(item) && inTitle(f) && data.suggestions[pathOf(key, item, f.id)])).map((f) => <FieldRow key={f.id} editor={editor} field={f} path={pathOf(key, item, f.id)} />)}
+            {group.fields.filter((f) => (!f.when || f.when(values, around)) && !(isAutomatic(item) && inTitle(f) && data.suggestions[pathOf(key, item, f.id)])).map((f) => <FieldRow key={f.id} editor={editor} field={f} path={pathOf(key, item, f.id)} />)}
           </div>
         )
       })}

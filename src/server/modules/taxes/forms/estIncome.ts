@@ -1,6 +1,13 @@
-import { booksHere, date, money, number, select, text, toggle, type Topic, type Values } from './types.ts'
+import { type Around, booksHere, date, type Group, money, number, select, text, toggle, type Topic, type Values } from './types.ts'
 
 const trade = (v: Values) => (v.kind ?? 'trade') === 'trade'
+/** Sold at book value there is no gain yet, only a part of the price that comes later. */
+export const sold = (v: Values, { from }: Around) => Boolean(v.saleGain) || from.some((x) => x.group === 'laterPrice')
+/** Parts of the gain that § 34 Abs. 2 Nr. 1 EStG leaves out. */
+export const notReduced = [
+  money('gainShares', 'Darin Gewinn aus Anteilen an Kapitalgesellschaften', { hint: 'Der steuerpflichtige Teil (60 %). Dafür gibt es keinen ermäßigten Satz (§ 34 Abs. 2 Nr. 1 EStG)', when: sold }),
+  money('gainFunds', 'Darin Gewinn aus Fonds', { hint: 'Der steuerpflichtige Teil nach der Freistellung (§§ 20, 49 InvStG); ab 2027 ohne ermäßigten Satz', when: sold }),
+]
 const annex = (v: Values) => ({ free: 'S', farm: 'L', rent: 'V', sale: 'SO', service: 'SO' })[String(v.kind)] ?? 'G'
 
 export const business: Topic = {
@@ -11,7 +18,7 @@ export const business: Topic = {
       fields: [
         text('name', 'Name des Betriebs'), select('kind', 'Art', { trade: 'Gewerbe (Anlage G)', free: 'Freier Beruf (Anlage S)', farm: 'Land- und Forstwirtschaft (Anlage L)' }, { books: true }), booksHere('Dann kommt der Gewinn von dort'), money('profit', 'Gewinn oder Verlust'), toggle('assessed', 'Gewinn ist gesondert festgestellt', { books: true, info: true, hint: 'Wenn für den Betrieb ein anderes Finanzamt zuständig ist; dann gelten eigene Zeilen' }), text('office', 'Finanzamt der Feststellung', { books: true, when: (v) => Boolean(v.assessed) }), text('taxNumber', 'Steuernummer der Feststellung', { books: true, when: (v) => Boolean(v.assessed) }),
         money('base', 'Gewerbesteuer-Messbetrag', { when: trade }), money('paid', 'Tatsächlich zu zahlende Gewerbesteuer', { when: trade }), money('saleGain', 'Gewinn aus Verkauf oder Aufgabe des Betriebs'),
-        toggle('saleAllowance', 'Freibetrag nutzen', { hint: 'Einmal im Leben, ab 55 Jahren (§ 16 Abs. 4 EStG)', once: true, when: (v) => Boolean(v.saleGain) }), select('saleTariff', 'Steuersatz auf den Verkauf', { fifth: 'Fünftelregelung', reduced: 'Ermäßigter Satz (56 %, einmal im Leben)', none: 'Voller Tarif' }, { once: true, when: (v) => Boolean(v.saleGain) }),
+        toggle('saleAllowance', 'Freibetrag nutzen', { hint: 'Einmal im Leben, ab 55 Jahren (§ 16 Abs. 4 EStG)', once: true, when: sold }), select('saleTariff', 'Steuersatz auf den Verkauf', { fifth: 'Fünftelregelung', reduced: 'Ermäßigter Satz (56 %, einmal im Leben)', none: 'Voller Tarif' }, { once: true, when: sold }), ...notReduced,
         money('retained', 'Nicht entnommener Gewinn mit 28,25 %', { hint: 'Früherer Eintrag; jetzt unter „Nicht entnommene Gewinne“', when: (v) => Boolean(v.retained) }), money('released', 'Nachversteuerung früherer Beträge', { hint: 'Früherer Eintrag; jetzt unter „Nicht entnommene Gewinne“', when: (v) => Boolean(v.released) }),
       ],
     },
@@ -26,6 +33,29 @@ export const business: Topic = {
       id: 'shares17', title: 'Verkauf von GmbH-Anteilen', perPerson: true, list: 'Verkauf', name: 'company', form: 'G', hint: 'Bei mindestens 1 % Beteiligung in den letzten fünf Jahren (§ 17 EStG)',
       fields: [text('company', 'Gesellschaft', { once: true }), money('gain', 'Gewinn, voller Betrag', { hint: '60 % sind steuerpflichtig' }), number('share', 'Verkaufter Anteil in %')],
     },
+  ],
+}
+
+/** § 16 Abs. 2 Satz 4, § 17 Abs. 2 Satz 7 EStG; §§ 14, 18 Abs. 3 EStG refer to § 16. */
+export const laterPrice: Group = {
+  id: 'laterPrice', title: 'Kaufpreis, der vom späteren Erfolg abhängt', perPerson: true, list: 'Kaufpreisteil mit Bedingung', name: 'what', form: 'G', formOf: (_, { to }) => (to?.group === 'farm' ? 'L' : to?.group === 'business' ? annex(to.values) : 'G'), since: 2027,
+  hint: 'Etwa ein Aufschlag, wenn der Gewinn nach dem Verkauf stimmt. Er zählt im Jahr des Verkaufs, sobald die Bedingung eingetreten ist, egal wann das ist und wann gezahlt wird (§ 16 Abs. 2 Satz 4, § 17 Abs. 2 Satz 7 EStG). Nur für Verkäufe ab 2027: Bei Verkäufen bis 2026 zählt der Teil erst in dem Jahr, in dem er gezahlt wird, als nachträglicher Gewinn.',
+  fields: [
+    text('what', 'Abhängig von', { hint: 'Zum Beispiel: Gewinn 2028', once: true }), { id: 'sale', label: 'Gehört zum Verkauf von', type: 'entry', from: ['business', 'farm', 'shares17'], sole: ({ group, values }) => Boolean(values[group === 'shares17' ? 'gain' : 'saleGain']), once: true }, money('most', 'Vereinbart, höchstens', { hint: 'Zählt noch nicht; zeigt, was offen ist', info: true, when: (v) => !v.met }),
+    date('met', 'Bedingung eingetreten am', { once: true }), money('amount', 'Betrag', { hint: 'Voller Betrag, auch bei Anteilen', when: (v) => Boolean(v.met) }),
+  ],
+}
+
+const payer = {
+  shares17: 'Anteile ab 1 %, privat gehalten', capital: 'Andere Aktien, Anteile oder Fonds, privat gehalten', business: 'Betriebsvermögen des Zahlers', property: 'Private Immobilie',
+} as const
+/** § 22 Nr. 6 EStG */
+export const usufruct: Group = {
+  id: 'usufruct', title: 'Geld für die Aufgabe eines Nießbrauchs', perPerson: true, list: 'Aufgegebener Nießbrauch', name: 'what', form: 'SO', since: 2027,
+  hint: 'Abfindung oder Abstand für einen Nießbrauch oder ein anderes Nutzungsrecht, gezahlt ab 2027. Steuerpflichtig, soweit der Zahler sie später als Anschaffungskosten abziehen kann und sie nicht schon zu einer anderen Einkunftsart gehört (§ 22 Nr. 6 EStG).',
+  fields: [
+    text('what', 'Woran der Nießbrauch bestand', { once: true }), select('kind', 'Beim Zahler ist das', payer, { once: true }), date('paid', 'Erhalten am', { once: true }), money('amount', 'Erhaltener Betrag'),
+    number('percent', 'Steuerpflichtiger Teil in %', { hint: 'So viel, wie der Zahler von den Anschaffungskosten abziehen kann', once: true, when: (v) => v.kind !== 'property' }), money('costs', 'Kosten dazu', { hint: 'Notar, Beratung; in demselben Verhältnis abziehbar', when: (v) => v.kind !== 'property' }),
   ],
 }
 

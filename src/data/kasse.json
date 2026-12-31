@@ -1,0 +1,6 @@
+{
+  "description": "Limits for cash. Sources in docs/research/steuern.md, section 9.",
+  "lawAsOf": "2026-12-31",
+  "limit": { "from": "2027-07-10", "euro": 10000, "law": "Art. 80 Abs. 1 der Verordnung (EU) 2024/1624, § 4 Abs. 5 Satz 1 Nr. 14 und § 52 Abs. 6 Satz 14 EStG (BGBl. 2026 I Nr. 408)" },
+  "tillDuty": { "turnoverEuro": 100000, "cashEuro": 12000, "firstYear": 2026, "firstYearFrom": "2028-01-01", "laterFromMonth": 7, "endsAfterYears": 2, "endsCountFrom": 2028, "law": "§ 146b AO, Art. 101a EGAO (BGBl. 2026 I Nr. 412)" }
+}

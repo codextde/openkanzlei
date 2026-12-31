@@ -10,8 +10,10 @@ import { BookSheet, TemplatesDialog } from './BookSheet.tsx'
 import { Cards } from './Cards.tsx'
 import { Closings } from './Closings.tsx'
 import { CountDialog } from './CountDialog.tsx'
+import { DutyNotice } from './Duty.tsx'
 import { EntrySheet, LineSheet } from './EntrySheet.tsx'
 import { ImportDialog } from './Import.tsx'
+import { LimitNotice } from './Limit.tsx'
 import { Reports } from './Reports.tsx'
 import { type Book, type Line, useNarrow } from './shared.ts'
 import { Tills } from './Tills.tsx'
@@ -23,6 +25,7 @@ export default function Cash() {
   const client = useClient()
   const mayWrite = useCan('bank:write')
   const books = api.cash.books.use({ clientId: client.id })
+  const duty = api.cash.duty.use(books.data?.length === 0 && { clientId: client.id })
   const [chosen, setChosen] = useState<number | null>(null)
   const [setup, setSetup] = useState(false)
   if (!books.data) return <Spinner />
@@ -30,7 +33,9 @@ export default function Cash() {
   if (book) return <CashBook key={book.id} book={book} books={books.data} onBook={setChosen} />
   return (
     <Page title="Kasse">
+      <LimitNotice />
       <Card><Empty icon={Coins} title="Noch kein Kassenbuch" action={mayWrite && <Button look="primary" icon={Plus} onClick={() => setSetup(true)}>Kasse einrichten</Button>}>Wer Bargeld einnimmt oder ausgibt, hält es täglich fest. Eine Minute am Abend genügt, die Buchführung entsteht dabei von selbst.</Empty></Card>
+      {duty.data && <Tills />}
       <Archive book={null} />
       {setup && <BookSheet book={null} onClose={() => setSetup(false)} onCreated={setChosen} />}
     </Page>
@@ -69,6 +74,8 @@ function CashBook({ book, books, onBook }: { book: Book; books: Book[]; onBook: 
       {late && mayWrite && <Callout tone="warn" title={`Offen seit ${formatDate(book.openFrom)}`} actions={<Button size="sm" onClick={() => setOpen('count')}>Abschließen</Button>}>Kasseneinträge sind täglich abzuschließen, damit der Bestand jederzeit nachgezählt werden kann.</Callout>}
       {book.waiting > 0 && mayWrite && <Callout title={book.unassigned === book.waiting ? `${book.waiting === 1 ? 'Eine Zeile braucht' : `${book.waiting} Zeilen brauchen`} noch ein Konto` : `${book.waiting} ${book.waiting === 1 ? 'Zeile wartet' : 'Zeilen warten'} auf die Buchführung`} actions={book.unassigned < book.waiting && <Button size="sm" busy={transfer.isPending} onClick={() => transfer.mutate({ clientId: client.id, bookId: book.id })}>Jetzt buchen</Button>}>{book.unassigned > 0 && 'Öffnen Sie die Zeile mit dem Hinweis „Konto fehlt“ und tragen Sie das Konto ein.'}</Callout>}
       {Boolean(book.compare?.difference) && <Callout tone="bad" title="Kassenbuch und Buchführung weichen ab">Am {formatDate(book.closedTo)} stehen auf Konto {book.account} {formatEuro(book.compare!.ledger)}, nach dem Kassenbuch müssten es {formatEuro(book.compare!.expected)} sein. Meist wurde direkt auf das Kassenkonto gebucht oder eine Buchung gelöscht.</Callout>}
+      <LimitNotice />
+      {tab !== 'tills' && <DutyNotice />}
       <Tabs value={tab} onChange={setTab} items={[{ value: 'lines', label: 'Kassenbuch' }, { value: 'closings', label: 'Abschlüsse' }, { value: 'reports', label: 'Z-Berichte' }, ...(book.cardAccount ? [{ value: 'cards' as const, label: 'Kartenzahlungen' }] : []), { value: 'archive', label: 'Kassenarchiv' }, { value: 'tills', label: 'Kassensysteme' }]} />
       {tab === 'lines' && <Lines book={book} onLine={setOpen} onNew={mayWrite ? () => setOpen('in') : undefined} />}
       {tab === 'closings' && <Closings book={book} />}
@@ -123,8 +130,8 @@ const duties: [title: string, text: string][] = [
   ['Nichts überschreiben', 'Nach dem Tagesabschluss bleibt jede Zeile stehen. Fehler werden storniert und neu eingetragen, mit Grund.'],
   ['Nur Bargeld', 'Kartenzahlungen sind kein Bargeld. Aus Z-Berichten nimmt das Programm sie sofort wieder heraus und führt sie getrennt.'],
   ['Elektronische Kassen', 'Sie brauchen eine TSE, geben für jeden Verkauf einen Beleg aus und sind dem Finanzamt innerhalb eines Monats zu melden (§ 146a AO). OpenKanzlei ist keine Registrierkasse und enthält keine TSE.'],
-  ['Kassenpflicht ab 2028', 'Wer im Jahr mehr als 100.000 € Gesamtumsatz und mindestens 12.000 € Umsatz in bar hat, muss eine elektronische Kasse mit TSE nutzen. Waren die Grenzen 2026 überschritten, gilt das ab dem 1. Januar 2028. Kommt das erstmals 2027 oder später vor, gilt es ab dem 1. Juli des folgenden Jahres (§ 146b AO, Art. 97 § 101a EGAO).'],
-  ['Höchstens 10.000 € bar ab Juli 2027', 'Wer mit Waren handelt oder Leistungen erbringt, darf ab dem 10. Juli 2027 höchstens 10.000 € in bar zahlen oder annehmen, auch in Teilbeträgen (Art. 80 der Verordnung (EU) 2024/1624). Was darüber bar bezahlt wird, ist keine Betriebsausgabe (§ 4 Abs. 5 Satz 1 Nr. 14 EStG).'],
+  ['Kassenpflicht ab 2028', 'Wer im Jahr mehr als 100.000 € Gesamtumsatz und mindestens 12.000 € Umsatz in bar hat, muss eine elektronische Kasse mit TSE nutzen. Waren die Grenzen 2026 überschritten, gilt das ab dem 1. Januar 2028. Kommt das erstmals 2027 oder später vor, gilt es ab dem 1. Juli des folgenden Jahres (§ 146b AO, Art. 101a EGAO).'],
+  ['Höchstens 10.000 € bar ab Juli 2027', 'Wer mit Waren handelt oder Leistungen erbringt, darf ab dem 10. Juli 2027 höchstens 10.000 € in bar zahlen oder annehmen, auch in Teilbeträgen (Art. 80 der Verordnung (EU) 2024/1624). Aufwand, der darüber bar bezahlt wird, ist nicht abziehbar (§ 4 Abs. 5 Satz 1 Nr. 14 EStG). Das Programm weist beim Eintragen darauf hin und bereitet die Umbuchung im Jahresabschluss vor.'],
   ['Unangekündigter Besuch', 'Bei einer Kassennachschau (§ 146d AO, bis Ende 2026 § 146b AO) genügen das Kassenbuch als PDF und der letzte DSFinV-K-Export Ihrer Kasse.'],
 ]
 const Duties = ({ onClose }: { onClose: () => void }) => (

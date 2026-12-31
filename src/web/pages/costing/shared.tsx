@@ -10,9 +10,9 @@ export function useRange() {
   return { clientId: client.id, fiscalYearId: year.id, from, to }
 }
 
-export function ExportMenu({ base, params = {} }: { base: string; params?: Record<string, string | number> }) {
+export function ExportMenu({ base, params = {}, csv = false }: { base: string; params?: Record<string, string | number>; csv?: boolean }) {
   const url = (format: string) => `/api/${base}?${new URLSearchParams({ ...Object.fromEntries(Object.entries(params).map(([k, v]) => [k, String(v)])), format })}`
-  return <Output files={[{ label: 'PDF', href: url('pdf') }, { label: 'Excel', href: url('xlsx') }]} />
+  return <Output files={[{ label: 'PDF', href: url('pdf') }, { label: 'Excel', href: url('xlsx') }, ...(csv ? [{ label: 'CSV', href: url('csv') }] : [])]} />
 }
 export function RangeExport({ report, params = {} }: { report: string; params?: Record<string, string | number> }) {
   const { clientId, fiscalYearId, from, to } = useRange()

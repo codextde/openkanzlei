@@ -8,6 +8,7 @@ import type { FiscalYear } from '../../clients/index.ts'
 import { allowances } from '../../opos/allowance.ts'
 import { accountInterest } from './accountInterest.ts'
 import { advances } from './advances.ts'
+import { cashLimitHelper } from './cashLimit.ts'
 import { entertainment, interest, privateUse } from './costs.ts'
 import { currency } from './currency.ts'
 import { deferralHelper } from './deferrals.ts'
@@ -19,10 +20,10 @@ import { appropriation, deferredTax, taxProvision } from './taxes.ts'
 import { vatFindings } from '../vatCheck.ts'
 
 /** Helpers that calculate and book here. Taxes and appropriation need the result, so they stand last. */
-export const helpers = { inventory, deferrals: deferralHelper, provisions: provisionHelper, advances, currency, interest, accountInterest, privateUse, ownGoods, entertainment, deferredTax, taxes: taxProvision, appropriation } as const
+export const helpers = { inventory, deferrals: deferralHelper, provisions: provisionHelper, advances, currency, interest, accountInterest, privateUse, ownGoods, cashLimit: cashLimitHelper, entertainment, deferredTax, taxes: taxProvision, appropriation } as const
 export type HelperKey = keyof typeof helpers
 export const helperKeys = Object.keys(helpers) as HelperKey[]
-const order = ['depreciation', 'reserves', 'inventory', 'deferrals', 'provisions', 'advances', 'currency', 'receivables', 'interest', 'accountInterest', 'privateUse', 'ownGoods', 'entertainment', 'vat', 'deferredTax', 'taxes', 'appropriation'] as const
+const order = ['depreciation', 'reserves', 'inventory', 'deferrals', 'provisions', 'advances', 'currency', 'receivables', 'interest', 'accountInterest', 'privateUse', 'ownGoods', 'cashLimit', 'entertainment', 'vat', 'deferredTax', 'taxes', 'appropriation'] as const
 
 const helperOf = (key: HelperKey) => helpers[key] as unknown as Helper<unknown>
 
@@ -88,7 +89,9 @@ export function helperOverview(db: Db, client: Client, fy: FiscalYear): HelperSu
     if (key === 'receivables') return client.profitMethod === 'bilanz' ? [receivablesSummary(db, client, fy)] : []
     if (key === 'vat') return client.vatMethod === 'none' ? [] : [vatSummary(db, client, fy)]
     if (!helpers[key].applies(client)) return []
-    const { title, law, state, drafts, obsolete, missing } = helperView(db, client, fy, key)
+    const { title, law, state, steps, drafts, obsolete, missing } = helperView(db, client, fy, key)
+    // Only clients with such a payment see the line.
+    if (key === 'cashLimit' && state === 'none' && !steps.length) return []
     const open = drafts.filter((d) => d.state !== 'booked').length + obsolete.length
     const text = missing && open === 0 ? missing : state === 'none' ? 'nichts zu buchen' : state === 'booked' ? `${drafts.length} ${drafts.length === 1 ? 'Buchung' : 'Buchungen'}, ${formatEuro(sum(drafts.map((d) => Math.abs(d.amount))))}` : `${open} ${open === 1 ? 'Buchung' : 'Buchungen'} offen`
     return [{ key, title, law, state, text }]

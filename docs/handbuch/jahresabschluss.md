@@ -48,6 +48,7 @@ Größenklassen gibt es nur bei Kapitalgesellschaften, bei Personengesellschafte
 
 - Die Checkliste entsteht aus Rechtsform und Größe. Eigene Schritte des Vorjahres übernimmt sie.
 - Manche Schritte prüft das Programm selbst, zum Beispiel ob Eröffnung und Vorjahr zusammenpassen. Das Ergebnis ist ein Hinweis. Abhaken müssen Sie selbst.
+- Muss ein landwirtschaftlicher Betrieb ein Anbauverzeichnis führen, kommt dafür ein Schritt in die Liste, auch in eine schon begonnene. Er zeigt, welche Flächen noch fehlen.
 - Nach der ersten Fassung zeigt der Reiter „Änderungen“ jedes Konto, das sich seither bewegt hat.
 
 ### Häufige Fehler
@@ -97,6 +98,7 @@ Links steht die Liste der Helfer, rechts jeweils „Berechnung“ und „Buchung
 | Verzinsung von Verrechnungskonten | Konto und Zinssätze für Schulden und Guthaben. „Zinsstaffel“ öffnet den Nachweis als PDF |
 | Private Kfz-Nutzung | „Fahrzeug“ mit 1 % oder Fahrtenbuch |
 | Sachentnahmen | Gewerbezweig und Personen im Haushalt, bei Kindern das Geburtsdatum |
+| Barzahlungen über 10.000 € | Ob alles oder nur der Teil über der Grenze nicht abziehbar ist. Mehr unter [Kasse](kasse.md#barzahlungen-ueber-10-000) |
 | Nicht abzugsfähige Bewirtung | Nichts. 30 % werden umgebucht |
 | Unbezahlte Abschlagsrechnungen | Nichts. Berechnete, aber noch nicht bezahlte Anzahlungen fallen aus der Bilanz. Unter Offene Posten bleiben sie stehen |
 | Latente Steuern | Verluste und Umkehrjahr. Kleine Gesellschaften sind befreit |

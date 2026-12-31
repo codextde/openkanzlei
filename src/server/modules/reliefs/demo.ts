@@ -1,6 +1,7 @@
 import { addDays, endOfMonth, makeDate, today, year as yearOf } from '../../../core/dates.ts'
 import { isWorkday } from '../../../core/tax/deadlines.ts'
 import { emptyCertificate, emptyCertificateYear } from '../../../core/tax/reliefs/certificate.ts'
+import { drinkLaw } from '../../../core/tax/reliefs/drinks.ts'
 import { energyLaw } from '../../../core/tax/reliefs/energy.ts'
 import { segmentsOf } from '../../../core/tax/reliefs/research.ts'
 import type { Db } from '../../db.ts'
@@ -9,6 +10,7 @@ import { demoClient, demoEnd, demoYear, random } from '../../demo.ts'
 import { bookDuty, saveAnswers } from './duties.ts'
 import { reportDemo } from './demoReports.ts'
 import { saveCertificate } from './certificate.ts'
+import { saveDrink } from './drinks.ts'
 import { fileClaim, payClaim, saveFacts, saveFirm, savePeriod, saveUse } from './energy.ts'
 import { type PersonData, periodsOf, saveCost, saveHours, saveProject, wageProposals } from './research.ts'
 
@@ -99,6 +101,19 @@ function utilities(db: Db): void {
   }
 }
 
+/** A café that orders lemonade from Austria: the first quarter with the tax, and the last one in later years. */
+function drinks(db: Db): void {
+  const owner = demoClient(db, 'linde')
+  const y = Math.max(drinkLaw.from, demoYear())
+  db.insert('drinkTaxYears', { clientId: owner.id, year: y, buyerMonthly: 1 })
+  for (const [n, litres] of [420, 380, 510].entries()) {
+    const month = `${y}-0${n + 1}`
+    saveDrink(db, owner, { month, way: 'buyer', product: 'Almkräuter-Limonade', sugar: 7.8, litres })
+    saveDrink(db, owner, { month, way: 'buyer', product: 'Holundersirup, 1 zu 7 gemischt', sugar: 9.1, litres: litres / 10 })
+  }
+  saveDrink(db, owner, { month: `${y}-01`, way: 'buyer', product: 'Zitronenwasser ohne Süße', sugar: 1.2, litres: 240 })
+}
+
 function dutyChecks(db: Db): void {
   const y = demoYear()
   saveAnswers(db, demoClient(db, 'brandt'), y, { group: 'none', relatedAbroad: false, arrangement: false, foreign: 'none', platform: false, plastic: false, packaging: 'system', packGlass: 0, packPaper: 3.4, packOther: 1.1, ownersReported: true })
@@ -112,6 +127,7 @@ export function reliefDemo(db: Db): void {
     research(db)
     energy(db)
     utilities(db)
+    drinks(db)
     dutyChecks(db)
     reportDemo(db)
   })

@@ -77,7 +77,7 @@ function registers(db: Db, owner: Client, y: number): void {
   const quarters = (...pay: number[]) => pay.map((n) => ({ pay: euro(n), deals: Math.round(n / 95), fees: euro(n * 0.08), taxes: 0 }))
   const seller = (id: string, change: Partial<PlatformSeller>): PlatformSeller => ({ ...emptySeller(id), zip: '20357', city: 'Hamburg', ...change })
   write(db, owner, 'platform', y - 1, (d) => ({
-    operator: { ...d.operator, names: ['werkbank-nord.example'] },
+    ...d, operator: { ...d.operator, names: ['werkbank-nord.example'] },
     sellers: [
       seller('1004', { first: 'Pia', name: 'Lorenz', birthDate: '1988-07-19', tin: '65929970489', street: 'Schanzenstraße 40', deals: [{ ...emptyDeal('services'), quarters: quarters(2_140, 1_890, 2_460, 3_120) }] }),
       seller('1011', { kind: 'entity', name: 'Radwerk Altona GmbH', tin: '2246081508154', register: 'HRB 91827', street: 'Große Bergstraße 9', zip: '22767', deals: [{ ...emptyDeal('goods'), quarters: quarters(4_300, 6_150, 5_720, 7_980) }, { ...emptyDeal('transport'), quarters: quarters(0, 1_240, 1_610, 0) }] }),

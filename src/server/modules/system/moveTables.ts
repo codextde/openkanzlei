@@ -79,6 +79,7 @@ const lists: Partial<Record<Area, string>> = {
     cashCounts: id bookId date pieces total expected countedBy entryId createdAt
     cashClosings: id bookId date opening income expense balance countId hash closedAt
     cashReports: id bookId register number date source cases payments total documentId entryId cancelled createdAt
+    cashCleared: id cashEntryId entryId kind reason createdAt
     cashTemplates: id name direction account taxKey costCenter position
     cashTills: id kind serial maker software tseKind tseSerial tseCertificate place acquired retired reportedAt retiredReportedAt createdAt model version started tseStarted reason
     tillRegisters: id name serial brand model software
@@ -119,6 +120,8 @@ const lists: Partial<Record<Area, string>> = {
     estatePlans: id objectId year lines reserve decidedOn
     estateStatements: id objectId from to data sentOn result entryIds updatedAt
     farmAverages: fiscalYearId method manual
+    farmCrops: id fiscalYearId parcelId name place area crop extra sown harvested
+    farmCropYears: fiscalYearId relief
     farmGains: id date amount name
     farmHerds: id name animal boughtAs use active
     farmMoves: id herdId date kind count toHerdId
@@ -324,6 +327,9 @@ const lists: Partial<Record<Area, string>> = {
     energyPeriods: year relief period
     energyUse: id year month energy use quantity trip
     energyClaims: year relief part filedOn amount paidOn paid
+    drinkTaxYears: year small produced makerMonthly buyerMonthly
+    drinkTaxRows: id month way product sugar litres bought
+    drinkTaxFiled: month way filedOn amount
     intrastatLines: id month flow entryId partner doc data
     dutyAnswers: year data
     dutyQuantities: id kind month material kg

@@ -56,6 +56,18 @@ test('PStTG: vor Ablauf des Jahres gibt es keine Datei, eine falsche Liste ände
   expect((await read('Name;Ort\r\na;b')).status).toBe(400)
   expect((await report()).data.sellers).toHaveLength(2)
 })
+test('§ 1 Abs. 1 Nr. 2 PStTG: Drittstaaten erst ab 2027, das nächste Jahr übernimmt sie, frühere Meldungen bleiben lesbar', async () => {
+  const save = async (year: number, agreement: object) => { const r = await report(year); return w.call('reliefs.saveDutyReport', { ...c(), kind: 'platform', year, id: r.id, version: r.version, data: { ...r.data, agreement } }) }
+  const listed = { date: '2027-05-04', states: ['GB', 'CA'] }
+  await expect(save(2026, listed)).rejects.toThrow('ab 2027')
+  await expect(save(2098, { date: null, states: ['FR'] })).rejects.toThrow('gehört zur EU')
+  await save(2098, listed)
+  expect((await report(2099)).data).toMatchObject({ agreement: listed, sellers: [] })
+  const old = await report(2025)
+  const { agreement: _, ...before } = old.data
+  w.db.update('dutyReports', old.id, { data: JSON.stringify(before) })
+  expect((await report(2025)).data).toEqual({ ...before, agreement: { date: null, states: [] } })
+})
 test('Transparenzregister: Gesellschafter aus den Stammdaten, das Blatt nennt nur die Berechtigten', async () => {
   const base = { firstName: null, role: 'shareholder' as const, person: 'natural' as const, manager: false, numerator: 1, denominator: 1, nominal: null, advance: 0, interest: 0, capitalAccount: null, privateAccounts: [], loanAccount: null, taxNumber: null, taxId: null, street: null, zip: null, city: null, since: null, until: null }
   saveShareholder(w.db, firm, { ...base, firstName: 'Ada', name: 'Muster', numerator: 3, denominator: 5, manager: true, city: 'Kiel' })

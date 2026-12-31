@@ -4,6 +4,7 @@ import { readAnyDate, readMoney } from '../../exchange/csvTable.ts'
 import { isTaxId } from '../../hr/numbers.ts'
 import { type Cents, sum } from '../../money.ts'
 import { el, xml, type XmlNode } from '../../xml.ts'
+import names from '../deductions/states.json'
 import { badText, wholeEuro } from './xmlRules.ts'
 
 /** § 5 Abs. 1 PStTG, in the order of the schema. */
@@ -68,21 +69,25 @@ export interface PlatformOperator extends Address {
 export interface Platform {
   operator: PlatformOperator
   sellers: PlatformSeller[]
+  /** § 1 Abs. 1 Nr. 2 PStTG: states outside the EU that count since 2027, and the day of the notice that names them. */
+  agreement: { date: IsoDate | null; states: string[] }
 }
+/** First period with sellers in such states (§ 29 PStTG). */
+export const agreementFrom = 2027
 const noQuarters = (): PlatformQuarter[] => Array.from({ length: 4 }, () => ({ pay: 0, deals: 0, fees: 0, taxes: 0 }))
 export const emptyDeal = (activity: PlatformActivity): PlatformDeal => ({ activity, quarters: noQuarters(), property: activity === 'property' ? { street: '', zip: '', city: '', country: 'DE', register: '', kind: '', other: '', days: null } : null })
 export const emptySeller = (id: string): PlatformSeller => ({ id, kind: 'person', first: '', name: '', birthDate: null, birthPlace: '', birthState: '', tin: '', tinState: 'DE', vatId: '', register: '', street: '', zip: '', city: '', country: 'DE', branches: [], exempt: '', deals: [] })
-export const emptyPlatform = (): Platform => ({ operator: { name: '', taxNumber: '', street: '', zip: '', city: '', names: [], nexus: 'RPONEX1' }, sellers: [] })
+export const emptyPlatform = (): Platform => ({ operator: { name: '', taxNumber: '', street: '', zip: '', city: '', names: [], nexus: 'RPONEX1' }, sellers: [], agreement: { date: null, states: [] } })
 
 export const payOf = (deals: PlatformDeal[]): Cents => sum(deals.flatMap((d) => d.quarters.map((q) => q.pay)))
 export const dealsOf = (deals: PlatformDeal[]): number => deals.flatMap((d) => d.quarters).reduce((n, q) => n + q.deals, 0)
 export const sellerName = (s: PlatformSeller): string => [s.first, s.name].filter(Boolean).join(' ') || `Anbieter ${s.id}`
-const inEu = (code: string) => code === 'DE' || euCountries.includes(code)
+export const inEu = (code: string): boolean => code === 'DE' || euCountries.includes(code)
 /** States a seller counts as resident in: address, tax number, permanent establishments (§ 4 Abs. 6 PStTG). */
 const homes = (s: PlatformSeller) => [...new Set([s.country, s.tin ? s.tinState : '', ...s.branches].filter(Boolean))].sort()
 
-/** What of a seller goes into the report, or why nothing does (§ 4 Abs. 4 to 6 PStTG). */
-export function reportable(s: PlatformSeller): { deals: PlatformDeal[]; reason: string | null } {
+/** What of a seller goes into the report, or why nothing does (§ 4 Abs. 4 to 6 PStTG). `agreed`: states with an agreement. */
+export function reportable(s: PlatformSeller, agreed: string[] = []): { deals: PlatformDeal[]; reason: string | null } {
   if (s.kind === 'entity' && s.exempt) return { deals: [], reason: exemptions[s.exempt] }
   const active = s.deals.filter((d) => d.quarters.some((q) => q.pay || q.deals))
   if (!active.length) return { deals: [], reason: 'Keine Tätigkeit im Jahr' }
@@ -90,10 +95,12 @@ export function reportable(s: PlatformSeller): { deals: PlatformDeal[]; reason: 
   const small = dealsOf(goods) < 30 && payOf(goods) < 200_000
   const deals = active.filter((d) => (d.activity === 'goods' ? !small : d.activity !== 'property' || s.kind === 'person' || dealsOf([d]) <= 2_000))
   if (!deals.length) return { deals: [], reason: goods.length ? 'Weniger als 30 Verkäufe und unter 2.000 €' : 'Mehr als 2.000 Vermietungen je Unterkunft' }
-  if (![...homes(s), ...deals.map((d) => d.property?.country ?? '')].some(inEu)) return { deals: [], reason: 'Nicht in der EU ansässig und keine Immobilie dort' }
+  if (![...homes(s), ...deals.map((d) => d.property?.country ?? '')].some((code) => inEu(code) || agreed.includes(code))) return { deals: [], reason: agreed.length ? 'Weder in der EU noch in einem Staat mit Abkommen ansässig, und keine Immobilie dort' : 'Nicht in der EU ansässig und keine Immobilie dort' }
   return { deals, reason: null }
 }
-const reportedOf = (p: Platform): PlatformSeller[] => p.sellers.flatMap((s) => { const { deals } = reportable(s); return deals.length ? [{ ...s, deals }] : [] })
+/** Permanent establishments are named only in the EU and in states with an agreement (§ 14 Abs. 3 Nr. 6 PStTG). */
+const named = (s: PlatformSeller, p: Platform): PlatformSeller => ({ ...s, branches: s.branches.filter((code) => inEu(code) || p.agreement.states.includes(code)) })
+const reportedOf = (p: Platform): PlatformSeller[] => p.sellers.flatMap((x) => { const s = named(x, p); const { deals } = reportable(s, p.agreement.states); return deals.length ? [{ ...s, deals }] : [] })
 
 function tinProblem(s: PlatformSeller): string | null {
   if (!s.tin) return s.kind === 'entity' ? 'Steuernummer' : s.birthPlace && s.birthState ? null : 'Steuer-ID oder, wenn es keine gibt, Geburtsort und Geburtsstaat'
@@ -102,8 +109,8 @@ function tinProblem(s: PlatformSeller): string | null {
   return isTaxId(s.tin) ? null : s.kind === 'person' ? 'Steuer-ID mit elf Ziffern, die Prüfziffer stimmt nicht' : 'Steuernummer im Bundesschema mit 13 Ziffern'
 }
 /** Missing data of one seller, checked only when he is reported. */
-export function sellerProblems(s: PlatformSeller): string[] {
-  const { deals } = reportable(s)
+export function sellerProblems(s: PlatformSeller, agreed: string[] = []): string[] {
+  const { deals } = reportable(s, agreed)
   if (!deals.length) return []
   const out: (string | false | null)[] = [
     !s.name && 'Name', s.kind === 'person' && !s.first && 'Vorname', !s.city && 'Ort', !s.country && 'Land', tinProblem(s),
@@ -120,7 +127,8 @@ export function platformProblems(p: Platform): string[] {
   if (!/^\d{13}$/.test(o.taxNumber)) out.push('Steuernummer des Plattformbetreibers im Bundesschema mit 13 Ziffern')
   if (!o.city) out.push('Ort des Plattformbetreibers')
   if (!o.names.length) out.push('Name der Plattform')
-  for (const s of p.sellers) { const missing = sellerProblems(s); if (missing.length) out.push(`${sellerName(s)} (${s.id}): ${missing.join(', ')}`) }
+  if (p.agreement.states.length && !p.agreement.date) out.push('Tag der Bekanntmachung der Drittstaaten')
+  for (const s of p.sellers) { const missing = sellerProblems(s, p.agreement.states); if (missing.length) out.push(`${sellerName(s)} (${s.id}): ${missing.join(', ')}`) }
   return [...out, ...badText([o.name, o.street, o.city, ...o.names, ...reportedOf(p).flatMap((s) => [s.name, s.first, s.street, s.city, s.birthPlace, s.register, ...s.deals.flatMap((d) => [d.property?.street, d.property?.city, d.property?.other, d.property?.register])])])]
 }
 
@@ -135,11 +143,13 @@ type Indic = 'OECD0' | 'OECD1' | 'OECD2' | 'OECD3'
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
 /** What the next file would hold. New data and corrections must not stand in one file (handbook 1.8 no. 3.5.1), corrections go first. */
-function plan(p: Platform, before: PlatformSent | null) {
+function plan(p: Platform, before: PlatformSent | null, year: number) {
   const now = reportedOf(p)
   if (!before?.refs.operator) return now.length ? { kind: 'first' as const, operator: 'OECD1' as Indic, sellers: now.map((s) => ({ s, indic: 'OECD1' as Indic })) } : null
+  // Files from before 2027 may name permanent establishments that nobody has to report; that needs no correction.
+  const known = year >= agreementFrom ? before.sellers : before.sellers.map((s) => named(s, p))
   // A change of residence cannot be corrected: the seller is deleted and reported anew.
-  const changes = before.sellers.flatMap((old): { s: PlatformSeller; indic: Indic }[] => {
+  const changes = known.flatMap((old): { s: PlatformSeller; indic: Indic }[] => {
     const s = now.find((x) => x.id === old.id)
     if (!s || !same(homes(s), homes(old)) || s.kind !== old.kind || !same(states(s), states(old))) return [{ s: old, indic: 'OECD3' }]
     return same(s, old) ? [] : [{ s, indic: 'OECD2' }]
@@ -152,11 +162,11 @@ function plan(p: Platform, before: PlatformSent | null) {
   return fresh.length ? { kind: 'more' as const, operator: 'OECD0' as Indic, sellers: fresh.map((s) => ({ s, indic: 'OECD1' as Indic })) } : null
 }
 const states = (s: PlatformSeller) => [...new Set(s.deals.flatMap((d) => (d.property ? [d.property.country] : [])))].sort()
-export const nextPlatformFile = (p: Platform, before: PlatformSent | null): PlatformFileKind | null => plan(p, before)?.kind ?? null
+export const nextPlatformFile = (p: Platform, before: PlatformSent | null, year: number): PlatformFileKind | null => plan(p, before, year)?.kind ?? null
 
 /** File for the upload in the portal of the BZSt: DPI-XML 1.0 without the header of the bulk interface. */
 export function platformFile(p: Platform, year: number, before: PlatformSent | null, now: string, uuid: () => string): { xml: string; kind: PlatformFileKind; sent: PlatformSent } | null {
-  const next = plan(p, before)
+  const next = plan(p, before, year)
   if (!next) return null
   const refs: Record<string, string> = { ...before?.refs }
   const spec = (key: string, indic: Indic) => {
@@ -232,7 +242,7 @@ export function readSellers(rows: string[][]): PlatformSeller[] {
     const s = out.get(id) ?? out.set(id, {
       ...emptySeller(id), kind: /firma|entity|gesellschaft|rechtstr|gmbh/i.test(cell('Art')) ? 'entity' : 'person', first: cell('Vorname'), name: cell('Name'), birthDate: born ? (readAnyDate(born) ?? stop(`„${born}“ ist kein Datum.`)) : null, birthPlace: cell('Geburtsort'), birthState: land('Geburtsstaat', ''),
       tin: state === 'DE' ? taxId.replace(/[\s/.]/g, '') : taxId, tinState: state, vatId: cell('USt-IdNr.').replace(/\s/g, ''), register: cell('Registernummer'), street: cell('Straße'), zip: cell('PLZ'), city: cell('Ort'), country,
-      branches: cell('Betriebsstätten').toUpperCase().split(/[\s,;/]+/).filter((c) => inEu(c)), exempt: /staat/i.test(cell('Freigestellt')) ? 'state' : /b(ö|oe)rse/i.test(cell('Freigestellt')) ? 'listed' : '',
+      branches: cell('Betriebsstätten').toUpperCase().split(/[\s,;/]+/).filter((c) => c in names), exempt: /staat/i.test(cell('Freigestellt')) ? 'state' : /b(ö|oe)rse/i.test(cell('Freigestellt')) ? 'listed' : '',
     }).get(id)!
     const what = cell('Tätigkeit')
     if (!what) return

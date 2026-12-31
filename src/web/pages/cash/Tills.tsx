@@ -5,6 +5,7 @@ import { formatDate, today } from '~/core/dates.ts'
 import { api, fileUrl } from '../../api.ts'
 import { useCan, useClient } from '../../context.tsx'
 import { Badge, Button, Callout, Card, DateInput, Empty, Field, Fields, Form, Select, Sheet, Table, TextInput } from '../../kit/index.ts'
+import { DutyNotice } from './Duty.tsx'
 import type { Till } from './shared.ts'
 
 type TillForm = Omit<Till, 'id' | 'due' | 'gaps'>
@@ -19,6 +20,7 @@ export function Tills() {
   const due = data?.filter((t) => t.due) ?? []
   return (
     <>
+      <DutyNotice full />
       {due.length > 0 && <Callout tone={due.some((t) => t.due! < today()) ? 'bad' : 'warn'} title={`${due.length === 1 ? 'Ein Kassensystem ist' : `${due.length} Kassensysteme sind`} dem Finanzamt zu melden, spätestens am ${formatDate(due.map((t) => t.due!).sort()[0])}`} actions={<Button size="sm" icon={ExternalLink} href="https://www.elster.de">Mein ELSTER</Button>}>
         <p>Die Mitteilung geben Sie in Mein ELSTER ab. Das Blatt „Angaben für die Mitteilung“ enthält alles in der Reihenfolge des Formulars. Tragen Sie danach hier das Datum ein.</p>
         {due.filter((t) => t.gaps.length > 0).map((t) => <p key={t.id} className="mt-1">Vorher klären bei {t.serial}: {t.gaps.join('; ')}.</p>)}

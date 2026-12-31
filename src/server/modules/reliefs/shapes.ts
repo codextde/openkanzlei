@@ -8,7 +8,7 @@ import { type Matrix, methods, subjects } from '../../../core/tax/reliefs/matrix
 import { accountBases, excludedForms, filingRoles, type Globe, recalculationLaws, unitForms, unitKinds } from '../../../core/tax/reliefs/globe.ts'
 import { globeItems } from '../../../core/tax/reliefs/globeItems.ts'
 import { headReasons, type MinimumTax } from '../../../core/tax/reliefs/minimumTax.ts'
-import { exemptions, nexusReasons, type Platform, platformActivities, propertyKinds } from '../../../core/tax/reliefs/platform.ts'
+import { exemptions, inEu, nexusReasons, type Platform, platformActivities, propertyKinds } from '../../../core/tax/reliefs/platform.ts'
 import { zCents, zDate } from '../../module.ts'
 
 const keys = <K extends string>(map: Record<K, unknown>) => Object.keys(map) as [K, ...K[]]
@@ -88,6 +88,8 @@ export const zPlatform = z.object({
       property: z.object({ ...address, country: state, register: text, kind: z.enum(['', ...keys(propertyKinds)]), other: text, days: z.number().int().min(0).max(9_999).nullable() }).nullable(),
     })).max(500),
   })).max(20_000),
+  // Reports before 2027 were written without it.
+  agreement: z.object({ date: day, states: z.array(state.refine((code) => !inEu(code), 'Dieser Staat gehört zur EU')).max(250) }).default({ date: null, states: [] }),
 }).refine((p) => new Set(p.sellers.map((s) => s.id)).size === p.sellers.length, { path: ['sellers'], message: 'Eine Anbieternummer kommt zweimal vor' }) satisfies z.ZodType<Platform>
 
 export const zForeign = z.object({

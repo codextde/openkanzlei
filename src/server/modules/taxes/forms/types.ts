@@ -12,6 +12,18 @@ export interface Item {
 /** Everything entered, by group ("couple", "job:A"). */
 export type Data = Record<string, Item[]>
 
+/** An entry with its list and what stands in it. */
+export interface Linked {
+  group: string
+  values: Values
+}
+/** What belongs together with an entry: others that point to it, and the one it points to. */
+export interface Around {
+  from: Linked[]
+  to: Linked | null
+}
+const nothingAround: Around = { from: [], to: null }
+
 export type FieldType = 'money' | 'text' | 'date' | 'number' | 'select' | 'switch' | 'client' | 'entry'
 export interface Field {
   id: string
@@ -21,8 +33,10 @@ export interface Field {
   form?: string
   hint?: string
   options?: Record<string, string>
-  /** For 'entry': the list whose entries can be chosen. */
-  from?: string
+  /** For 'entry': the list whose entries can be chosen. Several lists: the value is "list/entry". */
+  from?: string | string[]
+  /** Several lists: without a choice the only entry that fits is meant. */
+  sole?: (to: Linked) => boolean
   /** Money that stays the same over the years, such as the cost of a building. */
   keep?: boolean
   /** Text, date or choice that belongs to one year only. */
@@ -33,7 +47,7 @@ export interface Field {
   books?: boolean
   /** Line of the printed form, where the form itself says it; two for the first and the second person. */
   line?: string | readonly [string, string] | ((values: Values) => string)
-  when?: (values: Values) => boolean
+  when?: (values: Values, around: Around) => boolean
 }
 export interface Group {
   id: string
@@ -46,8 +60,10 @@ export interface Group {
   name?: string
   /** Annex of the official return, or the one for this entry. */
   form: string
-  formOf?: (values: Values) => string
+  formOf?: (values: Values, around: Around) => string
   hint?: string
+  /** First year the law knows it. */
+  since?: number
   fields: Field[]
 }
 export interface Topic {
@@ -75,7 +91,7 @@ export const number = (id: string, label: string, extra: Partial<Field> = {}): F
 export const toggle = (id: string, label: string, extra: Partial<Field> = {}): Field => ({ id, label, type: 'switch', ...extra })
 export const select = (id: string, label: string, options: Record<string, string>, extra: Partial<Field> = {}): Field => ({ id, label, type: 'select', options, ...extra })
 
-export const annexOf = (group: Group, field: Field, values: Values): string => field.form ?? group.formOf?.(values) ?? group.form
+export const annexOf = (group: Group, field: Field, values: Values, around = nothingAround): string => field.form ?? group.formOf?.(values, around) ?? group.form
 
 /** Single groups have exactly one entry with this id. */
 export const only = '1'
@@ -103,6 +119,7 @@ export function withAutomatic(data: Data, today: Record<string, string[]>): Data
 }
 
 export const allGroups = (form: FormDef): Group[] => form.topics.flatMap((t) => t.groups)
+export const inYear = (group: Group, year: number): boolean => !group.since || year >= group.since
 export const findGroup = (form: FormDef, id: string): Group | undefined => allGroups(form).find((g) => g.id === id)
 
 export interface Suggestion {
@@ -123,15 +140,47 @@ export const effective = (data: Data, suggestions: Suggestions, path: string): V
 }
 
 type Lookup = (path: string) => Value
+/** Everything a field of type 'entry' can point to; lists of a person are those of the same person. */
+export const linkChoices = (form: FormDef, field: Field, data: Data, person: Person | null): string[] =>
+  [field.from!].flat().flatMap((id) => (data[groupKey(findGroup(form, id)!, person)] ?? []).map((i) => (Array.isArray(field.from) ? `${id}/${i.id}` : i.id)))
+const valuesIn = (group: Group, key: string, item: string, get: Lookup): Values => Object.fromEntries(group.fields.map((f) => [f.id, get(pathOf(key, item, f.id))]))
+/** The entry a field of type 'entry' means, always as "list/entry"; null when there is none (any more). */
+export function linkOf(form: FormDef, field: Field, value: Value | undefined, data: Data, person: Person | null, get: Lookup): string | null {
+  const choices = linkChoices(form, field, data, person).map((c) => (Array.isArray(field.from) ? c : `${field.from}/${c}`))
+  if (!isEmpty(value)) return choices.find((c) => c === (Array.isArray(field.from) ? value : `${field.from}/${value}`)) ?? null
+  const fit = field.sole ? choices.filter((c) => field.sole!(linked(form, c, person, get))) : []
+  return fit.length === 1 ? fit[0]! : null
+}
+function linked(form: FormDef, link: string, person: Person | null, get: Lookup): Linked {
+  const [id, item] = link.split('/') as [string, string]
+  const group = findGroup(form, id)!
+  return { group: id, values: valuesIn(group, groupKey(group, person), item, get) }
+}
+export function aroundOf(form: FormDef, data: Data, year: number, key: string, item: string, get: Lookup): Around {
+  const { group: id, person } = splitPath(`${key}/${item}/`)
+  const link = (group: Group, field: Field, at: string) => linkOf(form, field, get(pathOf(groupKey(group, person), at, field.id)), data, person, get)
+  const own = findGroup(form, id)
+  const pointer = own?.fields.find((f) => f.type === 'entry')
+  const to = own && pointer && link(own, pointer, item)
+  return {
+    to: to ? linked(form, to, person, get) : null,
+    from: allGroups(form).filter((g) => inYear(g, year)).flatMap((g) => {
+      const field = g.fields.find((f) => f.type === 'entry' && [f.from!].flat().includes(id))
+      return field ? (data[groupKey(g, person)] ?? []).filter((i) => link(g, field, i.id) === `${id}/${item}`).map((i) => ({ group: g.id, values: valuesIn(g, groupKey(g, person), i.id, get) })) : []
+    }),
+  }
+}
 /** Name of the entry a field of type 'entry' points to. */
-export function linkedName(form: FormDef, field: Field, value: Value | undefined, get: Lookup): string {
-  const from = findGroup(form, field.from!)
-  return from?.name && !isEmpty(value) ? String(get(pathOf(from.id, String(value), from.name)) ?? '') : ''
+export function linkedName(form: FormDef, field: Field, value: Value | undefined, get: Lookup, person: Person | null = null): string {
+  if (isEmpty(value)) return ''
+  const [id, item] = Array.isArray(field.from) ? String(value).split('/') : [field.from!, String(value)]
+  const from = findGroup(form, id!)
+  return from?.name ? String(get(pathOf(groupKey(from, person), item!, from.name)) ?? '') : ''
 }
 /** What people call an entry of a list; one that belongs to a person starts with the name. */
 export function entryTitle(form: FormDef, group: Group, key: string, item: string, get: Lookup): string {
   const link = group.fields.find((f) => f.type === 'entry')
-  const who = link && linkedName(form, link, get(pathOf(key, item, link.id)), get)
+  const who = link && linkedName(form, link, get(pathOf(key, item, link.id)), get, splitPath(pathOf(key, item, '')).person)
   const own = group.name && group.name !== link?.id ? String(get(pathOf(key, item, group.name)) ?? '') : ''
   return [who, own].filter(Boolean).join(': ') || group.list || group.title
 }

@@ -14,13 +14,15 @@ import { cardMoves, settleCards } from './cards.ts'
 import { brokenDay, closeDays, compareLedger, countsOf, saveCount, transfer, transferDue } from './closing.ts'
 import { demo } from './demo.ts'
 import { checkPending } from './devices.ts'
+import { dutyApi, dutyCsv } from './dutyApi.ts'
 import { assign, entriesWhere, getEntry, removeEntry, reverseEntry, saveEntry, zEntry, zSplit } from './entries.ts'
 import { previewUpload, runImport } from './import.ts'
+import { limitApi } from './limitApi.ts'
 import { cashCsv, cashPdf, closingsOf, linesOf } from './output.ts'
 import { checkFiles } from './revocation.ts'
 import { saveRoot } from './roots.ts'
 import { type Assigned, gapsOf, reportsOf, saveReport, zAssigned, zReport } from './reports.ts'
-import { archiveSchema, cashSchema, noticeSchema, trustSchema } from './schema.ts'
+import { archiveSchema, cashSchema, clearedSchema, noticeSchema, trustSchema } from './schema.ts'
 import { listTills, saveTill, tillsPdf, zTill } from './tills.ts'
 import { type ImportFile, readUpload } from './upload.ts'
 
@@ -62,11 +64,13 @@ async function importFiles(c: RouteCtx, owner: Client, book: Book | null): Promi
 }
 
 export default defineModule({
-  migrations: [cashSchema, archiveSchema, noticeSchema, trustSchema],
+  migrations: [cashSchema, archiveSchema, noticeSchema, trustSchema, clearedSchema],
   // Goes on with signatures after a restart.
   jobs: [{ name: 'cash.signatures', every: 1, run: (db) => checkPending(db) }],
   api: {
     ...archiveApi,
+    ...limitApi,
+    ...dutyApi,
     books: client('bank:read', {}, (c) =>
       listBooks(c.db, c.clientId).map((book) => {
         const last = lastClosing(c.db, book)
@@ -189,6 +193,8 @@ export default defineModule({
     }),
   },
   routes: {
+    /** Clients of the firm that need an electronic till. */
+    'GET /cash/duty.csv': (c) => dutyCsv(c),
     'GET /cash/:clientId/:bookId/pdf': async (c) => {
       const { owner, book } = cashRoute(c, 'bank:read')
       const [from, to] = [dateParam(c, 'from'), dateParam(c, 'to')]

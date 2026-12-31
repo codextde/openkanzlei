@@ -84,3 +84,24 @@ export const creditLimits = (db: Db, clientId: number): Map<string, { limit: num
 /** null: no limit. */
 export const setCreditLimit = (db: Db, clientId: number, account: string, limit: number | null): void =>
   void db.run('INSERT INTO opPartners (clientId, account, creditLimit) VALUES (?, ?, ?) ON CONFLICT DO UPDATE SET creditLimit = excluded.creditLimit', [clientId, account, limit])
+
+export interface SettledItem {
+  /** The payment. */
+  entryId: number
+  itemId: number
+  /** Invoice behind it; for a balance carried forward the one of the year before, null when that is not known. */
+  invoiceId: number | null
+  /** What this payment settled, and the whole invoice. */
+  amount: number
+  gross: number
+}
+/** Invoices that payments settle today. */
+export function settledItems(db: Db, clientId: number, entryIds: number[]): SettledItem[] {
+  return db.all<SettledItem>(
+    `SELECT p.entryId, i.id AS itemId, m.amount, COALESCE(ABS(b.amount), ABS(i.amount)) AS gross, CASE i.type WHEN 'opening' THEN b.entryId ELSE i.entryId END AS invoiceId
+     FROM opItems p JOIN opMatches m ON (m.debitId = p.id OR m.creditId = p.id) AND m.until IS NULL JOIN opItems i ON i.id = CASE WHEN m.debitId = p.id THEN m.creditId ELSE m.debitId END
+       LEFT JOIN opItems b ON b.id = (SELECT MAX(o.id) FROM opItems o WHERE i.type = 'opening' AND o.clientId = i.clientId AND o.account = i.account AND o.docKey = i.docKey AND o.type = 'invoice' AND o.state = 'carried')
+     WHERE p.clientId = ? AND p.entryId IN (SELECT value FROM json_each(?)) ORDER BY m.id`,
+    [clientId, JSON.stringify(entryIds)],
+  )
+}

@@ -1,4 +1,6 @@
 import { missingNumbers } from '../../../core/cash/export.ts'
+import { cashLimit, limitLaw, moneyMoves } from '../../../core/cash/limit.ts'
+import { formatDate } from '../../../core/dates.ts'
 import { formatEuro } from '../../../core/money.ts'
 import type { Db } from '../../db.ts'
 import { json } from '../../db.ts'
@@ -18,6 +20,7 @@ export const tillChecks = {
   duration: 'Lange zwischen Beginn und Ende',
   tseFailures: 'Belege ohne Signatur',
   tseCompare: 'Belege und TSE weichen ab',
+  cashLimit: 'Bar über 10.000 €',
 } as const
 export type TillCheck = keyof typeof tillChecks
 
@@ -193,6 +196,7 @@ export function runTillChecks(db: Db, clientId: number, options: CheckOptions = 
   const outside = hours ? "NOT CAST(substr(r.start, 12, 2) AS INTEGER) BETWEEN $first AND $last - 1" : 'CAST(substr(r.start, 12, 2) AS INTEGER) IN (SELECT value FROM json_each($rare))'
   const failures = tseFailures(s)
   const compare = tseCompare(s)
+  const overLimit = receipts(s, "r.type = 'Beleg' AND r.void = 0 AND r.cash > $limit AND c.date >= $since AND NOT EXISTS (SELECT 1 FROM tillLines l WHERE l.receiptId = r.id AND l.type IN (SELECT value FROM json_each($moves)))", "'Bar bezahlt'", { amountOf: 'r.cash', limit: cashLimit.amount, since: cashLimit.from, moves: JSON.stringify(moneyMoves) })
   return [
     result('receiptGaps', 'bad', 'Innerhalb eines Abschlusses müssen die Belegnummern aufeinander folgen. Beginnt die Zählung mit einem neuen Abschluss von vorn, ist das erlaubt.', receiptGaps(s, closings)),
     result('closingGaps', 'bad', 'Die Abschlüsse einer Kasse sind fortlaufend nummeriert.', closingGaps(s, closings)),
@@ -207,5 +211,6 @@ export function runTillChecks(db: Db, clientId: number, options: CheckOptions = 
     result('duration', 'warn', `Mehr als ${minutes} Minuten zwischen Beginn und Ende. In der Gastronomie sind offene Tische normal.`, receipts(s, `r.start <> '' AND r."end" <> '' AND ${duration} > $minutes`, `CAST(ROUND(${duration}) AS INTEGER) || ' Minuten'`, { minutes })),
     { ...result('tseFailures', 'bad', failures.bare.length ? `${failures.bare.length === 1 ? 'Kasse' : 'Kassen'} ${failures.bare.join(', ')}: Kein Beleg nennt eine TSE. Elektronische Kassen brauchen eine (§ 146a AO).` : 'Belege ohne Transaktion der TSE oder mit einer Fehlermeldung.', failures), ...(failures.bare.length && !failures.count ? { tone: 'bad' as const, count: failures.bare.length, amount: null } : {}) },
     ...(compare.units ? [result('tseCompare', 'bad', 'Zu jeder Transaktion der TSE gehört ein Beleg mit gleicher Art und gleichem Betrag, und umgekehrt.', compare)] : []),
+    ...(overLimit.count ? [result('cashLimit', 'bad', `Seit dem ${formatDate(cashLimit.from)} dürfen Betriebe höchstens ${formatEuro(cashLimit.amount)} in bar annehmen, auch in Teilbeträgen (${limitLaw}).`, overLimit)] : []),
   ]
 }

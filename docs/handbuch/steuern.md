@@ -142,6 +142,7 @@ Seltene Anlagen erscheinen erst, wenn Sie sie brauchen. Öffnen Sie in der Einko
 | Grenzgänger | Arbeit | „Arbeitgeber jenseits der Grenze“ |
 | Weiter Arbeitsweg bei kleinem Einkommen | Arbeit | „Mobilitätsprämie“ |
 | Land- und Forstwirtschaft | Selbständigkeit | „Land- und Forstbetrieb“, „Sondernutzung“, „Wirtschaftsjahr mit Schadholz“ |
+| Kaufpreis, der vom späteren Erfolg abhängt, ab 2027 | Selbständigkeit | „Kaufpreisteil mit Bedingung“ |
 | Nicht entnommener Gewinn mit 28,25 % | Selbständigkeit | „Betrieb mit Antrag nach § 34a EStG“ |
 | Schwankende Gewinne in der Landwirtschaft | Selbständigkeit | „Durchschnitt über drei Jahre“ |
 | Untervermietung, unbebautes Land, Rechte | Vermietung | „Weitere Vermietung“ |
@@ -149,18 +150,43 @@ Seltene Anlagen erscheinen erst, wenn Sie sie brauchen. Öffnen Sie in der Einko
 | Kapitalerträge aus Beteiligungen | Kapital | „Gemeinschaft“ |
 | Riester-Rente und Betriebsrente | Rente | „Leistung“, „Wohnförderkonto“ |
 | Rente aus dem Ausland | Rente | „Ausländische Rente“ |
+| Geld für die Aufgabe eines Nießbrauchs, ab 2027 | Verkäufe und Sonstiges | „Aufgegebener Nießbrauch“ |
 | Selbst bewohntes Baudenkmal | Handwerker und Haushalt | „Baumaßnahme“ |
 | Im Ausland gezahlte Steuer | Ausland, Verluste, Vorauszahlungen | „Staat“ |
 | Verluste außerhalb von EU und EWR | Ausland, Verluste, Vorauszahlungen | „Staat und Art der Einkünfte“ |
 | Auftritte, Lizenzen, Aufsichtsrat bei Wohnsitz im Ausland | Ausland, Verluste, Vorauszahlungen | „Vergütung“ |
 
 - **Nicht entnommener Gewinn:** Die Zahlen kommen aus der Bilanz, wenn der Betrieb hier Mandant ist. Die „Berechnung“ nennt den höchsten möglichen Betrag. Was später nachzuversteuern ist, geht in das nächste Jahr. Vergleichen Sie es mit der Feststellung des Finanzamts.
+- **Kaufpreis mit Bedingung:** Bei Verkäufen ab 2027 gehört jeder Teil in das Jahr des Verkaufs, auch wenn die Bedingung Jahre später eintritt (§ 16 Abs. 2 Satz 4, § 17 Abs. 2 Satz 7 EStG). Tragen Sie ihn gleich ein, ohne Tag. Er zählt dann noch nicht, und spätere Erklärungen erinnern daran. Tritt die Bedingung ein, wählen Sie in der Erklärung des Verkaufsjahres „Berichtigen“ und ergänzen Tag und Betrag. In der amtlichen Zeile steht der ganze Gewinn, bei einer Praxis in Anlage S. War der Verkauf zum Buchwert, wählen Sie Freibetrag und Steuersatz trotzdem beim Betrieb. Bei Verkäufen bis 2026 zählt ein solcher Teil erst, wenn er gezahlt wird.
+- **Verkauf mit Anteilen oder Fonds:** Nennen Sie beim Betrieb den steuerpflichtigen Gewinn daraus. Dafür gibt es keinen ermäßigten Satz, bei Fonds ab 2027.
+- **Nießbrauch aufgegeben:** Zahlungen ab 2027 sind steuerpflichtig, soweit der Zahler sie später abziehen kann (§ 22 Nr. 6 EStG). Es zählt das Jahr, in dem das Geld kommt. War es eine private vermietete Immobilie, gehört das Geld zur Vermietung. Der Hinweis nennt die Ausnahme für ältere Verträge.
 - **Durchschnitt über drei Jahre:** Den Antrag gibt es nur mit der Erklärung für 2025. Die Zahlen für 2023 nehmen Sie aus dem Steuerbescheid.
 - **Verluste außerhalb von EU und EWR** zählen nur gegen Gewinne derselben Art aus demselben Staat. Den Rest führt das Programm je Staat und Art weiter.
 
 Eine Ferienwohnung legen Sie im Thema Vermietung als „Objekt“ an. Wählen Sie dort bei „Nutzung“ „Ferienwohnung“.
 
 Für manche dieser Vordrucke fehlen dem Programm Zeilen und Kennzahlen des Jahres. Das steht dann über dem Formular. Ordnen Sie die Werte in Mein ELSTER nach der Bezeichnung zu.
+
+## Kinder und Angehörige im Ausland
+
+Wählen Sie beim Kind im Thema „Familie“ oder bei „Unterhalt an Angehörige“ unter „Lebt in“ den Staat. Das Programm kürzt dann nach der Ländergruppe, die das Finanzministerium für das Jahr nennt. Bei 2026 und 2027 ist das das Schreiben vom 23.11.2026. Der Hinweis rechts nennt den Anteil.
+
+| Betrag | EU und EWR | Schweiz | Andere Staaten |
+|---|---|---|---|
+| Kinderfreibetrag, Ausbildungsfreibetrag | Ganz | Ganz | Gekürzt |
+| Höchstbetrag für Kinderbetreuung und für Unterhalt | Gekürzt | Ganz | Gekürzt |
+| Deutsches Kindergeld, das verrechnet wird | Ja | Ja, außer Sie tragen einen anderen Betrag ein | Nein, nur die Familienleistung, die Sie eintragen |
+| Pauschbetrag eines Kindes mit Behinderung | Nur auf Antrag des Kindes nach § 1 Abs. 3 EStG | Zählt nicht mit | Zählt nicht mit |
+
+„Gekürzt“ heißt: je nach Ländergruppe des Staats. Manche Staaten haben den vollen Betrag. Hat das Kind in Deutschland noch eine Wohnung, lassen Sie das Feld leer.
+
+- **Umzug im Jahr:** Tragen Sie das Kind nur einmal ein und füllen Sie „Monate dort“ aus. Der Freibetrag entsteht dann aus beiden Teilen, Kindergeld zählt nur für die übrigen Monate.
+- **Ehepartner im Ausland:** Wählen Sie bei „Veranlagung“ „Einzeln“ und dann „Ehepartner nicht unbeschränkt steuerpflichtig“. Der Freibetrag zählt dann ganz bei der ersten Person (§ 32 Abs. 6 Satz 3 Nr. 1 EStG).
+- **Alleinerziehende:** Der Entlastungsbetrag verlangt, dass das Kind zum Haushalt gehört. Der Hinweis fragt danach.
+
+Früher hat das Programm Kinderfreibeträge nie gekürzt. Prüfen Sie Erklärungen für 2024 bis 2026 mit einem Kind außerhalb von EU und EWR und tragen Sie den Staat nach.
+
+**Zwei Erklärungen eines Ehepaars.** Jeder bekommt die Hälfte der Kosten für Betreuung und Schulgeld und höchstens den halben Höchstbetrag. Früher hat das Programm den vollen Höchstbetrag zweimal angesetzt. Prüfen Sie Einzelveranlagungen mit mehr als 6.000 € Betreuung oder 16.666 € Schulgeld je Kind.
 
 ## Wohnsitz im Ausland oder Umzug erklären
 
@@ -170,7 +196,7 @@ Für manche dieser Vordrucke fehlen dem Programm Zeilen und Kennzahlen des Jahre
 4. Lesen Sie danach die „Hinweise“ rechts.
 
 - **„Umzug im Jahr“** gilt bei Zuzug oder Wegzug. Tragen Sie den Tag ein.
-- **„Ausland, auf Antrag“** besteuert wie im Inland (§ 1 Abs. 3 EStG). Dafür brauchen Sie die Bescheinigung der ausländischen Steuerbehörde. Sind zu viele Einkünfte im Ausland steuerpflichtig, rechnet das Programm beschränkt und meldet das.
+- **„Ausland, auf Antrag“** besteuert wie im Inland (§ 1 Abs. 3 EStG). Wählen Sie den „Wohnsitzstaat“, er bestimmt die Grenze. Ein Staat, der früher als Text eingetragen wurde, kürzt nichts; der Hinweis erinnert daran. Dafür brauchen Sie die Bescheinigung der ausländischen Steuerbehörde. Sind zu viele Einkünfte im Ausland steuerpflichtig, rechnet das Programm beschränkt und meldet das.
 - **„Ausland, beschränkt“** führt zum „Hauptvordruck ESt 1 C“. Kinder, Splittingtarif und außergewöhnliche Belastungen zählen dann nicht. Was das Programm weglässt, nennt es in den Hinweisen.
 
 Einkünfte mit Steuerabzug nach § 50a EStG tragen Sie unter „Vergütung“ ein. Meist ist die Steuer mit dem Abzug erledigt. Wer aus EU oder EWR kommt und dort wohnt, kann bei Auftritten, Sport und Aufsichtsrat „Veranlagung beantragen“.

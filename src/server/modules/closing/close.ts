@@ -12,6 +12,7 @@ import { ebilanzFiling } from './ebilanz.ts'
 import { partnerRecords } from './partnerEbilanz.ts'
 import { eurFiling } from './eur/filing.ts'
 import { isFiled } from '../elster/service.ts'
+import { cropDuty, cropsPage } from '../industry/farming/crops.ts'
 import { helperOverview } from './helpers/index.ts'
 import { carryDifferences, carryForward } from './service.ts'
 import { logClosing } from './store.ts'
@@ -58,6 +59,9 @@ export function closeChecks(db: Db, client: Client, fy: FiscalYear): CloseCheck[
   const next = fiscalYearAt(db, client.id, addDays(fy.end, 1))
   const off = next && !unopened(db, next) ? carryDifferences(db, client.id, fy.id) : []
   add('carry', 'Salden ins Folgejahr vorgetragen', next ? (off.length ? `${off.length} Konten sind im Folgejahr noch nicht auf dem Stand` : null) : null, !next ? 'Das Folgejahr wird beim Abschließen angelegt' : unopened(db, next) ? 'Die Salden werden beim Abschließen vorgetragen' : `Eröffnung ${next.name} stimmt überein`, 'block', 'abschluss/salden')
+
+  const crops = cropDuty(db, client, fy)
+  if (crops) add('crops', 'Anbauverzeichnis geführt', crops.problem, 'Alle Flächen haben ihre Fruchtart (§ 142 AO)', 'hint', cropsPage)
 
   const open = points(db, fy).filter((p) => p.status === 'open').length
   add('points', 'Offene Punkte geklärt', open ? `${open} ${open === 1 ? 'Punkt ist' : 'Punkte sind'} offen` : null, 'Kein offener Punkt', 'block', 'abschluss')

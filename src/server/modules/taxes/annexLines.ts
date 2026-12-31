@@ -1,3 +1,4 @@
+import { quartersOf } from '../../../core/tax/est/states.ts'
 import type { LineRef } from './lines.ts'
 import type { Person, Values } from './forms/types.ts'
 
@@ -60,7 +61,7 @@ const rules: Record<string, Rule> = {
   'foreignPension.amount': abroad({ statutory: [5, 351], private: [15, 381], term: [15, 381], company: [22, 721], companyOwn: [23, 722] }), 'foreignPension.start': abroad({ statutory: [7, 353], private: [16, 382], term: [16, 382], companyOwn: [24, 723] }), 'foreignPension.end': abroad({ term: [19, 383] }), 'foreignPension.adjusted': abroad({ statutory: [6, 352] }),
   // From the ELSTER help, which names no Kennzahl. A range where it does not say which of the lines.
   'residence.from': ['4–7'], 'residence.until': ['4–7'], 'residence.foreign': (p) => ({ part: ['4–7'], request: ['12–18'] } as Record<string, At>)[String(p.values.status)] ?? null, 'residence.foreignSpouse': (p) => ({ part: ['4–7'], request: ['12–18'] } as Record<string, At>)[String(p.values.status)] ?? null,
-  'support.months': ['13–18'], 'support.paid': [15], 'support.country': (p) => (['1', '2', '3'].includes(String(p.values.country)) ? [30] : null), 'support.ownIncome': ['31–40'], 'support.grants': ['31–40'], 'support.insurance': ['41–44'],
+  'support.months': ['13–18'], 'support.paid': [15], 'support.state': (p) => (quartersOf(String(p.values.state ?? ''), p.year) < 4 ? [30] : null), 'support.country': (p) => (['1', '2', '3'].includes(String(p.values.country)) ? [30] : null), 'support.ownIncome': ['31–40'], 'support.grants': ['31–40'], 'support.insurance': ['41–44'],
   'costs.household': ['13–34'], 'child.share': ['39–44'], 'loss.forward': [17],
   'monument.address': [4], 'monument.deduction': (p) => (p.values.old ? [11, 71] : [12, 69]), 'monument.grants': [13],
 }

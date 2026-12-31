@@ -59,7 +59,7 @@ Open http://localhost:4100 and set up your firm. Put a proxy with HTTPS in front
 | Reports | BWA in several schemes, trial balance, balance sheet, cash flow, ratios, early warnings, cost centres and cost objects, planning, liquidity |
 | Year-end | Checklist with helpers, HGB accounts with notes and reports, E-Bilanz, disclosure, audit, group accounts |
 | Fixed assets | All methods from 2020 on, several valuations side by side, special depreciation, grants, stocktaking, IFRS |
-| Taxes | Income, corporation and trade tax, partnerships, EÜR, inheritance and gift tax, property tax, § 50a, minimum tax, research allowance, energy tax, reporting duties |
+| Taxes | Income, corporation and trade tax, partnerships, EÜR, inheritance and gift tax, property tax, § 50a, minimum tax, research allowance, energy tax, tax on sugared drinks from 2028, reporting duties |
 | Payroll | Monthly payroll, certificates, short-time work, garnishments, company pensions, construction, public service, transfer companies, jobs by the day, staff abroad, employee access with leave, times and travel costs. Notices to the insurers as files that pass their official check programs |
 | Firm | Clients, deadlines, tasks, hours, fee invoices by StBVV, letters, mail in and out with own mailboxes, document archive, quality marks, job openings with a public page, analyses of the firm |
 | Clients | Own access on phone and computer: receipts, questions, approvals, messages, reports, invoices as ZUGFeRD and XRechnung, projects by the hour or at a fixed price |
@@ -89,7 +89,7 @@ Some last steps belong to authorities or other companies. The program prepares e
 
 ## Before you rely on it
 
-This is version 0.5, and nobody has used it in a real firm yet. The calculations are tested against official figures where they exist: the wage tax tables of the BMF, the BMF calculators for income tax and inheritance tax, the KoSIT validator for e-invoices, the public taxonomy for the E-Bilanz. Run it beside your present software first and compare.
+This is version 0.6, and nobody has used it in a real firm yet. The calculations are tested against official figures where they exist: the wage tax tables of the BMF, the BMF calculators for income tax and inheritance tax, the KoSIT validator for e-invoices, the public taxonomy for the E-Bilanz. Run it beside your present software first and compare.
 
 **Payroll** was compared with the full requirements the social insurance sets for payroll programs (version 2027.1), and the 63 official test tasks for 2025 and 2026 were entered and calculated month by month. Contributions agree with our own calculation from the law in 411 of 414 months, and all 291 expected notices come out right; the official solutions are not public. Three months depend on how the subsidy to private insurance is divided in part of a month. The program is not certified, so it may not send anything to the insurers yet. Mining firms are not covered; the program stops and says so.
 

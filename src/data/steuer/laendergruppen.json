@@ -1,0 +1,40 @@
+{
+ "$comment": "Ländergruppeneinteilung for §§ 1 Abs. 3, 10 Abs. 1 Nr. 5, 32 Abs. 6, 33a EStG. Groups 1 to 4: full, three quarters, half, one quarter. ISO codes; from the second list on only what changed. Read from the letters on 2026-12-31.",
+ "lists": [
+  {
+   "from": 2024,
+   "letter": "BMF 18.12.2023, IV D 5 - S 2285/19/10001 :004, BStBl I 2023 S. 2236",
+   "groups": {
+    "1": "AD AE AT AU BE BM CA CH DK FI FO FR GB GG GI GL GU HK IE IL IM IS IT JE JP KR KW KY LI LU MC MO MT NC NL NO NZ PS QA SE SG SM TW US VA VG VI",
+    "2": "AG AW BB BH BN BS CK CW CY CZ EE ES GR HR HU KN LT LV MF MP NR OM PA PF PL PR PT SA SI SK SX TC TT UY",
+    "3": "AL AM AR AS AZ BA BG BR BW BY BZ CL CN CO CR CU DM DO EC GA GD GE GT GY JM KZ LC LY MD ME MH MK MU MV MX MY NU PE PW PY RO RS RU SC TH TM TR TV VC XK ZA",
+    "4": "AF AO BD BF BI BJ BO BT CD CF CG CI CM CV DJ DZ EG EH ER ET FJ FM GH GM GN GQ GW HN HT ID IN IQ IR JO KE KG KH KI KM KP LA LB LK LR LS MA MG ML MM MN MR MW MZ NA NE NG NI NP PG PH PK RW SB SD SL SN SO SR SS ST SV SY SZ TD TG TJ TL TN TO TZ UA UG UZ VE VN VU WS YE ZM ZW"
+   }
+  },
+  {
+   "from": 2025,
+   "letter": "BMF 02.12.2025, IV C 3 - S 2285/00019/007/068, BStBl I 2025 S. 2039",
+   "groups": {
+    "1": "BN BS CY ES SA SX TC",
+    "2": "AS CU GY RO SC",
+    "3": "FJ IQ SR TO"
+   }
+  },
+  {
+   "from": 2026,
+   "letter": "BMF 23.11.2026, IV C 3 - S 2285/00019/009/002",
+   "groups": {
+    "2": "PW",
+    "3": "MN"
+   }
+  },
+  {
+   "from": 2027,
+   "letter": "BMF 23.11.2026, IV C 3 - S 2285/00019/009/002",
+   "groups": {
+    "2": "BN CY NC SA",
+    "4": "IQ"
+   }
+  }
+ ]
+}

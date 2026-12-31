@@ -1,3 +1,4 @@
+import { livingIn } from '../../../../core/tax/est/states.ts'
 import { date, money, number, select, text, toggle, type Topic } from './types.ts'
 
 export const special: Topic = {
@@ -29,7 +30,7 @@ export const burdens: Topic = {
     { id: 'careFor', title: 'Pflege von Angehörigen', list: 'Gepflegte Person', name: 'name', form: 'AgB', fields: [text('name', 'Name'), select('level', 'Pflegegrad', { '2': 'Pflegegrad 2 (600 €)', '3': 'Pflegegrad 3 (1.100 €)', '4': 'Pflegegrad 4 (1.800 €)', '5': 'Pflegegrad 5 oder hilflos (1.800 €)' })] },
     {
       id: 'support', title: 'Unterhalt an Angehörige', list: 'Unterstützte Person', name: 'name', form: 'U',
-      fields: [text('name', 'Name'), money('paid', 'Gezahlt'), money('insurance', 'Davon Kranken- und Pflegeversicherung'), money('ownIncome', 'Eigene Einkünfte der Person'), money('grants', 'Ausbildungshilfen'), number('months', 'Monate', { once: true }), select('country', 'Lebt in', { '4': 'Deutschland oder gleich teures Land', '3': 'Land mit drei Vierteln', '2': 'Land mit der Hälfte', '1': 'Land mit einem Viertel' })],
+      fields: [text('name', 'Name'), money('paid', 'Gezahlt'), money('insurance', 'Davon Kranken- und Pflegeversicherung'), money('ownIncome', 'Eigene Einkünfte der Person'), money('grants', 'Ausbildungshilfen'), number('months', 'Monate', { once: true }), select('state', 'Lebt in', livingIn, { hint: 'Außerhalb von Deutschland zählt je nach Staat weniger, auch in der EU (§ 33a Abs. 1 Satz 6 EStG)' }), select('country', 'Preise im Wohnstaat', { '4': 'Wie in Deutschland', '3': 'Drei Viertel', '2': 'Die Hälfte', '1': 'Ein Viertel' }, { hint: 'Früherer Eintrag; gilt nicht mehr, sobald der Staat gewählt ist', when: (v) => Boolean(v.country) && !v.state })],
     },
   ],
 }

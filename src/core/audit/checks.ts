@@ -1,3 +1,4 @@
+import { cashLimit, limitLaw } from '../cash/limit.ts'
 import { diffDays, formatDate, formatMonth, weekday } from '../dates.ts'
 import type { AccountKind } from '../ledger/types.ts'
 import { formatEuro } from '../money.ts'
@@ -328,5 +329,10 @@ export function cashCounts(book: { account: string; name: string }, counts: Cash
 /** Duty to identify the customer of a dealer in goods starts at 10,000 euros in cash (§ 10 Abs. 6a GwG). */
 export function largeCash(b: Book, limit: number): Finding[] {
   const rows = live(b).filter((e) => (b.isCash(e.account) || b.isCash(e.contra)) && !(b.isMoney(e.account) && b.isMoney(e.contra)) && e.amount >= limit)
-  return rows.map((e) => ({ check: 'cashLarge', key: String(e.id), severity: 'medium', title: `${formatEuro(e.amount)} bar am ${formatDate(e.date)}`, reason: `Ab ${formatEuro(limit)} in bar müssen Güterhändler den Vertragspartner feststellen (§ 10 Abs. 6a GwG). Liegt die Ausweiskopie vor?`, entryIds: [e.id], amount: e.amount }))
+  const rule = (way: string) => `Seit dem ${formatDate(cashLimit.from)} dürfen Betriebe höchstens ${formatEuro(cashLimit.amount)} in bar ${way} (${limitLaw}).`
+  const reason = (e: (typeof rows)[number]) =>
+    e.date < cashLimit.from || e.amount <= cashLimit.amount ? `Ab ${formatEuro(limit)} in bar müssen Güterhändler den Vertragspartner feststellen (§ 10 Abs. 6a GwG). Liegt die Ausweiskopie vor?`
+    : b.isCash(e.account) === (e.side === 'S') ? `${rule('annehmen')} Die Tageseinnahme von vielen Kunden, Darlehen und Privates sind nicht gemeint.`
+    : `${rule('zahlen')} Als Aufwand ist der Betrag nicht abziehbar (§ 4 Abs. 5 Satz 1 Nr. 14 EStG). Löhne, Steuern und Privates sind nicht gemeint.`
+  return rows.map((e) => ({ check: 'cashLarge', key: String(e.id), severity: 'medium', title: `${formatEuro(e.amount)} bar am ${formatDate(e.date)}`, reason: reason(e), entryIds: [e.id], amount: e.amount }))
 }

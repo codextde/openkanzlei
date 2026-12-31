@@ -22,7 +22,7 @@ export function SettingsDialog({ settings, onClose }: { settings: FarmSettings; 
         </Fields>
         <div className="grid gap-1">
           <Switch label="Feldinventar und stehende Ernte bewerten" hint="Aus: Verzicht für den ganzen Betrieb (R 14 Abs. 3 EStR). Nach einer Bewertung geht der Verzicht nicht mehr." checked={s.fieldStock === 'valued'} onChange={(on) => set({ fieldStock: on ? 'valued' : 'waived' })} />
-          <Switch label="Das Finanzamt hat zur Buchführung aufgefordert" hint="Dann sind Durchschnittssätze nach § 13a EStG ausgeschlossen." checked={s.books} onChange={(books) => set({ books })} />
+          <Switch label="Das Finanzamt hat zur Buchführung aufgefordert" hint="Dann sind Durchschnittssätze nach § 13a EStG ausgeschlossen, und ein Anbauverzeichnis ist Pflicht (§§ 141, 142 AO)." checked={s.books} onChange={(books) => set({ books })} />
           <Switch label="Antrag auf eine andere Gewinnermittlung gestellt" hint="Bindet vier Wirtschaftsjahre (§ 13a Abs. 2 EStG)." checked={s.optedOut} onChange={(optedOut) => set({ optedOut })} />
         </div>
       </Form>

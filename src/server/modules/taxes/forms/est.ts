@@ -4,7 +4,7 @@ import { farm, farmUse, timber } from './estFarm.ts'
 import { fund, fundAllowance, fundSale, sharedCapital } from './estFunds.ts'
 import { farmAverage, retained, thirdCountry, withheld } from './estSpecial.ts'
 import { holidayFields, monument, otherRental } from './estHome.ts'
-import { business, capital, others, rental } from './estIncome.ts'
+import { business, capital, laterPrice, others, rental, usufruct } from './estIncome.ts'
 import { family, pensions, provision, work } from './estPeople.ts'
 import { foreignPension, housing, provisionPay } from './estProvision.ts'
 import type { FormDef, Group, Topic } from './types.ts'
@@ -12,13 +12,13 @@ import type { FormDef, Group, Topic } from './types.ts'
 const extend = (topic: Topic, groups: Group[], change: (group: Group) => Group = (g) => g): Topic => ({ ...topic, groups: [...topic.groups.map(change), ...groups] })
 const after = (id: string, field: string, fields: Group['fields']) => (g: Group): Group => (g.id === id ? { ...g, fields: g.fields.flatMap((f) => (f.id === field ? [f, ...fields] : [f])) } : g)
 /** Another annex for one kind of entry. */
-const elsewhere = (id: string, kind: string, annex: string) => (g: Group): Group => (g.id === id ? { ...g, formOf: (v) => (v.kind === kind ? annex : (g.formOf?.(v) ?? g.form)) } : g)
+const elsewhere = (id: string, kind: string, annex: string) => (g: Group): Group => (g.id === id ? { ...g, formOf: (v, around) => (v.kind === kind ? annex : (g.formOf?.(v, around) ?? g.form)) } : g)
 
 export const estForm: FormDef = {
   kind: 'est',
   topics: [
-    extend(family, [residence]), extend(work, [abroad, border, mobility]), extend(business, [retained, farm, farmUse, timber, farmAverage], elsewhere('partnership', 'rent', 'V-Sonstige')), extend(rental, [otherRental], after('rental', 'rentedShare', holidayFields)), extend(capital, [fund, fundSale, fundAllowance, sharedCapital]),
-    extend(pensions, [provisionPay, housing, foreignPension], elsewhere('pension', 'full', 'R-AV')), others, provision, special, burdens, extend(home, [monument]), extend(more, [foreignIncome, thirdCountry, withheld]),
+    extend(family, [residence]), extend(work, [abroad, border, mobility]), extend(business, [laterPrice, retained, farm, farmUse, timber, farmAverage], elsewhere('partnership', 'rent', 'V-Sonstige')), extend(rental, [otherRental], after('rental', 'rentedShare', holidayFields)), extend(capital, [fund, fundSale, fundAllowance, sharedCapital]),
+    extend(pensions, [provisionPay, housing, foreignPension], elsewhere('pension', 'full', 'R-AV')), extend(others, [usufruct]), provision, special, burdens, extend(home, [monument]), extend(more, [foreignIncome, thirdCountry, withheld]),
   ],
   forms: {
     ESt1A: 'Hauptvordruck ESt 1 A', N: 'Anlage N', 'N-AUS': 'Anlage N-AUS', 'N-Gre': 'Anlage N-Gre', 'N-DHF': 'Anlage N-Doppelte Haushaltsführung', G: 'Anlage G', S: 'Anlage S', L: 'Anlage L', '13a': 'Anlage 13a', '32c': 'Anlage 32c', '34a': 'Anlage 34a', '34b': 'Anlage 34b', V: 'Anlage V', 'V-FeWo': 'Anlage V-FeWo', 'V-Sonstige': 'Anlage V-Sonstige',

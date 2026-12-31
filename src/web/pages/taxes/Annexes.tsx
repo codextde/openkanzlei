@@ -1,6 +1,7 @@
+import { formatEuro, sum } from '~/core/money.ts'
 import { estFormFor } from '~/server/modules/taxes/forms/est.ts'
 import { formOf } from '~/server/modules/taxes/forms/index.ts'
-import { allGroups, annexOf, entryTitle, type Field, groupKey, only, pathOf } from '~/server/modules/taxes/forms/types.ts'
+import { allGroups, annexOf, aroundOf, entryTitle, type Field, groupKey, only, pathOf } from '~/server/modules/taxes/forms/types.ts'
 import { Card, cx, Empty, Select } from '../../kit/index.ts'
 import { FieldRow, LastYearHead } from './FieldRow.tsx'
 import { valuesOf } from './Interview.tsx'
@@ -11,6 +12,8 @@ interface Section {
   key: string
   title: string
   rows: { field: Field; path: string }[]
+  /** The gain of a sale with the parts of the price that came later: that is what the form asks for. */
+  whole: number | null
 }
 
 /** The same entries in the order of the official forms. */
@@ -25,9 +28,12 @@ export function Annexes({ editor }: { editor: Editor }) {
       if (person === 'B' && !who) continue
       for (const item of group.list ? (data.data[key] ?? []).map((i) => i.id) : [only]) {
         const values = valuesOf(editor, group, key, item)
-        const rows = Map.groupBy(group.fields.filter((f) => !f.info && (!f.when || f.when(values))), (f) => annexOf(group, f, values))
+        const around = aroundOf(form, data.data, data.year, key, item, editor.value)
+        const later = sum(around.from.filter((x) => x.group === 'laterPrice' && x.values.met).map((x) => Number(x.values.amount ?? 0)))
+        const whole = later ? Number(values[group.id === 'shares17' ? 'gain' : 'saleGain'] ?? 0) + later : null
+        const rows = Map.groupBy(group.fields.filter((f) => !f.info && (!f.when || f.when(values, around))), (f) => annexOf(group, f, values, around))
         const title = [who, group.list ? entryTitle(form, group, key, item, editor.value) : group.title].filter(Boolean).join(', ')
-        for (const [annex, fields] of rows) annexes.get(annex)?.push({ key: `${key}/${item}`, title, rows: fields.map((field) => ({ field, path: pathOf(key, item, field.id) })) })
+        for (const [annex, fields] of rows) annexes.get(annex)?.push({ key: `${key}/${item}`, title, rows: fields.map((field) => ({ field, path: pathOf(key, item, field.id) })), whole })
       }
     }
   }
@@ -53,6 +59,7 @@ export function Annexes({ editor }: { editor: Editor }) {
         {annexes.get(annex)!.map((s, n) => (
           <section key={s.key} className={cx(n > 0 && 'mt-4 pt-3 border-t border-line-strong')}>
             <h3 className="font-medium mb-1">{s.title}</h3>
+            {s.whole !== null && <p className="text-muted mb-1">In die Zeile für den Gewinn gehören {formatEuro(s.whole)}: der Verkauf mit dem späteren Kaufpreisteil.</p>}
             {[...s.rows].sort((a, b) => line(a.path) - line(b.path)).map((r) => <FieldRow key={r.path} official editor={editor} field={r.field} path={r.path} />)}
           </section>
         ))}

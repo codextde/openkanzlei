@@ -6,7 +6,7 @@ import { api } from '../../api.ts'
 import { Button, Card, Checkbox, DateInput, Field, Form, MoneyInput, NumberInput, Select, TextInput } from '../../kit/index.ts'
 import { useYear } from './parts.tsx'
 
-type Key = 'inventory' | 'deferredTax' | 'appropriation' | 'privateUse' | 'currency' | 'ownGoods' | 'accountInterest'
+type Key = 'inventory' | 'deferredTax' | 'appropriation' | 'privateUse' | 'currency' | 'ownGoods' | 'accountInterest' | 'cashLimit'
 export function useSave(key: Key) {
   const { key: year } = useYear()
   const save = api.closing.saveHelper.useMutation({ success: 'Gespeichert und neu berechnet' })
@@ -64,6 +64,20 @@ export function DeferredTaxForm({ input }: { input: DeferredInput }) {
         <Checkbox disabled={!may} checked={form.showAsset} onChange={(showAsset) => setForm({ ...form, showAsset })} label="Aktivüberhang ausweisen (Wahlrecht, mit Ausschüttungssperre § 268 Abs. 8 HGB)" />
         {may && <div><Button type="submit" busy={busy}>Neu berechnen</Button></div>}
       </Form>
+    </Card>
+  )
+}
+
+type Share = 'whole' | 'excess'
+export function CashLimitForm({ input }: { input: { share: Share } }) {
+  const { may } = useYear()
+  const { save } = useSave('cashLimit')
+  return (
+    <Card title="Was nicht abziehbar ist">
+      <div className="grid gap-2">
+        <Select aria-label="Was nicht abziehbar ist" className="max-w-96" disabled={!may} value={input.share} onChange={(share) => save({ share })} options={[{ value: 'whole', label: 'Alles, was bar bezahlt wurde' }, { value: 'excess', label: 'Nur der Teil über 10.000 €' }]} />
+        <p className="text-sm text-muted">Das Gesetz sagt nicht ausdrücklich, ob der ganze Betrag oder nur der Teil über der Grenze gemeint ist. Die Begründung (BT-Drs. 21/9139, S. 127 f.) spricht für den ganzen Betrag. Die Vorsteuer bleibt abziehbar, § 15 Abs. 1a UStG nennt diesen Fall nicht.</p>
+      </div>
     </Card>
   )
 }

@@ -1,12 +1,13 @@
 import { addDays, month, year as yearOf } from '../../../core/dates.ts'
 import { ageOn } from '../../../core/hr/worktime.ts'
 import { type Cents, sum } from '../../../core/money.ts'
-import { annuityShare, type Business, type CapitalIncome, type EstPerson, mulDiv, pensionTaxable } from '../../../core/tax/est.ts'
+import { annuityShare, type Business, type CapitalIncome, type EstPerson, mulDiv, partialIncomePercent, pensionTaxable } from '../../../core/tax/est.ts'
 import { type BorderCountry, borderWages, type BorderWork, exemptWages, type ExemptWages, francRate, fromFrancs } from '../../../core/tax/est/abroad.ts'
 import { type FundKind, type Funds, type FundSale } from '../../../core/tax/est/funds.ts'
 import { abridgedShare, accountRelease, lumpPayment, moveOut, takenOverPension } from '../../../core/tax/est/pensions.ts'
 import { flatTimberCosts, simpleCut, splitTimber } from '../../../core/tax/est/timber.ts'
 import type { Entry, Person, Reader } from './forms/types.ts'
+import { saleValues } from './laterPrice.ts'
 
 const all = (list: Entry[], field: string): Cents => sum(list.map((x) => x.money(field)))
 /** Notes appear with the result: something is entered, but a value it needs is missing. */
@@ -211,11 +212,11 @@ export function foreignPensions(r: Reader, p: Person, birthDate: string | undefi
 // ---------------------------------------------------------------------------------------------------------------------
 // L, 34b, V-Sonstige
 
-export function farmsOf(r: Reader, p: Person): { farming: Cents; sales: Business[] } {
+export function farmsOf(r: Reader, p: Person, year: number): { farming: Cents; sales: Business[] } {
   const farms = r.list('farm', p)
   return {
     farming: all(farms, 'endingShare') + all(farms, 'beginningShare'),
-    sales: farms.filter((f) => f.money('saleGain')).map((f) => ({ name: f.name || undefined, farm: true, profit: 0, saleGain: f.money('saleGain'), saleAllowance: f.flag('saleAllowance'), saleTariff: (f.text('saleTariff') || 'fifth') as Business['saleTariff'] })),
+    sales: farms.flatMap((f) => { const sale = saleValues(r, p, year, f); return sale ? [{ name: f.name || undefined, farm: true, profit: 0, ...sale }] : [] }),
   }
 }
 
@@ -237,3 +238,13 @@ export function timberOf(r: Reader, p: Person, note: Note): EstPerson['timber'] 
 export const otherRentals = (r: Reader, p: Person) => r.list('otherRental', p).filter((e) => e.filled).map((e) => ({ income: e.money('result'), expenses: 0 }))
 
 export const purchaseMonth = (e: Entry, year: number): number | undefined => (e.has('bought') && yearOf(e.date('bought')!) === year ? month(e.date('bought')!) : undefined)
+
+// ---------------------------------------------------------------------------------------------------------------------
+// § 22 Nr. 6 EStG
+
+/** § 52 Abs. 30 Satz 2 EStG: payments from this year on. */
+export const usufructFrom = 2027
+/** As much as the payer may deduct: 60 % of the cost of shares under § 17 EStG (§ 3c Abs. 2 EStG), nothing for private property (§§ 21, 23 EStG). */
+export const usufructPercent = (e: Entry): number => (e.text('kind') === 'property' ? 0 : e.has('percent') ? Math.min(100, e.number('percent')) : e.text('kind') === 'shares17' ? partialIncomePercent : 100)
+export const usufructOf = (r: Reader, p: Person, year: number): Cents =>
+  sum(r.list('usufruct', p).filter((e) => year >= usufructFrom && (!e.has('paid') || yearOf(e.date('paid')!) === year)).map((e) => mulDiv(e.money('amount') - e.money('costs'), Math.round(usufructPercent(e) * 100), 10_000)))

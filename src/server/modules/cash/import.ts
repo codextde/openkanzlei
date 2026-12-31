@@ -1,4 +1,6 @@
-import { type TillExport, Unsorted } from '../../../core/cash/export.ts'
+import { closingKey, type TillExport, Unsorted } from '../../../core/cash/export.ts'
+import { cashLimit, receiptOver } from '../../../core/cash/limit.ts'
+import { sum } from '../../../core/money.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
 import { keepUntil, saveDocument } from '../files/service.ts'
@@ -11,6 +13,24 @@ import { type ImportFile, originalOf, readable, type Upload } from './upload.ts'
 
 const formats: Record<TillExport['format'], string> = { dsfinvk: 'DSFinV-K', dfka: 'DFKA-Taxonomie' }
 const closingsOf = (upload: Upload) => upload.exports.flatMap((e) => e.closings).sort((a, b) => a.date.localeCompare(b.date))
+
+/** Receipts paid with more than 10,000 euros in cash. Read only when a closing has takings that high. */
+function overLimit(upload: Upload) {
+  return upload.exports.flatMap((e) => {
+    const high = new Map(e.closings.filter((c) => c.date >= cashLimit.from && sum(c.cases.filter((k) => k.gross > 0).map((k) => k.gross)) > cashLimit.amount).map((c) => [closingKey(c), c]))
+    const find = (hold: boolean) => [...e.receipts(hold)].flatMap(({ closing, receipts }) => {
+      const c = high.get(closing)
+      return c ? receipts.flatMap((r) => { const cash = receiptOver(c.date, r); return cash ? [{ date: c.date, closing: c.number, receipt: r.number, cash }] : [] }) : []
+    })
+    if (!high.size) return []
+    try {
+      return readable(() => find(false))
+    } catch (error) {
+      if (!(error instanceof Unsorted)) throw error
+      return readable(() => find(true))
+    }
+  })
+}
 
 /** What the import would do, before anything is written. */
 export function previewUpload(db: Db, client: Client, book: Book | null, upload: Upload) {
@@ -34,6 +54,7 @@ export function previewUpload(db: Db, client: Client, book: Book | null, upload:
     fresh: missingClosings(db, client.id, upload.exports),
     /** Why these days cannot go into the cash book any more. */
     refused,
+    overLimit: overLimit(upload).slice(0, 20),
   }
 }
 

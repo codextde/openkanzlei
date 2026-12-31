@@ -6,6 +6,7 @@ import { formatCents, formatEuro, round, sum } from '../../../core/money.ts'
 import type { VatCode } from '../../../core/vat/codes.ts'
 import type { Db } from '../../db.ts'
 import type { Client } from '../../module.ts'
+import { limitNote } from '../cash/limit.ts'
 import { fiscalYearAt } from '../clients/index.ts'
 import { checkTyped } from '../ledger/accounts.ts'
 import { getChart } from '../ledger/chart.ts'
@@ -57,6 +58,12 @@ export function previewLine(db: Db, client: Client, typed: EntryInput, id: numbe
     if (account(nr)?.cash && after < 0 && !problem) notes.push(`Die Kasse ${nr} steht danach im Minus (${formatEuro(after)}).`)
     return { account: nr, name: name(nr), before, after }
   })
+  const cash = [entry.account, entry.contra].findIndex((nr) => account(nr)?.cash)
+  if (cash >= 0 && !problem && !entry.reversal) {
+    const amount = (entry.side === 'S') === (cash === 0) ? entry.amount : -entry.amount
+    const note = limitNote(db, client, { date: entry.date, parts: [{ account: cash ? entry.account : entry.contra, amount }], text: entry.text ?? '', doc: entry.doc1 ?? null, documentId: entry.documentId ?? null }, { entryId: id })
+    if (note) notes.push(note)
+  }
 
   const [mine, other] = balances as [LinePreview['balances'][number], LinePreview['balances'][number]]
   if (entry.doc1 && !problem) {

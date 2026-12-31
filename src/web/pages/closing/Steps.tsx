@@ -73,6 +73,7 @@ function StepRow({ step: s, open, onOpen, onLead }: { step: Step; open: boolean;
           <div className="flex flex-wrap items-center gap-2">
             <Select aria-label="Status" className="w-40!" disabled={!may} value={s.status} onChange={(status) => change({ status })} options={statusNames} />
             {s.status === 'done' && may && <Button onClick={() => change({ reviewed: !s.reviewedAt })}>{s.reviewedAt ? 'Prüfung zurücknehmen' : 'Als geprüft markieren'}</Button>}
+            {s.auto?.page && <Button href={`/${s.auto.page}`}>Buchung ansehen</Button>}
             {s.positions.length > 0 && <Button look="quiet" onClick={onLead}>Bilanzposten ansehen</Button>}
             {!s.key && may && <Button look="quiet" onClick={async () => { if (await confirm({ title: 'Schritt löschen?', text: s.title, action: 'Löschen', danger: true })) remove.mutate({ ...key, id: s.id }) }}>Löschen</Button>}
             {s.law && <Law>{s.law}</Law>}

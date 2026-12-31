@@ -5,7 +5,7 @@ import type { LineField } from './EntryLine.tsx'
 import { fromPrinted, type Line, type Suggestion, toEntry } from './line.ts'
 
 /** The text settles for a moment before the server is asked. */
-function useSettled(text: string, delay = 110): string {
+export function useSettled(text: string, delay = 110): string {
   const [settled, setSettled] = useState(text)
   useEffect(() => {
     const timer = setTimeout(() => setSettled(text), delay)

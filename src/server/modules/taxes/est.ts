@@ -4,6 +4,7 @@ import { type Cents, formatCents, sum } from '../../../core/money.ts'
 import { type Business, computeEst, type EstChild, type EstInput, type EstPerson, type EstResult, type EstYear, estParams, mulDiv, otherIncomeLumpSum, type State, tariffFree, type TaxStep } from '../../../core/tax/est.ts'
 import { requestAllowed } from '../../../core/tax/est/limited.ts'
 import { farDistance } from '../../../core/tax/est/mobility.ts'
+import { hasChildBenefit, isThirdState, type Quarters, quartersOf } from '../../../core/tax/est/states.ts'
 import { getClient } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import type { Client } from '../../module.ts'
@@ -11,13 +12,14 @@ import { formIn, taxedAs } from './formChange.ts'
 import { fiscalYearsOf, isCorporation, isPartnership } from './books.ts'
 import { filedReader, gewstFigures } from './corporate.ts'
 import { farmAverageOf, retainedBusinesses, specialValues, thirdCountryIncome, withheldIncome } from './estSpecial.ts'
-import { borderJobs, farmsOf, foreignPensions, fundsOf, otherRentals, provisionsOf, sharedCapital, timberOf, workAbroad } from './estAnnexes.ts'
+import { borderJobs, farmsOf, foreignPensions, fundsOf, otherRentals, provisionsOf, sharedCapital, timberOf, usufructOf, workAbroad } from './estAnnexes.ts'
 import { computedValues } from './estComputed.ts'
 import { festFigures } from './fest.ts'
 import { farmBooks, ownProfit } from './farmBooks.ts'
 import { estFormFor } from './forms/est.ts'
 import { type Data, only, pathOf, type Person, Reader, type Suggestions, type Values } from './forms/types.ts'
 import { ownIncome, paysTradeTax } from './incomeKind.ts'
+import { laterPart, saleValues } from './laterPrice.ts'
 import { lossWarnings, suggestLoss } from './lossForward.ts'
 import type { PartnerShare } from './partners.ts'
 import { buildingDepreciation, rentalResult } from './rental.ts'
@@ -165,13 +167,13 @@ function personOf(r: Reader, p: Person, client: Client, year: EstYear, rentalSha
   let farming = 0
   for (const b of r.list('business', p)) {
     const kind = b.text('kind') || 'trade'
-    const sale = b.money('saleGain') ? { saleGain: b.money('saleGain'), saleAllowance: b.flag('saleAllowance'), saleTariff: (b.text('saleTariff') || 'fifth') as Business['saleTariff'] } : {}
+    const sale = saleValues(r, p, year, b)
     if (kind === 'farm') {
       farming += b.money('profit')
-      if (sale.saleGain) business.push({ name: b.name || undefined, farm: true, profit: 0, ...sale })
+      if (sale) business.push({ name: b.name || undefined, farm: true, profit: 0, ...sale })
     } else if (kind === 'free') {
       selfEmployed.push(b.money('profit'))
-      if (sale.saleGain) business.push({ name: b.name, profit: 0, ...sale })
+      if (sale) business.push({ name: b.name, profit: 0, ...sale })
     } else business.push({ name: b.name || undefined, profit: b.money('profit'), tradeTaxBase: b.money('base'), tradeTaxPaid: b.money('paid'), retained: b.money('retained') || undefined, retainedReleased: b.money('released') || undefined, ...sale })
   }
   for (const s of r.list('partnership', p)) {
@@ -185,7 +187,7 @@ function personOf(r: Reader, p: Person, client: Client, year: EstYear, rentalSha
   rental.push(...otherRentals(r, p))
   const withheld = withheldIncome(r, p, note)
   selfEmployed.push(...withheld.assessed)
-  const farms = farmsOf(r, p)
+  const farms = farmsOf(r, p, year)
   farming += farms.farming
   business.push(...farms.sales)
   for (const o of r.list('rental')) {
@@ -235,7 +237,7 @@ function personOf(r: Reader, p: Person, client: Client, year: EstYear, rentalSha
     church: !outside && (religion === 'ev' || religion === 'rk') ? { state: client.state as State, denomination: religion, capRequested: r.one('couple').flag('capped') } : null,
     farming: farming || undefined,
     business: business.length ? business : undefined,
-    shareSales: r.list('shares17', p).filter((s) => s.money('gain')).map((s) => ({ gain: s.money('gain'), shareSold: Math.round(s.number('share') * 100) })),
+    shareSales: r.list('shares17', p).map((s) => ({ gain: s.money('gain'), later: laterPart(r, p, year, `shares17/${s.id}`), shareSold: Math.round(s.number('share') * 100) })).filter((s) => s.gain || s.later),
     selfEmployed: selfEmployed.length ? selfEmployed : undefined,
     employment: works
       ? {
@@ -261,6 +263,7 @@ function personOf(r: Reader, p: Person, client: Client, year: EstYear, rentalSha
     privateSales: sum(sales.map((s) => s.money('price') - s.money('cost') - s.money('expenses'))) + fromShares('sale'),
     privateSalesLossForward: other.money('saleForward'),
     otherServices: services,
+    usufruct: usufructOf(r, p, year) || undefined,
     benefits: all(jobs, 'benefits') + replacement.money('parental') + replacement.money('unemployment') + replacement.money('sick') + replacement.money('other'),
     // § 32b Abs. 1 Satz 1 Nr. 5 EStG: without a home in Germany only a positive sum counts.
     foreignExempt: foreign.money('exempt') + abroadPensions.exempt - pensionLumpSum + (outside ? Math.max(0, elsewhere + withheld.settled) : elsewhere),
@@ -281,6 +284,8 @@ function personOf(r: Reader, p: Person, client: Client, year: EstYear, rentalSha
   }
 }
 
+/** § 32 Abs. 6 Satz 3 Nr. 1 EStG: the second person is not taxed here without limits; asked only for separate returns. */
+export const spouseAbroad = (r: Reader): boolean => hasSpouse(r) && r.one('couple').text('assessment') === 'single' && r.one('couple').flag('spouseAbroad')
 export const hasSpouse = (r: Reader): boolean => r.one('person', 'B').has('firstName') || r.one('person', 'B').has('lastName')
 
 /** One input for a joint return or a single person, two for spouses who file separately (§ 26a EStG: common costs by half). */
@@ -292,7 +297,7 @@ export function estInputs(r: Reader, client: Client, year: EstYear, assessment =
   if (status !== 'request') return inputsFor(r, client, year, joint)
   // § 1 Abs. 3, § 1a EStG: splitting only for nationals and families within the EU and EEA, and only when nearly all income is taxed here.
   const together = joint && home.flag('eu')
-  const quarters = Number(home.text('quarters')) || 4
+  const quarters = home.has('state') ? quartersOf(home.text('state'), year) : Number(home.text('quarters')) || 4
   const inputs = inputsFor(r, client, year, together)
   const tests = inputs.map((input, i) => {
     const foreign = together ? home.money('foreign') + home.money('foreignSpouse') : home.money(i === 0 ? 'foreign' : 'foreignSpouse')
@@ -312,22 +317,34 @@ function limit(input: EstInput, text?: string): EstInput {
 
 function inputsFor(r: Reader, client: Client, year: EstYear, joint: boolean): EstInput[] {
   const spouse = hasSpouse(r)
+  const alone = !joint && spouseAbroad(r)
   const persons = spouse ? people : (['A'] as Person[])
   const files = joint ? [persons] : persons.map((p) => [p])
   return files.map((members, index) => {
-    const half = spouse && !joint
-    /** The first gets the odd cent. */
-    const part = (amount: Cents): Cents => (half ? (index === 0 ? amount - Math.floor(amount / 2) : Math.floor(amount / 2)) : amount)
+    const half = spouse && !joint && !alone
+    /** The first gets the odd cent, and everything when the other one is not taxed here without limits. */
+    const part = (amount: Cents): Cents => (alone ? (index === 0 ? amount : 0) : half ? (index === 0 ? amount - Math.floor(amount / 2) : Math.floor(amount / 2)) : amount)
     const s = r.one('special')
     const notes: string[] = []
     const note = (text: string) => void (notes.includes(text) || notes.push(text))
     for (const m of index === 0 ? r.list('monument') : []) if (m.filled && !m.has('completed')) note(`${m.name || 'Baudenkmal'}: Das Jahr des Abschlusses fehlt. Ohne es gibt es keinen Abzug.`)
-    const children = r.list('child').map((c): EstChild => ({
-      name: c.name || undefined, birthDate: c.date('birthDate'), months: c.has('months') ? c.number('months') : undefined,
-      share: c.text('share') === 'half' || half || (!spouse && !c.has('share')) ? 'half' : 'full',
-      childcare: part(c.money('childcare')), schoolFees: part(c.money('schoolFees')), trainingMonths: c.number('training') || undefined, singleParentMonths: c.number('alone') || undefined,
-      disability: (c.number('degree') || c.flag('helpless')) && index === 0 ? { degree: c.number('degree'), helpless: c.flag('helpless') } : undefined,
-    }))
+    const children = (alone && index ? [] : r.list('child')).map((c): EstChild => {
+      const state = c.text('state')
+      const third = isThirdState(state)
+      const wholeYear = !c.has('monthsThere') || c.number('monthsThere') >= (c.has('months') ? c.number('months') : 12)
+      return {
+        name: c.name || undefined, birthDate: c.date('birthDate'), months: c.has('months') ? c.number('months') : undefined,
+        share: c.text('share') === 'half' || half || (!spouse && !c.has('share')) ? 'half' : 'full',
+        childcare: part(c.money('childcare')), schoolFees: part(c.money('schoolFees')), trainingMonths: c.number('training') || undefined, singleParentMonths: c.number('alone') || undefined,
+        // R 33b Abs. 3 EStR: a child abroad has no lump sum to hand on, unless it lived here for a part of the year.
+        disability: (c.number('degree') || c.flag('helpless')) && index === 0 && !(third && wholeYear) ? { degree: c.number('degree'), helpless: c.flag('helpless') } : undefined,
+        ...(third && { quarters: quartersOf(state, year) }),
+        ...(third && (c.has('familyBenefit') || !hasChildBenefit(state)) && { familyBenefit: c.money('familyBenefit') }),
+        ...(state && { careQuarters: quartersOf(state, year) }),
+        ...(state && state !== 'DE' && !wholeYear && { abroadMonths: Math.round(c.number('monthsThere')) }),
+        ...(half && { twoReturns: true }),
+      }
+    })
     const household = (kind: string) => part(sum(r.list('household').filter((h) => (h.text('kind') || 'craftsmen') === kind).map((h) => h.money('labour'))))
     const persons = members.map((p) => personOf(r, p, client, year, (owner) => (owner === 'both' ? (joint ? (p === 'A' ? 1 : 0) : spouse ? 0.5 : 1) : owner === p ? 1 : 0), note)) as EstInput['persons']
     return {
@@ -343,7 +360,7 @@ function inputsFor(r: Reader, client: Client, year: EstYear, joint: boolean): Es
       },
       burdens: {
         general: part(sum(r.list('burden').map((b) => b.money('amount') - b.money('refunded')))),
-        support: index === 0 ? r.list('support').filter((x) => x.money('paid')).map((x) => ({ paid: x.money('paid'), insurance: x.money('insurance'), ownIncome: x.money('ownIncome'), grants: x.money('grants'), months: x.has('months') ? x.number('months') : undefined, quarters: (Number(x.text('country')) || 4) as 1 | 2 | 3 | 4 })) : [],
+        support: index === 0 ? r.list('support').filter((x) => x.money('paid')).map((x) => ({ paid: x.money('paid'), insurance: x.money('insurance'), ownIncome: x.money('ownIncome'), grants: x.money('grants'), months: x.has('months') ? x.number('months') : undefined, quarters: x.has('state') ? quartersOf(x.text('state'), year) : ((Number(x.text('country')) || 4) as Quarters) })) : [],
         careLevels: index === 0 ? r.list('careFor').filter((x) => x.has('level')).map((x) => Number(x.text('level')) as 2 | 3 | 4 | 5) : [],
       },
       losses: { carryForward: part(r.one('loss').money('forward')), carryBack: part(r.one('loss').money('back')) },

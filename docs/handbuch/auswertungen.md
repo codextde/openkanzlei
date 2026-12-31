@@ -199,6 +199,8 @@ Jeder Mandant bekommt die Auswertungen, die bei ihm unter Berichte gewählt sind
 
 Der Reiter „Frühwarnung“ zeigt alle Mandanten mit offenen Hinweisen. „Grenzen der Kanzlei“ gilt für alle ohne eigene Grenzen.
 
+Der Reiter „Kassenpflicht“ nennt die Mandanten, die ab 2028 eine elektronische Kasse mit TSE brauchen, und ob schon eine bekannt ist. Zuerst stehen die ohne Kasse. Steht beim Tag „noch zu klären“, liegt der Mandant nur mit steuerfreien Einnahmen in bar über der Grenze. „Als CSV“ lädt die Liste herunter. Die Regeln stehen unter [Kassenpflicht ab 2028](kasse.md#kassenpflicht-ab-2028).
+
 ### Häufige Fehler
 - **Die Übergabe steht auf „Ins Portal stellen“.** Das ist die Voreinstellung. Der Mandant sieht den Bericht sofort. Wählen Sie „Nur ablegen“, wenn noch jemand prüfen soll.
 - **Ein Mandant steht unter „Das hat nicht geklappt“.** Der Grund steht dahinter, zum Beispiel eine fehlende E-Mail-Adresse. Die anderen Berichte sind trotzdem fertig.

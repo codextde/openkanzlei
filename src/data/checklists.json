@@ -7,6 +7,7 @@
     "condition": "as in anhang.json, plus legal(...) with the laws and legal forms of src/core/closing/entity.ts and size(kleinst,klein,mittel,gross)",
     "positions": "HGB positions (hgb.json) the item covers",
     "evidence": "document that should be filed",
+    "late": "true: also added to lists that were started before, as soon as the condition holds",
     "auto": "check the program can run itself, see autoChecks",
     "frequency": "monat or quartal"
   },
@@ -32,6 +33,7 @@
     "auswertung": "Auswertung"
   },
   "flags": {
+    "anbauverzeichnis": "Muss ein Anbauverzeichnis geführt werden?",
     "bargeschaeft": "Hat das Unternehmen Bareinnahmen?",
     "mitarbeiter": "Gibt es Arbeitnehmer?",
     "mahnwesen": "Übernimmt die Kanzlei das Mahnwesen?",
@@ -43,6 +45,7 @@
     "abweichung_vorjahr": "account differs from last year by more than a set share and amount",
     "afa_gebucht": "depreciation run of the month is posted",
     "altersstruktur": "age list of receivables with amounts over 90 days",
+    "anbauverzeichnis": "every plot of the farm has its crop",
     "anhang_pflichtangaben": "all required blocks of anhang.json are in the notes",
     "anlagen_gleich_fibu": "book values in the asset module = ledger, per account",
     "bank_gleich_auszug": "ledger balance = closing balance of the statement",
@@ -115,6 +118,7 @@
     {"id": "ja.vorrat_bewertung", "area": "vorraete", "title": "Bewertung der Vorräte", "detail": "Stichproben zu Einkaufspreisen. Abschläge für alte, beschädigte oder unverkäufliche Ware. Vergleich mit Verkaufspreisen nach dem Stichtag.", "who": "kanzlei", "level": 2, "condition": "pos(aktiva.B.I)", "positions": ["aktiva.B.I"], "law": "§ 253 Abs. 4 HGB"},
     {"id": "ja.unfertige", "area": "vorraete", "title": "Unfertige Leistungen", "detail": "Angefangene Aufträge mit Stunden, Material und Gemeinkosten bewertet; Verluste berücksichtigt; mit Schlussrechnungen des Folgejahres verglichen.", "who": "mandant", "level": 1, "condition": "pos(aktiva.B.I.2)", "positions": ["aktiva.B.I.2"], "law": "§ 255 Abs. 2, § 249 Abs. 1 HGB"},
     {"id": "ja.rohgewinn", "area": "vorraete", "title": "Rohgewinn plausibilisieren", "detail": "Rohgewinnsatz mit Vorjahren und Branche vergleichen und Abweichungen erklären.", "who": "kanzlei", "level": 2, "condition": "always", "positions": ["guv.1", "guv.5"], "auto": "rohgewinn_abweichung"},
+    {"id": "ja.anbauverzeichnis", "area": "vorraete", "title": "Anbauverzeichnis", "detail": "Für jede selbst bewirtschaftete Fläche steht fest, welche Frucht sie im Wirtschaftsjahr getragen hat.", "who": "mandant", "level": 1, "condition": "flag(anbauverzeichnis)", "law": "§ 142 AO", "evidence": "Anbauverzeichnis", "auto": "anbauverzeichnis", "late": true},
     {"id": "ja.debitoren_abstimmung", "area": "forderungen", "title": "Debitoren abstimmen", "detail": "Summe der offenen Posten gleich Sammelkonto. Kreditorische Debitoren umgliedern.", "who": "kanzlei", "level": 1, "condition": "pos(aktiva.B.II.1)", "positions": ["aktiva.B.II.1"], "auto": "opos_gleich_sammelkonto"},
     {"id": "ja.debitoren_wert", "area": "forderungen", "title": "Forderungen bewerten", "detail": "Altersliste ansehen, Zahlungseingänge nach dem Stichtag prüfen, Einzel- und Pauschalwertberichtigung berechnen, Umsatzsteuer bei Uneinbringlichkeit berichtigen.", "who": "kanzlei", "level": 1, "condition": "pos(aktiva.B.II.1)", "positions": ["aktiva.B.II.1"], "law": "§ 253 Abs. 4 HGB, § 17 UStG", "auto": "altersstruktur"},
     {"id": "ja.umsatz_abgrenzung", "area": "forderungen", "title": "Umsätze richtig zuordnen", "detail": "Rechnungen und Lieferscheine kurz vor und nach dem Stichtag vergleichen.", "who": "kanzlei", "level": 2, "condition": "always", "positions": ["guv.1"], "law": "§ 252 Abs. 1 Nr. 4 HGB", "auto": "rechnungen_um_stichtag"},

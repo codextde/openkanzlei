@@ -3,7 +3,7 @@ import { History, Paperclip, Undo2 } from 'lucide-react'
 import { formatDate } from '~/core/dates.ts'
 import { formatCents, sum } from '~/core/money.ts'
 import { formOf } from '~/server/modules/taxes/forms/index.ts'
-import { type Field, linkedName, type Value } from '~/server/modules/taxes/forms/types.ts'
+import { type Field, linkChoices, linkedName, splitPath, type Value } from '~/server/modules/taxes/forms/types.ts'
 import { api } from '../../api.ts'
 import { useMe } from '../../context.tsx'
 import { cx, DateInput, MoneyInput, NumberInput, Select, TextInput } from '../../kit/index.ts'
@@ -29,7 +29,7 @@ export function FieldRow({ editor, field, path, official }: { editor: Editor; fi
   const line = data.lines[path]
   const last = data.previous?.[path]
   const form = formOf(data)
-  const text = (v: Value | undefined) => (field.type === 'entry' ? linkedName(form, field, v, editor.value) : show(field, v))
+  const text = (v: Value | undefined) => (field.type === 'entry' ? linkedName(form, field, v, editor.value, splitPath(path).person) : show(field, v))
   const lastText = text(last)
   const documents = data.documents.filter((d) => d.path === path)
   const origins = documents.filter((d) => d.origin)
@@ -37,39 +37,48 @@ export function FieldRow({ editor, field, path, official }: { editor: Editor; fi
   const place = line && (official ? line.form && `Anlage ${line.form}` : `${line.form ? `Anlage ${line.form}, ` : ''}Zeile ${line.line}${line.kz ? `, Kz ${line.kz}` : ''}`)
   const differs = own && suggestion && suggestion.value !== value
   const compared = data.previous !== null
+  // Where the card is narrow, the value goes below the words; a tick stays beside them.
+  const tick = field.type === 'switch'
   const columns = official
-    ? cx('grid-cols-[36px_36px_minmax(0,1fr)_28px]', compared ? 'sm:grid-cols-[36px_36px_minmax(0,1fr)_156px_88px_28px]' : 'sm:grid-cols-[36px_36px_minmax(0,1fr)_170px_28px]')
-    : cx('grid-cols-[minmax(0,1fr)_28px]', compared ? 'sm:grid-cols-[minmax(0,1fr)_170px_92px_28px]' : 'sm:grid-cols-[minmax(0,1fr)_170px_28px]')
+    ? compared
+      ? cx(tick ? 'grid-cols-[36px_36px_minmax(0,1fr)_28px_28px]' : 'grid-cols-[36px_36px_minmax(0,1fr)_92px_28px]', '@xl:grid-cols-[36px_36px_minmax(0,1fr)_156px_88px_28px]')
+      : cx(tick ? 'grid-cols-[36px_36px_minmax(0,1fr)_28px_28px]' : 'grid-cols-[36px_36px_minmax(0,1fr)_28px]', '@lg:grid-cols-[36px_36px_minmax(0,1fr)_170px_28px]')
+    : compared
+      ? cx(tick ? 'grid-cols-[minmax(0,1fr)_28px_28px]' : 'grid-cols-[minmax(0,1fr)_92px_28px]', '@xl:grid-cols-[minmax(0,1fr)_170px_92px_28px]')
+      : cx(tick ? 'grid-cols-[minmax(0,1fr)_28px_28px]' : 'grid-cols-[minmax(0,1fr)_28px]', '@sm:grid-cols-[minmax(0,1fr)_170px_28px]')
+  const below = !tick && (compared ? cx('@max-xl:order-1', official && '@max-xl:col-span-3') : official ? '@max-lg:order-1 @max-lg:col-span-full' : '@max-sm:order-1 @max-sm:col-span-full')
   return (
-    <div className={cx('grid items-center gap-x-3 gap-y-1 py-1 border-t border-line first:border-t-0', columns)}>
-      {official && <><span className="text-sm text-muted whitespace-nowrap">{line?.line}</span><span className="text-sm text-muted">{line?.kz}</span></>}
-      <label htmlFor={path} className="min-w-0 leading-snug">
-        {field.label}
-        {(field.hint || place) && (
-          <span className="block text-sm text-faint">
-            {field.hint}
-            {place && <span className="whitespace-nowrap">{field.hint && ' · '}{place}</span>}
-          </span>
-        )}
-        {suggestion && !own && <span className={cx('block text-sm', suggestion.provisional ? 'text-warn' : 'text-muted')}>{suggestion.source}</span>}
-        {own && origins.map((d) => <span key={d.id} className={cx('block text-sm', kept ? 'text-muted' : 'text-warn')}>Laut {d.origin}{(!kept || origins.length > 1) && `: ${show(field, d.taken)}`}</span>)}
-        {differs && (
-          <button type="button" disabled={locked} className="flex items-center gap-1 text-sm text-warn" onClick={() => editor.set(path, null)}>
-            {!locked && <Undo2 size={12} />}{suggestion.source}: {text(suggestion.value)}
-          </button>
-        )}
-      </label>
-      <div className="max-sm:order-last max-sm:col-span-full">
-        <Input field={field} choices={field.type === 'entry' ? (data.data[field.from!] ?? []).map((i) => ({ value: i.id, label: linkedName(form, field, i.id, editor.value) || 'Ohne Namen' })) : undefined} id={path} value={value} disabled={locked} taken={!own && Boolean(suggestion)} onChange={(v) => editor.set(path, v)} onBlur={editor.flush} />
+    <div className="@container border-t border-line first:border-t-0">
+      <div className={cx('grid items-center gap-x-3 gap-y-1 py-1', columns)}>
+        {official && <><span className="text-sm text-muted whitespace-nowrap">{line?.line}</span><span className="text-sm text-muted">{line?.kz}</span></>}
+        <label htmlFor={path} className={cx('min-w-0 leading-snug', compared && !tick && '@max-xl:col-span-2')}>
+          {field.label}
+          {(field.hint || place) && (
+            <span className="block text-sm text-faint">
+              {field.hint}
+              {place && <span className="whitespace-nowrap">{field.hint && ' · '}{place}</span>}
+            </span>
+          )}
+          {suggestion && !own && <span className={cx('block text-sm', suggestion.provisional ? 'text-warn' : 'text-muted')}>{suggestion.source}</span>}
+          {own && origins.map((d) => <span key={d.id} className={cx('block text-sm', kept ? 'text-muted' : 'text-warn')}>Laut {d.origin}{(!kept || origins.length > 1) && `: ${show(field, d.taken)}`}</span>)}
+          {differs && (
+            <button type="button" disabled={locked} className="flex items-center gap-1 text-sm text-warn" onClick={() => editor.set(path, null)}>
+              {!locked && <Undo2 size={12} />}{suggestion.source}: {text(suggestion.value)}
+            </button>
+          )}
+        </label>
+        <div className={below || undefined}>
+          <Input field={field} choices={field.type === 'entry' ? linkChoices(form, field, data.data, splitPath(path).person).map((id) => ({ value: id, label: text(id) || 'Ohne Namen' })) : undefined} id={path} value={value} disabled={locked} taken={!own && Boolean(suggestion)} onChange={(v) => editor.set(path, v)} onBlur={editor.flush} />
+        </div>
+        {compared && <button type="button" tabIndex={-1} disabled={locked || !lastText || last === value} title={lastText ? `Aus ${data.year - 1} übernehmen` : undefined} onClick={() => editor.set(path, last!)}
+          className={cx('text-sm text-right truncate text-faint', tick ? '@max-xl:hidden' : '@max-xl:order-1 @max-xl:col-span-2 @max-xl:pr-1', !locked && lastText && last !== value && 'hover:text-accent')}>
+          {lastText}
+        </button>}
+        <button type="button" tabIndex={-1} aria-label={documents.length ? `${documents.length} Belege zu ${field.label}` : `Beleg zu ${field.label}`} title={documents.length ? documents.map((d) => d.title ?? d.name).join(', ') : 'Beleg anhängen'} onClick={() => setOpen(true)}
+          className={cx('flex items-center justify-center size-7 rounded-md hover:bg-hover', documents.length ? 'text-accent' : 'text-faint opacity-60 hover:opacity-100', locked && !documents.length && 'invisible')}>
+          <Paperclip size={15} />
+        </button>
       </div>
-      {compared && <button type="button" tabIndex={-1} disabled={locked || !lastText || last === value} title={lastText ? `Aus ${data.year - 1} übernehmen` : undefined} onClick={() => editor.set(path, last!)}
-        className={cx('hidden sm:block text-sm text-right truncate text-faint', !locked && lastText && last !== value && 'hover:text-accent')}>
-        {lastText}
-      </button>}
-      <button type="button" tabIndex={-1} aria-label={documents.length ? `${documents.length} Belege zu ${field.label}` : `Beleg zu ${field.label}`} title={documents.length ? documents.map((d) => d.title ?? d.name).join(', ') : 'Beleg anhängen'} onClick={() => setOpen(true)}
-        className={cx('flex items-center justify-center size-7 rounded-md hover:bg-hover', documents.length ? 'text-accent' : 'text-faint opacity-60 hover:opacity-100', locked && !documents.length && 'invisible')}>
-        <Paperclip size={15} />
-      </button>
       {open && <FieldDocuments editor={editor} path={path} title={field.label} onClose={() => setOpen(false)} />}
     </div>
   )

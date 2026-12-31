@@ -8,6 +8,7 @@ import type { Stored } from '../../advisory/subsidies.ts'
 import type { AssetSettings } from '../../assets/store.ts'
 import type { AnalysisSettings } from '../../audit/analysis.ts'
 import type { BankSettings } from '../../bank/settings.ts'
+import type { TillDutySettings } from '../../cash/duty.ts'
 import type { CostSettings } from '../../costing/lines.ts'
 import type { LiquiditySettings } from '../../costing/liquidity.ts'
 import type { DocumentSettings } from '../../documents/approvals.ts'
@@ -123,6 +124,7 @@ const options: Record<string, z.ZodObject | z.ZodRecord> = {
   })),
   margin: is<MarginSettings>()(z.object({ total: z.record(text, yes), declared: z.object({ art: zDeclared.optional(), collector: zDeclared.optional() }) })),
   taxCollect: z.object({ on: yes }),
+  tillDuty: is<TillDutySettings>()(z.object({ released: day.nullable() })),
   'taxes.forms': is<{ list: FormerForm[] | null }>()(z.object({ list: z.array(z.object({ legalForm: keysOf(legalForms), until: day })).nullable() })),
   'taxes.income': is<Settings>()(z.object({ kind: z.enum(['rent', 'trade', 'free', 'farm', 'capital']).nullable(), homeOffice: text.nullable() })),
   'taxes.payees': is<Partial<Payees> & { cityTown?: string | null }>()(z.object({

@@ -1,3 +1,4 @@
+import { isThirdState, livingIn } from '../../../../core/tax/est/states.ts'
 import { date, money, number, select, text, toggle, type Topic } from './types.ts'
 
 export const family: Topic = {
@@ -13,15 +14,17 @@ export const family: Topic = {
     {
       id: 'couple', title: 'Veranlagung', form: 'ESt1A',
       fields: [
-        select('assessment', 'Veranlagung', { joint: 'Zusammen', single: 'Einzeln' }, { hint: 'Der Vergleich steht unter Optimierung' }), date('married', 'Verheiratet seit'),
+        select('assessment', 'Veranlagung', { joint: 'Zusammen', single: 'Einzeln' }, { hint: 'Der Vergleich steht unter Optimierung' }), toggle('spouseAbroad', 'Ehepartner nicht unbeschränkt steuerpflichtig', { hint: 'Etwa mit Wohnung im Ausland. Freibeträge für gemeinsame Kinder und die Ausgaben zählen dann ganz bei der ersten Person (§ 32 Abs. 6 Satz 3 Nr. 1 EStG)', when: (v) => v.assessment === 'single' }), date('married', 'Verheiratet seit'),
         toggle('widow', 'Ehepartner im Vorjahr verstorben', { hint: 'Dann gilt für ein Jahr noch der Splittingtarif', once: true }), toggle('capped', 'Kappung der Kirchensteuer beantragt', { hint: 'Wo sie nicht von selbst gewährt wird, etwa in Baden-Württemberg' }),
       ],
     },
     {
       id: 'child', title: 'Kinder', list: 'Kind', name: 'firstName', form: 'Kind',
       fields: [
-        text('firstName', 'Vorname'), date('birthDate', 'Geburtsdatum'), text('taxId', 'Identifikationsnummer'), number('months', 'Monate mit Kindergeld', { hint: 'Leer heißt: das ganze Jahr', once: true }),
-        select('share', 'Freibetrag', { full: 'Ganz', half: 'Zur Hälfte (anderer Elternteil außerhalb)' }, { hint: 'Wohnt das Kind außerhalb von EU und EWR, kann weniger zustehen (§ 32 Abs. 6 Satz 4 EStG). Das kürzt das Programm nicht' }), money('childcare', 'Kinderbetreuung', { hint: 'Kita, Hort, Tagesmutter, ohne Essen; nur mit Rechnung und Überweisung' }), money('schoolFees', 'Schulgeld'),
+        text('firstName', 'Vorname'), date('birthDate', 'Geburtsdatum'), text('taxId', 'Identifikationsnummer'), select('state', 'Lebt in', livingIn, { hint: 'Nur, wenn das Kind in Deutschland keine Wohnung mehr hat. Außerhalb von EU und EWR ist der Freibetrag je nach Staat kleiner (§ 32 Abs. 6 Satz 4 EStG)' }),
+        number('monthsThere', 'Monate dort', { hint: 'Nur bei Umzug im Jahr; leer heißt: alle. Das Kind bleibt ein Eintrag', once: true, when: (v) => Boolean(v.state) && v.state !== 'DE' }),
+        money('familyBenefit', 'Familienleistung von dort im Jahr', { hint: 'Für beide Eltern zusammen, auch Kindergeld nach einem Abkommen. Für die Schweiz leer lassen: Dann zählt das deutsche Kindergeld', when: (v) => isThirdState(String(v.state ?? '')) }), number('months', 'Monate mit Kindergeld oder Freibetrag', { hint: 'Leer heißt: das ganze Jahr', once: true }),
+        select('share', 'Freibetrag', { full: 'Ganz', half: 'Zur Hälfte (anderer Elternteil außerhalb)' }), money('childcare', 'Kinderbetreuung', { hint: 'Kita, Hort, Tagesmutter, ohne Essen; nur mit Rechnung und Überweisung' }), money('schoolFees', 'Schulgeld'),
         number('training', 'Monate auswärts in Ausbildung', { hint: 'Volljährig und nicht mehr zu Hause', once: true }), number('alone', 'Monate allein mit dem Kind', { hint: 'Entlastungsbetrag für Alleinerziehende', once: true }), number('degree', 'Grad der Behinderung'), toggle('helpless', 'Hilflos oder blind (Merkzeichen H, Bl)'),
       ],
     },

@@ -306,6 +306,8 @@ describe('Steuerpflicht: ESt 1 C and § 1 Abs. 3 EStG', () => {
     expect(refused.warnings.join()).toContain('§ 1 Abs. 3 EStG')
     // Half the price level: 6,048
     expect(at(6_049, { quarters: '2' }).warnings.join()).toContain('6.048 €')
+    expect(at(6_049, { state: 'TR' }).warnings.join()).toContain('6.048 €')
+    expect(at(6_049, { state: 'CH' }).incomeTax).toBe(at(6_049).incomeTax)
   })
   test('§ 1a EStG: splitting with a spouse abroad only within the EU', () => {
     const couple = (more: Values) => est({ ...rent, 'person:B': one({ firstName: 'Max' }), residence: one({ status: 'request', foreignSpouse: e(20_000), ...more }) })
@@ -338,7 +340,8 @@ describe('every field', () => {
     const outcome = (data: Data) => JSON.stringify(est(data).results.map((x) => [x.steps, x.balance]))
     // While the growth of a fund is the limit, distributions do not matter; a second one has grown enough.
     const bases = [base, { ...base, 'fund:A': one({ ...base['fund:A']![0]!.values, last: e(120_000) }) }]
-    const known = new Set(['base', 'contributions'])
+    // gainFunds counts from 2027 (test/taxes/calc.test.ts).
+    const known = new Set(['base', 'contributions', 'gainFunds'])
     const dead: string[] = []
     for (const g of allGroups(estForm).filter((x) => ['residence', 'abroad', 'border', 'foreignIncome', 'farm', 'timber', 'otherRental', 'fund', 'fundSale', 'fundAllowance', 'sharedCapital', 'provisionPay', 'housing', 'foreignPension', 'monument'].includes(x.id))) {
       for (const f of g.fields.filter((x) => x.type === 'money' && !x.info && !known.has(x.id) && x.id !== 'foreignSpouse')) {

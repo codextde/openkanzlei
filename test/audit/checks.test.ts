@@ -124,4 +124,15 @@ describe('money', () => {
     const rows = [entry({ account: '1000', contra: '8400', amount: 10_000_00 }), entry({ account: '1000', contra: '8400', amount: 9_999_99 }), entry({ account: '1200', contra: '1000', amount: 15_000_00 })]
     expect(largeCash(book(rows), 10_000_00).flatMap((f) => f.entryIds)).toEqual([rows[0]!.id])
   })
+  test('Art. 80 Abs. 1 VO (EU) 2024/1624: from 10 July 2027 money taken in and money paid out have their own text', () => {
+    const day = { date: '2027-08-02', amount: 11_900_00 }
+    const found = largeCash(book([entry({ account: '1000', contra: '8400', ...day }), entry({ account: '4980', contra: '1000', ...day }), entry({ account: '8400', contra: '1000', side: 'H', ...day }), entry({ account: '1000', contra: '8400', ...day, date: '2027-07-09' })]), 10_000_00)
+    const [taken, spent, takenToo, before] = found.map((f) => f.reason)
+    expect(taken).toContain('in bar annehmen')
+    expect(taken).not.toContain('abziehbar')
+    expect(spent).toContain('in bar zahlen')
+    expect(spent).toContain('§ 4 Abs. 5 Satz 1 Nr. 14 EStG')
+    expect(takenToo).toBe(taken!)
+    expect(before).toContain('§ 10 Abs. 6a GwG')
+  })
 })

@@ -29,6 +29,7 @@ interface Template {
   evidence?: string
   auto?: string
   law?: string
+  late?: boolean
 }
 const templates = checklists.yearEnd as Template[]
 const byKey = new Map(templates.map((t) => [t.id, t]))
@@ -69,10 +70,22 @@ export function homeless(db: Db, client: Client, s: HgbStatement): HgbStatement[
   return s.unassigned.filter((a) => a.amount && !(settled && carry(a.nr)))
 }
 
+/** Last place in a section. */
+const nextIn = (db: Db, fy: FiscalYear, section: string) => ({
+  section,
+  position: (db.value<number>('SELECT MAX(position) FROM closingSteps WHERE fiscalYearId = ? AND section = ?', [fy.id, section]) ?? db.value<number>('SELECT MAX(position) FROM closingSteps WHERE fiscalYearId = ?', [fy.id]) ?? 0) + 1,
+})
+
 /** Fills the list of a year from the template: what fits this client, plus the client's own steps of last year. */
 export function ensureSteps(db: Db, client: Client, fy: FiscalYear, s: HgbStatement, size: SizeView | null): void {
-  if (db.value('SELECT 1 FROM closingSteps WHERE fiscalYearId = ? LIMIT 1', [fy.id])) return
+  const started = db.value('SELECT 1 FROM closingSteps WHERE fiscalYearId = ? LIMIT 1', [fy.id]) !== null
+  const late = started ? templates.filter((t) => t.late && fy.status === 'open' && !db.value('SELECT 1 FROM closingSteps WHERE fiscalYearId = ? AND key = ?', [fy.id, t.id])) : []
+  if (started && !late.length) return
   const { facts } = factsOf(db, client, fy, s, size?.size ?? 'klein')
+  if (started) {
+    for (const t of late.filter((t) => holds(t.condition, facts))) db.insert('closingSteps', { clientId: client.id, fiscalYearId: fy.id, key: t.id, law: t.law ?? null, ...nextIn(db, fy, t.area), title: t.title, hint: t.detail })
+    return
+  }
   db.tx(() => {
     templates.filter((t) => t.level <= (size && (size.size === 'mittel' || size.size === 'gross') ? 3 : 2) && holds(t.condition, facts)).forEach((t, i) => {
       db.insert('closingSteps', { clientId: client.id, fiscalYearId: fy.id, key: t.id, section: t.area, title: t.title, hint: t.detail, law: t.law ?? null, position: (i + 1) * 10 })
@@ -115,8 +128,7 @@ export function saveStep(db: Db, fy: FiscalYear, input: { section: string; title
     db.update('closingSteps', id, input)
     return id
   }
-  const last = db.value<number>('SELECT MAX(position) FROM closingSteps WHERE fiscalYearId = ? AND section = ?', [fy.id, input.section]) ?? db.value<number>('SELECT MAX(position) FROM closingSteps WHERE fiscalYearId = ?', [fy.id]) ?? 0
-  return db.insert('closingSteps', { ...input, clientId: fy.clientId, fiscalYearId: fy.id, position: last + 1 })
+  return db.insert('closingSteps', { ...input, clientId: fy.clientId, fiscalYearId: fy.id, ...nextIn(db, fy, input.section) })
 }
 export function removeStep(db: Db, fy: FiscalYear, id: number): void {
   owned(db, 'closingSteps', fy, id)

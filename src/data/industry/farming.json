@@ -514,5 +514,12 @@
    "small": 0.1,
    "unit": "ha"
   }
- ]
+ ],
+ "crops": {
+  "$comment": "Anbauverzeichnis nach § 142 AO (BGBl. 2026 I Nr. 197), Erleichterungen ab dem Tag in Art. 100 EGAO. asked: Nutzungen, deren Frucht jedes Jahr neu einzutragen ist. usual: Fruchtart, wo sie anders heißt als die Nutzung. names: Vorschläge, eigene Auswahl.",
+  "reliefAfter": "2026-09-01",
+  "asked": ["arable", "vegetables", "vegetablesGlass", "flowers", "flowersGlass"],
+  "usual": { "fallow": "Brache", "rough": "Hutung", "orchardMeadow": "Streuobst", "orchard": "Obst", "vine": "Reben" },
+  "names": ["Winterweizen", "Sommerweizen", "Wintergerste", "Sommergerste", "Winterroggen", "Triticale", "Hafer", "Dinkel", "Körnermais", "Silomais", "Winterraps", "Sonnenblumen", "Zuckerrüben", "Futterrüben", "Kartoffeln", "Ackerbohnen", "Erbsen", "Sojabohnen", "Luzerne", "Kleegras", "Ackergras", "Senf", "Phacelia", "Grünland", "Brache"]
+ }
 }

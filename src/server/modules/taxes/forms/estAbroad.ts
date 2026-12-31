@@ -1,18 +1,18 @@
+import { livingIn } from '../../../../core/tax/est/states.ts'
 import { date, type Group, money, number, select, text, toggle, type Values } from './types.ts'
 
 const decree = (v: Values) => v.basis === 'decree'
 const swiss = (v: Values) => (v.country ?? 'CH') === 'CH'
 const francs = (v: Values) => swiss(v) && v.currency === 'CHF'
-const away = (v: Values) => v.status === 'request' || v.status === 'limited'
 
 /** Who is taxed here on what; decides between the main forms ESt 1 A and ESt 1 C. */
 export const residence: Group = {
   id: 'residence', title: 'Steuerpflicht', form: 'ESt1A', hint: 'Nur bei Wohnsitz im Ausland oder Umzug über die Grenze',
   fields: [
     select('status', 'Wohnsitz', { part: 'Umzug im Jahr', request: 'Ausland, auf Antrag', limited: 'Ausland, beschränkt' }, { hint: 'Leer heißt: das ganze Jahr in Deutschland. Auf Antrag: wie Inländer besteuert (§ 1 Abs. 3 EStG). Beschränkt: Vordruck ESt 1 C.' }),
-    text('country', 'Wohnsitzstaat', { when: away }), date('from', 'In Deutschland ab', { once: true, when: (v) => v.status === 'part' }), date('until', 'In Deutschland bis', { once: true, when: (v) => v.status === 'part' }),
+    text('country', 'Wohnsitzstaat', { hint: 'Bei einem Antrag zählt der Staat, der unten gewählt ist', when: (v) => v.status === 'limited' || (v.status === 'request' && Boolean(v.country) && !v.state) }), date('from', 'In Deutschland ab', { once: true, when: (v) => v.status === 'part' }), date('until', 'In Deutschland bis', { once: true, when: (v) => v.status === 'part' }),
     money('foreign', 'Einkünfte ohne deutsche Steuer', { hint: 'Aus der Zeit im Ausland oder dem Wohnsitzstaat; sie erhöhen den Steuersatz' }), money('foreignSpouse', 'Dasselbe für den Ehepartner'),
-    select('quarters', 'Preisniveau im Wohnsitzstaat', { '4': 'Wie Deutschland', '3': 'Drei Viertel', '2': 'Die Hälfte', '1': 'Ein Viertel' }, { hint: 'Ländergruppe des Finanzministeriums; kürzt den Grundfreibetrag im Vergleich nach § 1 Abs. 3 EStG', when: (v) => v.status === 'request' }),
+    select('state', 'Wohnsitzstaat', livingIn, { hint: 'Kürzt nach der Ländergruppe des Finanzministeriums den Grundfreibetrag im Vergleich nach § 1 Abs. 3 EStG', when: (v) => v.status === 'request' }), select('quarters', 'Preisniveau im Wohnsitzstaat', { '4': 'Wie Deutschland', '3': 'Drei Viertel', '2': 'Die Hälfte', '1': 'Ein Viertel' }, { hint: 'Früherer Eintrag; gilt nicht mehr, sobald der Staat gewählt ist', when: (v) => v.status === 'request' && Boolean(v.quarters) && !v.state }),
     toggle('eu', 'Staatsangehörigkeit und Familie in EU oder EWR', { hint: 'Dann gilt mit dem Ehepartner der Splittingtarif (§ 1a EStG)', when: (v) => v.status === 'request' }), toggle('certificate', 'Bescheinigung EU/EWR der ausländischen Steuerbehörde liegt vor', { once: true, when: (v) => v.status === 'request' }),
     toggle('euNational', 'Staatsangehörig und wohnhaft in EU oder EWR', { hint: 'Dann gibt es für Auftritte, Sport und Aufsichtsrat die Veranlagung auf Antrag (§ 50 Abs. 2 Satz 2 Nr. 5 EStG)', when: (v) => v.status === 'limited' }),
     number('wageMonths', 'Monate mit Arbeitslohn', { hint: 'Die Pauschbeträge gelten anteilig', once: true, when: (v) => v.status === 'limited' }),

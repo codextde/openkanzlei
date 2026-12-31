@@ -8,6 +8,7 @@ import { type LossPot, lossPots, type ThirdCountryIncome } from './est/foreignLo
 import { byMonths, limitedAddition, limitedInput } from './est/limited.ts'
 import { farDistance, mobilityPremium } from './est/mobility.ts'
 import { openAmounts, type RetainedBusiness, type RetainedResult, retainedOf } from './est/retained.ts'
+import type { Quarters } from './est/states.ts'
 import { timberTax } from './est/timber.ts'
 
 /** One line of the explanation every tax engine returns. */
@@ -412,7 +413,7 @@ export interface Support {
   grants?: Cents
   months?: number
   /** Country group: 4, 3, 2 or 1 quarters. */
-  quarters?: 1 | 2 | 3 | 4
+  quarters?: Quarters
 }
 
 /** § 33a Abs. 1 EStG */
@@ -513,6 +514,11 @@ export interface Business {
   profit: Cents
   /** § 16 EStG gain before the allowance. */
   saleGain?: Cents
+  /** § 16 Abs. 2 Satz 4: parts of the price whose condition was met, on top of `saleGain`. */
+  saleLater?: Cents
+  /** § 34 Abs. 2 Nr. 1: taxable parts of the gain without a reduced rate, from shares (§ 3 Nr. 40 Buchst. b) and, from 2027 on, funds (§§ 20, 49 InvStG). */
+  gainShares?: Cents
+  gainFunds?: Cents
   /** Once in a lifetime from the age of 55 (§ 16 Abs. 4 EStG). */
   saleAllowance?: boolean
   /** fifth: § 34 Abs. 1. reduced: § 34 Abs. 3. */
@@ -574,8 +580,8 @@ export interface EstPerson {
   farming?: Cents
   /** § 15, § 16 */
   business?: Business[]
-  /** § 17: full gain before the partial income method, share sold in basis points of the capital. */
-  shareSales?: { gain: Cents; shareSold: number }[]
+  /** § 17: full gain before the partial income method, share sold in basis points of the capital, `later` as in `saleLater` (§ 17 Abs. 2 Satz 7). */
+  shareSales?: { gain: Cents; shareSold: number; later?: Cents }[]
   /** § 18 */
   selfEmployed?: Cents[]
   /** § 19 */
@@ -597,6 +603,8 @@ export interface EstPerson {
   privateSalesLossForward?: Cents
   /** § 22 Nr. 3: net result. */
   otherServices?: Cents
+  /** § 22 Nr. 6: taxable part of what was paid for giving up a usufruct. */
+  usufruct?: Cents
   /** § 32b Abs. 1 Nr. 1: wage replacement benefits. */
   benefits?: Cents
   /** § 32b Abs. 1 Nr. 2 to 5: exempt foreign income. */
@@ -638,6 +646,16 @@ export interface EstChild {
   trainingMonths?: number
   /** Lump sum of the child claimed by the parents (§ 33b Abs. 5 EStG). */
   disability?: Disability
+  /** State group of a child outside the EU and the EEA (§ 32 Abs. 6 Satz 4, § 33a Abs. 2 Satz 2 EStG). */
+  quarters?: Quarters
+  /** The same for the maximum of child care, which is cut within the EU as well (§ 10 Abs. 1 Nr. 5 Satz 3 EStG). */
+  careQuarters?: Quarters
+  /** Instead of child benefit: what both parents get from abroad, up to the child benefit of the same months (§ 31 Satz 6, 7 EStG). */
+  familyBenefit?: Cents
+  /** Months in that state when the child moved during the year; without it all of them. */
+  abroadMonths?: number
+  /** Both spouses file with half the costs, and each has half of the maximum (§ 26a Abs. 2 EStG, BMF 14.3.2012 Rn. 27). */
+  twoReturns?: boolean
 }
 
 export interface EstInput {
@@ -793,24 +811,30 @@ function personIncome(person: EstPerson, input: EstInput, prefix: string, add: (
     business += source(b.profit)
     if (b.tradeTaxBase || b.tradeTaxPaid) trade.push({ income: b.profit, base: b.tradeTaxBase ?? 0, paid: b.tradeTaxPaid ?? 0 })
     line(`Gewinn ${b.name ?? 'Gewerbebetrieb'}`, '§ 15 EStG', b.profit)
-    if (b.saleGain) {
-      const allowance = b.saleAllowance ? businessSaleAllowance(b.saleGain) : 0
-      const taxable = b.saleGain - allowance
-      line('Veräußerungsgewinn', '§ 16 Abs. 1, 2 EStG', b.saleGain)
+    const gain = (b.saleGain ?? 0) + (b.saleLater ?? 0)
+    if (gain) {
+      const allowance = b.saleAllowance ? businessSaleAllowance(gain) : 0
+      const taxable = gain - allowance
+      line('Veräußerungsgewinn', '§ 16 Abs. 1, 2 EStG', gain)
+      if (b.saleLater) line('Davon Kaufpreis, dessen Bedingung später eingetreten ist', '§ 16 Abs. 2 Satz 4 EStG', b.saleLater)
       if (allowance) line('Freibetrag Betriebsveräußerung', '§ 16 Abs. 4 EStG', -allowance)
       business += source(taxable)
       if (b.farm) farmSales += taxable
-      if (b.saleTariff === 'reduced') reduced += positive(taxable)
-      else if (b.saleTariff !== 'none') fifth += positive(taxable)
+      // The allowance comes off the parts without a reduced rate first (H 16 Abs. 13 EStH, BFH X R 61/08).
+      const favoured = positive(taxable - positive((b.gainShares ?? 0) + (year >= 2027 ? (b.gainFunds ?? 0) : 0) - allowance))
+      if (b.saleTariff === 'reduced') reduced += favoured
+      else if (b.saleTariff !== 'none') fifth += favoured
     }
   }
   let exempt = person.partialIncomeExempt ?? 0
   for (const sale of person.shareSales ?? []) {
-    const gain = mulDiv(sale.gain, COMMON.partialIncomeTaxablePercent, 100, 'down')
+    const all = sale.gain + (sale.later ?? 0)
+    const gain = mulDiv(all, COMMON.partialIncomeTaxablePercent, 100, 'down')
     const allowance = shareSaleAllowance(gain, sale.shareSold)
-    exempt += sale.gain - gain
+    exempt += all - gain
     business += source(gain - allowance)
     line('Veräußerung Anteile an Kapitalgesellschaften (60 %)', '§ 17, § 3 Nr. 40 Buchst. c, § 3c Abs. 2 EStG', gain)
+    if (sale.later) line('Davon Kaufpreis, dessen Bedingung später eingetreten ist', '§ 17 Abs. 2 Satz 7 EStG', gain - mulDiv(sale.gain, COMMON.partialIncomeTaxablePercent, 100, 'down'))
     if (allowance) line('Freibetrag Anteilsveräußerung', '§ 17 Abs. 3 EStG', -allowance)
   }
   if (person.business?.length || person.shareSales?.length) line('Einkünfte aus Gewerbebetrieb', '§§ 15–17 EStG', business)
@@ -900,8 +924,10 @@ function personIncome(person: EstPerson, input: EstInput, prefix: string, add: (
     if (services < COMMON.otherServicesExemption) services = 0
     line('Leistungen', '§ 22 Nr. 3 EStG', services)
   }
-  const other = recurring - recurringCost + sales + services
-  if (recurring || person.privateSales || person.otherServices) line('Sonstige Einkünfte', '§§ 22, 23 EStG', source(other))
+  const usufruct = person.usufruct ?? 0
+  if (usufruct) line('Ablösung eines Nießbrauchs', '§ 22 Nr. 6 EStG', usufruct)
+  const other = recurring - recurringCost + sales + services + usufruct
+  if (recurring || person.privateSales || person.otherServices || usufruct) line('Sonstige Einkünfte', '§§ 22, 23 EStG', source(other))
 
   const tariffCapital = person.capital?.tariffIncome ?? 0
   if (tariffCapital) line('Kapitaleinkünfte mit tariflicher Besteuerung', '§ 32d Abs. 2 EStG', source(tariffCapital))
@@ -920,7 +946,7 @@ function personIncome(person: EstPerson, input: EstInput, prefix: string, add: (
     retained: sum((person.business ?? []).map((b) => b.retained ?? 0)),
     released: sum((person.business ?? []).map((b) => b.retainedReleased ?? 0)),
     reliefWages: wages,
-    reliefOther: nonWage + (person.maintenanceReceived ?? 0) + sales + services,
+    reliefOther: nonWage + (person.maintenanceReceived ?? 0) + sales + services + usufruct,
     usedEmployeeLumpSum: usedLumpSum,
     jobCosts,
     farDistance: far,
@@ -1049,8 +1075,13 @@ function assess(whole: EstInput, mode: 'flat' | 'tariff'): EstResult & { burden:
   income -= subtract('Altersvorsorgeaufwendungen', '§ 10 Abs. 1 Nr. 2, Abs. 3 EStG', within(pensionDeduction(insurance, year, law).deductible))
   income -= subtract('Sonstige Vorsorgeaufwendungen', '§ 10 Abs. 1 Nr. 3, 3a, Abs. 4 EStG', within(otherInsuranceDeduction(insurance).deductible))
 
-  const childcare = sum(children.map((child) => Math.min(mulDiv(child.childcare ?? 0, p.childcare.numerator, p.childcare.denominator, 'up'), p.childcare.max)))
-  const school = sum(children.map((child) => Math.min(mulDiv(child.schoolFees ?? 0, COMMON.schoolFees.percent, 100, 'up'), COMMON.schoolFees.max)))
+  /** The part of an amount for `months` that is left after the cut for those spent in another state. */
+  const cut = (amount: Cents, quarters: Quarters | undefined, months: number, child: EstChild) => {
+    const away = Math.min(child.abroadMonths ?? months, months)
+    return mulDiv(amount, (quarters ?? 4) * away + 4 * (months - away), 48, 'up')
+  }
+  const childcare = sum(children.map((child) => Math.min(mulDiv(child.childcare ?? 0, p.childcare.numerator, p.childcare.denominator, 'up'), cut(p.childcare.max / (child.twoReturns ? 2 : 1), child.careQuarters, 12, child))))
+  const school = sum(children.map((child) => Math.min(mulDiv(child.schoolFees ?? 0, COMMON.schoolFees.percent, 100, 'up'), COMMON.schoolFees.max / (child.twoReturns ? 2 : 1))))
   const education = sum(persons.map((person) => Math.min(person.education ?? 0, COMMON.educationMax)))
   const exSpouse = deductions.maintenanceExSpouse
   const maintenance = exSpouse ? Math.min(exSpouse.amount, COMMON.maintenanceExSpouseMax + (exSpouse.insurance ?? 0)) : 0
@@ -1088,7 +1119,7 @@ function assess(whole: EstInput, mode: 'flat' | 'tariff'): EstResult & { burden:
     income -= subtract('Abziehbare außergewöhnliche Belastungen', '§ 33 EStG', euroUp(positive(general - burden)))
   }
   income -= subtract('Unterhaltsaufwendungen', '§ 33a Abs. 1 EStG', euroUp(sum((burdens.support ?? []).map((x) => supportDeduction(x, year, law)))))
-  const training = sum(children.map((child) => euroUp(mulDiv(child.share === 'half' ? COMMON.trainingAllowance / 2 : COMMON.trainingAllowance, child.trainingMonths ?? 0, 12, 'up'))))
+  const training = sum(children.map((child) => euroUp(cut(child.share === 'half' ? COMMON.trainingAllowance / 2 : COMMON.trainingAllowance, child.quarters, child.trainingMonths ?? 0, child))))
   income -= subtract('Ausbildungsfreibetrag', '§ 33a Abs. 2 EStG', training)
   const lumpSums =
     sum([...persons, ...children].map((x) => (x.disability ? disabilityLumpSum(x.disability) : 0))) +
@@ -1136,9 +1167,11 @@ function assess(whole: EstInput, mode: 'flat' | 'tariff'): EstResult & { burden:
   const claims = children.map((child) => {
     const half = (child.share ?? (joint ? 'full' : 'half')) === 'half'
     const months = child.months ?? 12
+    const away = Math.min(child.abroadMonths ?? months, months)
+    const benefit = (months - away) * p.childBenefitMonthly + Math.min(away * p.childBenefitMonthly, child.familyBenefit ?? Infinity)
     return {
-      allowance: euroUp(mulDiv((half ? 1 : 2) * (subsistence + care), months, 12, 'up')),
-      benefit: child.benefit ?? (months * p.childBenefitMonthly) / (half ? 2 : 1),
+      allowance: euroUp(cut((half ? 1 : 2) * (subsistence + care), child.quarters, months, child)),
+      benefit: child.benefit ?? Math.floor(benefit / (half ? 2 : 1)),
     }
   })
   const order = children.map((_, i) => i).sort((a, b) => (children[a]!.birthDate ?? '').localeCompare(children[b]!.birthDate ?? ''))
@@ -1155,7 +1188,7 @@ function assess(whole: EstInput, mode: 'flat' | 'tariff'): EstResult & { burden:
   }
   if (children.length) {
     if (childAllowanceFor.length) add(`Freibeträge für Kinder (${childAllowanceFor.length} von ${children.length})`, '§ 31, § 32 Abs. 6 EStG', taxableIncome - income)
-    else add('Freibeträge für Kinder: Kindergeld ist günstiger', '§ 31 EStG', 0)
+    else add(claims.some((c) => c.benefit) ? 'Freibeträge für Kinder: Kindergeld ist günstiger' : 'Freibeträge für Kinder: keine Steuer mehr zu sparen', '§ 31 EStG', 0)
   }
   add('Zu versteuerndes Einkommen', '§ 2 Abs. 5 EStG', taxableIncome)
 

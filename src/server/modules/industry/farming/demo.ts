@@ -4,9 +4,11 @@ import type { EntryInput } from '../../../../core/ledger/types.ts'
 import type { Db } from '../../../db.ts'
 import { demoClient, demoEnd, demoYear, demoYears, random } from '../../../demo.ts'
 import type { Client } from '../../../module.ts'
+import type { FiscalYear } from '../../clients/index.ts'
 import { post } from '../../ledger/service.ts'
 import { saveHerd, saveMove } from './herds.ts'
-import { type ParcelInput, saveParcel, saveRow } from './land.ts'
+import { type CropInput, cropsFrom, saveCrop } from './crops.ts'
+import { parcelsOf, type ParcelInput, saveParcel, saveRow } from './land.ts'
 import { saveAverage } from './profit.ts'
 import { farmSettings, saveSettings } from './settings.ts'
 import { saveStock, stockFromHerds } from './stock.ts'
@@ -59,6 +61,28 @@ function land(db: Db, client: Client, y: number): void {
   }
 }
 
+/** What grew where; one plot of the running year still waits for its crop. */
+function crops(db: Db, client: Client): void {
+  const plots = new Map(parcelsOf(db, client.id).map((p) => [p.name, p]))
+  const enter = (fy: FiscalYear, name: string, crop: string, more: Partial<CropInput> = {}) => {
+    const p = plots.get(name)!
+    saveCrop(db, client, fy, undefined, { parcelId: p.id, name, place: null, area: p.area, crop, extra: false, sown: null, harvested: null, notes: null, ...more })
+  }
+  const [last, now] = [demoYears(db, 'petersen').find((fy) => fy.start === `${demoYear() - 1}-01-01`), demoYears(db, 'petersen').find((fy) => fy.start === `${demoYear()}-01-01`)]
+  if (last) {
+    const y = last.start.slice(0, 4)
+    enter(last, 'Hofacker', 'Kartoffeln', { area: 2, sown: `${y}-04-12`, harvested: `${y}-09-20` })
+    enter(last, 'Hofacker', 'Sommergerste', { area: 1.2, sown: `${y}-03-28`, harvested: `${y}-07-30` })
+    enter(last, 'Hofacker', 'Senf', { area: 1.2, extra: true, sown: `${y}-08-08`, notes: 'Zwischenfrucht' })
+    enter(last, 'Kartoffelacker', 'Kleegras')
+    cropsFrom(db, client, last, 'parcels')
+  }
+  if (now) {
+    enter(now, 'Hofacker', 'Kleegras')
+    cropsFrom(db, client, now, 'parcels')
+  }
+}
+
 function animals(db: Db, client: Client, y: number, end: string): void {
   const herd = (name: string, animal: string, use: 'other' | 'breeding' | 'fattening', boughtAs: string | null = null) => saveHerd(db, client, undefined, { name, animal, boughtAs, use, active: true })
   const hens = herd('Legehennen', 'henBought', 'other')
@@ -95,6 +119,7 @@ export async function demo(db: Db, activatePack: Activate): Promise<void> {
     saveSettings(db, client, { ...farmSettings(db, client.id), consumers: 80 })
     land(db, client, y)
     animals(db, client, y, end)
+    crops(db, client)
     post(db, client.id, bookings(y, end), { userId, origin: 'manual' })
     for (const fy of demoYears(db, 'petersen').reverse()) {
       for (const p of periodRows(db, client, fy)) if (p.finished && p.open !== 0) bookVat(db, client, p.period, userId)

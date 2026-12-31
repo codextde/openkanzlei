@@ -1,4 +1,4 @@
-import { type ComponentProps, type CSSProperties, type ReactNode, useState } from 'react'
+import { type ComponentProps, type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react'
 import { AlertTriangle, CheckCircle2, Info, LoaderCircle, type LucideIcon } from 'lucide-react'
 import { Link } from 'wouter'
 import { formatCents, formatEuro } from '~/core/money.ts'
@@ -154,8 +154,14 @@ export const Facts = ({ items, columns = 1 }: { items: [label: ReactNode, value:
 export const Kbd = ({ children }: { children: ReactNode }) => <kbd className="inline-flex items-center justify-center min-w-5 h-5 px-1 rounded-sm border border-line-strong bg-surface text-xs font-sans text-muted">{children}</kbd>
 
 export function Tabs<T extends string>({ value, onChange, items }: { value: T; onChange: (value: T) => void; items: { value: T; label: ReactNode; count?: number }[] }) {
+  const row = useRef<HTMLDivElement>(null)
+  // The chosen one can lie outside a row that scrolls.
+  useEffect(() => {
+    const [box, tab] = [row.current, row.current?.querySelector<HTMLElement>('[aria-selected=true]')]
+    if (box && tab && (tab.offsetLeft < box.scrollLeft || tab.offsetLeft + tab.offsetWidth > box.scrollLeft + box.clientWidth)) box.scrollLeft = tab.offsetLeft - (box.clientWidth - tab.offsetWidth) / 2
+  }, [value, items.length])
   return (
-    <div role="tablist" className="flex gap-5 border-b border-line overflow-x-auto no-print">
+    <div ref={row} role="tablist" className="relative flex gap-5 border-b border-line overflow-x-auto no-print">
       {items.map((item) => (
         <button key={item.value} type="button" role="tab" aria-selected={item.value === value} onClick={() => onChange(item.value)} className={cx('pb-2 -mb-px border-b-2 whitespace-nowrap font-medium', item.value === value ? 'border-accent text-text' : 'border-transparent text-muted hover:text-text')}>
           {item.label}

@@ -7,13 +7,16 @@ export function docKey(doc: string | null | undefined): string | null {
   return key || null
 }
 
-/** Numbers named in a text: "RE 2026-012, 2026-015" or "2026-012/015" for both. One or two digits only count after "Rechnung" and the like. */
-export function references(text: string | null | undefined): Set<string> {
+/**
+ * Numbers named in a text: "RE 2026-012, 2026-015" or "2026-012/015" for both. One or two digits only count after "Rechnung" and the like.
+ * With `known`, any other number only counts when it is one of these: "Miete August 2027" names no invoice.
+ */
+export function references(text: string | null | undefined, known?: ReadonlySet<string>): Set<string> {
   const found = new Set<string>()
   let announced = false
   const add = (word: string) => {
     const key = docKey(word)
-    if (key && /\d/.test(key) && (key.length >= 3 || announced)) found.add(key)
+    if (key && /\d/.test(key) && (announced || (known ? known.has(key) || /^(rechnung|rechn|rech|rg|re|rnr|inv)[^a-z]*\d/i.test(word) : key.length >= 3))) found.add(key)
   }
   for (const word of (text ?? '').split(/[\s,;+&]+/)) {
     if (/^(rechnung(en)?|rechn|rech|rg|re|rnr|nr|inv|invoice)[.:]?$/i.test(word)) announced = true
