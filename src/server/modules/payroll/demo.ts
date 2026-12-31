@@ -16,6 +16,7 @@ import { fileByHand } from '../elster/sending.ts'
 import { type Batch, commitBatch, post } from '../ledger/service.ts'
 import { fileWageTax, monthGroups, statementDates, statements, submitStatement, wageTaxReturnOf } from './authorities.ts'
 import { saveCarry } from './carry.ts'
+import { saveCasualJob } from './casual.ts'
 import { saveClearances } from './clearance.ts'
 import { builderDemo, type BuilderTools } from './constructionDemo.ts'
 import { crewDemo } from './crewDemo.ts'
@@ -179,6 +180,18 @@ function agreementDemo(db: Db, client: Client, { aylin, malte, tim }: { aylin: n
   saveRequest(db, client, { employeeId: tim, kind: 'sva', start: flight, end: addDays(flight, 67), data: boston }, userId)
 }
 
+/** Presents the software at fairs and in films, on single days: unständig by profession. Months without a job have no pay slip. */
+function casualDemo(db: Db, clientId: number, y: number, userId: number) {
+  const id = createEmployee(db, clientId, person({ serial: '83', firstName: 'Runa', lastName: 'Voß', birthDate: '1989-06-21', sex: 'w', street: 'Sillemstraße 19', zip: '20257', ...hamburg, kind: 'casual', start: `${y}-01-01`, jobTitle: 'Moderatorin für Messen und Videos', salary: 0, taxClass: 1, insurer: '15027365', taxIdNumber: taxId(83), activityKey: '943034313', hazardClass: '100', iban: demoIban('20050550', 955_641) }), { userId })
+  const jobs: [month: string, week: string, days: number, pay: number, text: string][] = [
+    ['02', '10', 2, 1_300_00, 'Produktvideo'], ['04', '14', 3, 2_350_00, 'Messe'], ['06', '09', 1, 680_00, 'Kundentag'], ['06', '23', 1, 680_00, 'Produktvideo'], ['09', '15', 3, 2_350_00, 'Messe'], ['09', '29', 2, 1_300_00, 'Produktvideo'], ['11', '10', 2, 1_300_00, 'Kundentag'], ['12', '08', 2, 1_300_00, 'Produktvideo'],
+  ]
+  for (const [month, week, days, pay, text] of jobs) {
+    const from = addDays(mondayOf(`${y}-${month}-${week}`), 1)
+    if (from.slice(0, 7) <= demoEnd().slice(0, 7)) saveCasualJob(db, clientId, { employeeId: id, from, to: addDays(from, days - 1), hours: days * 8, pay, text }, { userId })
+  }
+}
+
 export function demo(db: Db): void {
   checkedMasterFile(db)
   const y = demoYear()
@@ -237,6 +250,7 @@ export function demo(db: Db): void {
   // A lawyer who pays into the scheme of the bar instead of the pension insurance.
   createEmployee(db, nordlicht.id, person({ serial: '58', firstName: 'Nora', lastName: 'Lindner', birthDate: '1990-03-14', sex: 'w', street: 'Osterstraße 88', zip: '20259', ...hamburg, start: `${y}-09-01`, jobTitle: 'Syndikusrechtsanwältin', salary: 2_800_00, week: [5, 5, 5, 5, 0, 0, 0], taxClass: 1, insurer: '15027365', taxIdNumber: taxId(58), activityKey: '731244511', hazardClass: '100', iban: demoIban('20050550', 955_640), parent: false, contributionGroup: '1011', pensionFund: 520_80, pensionFundOffice: '15189710', pensionFundNumber: '40718 0786' }), { userId: chief })
   recordsDemo(db, nordlicht.id, { office: '15250094', firm: '519204733688001', form: '35101', branch: '62010', contact: 'Johanna Sommer', phone: '0791 5550100' })
+  casualDemo(db, nordlicht.id, y, chief)
   year(db, demoClient(db, 'nordlicht'), y, wages)
   agreementDemo(db, demoClient(db, 'nordlicht'), { aylin, malte, tim }, wages)
   const tools: BuilderTools = { person, insurer, settings: (client, own) => settings(client, y, own), year: (client, from) => year(db, client, y, wages, from) }

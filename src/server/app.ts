@@ -7,6 +7,7 @@ import type { Db } from './db.ts'
 import { AppError, type Module, type Proc, type RouteCtx, type User } from './module.ts'
 import { findSession, tokenUser } from './modules/system/auth.ts'
 import { noteFile, noteScreen } from './modules/system/views.ts'
+import { unreadable } from './rows.ts'
 
 const cookieName = 'ok_session'
 const maxBody = 60 * 1024 * 1024
@@ -88,15 +89,18 @@ export function createApp({ db, modules, webDir, secure = () => false }: AppOpti
     if (!user) return reply({ error: 'Bitte anmelden.' }, 401)
     if ((proc.access === 'admin' && user.role !== 'admin') || (proc.access === 'siteAdmin' && user.role !== 'admin' && !user.siteAdmin)) return reply({ error: 'Das darf nur die Administration.' }, 403)
     if (proc.access === 'firm' && (user.kind !== 'staff' || !allowed(db, user, proc.permission!))) return reply({ error: 'Dafür fehlt das Recht.' }, 403)
+    const broken = new Set<string>()
+    const inTx = (fn: () => unknown) => (proc.reads || proc.permission?.endsWith(':read') ? unreadable.run(broken, () => db.tx(fn)) : db.tx(fn))
+    const answer = (result: unknown) => reply(result, 200, broken.size ? { 'x-openkanzlei-unreadable': encodeURIComponent(JSON.stringify([...broken].slice(0, 20))) } : {})
     if (proc.access === 'client') {
       if (!allowed(db, user, proc.permission!, input.clientId)) return reply({ error: 'Dafür fehlt das Recht.' }, 403)
       const { clientId, ...rest } = input
       const ctx = { ...makeCtx(db, user, clientId), client: getClient(db, clientId!), clientId }
-      const result = await db.tx(() => run(ctx, rest))
+      const result = await inTx(() => run(ctx, rest))
       noteScreen(db, user, `${moduleName}.${procName}`, clientId, rest)
-      return reply(result)
+      return answer(result)
     }
-    return reply(await db.tx(() => run({ ...makeCtx(db, user), origin }, input)))
+    return answer(await inTx(() => run({ ...makeCtx(db, user), origin }, input)))
   }
 
   async function raw(req: Request, url: URL): Promise<Response> {

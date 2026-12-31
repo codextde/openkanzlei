@@ -3,6 +3,7 @@ import { addDays, today } from '../../../core/dates.ts'
 import { bankOf, ibanProblem } from '../../../core/bank/iban.ts'
 import type { Db } from '../../db.ts'
 import { AppError, client, type ClientCtx, firm, zCents, zDate, zId } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { visibleClients } from '../../access.ts'
 import { getChart } from '../ledger/chart.ts'
 import { type EntryRow, updateEntry } from '../ledger/service.ts'
@@ -140,7 +141,7 @@ export const statementsApi = {
       const earlier = c.db.value<number>(`SELECT COUNT(*) FROM bankTransactions t WHERE t.bankAccountId = ? AND t.date < ? AND ignored = 0 AND archived = 0 AND NOT ${linked}`, [a.id, i.from])!
       const state = { open: `AND NOT ${linked} AND ignored = 0 AND archived = 0`, booked: `AND ${linked}`, ignored: `AND NOT ${linked} AND ignored = 1 AND archived = 0`, archived: 'AND archived = 1', all: '' }[i.state]
       const order = i.state === 'open' ? 't.date, t.id' : 't.date DESC, t.id DESC'
-      const rows = c.db.all<Parameters<typeof toTransaction>[0]>(`SELECT t.* FROM bankTransactions t WHERE ${base} AND ${period} ${state} ORDER BY ${order} LIMIT $limit OFFSET $offset`, { ...params, limit: i.limit, offset: i.offset }).map(toTransaction)
+      const rows = readRows('Bankumsatz', c.db.all<Parameters<typeof toTransaction>[0]>(`SELECT t.* FROM bankTransactions t WHERE ${base} AND ${period} ${state} ORDER BY ${order} LIMIT $limit OFFSET $offset`, { ...params, limit: i.limit, offset: i.offset }), toTransaction)
       const bookings = bookingsOf(c.db, c, rows.map((r) => r.id))
       const proposals = proposalsFor(c.db, c.client, a, rows.filter((r) => !bookings.has(r.id) && !r.ignored && !r.archived))
       const chart = getChart(c.db, c.client)

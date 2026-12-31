@@ -2,6 +2,7 @@ import data from '../../../data/zm.json' with { type: 'json' }
 import { compactNumber, isVatId } from '../../../core/checks.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
+import { jsonAt, readRows } from '../../rows.ts'
 import { type FirmProfile, getSetting } from '../system/settings.ts'
 
 export interface VatIdCheck {
@@ -149,8 +150,6 @@ export async function checkVatId(db: Db, client: Client, input: { vatId: string;
 }
 
 /** Days as the BZSt names them in its answer. */
-export const validity = "json_extract(answer, '$.gueltigAb') AS validFrom, json_extract(answer, '$.gueltigBis') AS validTo"
+export const validity = `${jsonAt('answer', '$.gueltigAb')} AS validFrom, ${jsonAt('answer', '$.gueltigBis')} AS validTo`
 export const vatIdChecks = (db: Db, clientId: number, vatId?: string): VatIdCheck[] =>
-  db
-    .all<Omit<VatIdCheck, 'matches'> & { matches: string }>(`SELECT id, vatId, service, at, result, code, message, requestId, name, city, matches, ${validity} FROM vatIdChecks WHERE clientId = $clientId AND ($vatId IS NULL OR vatId = $vatId) ORDER BY id DESC LIMIT 500`, { clientId, vatId: vatId ? compactNumber(vatId) : null })
-    .map((r) => ({ ...r, matches: JSON.parse(r.matches) as Record<string, string> }))
+  readRows('Prüfung einer USt-IdNr.', db.all<Omit<VatIdCheck, 'matches'> & { matches: string }>(`SELECT id, vatId, service, at, result, code, message, requestId, name, city, matches, ${validity} FROM vatIdChecks WHERE clientId = $clientId AND ($vatId IS NULL OR vatId = $vatId) ORDER BY id DESC LIMIT 500`, { clientId, vatId: vatId ? compactNumber(vatId) : null }), (r) => ({ ...r, matches: JSON.parse(r.matches) as Record<string, string> }))

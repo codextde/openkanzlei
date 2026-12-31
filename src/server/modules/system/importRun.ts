@@ -15,7 +15,7 @@ import { type Archive, checkLevels, infoOf } from './importArchive.ts'
 import { ownColumns, ownHints, ownRow, refuseForeign } from './importOwn.ts'
 import { asLocked, lockedRefs, type Origin, saveOrigins } from './importOrigin.ts'
 import { emptied, encrypted, isPerson, left, shared, taken, unique } from './importRules.ts'
-import { type Column, type Row, targetOf, translate } from './importRows.ts'
+import { type Column, type Row, targetOf, translate, wrongRow } from './importRows.ts'
 import { staysBehind } from './moves.ts'
 import { storedPath, unusedFiles, withoutLocks } from './scope.ts'
 import type { Manifest } from './transfer.ts'
@@ -50,12 +50,17 @@ const said = new Set(['documentMessages', 'portalMessages', 'entryNotes'])
 export async function readClient(db: Db, archive: Archive, o: { number: number; userId: number; rehearse: boolean }): Promise<ImportResult> {
   const { manifest } = archive
   await checkLevels(db, manifest, pkg.version)
-  const [{ brokenDay }, { getBook }, { logbookIntact }, { sealImported, verifyApprovals }, { importedSender }] = await Promise.all([import('../cash/closing.ts'), import('../cash/books.ts'), import('../hr/drives.ts'), import('../portal/approvals.ts'), import('../payroll/fileNumbers.ts')])
+  const [{ checkRows }, { brokenDay }, { getBook }, { logbookIntact }, { sealImported, verifyApprovals }, { importedSender }] = await Promise.all([import('./importCheck.ts'), import('../cash/closing.ts'), import('../cash/books.ts'), import('../hr/drives.ts'), import('../portal/approvals.ts'), import('../payroll/fileNumbers.ts')])
   const children = Object.values(shared).flatMap((s) => s.child?.table ?? [])
   const info = infoOf(db, [...taken, ...Object.keys(shared), ...children, 'auditLog'])
   const own = manifest.by === 'client'
   if (own) refuseForeign(manifest)
-  const data = new Map([...info].map(([table, columns]) => [table, own ? archive.rows(table, ownColumns(table, columns)).map((r) => ownRow(table, r)) : archive.rows(table, columns)]))
+  const data = new Map([...info].map(([table, all]) => {
+    const columns = own ? ownColumns(table, all) : all
+    const found = archive.rows(table, columns).map((r, n) => (own ? ownRow(table, r, n) : r))
+    checkRows(table, columns, found)
+    return [table, found]
+  }))
   const rows = (table: string) => data.get(table) ?? []
   const old = checkOwner(data, info, manifest.client.id)
   if (manifest.limited > 0) dropOrphans(data, info)
@@ -115,9 +120,14 @@ export async function readClient(db: Db, archive: Archive, o: { number: number; 
         const names = Object.keys(rows(table)[0]!)
         const insert = db.raw.query(`INSERT INTO ${quoted(table)} (${names.map(quoted).join(', ')}) VALUES (${names.map(() => '?').join(', ')})`)
         const keep = table === 'entries' ? ([] as Row[]) : null
-        for (const row of rows(table)) {
+        for (const [n, row] of rows(table).entries()) {
           const next = settle(table, complete(table, columns, row, translate(table, columns, { row, find, peek })), row)
-          insert.run(...(names.map((n) => next[n] ?? null) as never[]))
+          try {
+            insert.run(...(names.map((name) => next[name] ?? null) as never[]))
+          } catch (error) {
+            const rule = /^CHECK constraint failed: (.+)/s.exec((error as Error).message)?.[1]
+            throw rule ? wrongRow(table, row, n, `passt ein Wert nicht zu „${rule}“`) : error
+          }
           keep?.push(next)
         }
         if (keep) settled.set(table, keep)

@@ -7,6 +7,7 @@ import type { ReceivedRecord } from '../../../core/legal/xjustizRead.ts'
 import { visibleClients } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type RouteCtx, zDate, zId } from '../../module.ts'
+import { jsonAt } from '../../rows.ts'
 import { readMessages } from '../documents/read/extract.ts'
 import type { ReceivedMessage } from '../documents/read/message.ts'
 import { inOffice, mustBeStaff } from '../practice/rights.ts'
@@ -23,7 +24,7 @@ const holds = (ref: string, number: string | null) => Boolean(number && plain(nu
 /** The matter a message belongs to: by our own file number, by the one of the court, or as the answer to a message of ours. */
 function matterFor(db: Db, matters: MatterRow[], r: ReceivedRecord | null): MatterRow | null {
   if (!r) return null
-  const sent = r.answers && db.value<number>("SELECT matterId FROM legalMessages WHERE json_extract(record, '$.id') = ?", [r.answers])
+  const sent = r.answers && db.value<number>(`SELECT matterId FROM legalMessages WHERE ${jsonAt('record', '$.id')} = ?`, [r.answers])
   const hits = [matters.filter((m) => m.id === sent), matters.filter((m) => holds(r.ourRef, m.number)), matters.filter((m) => r.theirRef && holds(r.theirRef, m.courtRef))].find((list) => list.length > 0)
   return hits?.length === 1 ? hits[0]! : null
 }

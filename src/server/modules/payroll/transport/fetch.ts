@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { localTime } from '../../../../core/dates.ts'
-import { type SvAnswer, withoutAnswers } from '../../../../core/payroll/svAnswers.ts'
+import { readAnswers, type SvAnswer, withoutAnswers } from '../../../../core/payroll/svAnswers.ts'
 import { type AnswerPackage, askMessage, ExtraError, type Flag, isError, receiptMessage, receiptSize } from '../../../../core/payroll/transport/extra.ts'
 import { type Server, servers } from '../../../../core/payroll/transport/procedures.ts'
 import { getClient, writeAudit } from '../../../access.ts'
@@ -109,10 +109,26 @@ async function keep(db: Db, owner: Owner, p: AnswerPackage, o: { client: Client;
 /** Files nobody has taken care of do not stay for ever. */
 export const forgetUnread = (db: Db): void => void db.run('UPDATE svInbox SET data = NULL, unread = 0 WHERE data IS NOT NULL AND fetchedAt < ?', [new Date(Date.now() - keptFor * 86_400_000).toISOString()])
 
-/** Files of the firm that name a client which is deleted: by its numbers, or by the insurance number of somebody who works there. */
+/** Files of the firm that name a client which is deleted: by its numbers, or by the insurance number of somebody who works there. The answers of others stay, as long as they can be told apart. */
 export function forgetInbox(db: Db, client: Client): void {
-  const names = [...employerNumbers(client), ...reportNumbers(client).account, ...employees(db, client.id, { who: 'all', date: '9999-12-31' }).flatMap((e) => e.svNumber ?? [])]
-  for (const name of new Set(names)) db.run('UPDATE svInbox SET data = NULL, unread = 0 WHERE data IS NOT NULL AND instr(data, ?) > 0', [Buffer.from(name)])
+  const names = [...new Set([...employerNumbers(client), ...reportNumbers(client).account, ...employees(db, client.id, { who: 'all', date: '9999-12-31' }).flatMap((e) => e.svNumber ?? [])])]
+  for (const row of db.all<{ id: number; data: Uint8Array }>('SELECT id, data FROM svInbox WHERE data IS NOT NULL')) {
+    if (!named(row.data, names)) continue
+    const rest = ofOthers(row.data, names)
+    db.update('svInbox', row.id, { data: rest, unread: rest !== null })
+  }
+}
+const named = (data: Uint8Array | string, names: string[]): boolean => names.some((n) => (typeof data === 'string' ? data.includes(n) : Buffer.from(data).includes(n)))
+function ofOthers(data: Uint8Array, names: string[]): Uint8Array | null {
+  try {
+    const { answers } = readAnswers(data)
+    const own = answers.filter((a) => named(JSON.stringify(a), names))
+    const rest = withoutAnswers(data, own)
+    return own.length < answers.length && !named(rest, names) ? rest : null
+  } catch {
+    // Not to be read, so not to be told apart.
+    return null
+  }
 }
 
 const busy = new Set<string>()

@@ -7,12 +7,12 @@ import type { EubpValues } from './eubpFormat.ts'
 import { type AbsenceKind, absenceKinds, type EmploymentKind } from './kinds.ts'
 import type { MonthAbsence } from './month.ts'
 import type { EmployeeRecord } from './record.ts'
-import { inGross, isConversion, type PayLine, type Slip, type SvLineYear, type SvPart, svParts, taxOf } from './slip.ts'
+import { inGross, isConversion, type PayLine, type Slip, type SvLineYear, type SvPart, svParts, taxedByFeatures, taxOf } from './slip.ts'
 import { nationality } from './survey.ts'
 import { countryMark, statusMark } from './svBuild.ts'
 import { isCredit } from './timeCredit.ts'
 import { inBranch, type SvBranch } from './sv.ts'
-import { standardWageType } from './wagetypes.ts'
+import { isShortTime, standardWageType } from './wagetypes.ts'
 
 /** Payslips and master data as the records DSLA and DSAN of the euBP want them (Anlage 1, 3.5.0). Amounts in cents. */
 
@@ -68,10 +68,12 @@ function lineValues(line: PayLine, insured: boolean, elstam: boolean): EubpValue
   }
 }
 
+/** Pay of a Minijob or a short-term job with a flat tax, beside other pay when the job changed inside the month. */
+const flatJob = /^10(50|52|60)$/
 /** All pay lines. What is free of tax or contributions for the person and not for the kind of pay stands in lines of its own, so the lines add up to the gross amounts. */
 function payLines(s: Slip): EubpValues[] {
-  const elstam = s.person.taxMode === 'elstam'
-  const lines = s.lines.map((l) => lineValues(l, s.person.personGroup !== '', elstam))
+  const elstam = taxedByFeatures(s)
+  const lines = s.lines.map((l) => lineValues(l, s.person.personGroup !== '', elstam && !flatJob.test(l.nr)))
   const over = (field: string, target: Cents) => sum(lines, (l) => l[field] as number) - target
   const free = (la: string, name: string, labtrgst: Cents, labtrgsv: Cents): EubpValues[] => (labtrgst || labtrgsv ? [{ la, name, kennzherkunft: '1', kennzverw: '1', kennzbruttonetto: '1', labtrgges: 0, labtrgst: -labtrgst, labtrgsv: -labtrgsv }] : [])
   const untaxed = elstam ? over('labtrgst', s.taxable.regular + s.taxable.once) : 0
@@ -117,10 +119,10 @@ const hundred = (n: number | null): number | null => (n ? Math.round(n * 100) : 
 /** Hours that fit together: paid hours are time worked with holidays and leave, sickness and overtime (Anlage 5, 4.8.4.47). */
 function hoursOf(s: Slip, away: SlipContext['away']): EubpValues {
   const of = (nr: RegExp) => sum(s.lines.filter((l) => nr.test(l.nr) && l.unit === 'hour'), (l) => l.quantity ?? 0)
-  const lost = sum(s.lines.filter((l) => /^600[012]$/.test(l.nr)), (l) => l.quantity ?? 0)
+  const lost = sum(s.lines.filter((l) => isShortTime(l.nr)), (l) => l.quantity ?? 0)
   const entered = of(/^(1010|105\d|106\d)$/)
   // The holiday pay of the building fund stands beside the hours, other leave is in them.
-  const total = entered ? entered + of(/^108[0-3]$/) + (s.lines.some((l) => l.nr === '1500') ? away.leave : 0) : Math.max(0, s.days.paidHours - lost)
+  const total = entered ? entered + of(/^108[0-4]$/) + (s.lines.some((l) => l.nr === '1500') ? away.leave : 0) : Math.max(0, s.days.paidHours - lost)
   const sick = Math.min(total, of(/^1080$/) || away.sick)
   const overtime = of(/^11/)
   return { bezstd: hundred(total + overtime), zeitlohnstd: hundred(total - sick), austd: hundred(sick), uestd: hundred(overtime) }
@@ -130,7 +132,7 @@ function hoursOf(s: Slip, away: SlipContext['away']): EubpValues {
 export function slipValues(s: Slip, x: SlipContext): EubpValues[] {
   const parts = svParts(s)
   const [yearOf, monthOf] = s.month.split('-').map(Number) as [number, number]
-  const elstam = s.person.taxMode === 'elstam'
+  const elstam = taxedByFeatures(s)
   return parts.map((p, i) => {
     const part = apart(s, p)
     const own = (l: SvLineYear) => l.arbeitnehmer
@@ -187,7 +189,7 @@ function absenceBlock(s: Slip, absences: MonthAbsence[]): EubpValues[] {
 }
 
 function shortTimeBlock(s: Slip): EubpValues[] {
-  const lines = s.lines.filter((l) => /^600[012]$/.test(l.nr))
+  const lines = s.lines.filter((l) => isShortTime(l.nr))
   if (!lines.length) return []
   const of = (branch: SvBranch, pick: (l: SvLineYear) => Cents) => sum(svParts(s).flatMap((p) => p.lines).filter((l) => l.branch === branch && fictive(l)), pick)
   const total = (l: SvLineYear) => l.gesamt

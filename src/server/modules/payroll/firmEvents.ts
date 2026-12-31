@@ -5,7 +5,7 @@ import { saveClientSetting } from '../clients/index.ts'
 import { markPaid } from './dated.ts'
 import { nameOf } from './run.ts'
 import { changeEmployee, employees } from './service.ts'
-import { datedOf, type FirmEvent, payrollSettings, type PayrollSettings, settingsAt } from './settings.ts'
+import { type FirmEvent, payrollSettings, type PayrollSettings, settingsAt } from './settings.ts'
 
 /** What ends or changes the payroll as a whole. With a transfer everybody leaves the old employer the day before, without notice of dismissal (§ 613a BGB); returns their names. */
 export function addFirmEvent(db: Db, client: Client, event: { kind: FirmEvent; day: IsoDate }, userId: number): string[] {
@@ -16,20 +16,20 @@ export function addFirmEvent(db: Db, client: Client, event: { kind: FirmEvent; d
   const month = event.day.slice(0, 7)
   db.tx(() => {
     for (const e of leaving) changeEmployee(db, client.id, e.id, { end: last, endReason: 'transfer' }, { validFrom: last, note: `Betriebsübergang am ${formatDate(event.day)}`, userId })
-    saveClientSetting(db, client.id, 'payroll', { ...(event.kind === 'insolvency' ? levyAfter(db, client, settings, month, false) : settings), events: [...settings.events, event] })
+    if (event.kind === 'insolvency') levyChanged(db, client, settings, month)
+    saveClientSetting(db, client.id, 'payroll', { ...settings, events: [...settings.events, event] })
   })
   return leaving.map(nameOf)
 }
-/** What is paid after the opening bears no insolvency levy (§ 358 SGB III): the setting ends with that month, in which the days before count, and comes back with a mistake that is taken out. */
-function levyAfter(db: Db, client: Client, settings: PayrollSettings, month: string, insolvency: boolean): PayrollSettings {
-  const then = settingsAt(settings, month)
-  if (!then.insolvency) return settings
-  markPaid(db, client.id, month, 'Insolvenz', (s) => s.month >= month)
-  const kept = settings.before.map((b) => (b.until > month ? { ...b, values: { ...b.values, insolvency } } : b))
-  return { ...settings, insolvency, before: kept.some((b) => b.until === month) ? kept : [...kept, { until: month, values: datedOf(then) }] }
+/** What is paid after the opening bears no insolvency levy (§ 358 SGB III): closed months since then are calculated again. */
+function levyChanged(db: Db, client: Client, settings: PayrollSettings, month: string): void {
+  if (settingsAt(settings, month).insolvency) markPaid(db, client.id, month, 'Insolvenz', () => true)
 }
 export function removeFirmEvent(db: Db, client: Client, kind: FirmEvent): void {
   const settings = payrollSettings(client)
-  const insolvent = kind === 'insolvency' && settings.events.find((e) => e.kind === kind)?.day.slice(0, 7)
-  db.tx(() => saveClientSetting(db, client.id, 'payroll', { ...(insolvent ? levyAfter(db, client, settings, insolvent, true) : settings), events: settings.events.filter((e) => e.kind !== kind) }))
+  const event = settings.events.find((e) => e.kind === kind)
+  db.tx(() => {
+    if (event?.kind === 'insolvency') levyChanged(db, client, settings, event.day.slice(0, 7))
+    saveClientSetting(db, client.id, 'payroll', { ...settings, events: settings.events.filter((e) => e !== event) })
+  })
 }

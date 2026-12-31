@@ -1,4 +1,5 @@
-import { QueryClient, useMutation, useQuery, type UseMutationResult, type UseQueryResult } from '@tanstack/react-query'
+import { hashKey, notifyManager, QueryClient, useMutation, useQuery, type UseMutationResult, type UseQueryResult } from '@tanstack/react-query'
+import { useSyncExternalStore } from 'react'
 import type { Proc } from '~/server/module.ts'
 import type { modules } from '~/server/modules/index.ts'
 import { toast } from './kit/toast.tsx'
@@ -46,17 +47,28 @@ export type Out<M extends keyof Modules, P extends keyof Modules[M]['api']> = Ou
 
 export const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 15_000, retry: (count, error) => !(error instanceof ApiError) && count < 2, refetchOnWindowFocus: false } } })
 
-async function request(path: string, init: RequestInit): Promise<unknown> {
+/** Entries the server could not read, by the query they are missing in. */
+const unreadable = new Map<string, string[]>()
+const cache = queryClient.getQueryCache()
+const watch = (changed: () => void) => cache.subscribe(notifyManager.batchCalls(changed))
+const onPage = () => (unreadable.size ? [...new Set(cache.findAll({ type: 'active' }).flatMap((q) => unreadable.get(q.queryHash) ?? []))].join('\n') : '')
+/** Those missing on the page that is open. */
+export const useUnreadable = (): string[] => useSyncExternalStore(watch, onPage).split('\n').filter(Boolean)
+
+async function request(path: string, init: RequestInit, queryKey?: unknown[]): Promise<unknown> {
   const response = await fetch(`/api/${path}`, { credentials: 'same-origin', ...init }).catch(() => {
     throw new ApiError('Der Server antwortet nicht. Bitte die Verbindung prüfen.', 0)
   })
   const body = (await response.json().catch(() => null)) as { error?: string; field?: string } | null
+  const missing = response.headers.get('x-openkanzlei-unreadable')
+  if (queryKey && missing) unreadable.set(hashKey(queryKey), JSON.parse(decodeURIComponent(missing)) as string[])
+  else if (queryKey) unreadable.delete(hashKey(queryKey))
   if (response.ok) return body
   if (response.status === 401 && !path.startsWith('system.')) void queryClient.invalidateQueries({ queryKey: ['system', 'me'] })
   throw new ApiError(body?.error ?? 'Das hat nicht geklappt.', response.status, body?.field)
 }
 
-const call = (path: string, input: unknown) => request(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(input ?? {}) })
+const call = (path: string, input: unknown, queryKey?: unknown[]) => request(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(input ?? {}) }, queryKey)
 
 /** Uploads to a raw route: upload('/documents/7', files). */
 export function upload<T>(path: string, files: File[] | FileList, fields: Record<string, string> = {}): Promise<T> {
@@ -77,7 +89,7 @@ const endpoint = (module: string, name: string) => ({
   call: (input: unknown) => call(`${module}.${name}`, input),
   use: (input?: unknown, options: QueryOptions = {}) =>
     // eslint-disable-next-line react-hooks/rules-of-hooks
-    useQuery({ queryKey: [module, name, input ?? {}], queryFn: () => call(`${module}.${name}`, input), enabled: input !== false, refetchInterval: options.refetchInterval, placeholderData: options.keepPrevious === false ? undefined : (previous: unknown) => previous }),
+    useQuery({ queryKey: [module, name, input ?? {}], queryFn: ({ queryKey }) => call(`${module}.${name}`, input, queryKey), enabled: input !== false, refetchInterval: options.refetchInterval, placeholderData: options.keepPrevious === false ? undefined : (previous: unknown) => previous }),
   useMutation: (options: MutationOptions<unknown, unknown> = {}) =>
     // eslint-disable-next-line react-hooks/rules-of-hooks
     useMutation({

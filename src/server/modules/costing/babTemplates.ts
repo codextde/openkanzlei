@@ -6,6 +6,7 @@ import { formatCents } from '../../../core/money.ts'
 import { getClient, writeAudit } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Client, client, zId } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import type { Sheet } from '../../xlsx.ts'
 import { type FiscalYear, fiscalYear } from '../clients/index.ts'
 import { type CostKey, costKeyList, getKey, keyWeights, runLines, runsBetween } from './allocation.ts'
@@ -29,7 +30,7 @@ export function getTemplate(db: Db, clientId: number, id: number): BabTemplate {
   if (!row) throw new AppError('Diese Vorlage gibt es nicht.')
   return parse(row)
 }
-const templateList = (db: Db, clientId: number) => db.all<TemplateRow>(`SELECT ${columns} FROM babTemplates WHERE clientId = ? ORDER BY name`, [clientId]).map(parse)
+const templateList = (db: Db, clientId: number) => readRows('BAB-Vorlage', db.all<TemplateRow>(`SELECT ${columns} FROM babTemplates WHERE clientId = ? ORDER BY name`, [clientId]), parse)
 const sameName = (a: string) => (x: { name: string }) => x.name.trim().toLowerCase() === a.trim().toLowerCase()
 
 /** The usual form of the client as a template: a row per cost type, a column per centre, rates by area. */

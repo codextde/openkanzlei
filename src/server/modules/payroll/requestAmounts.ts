@@ -16,6 +16,21 @@ export const hundredths = (n: number) => Math.round(n * 100)
 const regular = (l: PayLine) => (l.kind === 'earning' || l.kind === 'benefit') && (l.sv === 'laufend' || l.sv === 'pauschal')
 /** Without one-time pay, conversion and the Übergangsbereich (Verfahrensbeschreibung EEL 3.5.5 and 3.5.6). */
 export const plain: Fiction = { lines: regular, ordinary: true }
+/** What a month in a transfer company brought, and what it would have (3.17); `share`: the part of the month the certificate is about. */
+export interface TransferPay { month: string; target: Pay; actual: Pay; benefit: Cents; topUp: Cents }
+interface Pay { gross: Cents; net: Cents }
+export function transferPay(i: SheetInput, month: string, share = 1): TransferPay | null {
+  const slip = i.person.known.get(month)?.slip
+  const paid = slip?.lines.find((l) => l.nr === '6006')
+  if (!slip || !paid?.amount) return null
+  // Without overtime (§ 106 Abs. 1 Satz 2 SGB III).
+  const usual: Fiction = { ...plain, full: true, lines: (l) => regular(l) && !/^11[012]0$/.test(l.nr) }
+  const without = amounts(i, month, usual)
+  const extra = slip.days.paidWorkdays === slip.days.workdays ? (paid.shortTime?.target ?? 0) - without.gross : 0
+  const part = (n: Cents) => Math.round(n * share)
+  const cut = (p: Pay): Pay => ({ gross: part(p.gross), net: part(p.net) })
+  return { month, target: cut(extra > 0 ? amounts(i, month, { ...usual, extra }) : without), actual: cut(amounts(i, month, plain)), benefit: part(paid.amount), topUp: part(sumLines(slip.lines, (l) => l.nr === '6010')) }
+}
 export const withConversion = (l: PayLine) => regular(l) || isConversion(l)
 export function amounts(i: SheetInput, month: string, other: Fiction): { gross: Cents; net: Cents } {
   const slip = i.person.slip(month, 0, other)

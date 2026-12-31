@@ -140,7 +140,7 @@ function accounts(db: Db, client: Client, i: ImportRow): Plan {
   }
 }
 
-const taken = ['name', 'contact', 'street', 'zip', 'city', 'country', 'email', 'phone', 'vatId', 'taxNumber', 'iban', 'bic', 'customerNumber', 'termDays', 'discountDays', 'discountPercent', 'dunningBlocked', 'paymentBlocked', 'mandateRef'] as const
+export const taken = ['name', 'contact', 'street', 'zip', 'city', 'country', 'email', 'phone', 'vatId', 'taxNumber', 'iban', 'bic', 'customerNumber', 'termDays', 'discountDays', 'discountPercent', 'dunningBlocked', 'paymentBlocked', 'mandateRef'] as const
 
 function partners(db: Db, client: Client, i: ImportRow): Plan {
   const check = empty()

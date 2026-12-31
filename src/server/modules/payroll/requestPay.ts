@@ -1,12 +1,12 @@
-import { addMonths, formatDate, type IsoDate } from '../../../core/dates.ts'
+import { addMonths, formatDate, formatMonth, type IsoDate } from '../../../core/dates.ts'
 import { type Cents, formatEuro as euro } from '../../../core/money.ts'
 import { type EmployeeRecord, weekHours } from '../../../core/payroll/record.ts'
 import type { FieldValues } from '../../../core/payroll/recordFormat.ts'
 import { payTypes } from '../../../core/payroll/requestKinds.ts'
 import { isConversion, type Slip, sumLines } from '../../../core/payroll/slip.ts'
 import { inBranch } from '../../../core/payroll/sv.ts'
-import { amounts, before, decimals, hundredths, monthOf, plain } from './requestAmounts.ts'
-import { choosePeriods, type Period, shortTimeSpan, unknownBefore } from './requestMonths.ts'
+import { amounts, before, decimals, hundredths, monthOf, plain, transferPay } from './requestAmounts.ts'
+import { choosePeriods, type Period, shortTimeOf, shortTimeSpan, TRANSFER, unknownBefore } from './requestMonths.ts'
 import type { Fields, SheetInput, SheetTable } from './requestParts.ts'
 
 /** Pay before a benefit, as the certificates of the EEL procedure want it (Verfahrensbeschreibung EEL, 3.5 to 3.8). */
@@ -50,7 +50,7 @@ export interface PayBase {
   month: string
   fields: Fields
   tables: SheetTable[]
-  /** Blocks DBAE, DBZA and DBAW, and what the DBAL says about short-time work. */
+  /** Blocks DBAE, DBZA, DBAW and DBTK, and what the DBAL says about short-time work. */
   blocks: FieldValues
   general: FieldValues
   surcharges: Cents[]
@@ -63,9 +63,10 @@ export function payBase(i: SheetInput, day: IsoDate, payType: string, office: 'h
   const [hourly, all] = [payType === '1', chosen.periods]
   const own = all[0]?.month ?? null
   const agreed = payType === '2' && own ? amounts(i, own, { ...plain, agreed: true, paid: () => true }) : null
-  const differs = agreed !== null && all.map((p) => p.gross !== agreed.gross)
+  const transfer = chosen.mark === TRANSFER || all[0]?.mark === TRANSFER
+  const differs = agreed !== null && !transfer && all.map((p) => p.gross !== agreed.gross)
   const special = differs !== false && differs[0] === true
-  const count = office === 'pension' ? 1 : payType === '2' && !(differs && differs.length === 3 && differs.every(Boolean)) ? 1 : 3
+  const count = office === 'pension' || transfer ? 1 : payType === '2' && !(differs && differs.length === 3 && differs.every(Boolean)) ? 1 : 3
   const list = all.slice(0, count)
   const year = lastYear(i, chosen.last)
   const carried = carriedPay(i, day)
@@ -80,6 +81,9 @@ export function payBase(i: SheetInput, day: IsoDate, payType: string, office: 'h
   const row = (label: string, cell: (p: Period) => string, shown = list) => [label, ...shown.map(cell)]
   const later = (n: number) => (list[n] && !hourly ? { [`eaz-beginn-${n + 1}`]: list[n].from, [`eaz-ende-${n + 1}`]: list[n].to, [`brutto-${n + 1}`]: list[n].gross, [`netto-${n + 1}`]: list[n].net } : {})
   const [first] = list
+  // The certified month, or the last one with the benefit up to the day.
+  const from = transfer && (all[0]?.mark === TRANSFER ? own : [...i.person.known].filter(([m, k]) => m <= monthOf(day) && shortTimeOf(k.slip) === TRANSFER).map(([m]) => m).sort().at(-1))
+  const lost = from ? transferPay(i, from, all[0]?.share) : null
   return {
     last: chosen.slip, month: chosen.last,
     fields: [
@@ -93,14 +97,20 @@ export function payBase(i: SheetInput, day: IsoDate, payType: string, office: 'h
       title: 'Abgerechnete Zeiträume', columns: ['', ...list.map((_, n) => `Zeitraum ${n + 1}`)],
       rows: [
         row('Beginn', (p) => formatDate(p.from)), row('Ende', (p) => formatDate(p.to)),
-        row('Laufendes SV-Brutto', (p) => euro(p.gross), hourly ? list.slice(0, 1) : list), row('Netto daraus', (p) => euro(p.net), hourly ? list.slice(0, 1) : list),
+        ...(transfer ? [] : [row('Laufendes SV-Brutto', (p) => euro(p.gross), hourly ? list.slice(0, 1) : list), row('Netto daraus', (p) => euro(p.net), hourly ? list.slice(0, 1) : list)]),
         ...(hourly ? [row('Bezahlte Stunden', (p) => decimals(p.hours), week ? list.slice(0, 1) : list), ...(week ? [row('Davon Mehrarbeit', (p) => decimals(p.extra))] : [])] : []),
         ...(list.some((p) => p.off) ? [row('Tage ohne Entgelt', (p) => String(p.off))] : []),
       ],
-    }] : [],
+    }, ...(lost ? [{
+      title: 'Transfer-Kurzarbeitergeld', columns: ['', formatMonth(lost.month)],
+      rows: [
+        ['Soll-Entgelt', euro(lost.target.gross)], ['Netto-Soll', euro(lost.target.net)], ['Ausgezahltes Transfer-Kurzarbeitergeld', euro(lost.benefit)],
+        ['Ist-Entgelt', euro(lost.actual.gross)], ['Netto-Ist', euro(lost.actual.net)], ['Beitragsfreier Zuschuss des Arbeitgebers', euro(lost.topUp)],
+      ],
+    }] : [])] : [],
     blocks: {
       DBAE: [{
-        ...(first ? { 'eaz-beginn-1': first.from, 'eaz-ende-1': first.to, 'brutto-1': first.gross, 'netto-1': first.net } : {}), entgart: payType, umgewae: converted,
+        ...(first ? { 'eaz-beginn-1': first.from, 'eaz-ende-1': first.to, ...(transfer ? {} : { 'brutto-1': first.gross, 'netto-1': first.net }) } : {}), entgart: payType, umgewae: converted,
         ...(special ? { bruttoae: agreed!.gross, nettoae: agreed!.net } : {}), ...later(1), ...later(2), ezkv: once('kv'), ezrv: once('rvAlv'), ezalv: once('alv'),
       }],
       ...(hourly && first ? { DBZA: [{
@@ -108,11 +118,14 @@ export function payBase(i: SheetInput, day: IsoDate, payType: string, office: 'h
         ...(regular ? Object.fromEntries(list.flatMap((p, n) => [...(n ? [[`azbeginn-${n + 1}`, p.from], [`azende-${n + 1}`, p.to]] : []), [`mazr-${n + 1}`, hundredths(extra(p))]])) : {}),
       }] } : {}),
       ...(used.some((p) => p.off) ? { DBAW: [Object.fromEntries(used.map((p, n) => [`tage-${n + 1}`, p.off]))] } : {}),
+      ...(lost ? { DBTK: [{ 'brutto-soll': lost.target.gross, 'netto-soll': lost.target.net, 'transfer-kug': lost.benefit, 'brutto-ist': lost.actual.gross, 'netto-ist': lost.actual.net, 'auf-stockungs-betrag': lost.topUp }] } : {}),
     },
     general: short ? { 'mm-kug': short.mark, ...(short.end ? { 'kug-beginn': short.start, 'kug-ende': short.end } : {}) } : {},
     surcharges: used.map((p) => p.surcharges),
     gaps: [
-      ...chosen.gaps, ...(carried.missing ? [carried.missing] : []), ...(short && !short.end ? ['Kurzarbeit mit Beginn und Ende unter „Kurzarbeit“'] : []),
+      ...chosen.gaps, ...(carried.missing ? [carried.missing] : []), ...(short && !short.end ? ['Kurzarbeit mit Beginn und Ende unter „Kurzarbeit“'] : []), ...(transfer && first && !lost ? ['Abrechnung des Monats mit Transfer-Kurzarbeitergeld'] : []),
+      // The record of hourly pay asks for hours that were worked.
+      ...(transfer && hourly && first && !first.hours ? [`Entgeltart „${payTypes[2]}“: Beim Stundenlohn verlangt die Datei gearbeitete Stunden, hier sind alle ausgefallen`] : []),
       // The program used before knows the other periods.
       ...(!carried.missing && unknownBefore(i, day) && first && list.length < count && (payType === '3' || (hourly && (!week || list.every((p) => p.extra > 0)))) ? [`Zeiträume vor dem ${formatDate(list.at(-1)!.from)} aus dem früheren Lohnprogramm`] : []),
     ],

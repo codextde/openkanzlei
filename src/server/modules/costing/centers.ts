@@ -3,6 +3,7 @@ import { addDays, addMonths, monthsBetween } from '../../../core/dates.ts'
 import { round, sum } from '../../../core/money.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Client, client, zCents, zDate, zId } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { type FiscalYear, fiscalYear, saveClientSetting } from '../clients/index.ts'
 import { type CostLine, costLines, costSettings, costView } from './lines.ts'
 import { yearBefore } from './planBase.ts'
@@ -61,7 +62,7 @@ export interface CostPlanRow {
   months: number[]
 }
 export const costPlans = (db: Db, clientId: number, fiscalYearId: number, dimension: 1 | 2): CostPlanRow[] =>
-  db.all<{ nr: string; row: string; months: string }>('SELECT nr, row, months FROM costPlans WHERE clientId = ? AND fiscalYearId = ? AND dimension = ?', [clientId, fiscalYearId, dimension]).map((r) => ({ ...r, months: JSON.parse(r.months) as number[] }))
+  readRows('Kostenplan', db.all<{ nr: string; row: string; months: string }>('SELECT nr, row, months FROM costPlans WHERE clientId = ? AND fiscalYearId = ? AND dimension = ?', [clientId, fiscalYearId, dimension]), (r) => ({ ...r, months: JSON.parse(r.months) as number[] }))
 
 /** Months of a fiscal year inside a period, as indexes. */
 export const monthRange = (fy: FiscalYear, from: string, to: string) => ({ first: Math.max(0, monthsBetween(fy.start, from)), last: Math.min(monthsBetween(fy.start, fy.end), monthsBetween(fy.start, to)) })

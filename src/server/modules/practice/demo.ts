@@ -337,6 +337,7 @@ export function practiceDemoLast(db: Db): void {
     10031: { tags: ['Kommunal', 'Lohn'], lead: clara, person: 'Jörg Seidel', risk: 'low', reason: 'Gesellschaft in kommunaler Hand.', owners: 'Gemeinde 100 %', months: 4 },
     10032: { tags: ['Handwerk', 'Lohn'], lead: clara, person: 'Ralf Sturm', risk: 'normal', reason: 'Regionale Kunden, Zahlungen über Bankkonten.', owners: 'Ralf Sturm 100 %', months: 3 },
     10033: { tags: ['Seeschifffahrt', 'Lohn'], lead: clara, person: 'Birte Ahrens', risk: 'normal', reason: 'Lohn einer bekannten Reederei, Zahlungen über Bankkonten.', owners: 'Birte Ahrens 100 %', months: 2 },
+    10034: { tags: ['Transfergesellschaft', 'Lohn'], lead: clara, person: 'Petra Wolff', risk: 'normal', reason: 'Lohn einer zugelassenen Transfergesellschaft, Geld der Agentur für Arbeit.', owners: 'Petra Wolff 100 %', months: 1 },
     10040: { tags: ['Industrie', 'Kostenrechnung'], lead: johanna, person: 'Ruth Weiler', risk: 'normal', reason: 'Gewerbliche Stammkunden, Zahlungen über Bankkonten.', owners: 'Ruth Weiler 100 %', months: 16 },
     10041: { tags: ['Handel', 'Konzern'], lead: mehmet, person: 'Paula Dietrich', risk: 'normal', reason: 'Möbelhandel mit wenig Barzahlung.', owners: 'Paula Dietrich 100 %', months: 8 },
     10042: { tags: ['Handwerk', 'Konzern'], lead: mehmet, person: 'Paula Dietrich', risk: 'normal', reason: 'Beliefert fast nur die Muttergesellschaft.', owners: 'Paula Dietrich über Dietrich Möbelhaus GmbH', months: 8 },

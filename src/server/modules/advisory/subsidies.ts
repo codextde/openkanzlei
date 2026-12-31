@@ -7,6 +7,7 @@ import type { State } from '../../../core/tax/est.ts'
 import { getClient, visibleClients } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import { AppError, client, type Client, type Ctx, fileResponse, firm, type RouteCtx, zCents, zDate, zId } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { reportPdf } from '../../pdf.ts'
 import { clientSetting, fiscalYears, saveClientSetting } from '../clients/index.ts'
 import { employees } from '../payroll/service.ts'
@@ -16,7 +17,7 @@ import { bookYears } from './books.ts'
 import { h2, small } from './printKit.ts'
 
 type Row = Programme & { id: number }
-type Stored = Omit<SubsidyProfile, 'state'>
+export type Stored = Omit<SubsidyProfile, 'state'>
 const keys = <K extends string>(o: Record<K, string>) => z.array(z.enum(Object.keys(o) as [K])).max(20)
 const link = z.string().trim().max(500).refine((s) => /^https?:\/\/[^\s/]+\.[^\s]+$/i.test(s), 'Bitte die Internetadresse des Programms angeben, mit https://')
 const zProgramme = {
@@ -24,7 +25,7 @@ const zProgramme = {
   sectors: keys(sectors), states: keys(states), maxEmployees: z.number().int().min(1).max(100_000).nullable(), maxTurnover: zCents.nullable(), maxBalance: zCents.nullable(), maxAge: z.number().int().min(0).max(200).nullable(), deadline: zDate.nullable(), beforeStart: z.boolean(), checkedOn: zDate,
 }
 
-const programmes = (db: Db): Row[] => db.all<{ id: number; data: string }>('SELECT id, data FROM advisoryProgrammes ORDER BY name COLLATE NOCASE').map((r) => ({ id: r.id, ...(JSON.parse(r.data) as Programme) }))
+const programmes = (db: Db): Row[] => readRows('Förderprogramm', db.all<{ id: number; data: string }>('SELECT id, data FROM advisoryProgrammes ORDER BY name COLLATE NOCASE'), (r) => ({ id: r.id, ...(JSON.parse(r.data) as Programme) }))
 function programme(db: Db, id: number): Row {
   const row = programmes(db).find((p) => p.id === id)
   if (!row) throw new AppError('Dieses Programm gibt es nicht mehr.', undefined, 404)

@@ -17,7 +17,12 @@ export interface Payee {
   reference: string | null
   /** One payment for all people, as pension funds want it. */
   pooled?: boolean
+  /** Which of the client's pension funds, the pay it is due from, and the part of it above the limit (§ 82 Abs. 2 VBLS). Payslips of earlier versions do not have it. */
+  fund?: { key: string; pay: Cents; above: Cents }
 }
+
+/** What goes to one place in one sum. */
+export const payeeKey = (p: Payee): string => [p.iban, p.reference, p.name].join('|')
 
 /** Days of a month with their own kind of basic pay. */
 export interface PayPeriod {
@@ -128,12 +133,28 @@ export interface SvPart {
   contributionGroup: string
   /** SV days: calendar days when the month has several periods. */
   days: number
+  /** Days its ceilings stand for in the year, when they are not those of the period: jobs of less than a week. */
+  ceilingDays?: ByBranch
   regular: Cents
   once: ByBranch & { total: Cents }
   counted: ByBranch
   midijob: boolean
   lowPay: boolean
   marchRule: boolean
+  scheme?: SchemePay
+}
+/** What a professional pension scheme counts in a month with pay that is only assumed, as if its member were in the pension insurance (§ 163 Abs. 5 and 6, § 172a SGB VI). */
+export interface SchemePay {
+  /** Regular pay with the assumed part, not cut at the ceiling. */
+  regular: Cents
+  once: Cents
+  /** Part of the one-time pay below the ceiling. */
+  counted: Cents
+  /** Whole contribution; the employer alone bears the share on the assumed part. */
+  due: Cents
+  /** Assumed: lost pay of short-time work, and the extra base of partial retirement. */
+  lost: Cents
+  extra: Cents
 }
 
 /** A month of partial retirement: the pay for the hours before, what is paid of it, and what happens to the credit. */
@@ -246,6 +267,7 @@ export interface Slip {
     childless: boolean
     children: number
     lines: SvLineYear[]
+    scheme?: SchemePay
     /** Only when the month has several periods; `svParts` reads both. */
     parts?: SvPart[]
     employee: Cents
@@ -281,6 +303,8 @@ export interface Slip {
 
 /** Tax kept back, by kind: regular and one-time pay, less what the yearly settlement gives back. */
 export const taxOf = ({ tax: t }: Pick<Slip, 'tax'>) => ({ wage: t.regular.wage + t.once.wage - t.settled.wage, soli: t.regular.soli + t.once.soli - t.settled.soli, church: t.regular.church + t.once.church - t.settled.church })
+/** Taxed by the tax features, at least in part: the kind of job can change inside the month, and the record is that of its end. */
+export const taxedByFeatures = (s: Pick<Slip, 'person' | 'taxable'>): boolean => s.person.taxMode === 'elstam' || s.taxable.regular + s.taxable.once !== 0
 export const slipTax = (s: Pick<Slip, 'tax'>): Cents => {
   const t = taxOf(s)
   return t.wage + t.soli + t.church
@@ -355,12 +379,12 @@ export function insuredIn(group: string): Record<Branch, boolean> {
 /** Figures typed for a year have one number of days: a branch without pay was not insured. */
 const insuredOf = (y: YearState): Insured => y.insured ?? { days: byBranch((k) => (Object.values(y.counted).some(Boolean) && !inBranch(y.counted, k) ? 0 : y.svDays)), pay: y.counted }
 /** Adds a period to the days and the pay that later one-time pay is compared with. Lost pay of short-time work uses up the ceilings as well. */
-export function addPeriod(y: YearState, p: Pick<SvPart, 'contributionGroup' | 'days' | 'counted'>, lost: ByBranch | null = null, strike = 0): YearState {
+export function addPeriod(y: YearState, p: Pick<SvPart, 'contributionGroup' | 'days' | 'ceilingDays' | 'counted'>, lost: ByBranch | null = null, strike = 0): YearState {
   const [before, here] = [insuredOf(y), insuredIn(p.contributionGroup)]
   const pay = (k: Branch) => inBranch(p.counted, k) + (lost ? inBranch(lost, k) : 0)
   return {
     ...y, svDays: y.svDays + p.days, counted: byBranch((k) => inBranch(y.counted, k) + pay(k)),
-    insured: { days: byBranch((k) => inBranch(before.days, k) + (here[k] ? p.days + (k === 'kv' || k === 'pv' ? strike : 0) : 0)), pay: byBranch((k) => inBranch(before.pay, k) + (here[k] ? pay(k) : 0)) },
+    insured: { days: byBranch((k) => inBranch(before.days, k) + (here[k] ? (p.ceilingDays ? inBranch(p.ceilingDays, k) : p.days) + (k === 'kv' || k === 'pv' ? strike : 0) : 0)), pay: byBranch((k) => inBranch(before.pay, k) + (here[k] ? pay(k) : 0)) },
   }
 }
 /** Months stored before the mark: no share of the employee means such a base, but in the Übergangsbereich the first line of a branch is the pay itself. */
@@ -371,14 +395,16 @@ function marked(p: SvPart, lines: SvLineYear[]): SvLineYear[] {
 }
 /** The periods of a month: one for each insurer, group and time of insurance. A normal month has one. */
 export const svParts = (s: Pick<Slip, 'days' | 'person' | 'sv'>): (SvPart & { lines: SvLineYear[] })[] => {
-  const { insurer, regular, once, counted, midijob, lowPay, marchRule, lines, parts } = s.sv
-  const whole = { from: s.days.from, to: s.days.to, insurer, personGroup: s.person.personGroup, contributionGroup: s.person.contributionGroup, days: s.days.sv, regular, once, counted, midijob, lowPay, marchRule }
+  const { insurer, regular, once, counted, midijob, lowPay, marchRule, lines, parts, scheme } = s.sv
+  const whole = { from: s.days.from, to: s.days.to, insurer, personGroup: s.person.personGroup, contributionGroup: s.person.contributionGroup, days: s.days.sv, regular, once, counted, midijob, lowPay, marchRule, ...(scheme ? { scheme } : {}) }
   return (parts ?? [whole]).map((p, n) => ({ ...p, lines: marked(p, parts ? lines.filter((l) => l.part === n) : lines) }))
 }
 /** Base of the contributions the employer alone bears for the lost pay of short-time work or a quarantine. */
-export function lostPay(s: Pick<Slip, 'lines' | 'partialRetirement'>, lines: SvLineYear[]): ByBranch | null {
-  if (!s.lines.some((l) => /^60(00|01|70)$/.test(l.nr)) && !lines.some((l) => l.borne)) return null
+export function lostPay(s: Pick<Slip, 'lines' | 'partialRetirement'>, { lines, scheme }: { lines: SvLineYear[]; scheme?: SchemePay }): ByBranch | null {
+  if (!s.lines.some((l) => /^60(00|01|06|70)$/.test(l.nr)) && !lines.some((l) => l.borne)) return null
   const base = (branch: SvBranch) => lines.reduce((n, l) => (l.branch === branch && l.alone && !l.credit ? n + l.basis : n), 0)
+  // Out of the pension insurance the lost pay counts for the scheme alone.
+  if (scheme) return { kv: base('kv'), pv: base('pv'), rvAlv: scheme.lost, alv: base('alv') }
   return { kv: base('kv'), pv: base('pv'), rvAlv: Math.max(0, (base('rv') || base('alv')) - (s.partialRetirement?.extraBase ?? 0)) }
 }
 export const wasInsured = (y: YearState): boolean => Object.values(insuredOf(y).days).some((n) => n > 0)
@@ -402,7 +428,7 @@ function openRoom(s: Slip): { kv: Cents; pv: Cents } {
 export function yearState(slips: Slip[], carried: YearState = emptyYear()): YearState {
   return slips.reduce(
     (y, s) => ({
-      ...svParts(s).reduce((state, p, n) => addPeriod(state, p, lostPay(s, p.lines), n ? 0 : s.days.strike), y),
+      ...svParts(s).reduce((state, p, n) => addPeriod(state, p, lostPay(s, p), n ? 0 : s.days.strike), y),
       taxRegular: y.taxRegular + s.taxable.regular,
       taxOnce: y.taxOnce + s.taxable.once,
       pensionTaxFree: y.pensionTaxFree + sumLines(s.lines, pensionLine),
@@ -415,8 +441,8 @@ export function yearState(slips: Slip[], carried: YearState = emptyYear()): Year
       pension: pensionSum(y.pension ?? { amount: 0, months: 0 }, s),
       once: (y.once ?? 0) + (s.sv.marchRule ? 0 : s.sv.once.rvAlv),
       open: { kv: (y.open?.kv ?? 0) + openRoom(s).kv, pv: (y.open?.pv ?? 0) + openRoom(s).pv },
-      shortTime: y.shortTime || s.lines.some((l) => /^60(00|01|70)$/.test(l.nr)),
-      extraPension: (y.extraPension ?? 0) + (s.partialRetirement?.extraBase ?? 0),
+      shortTime: y.shortTime || s.lines.some((l) => /^60(00|01|06|70)$/.test(l.nr)),
+      extraPension: (y.extraPension ?? 0) + (s.partialRetirement?.extraBase ?? 0) + svParts(s).reduce((n, p) => n + (p.scheme?.extra ?? 0), 0),
       levy: levySum(y.levy ?? { months: 0, free: 0, funded: 0 }, s),
     }),
     carried,

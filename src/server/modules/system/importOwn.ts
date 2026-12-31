@@ -2,7 +2,7 @@ import { formatDate, today } from '../../../core/dates.ts'
 import type { Db } from '../../db.ts'
 import { AppError, areas } from '../../module.ts'
 import { assessmentKinds } from '../taxes/states.ts'
-import type { Column, Row } from './importRows.ts'
+import { type Cell, type Column, type Row, wrongRow } from './importRows.ts'
 import { moveTables } from './moveTables.ts'
 import { cutValue } from './moves.ts'
 import type { Manifest } from './transfer.ts'
@@ -17,13 +17,16 @@ export function refuseForeign(manifest: Manifest): void {
 export const ownColumns = (table: string, columns: Column[]): Column[] => columns.filter((c) => c.name === 'clientId' || moveTables[table]?.columns.includes(c.name))
 
 /** Settings and fields that a client cannot set are dropped, and a payment has to be approved here again. */
-export function ownRow(table: string, row: Row): Row {
-  try {
-    const next = Object.fromEntries(Object.entries(row).map(([column, value]) => [column, cutValue(`${table}.${column}`, value)]))
-    return table === 'bankPayments' && next.status === 'approved' ? { ...next, status: 'open', approvedAt: null } : next
-  } catch {
-    throw new AppError(`Die Tabelle „${table}“ im Auszug ist unlesbar. Es wird nichts eingelesen.`, 'file')
+export function ownRow(table: string, row: Row, n: number): Row {
+  const cut = (column: string, value: Cell) => {
+    try {
+      return cutValue(`${table}.${column}`, value)
+    } catch {
+      throw wrongRow(table, row, n, `ist „${column}“ unlesbar`)
+    }
   }
+  const next = Object.fromEntries(Object.entries(row).map(([column, value]) => [column, cut(column, value)]))
+  return table === 'bankPayments' && next.status === 'approved' ? { ...next, status: 'open', approvedAt: null } : next
 }
 
 /** Deadlines stay with the old firm, but the periods for objections go on. */

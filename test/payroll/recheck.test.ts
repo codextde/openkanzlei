@@ -7,7 +7,7 @@ import { standardWageType } from '../../src/core/payroll/wagetypes.ts'
 import { sameFigures } from '../../src/server/modules/payroll/compute.ts'
 import { approveRun, lockRun } from '../../src/server/modules/payroll/run.ts'
 import { payrollSchema } from '../../src/server/modules/payroll/schema.ts'
-import { addMovement, createEmployee } from '../../src/server/modules/payroll/service.ts'
+import { addMovement, changeEmployee, createEmployee } from '../../src/server/modules/payroll/service.ts'
 import { type World, world } from '../helpers.ts'
 import { person } from './locked.ts'
 
@@ -62,6 +62,34 @@ describe('closed months after an update', () => {
     expect((await w.call('payroll.month', { clientId: p.client.id, month: '2026-02' })).updated).toBe(false)
     await expect(w.call('payroll.finishRecheck', { clientId: p.client.id, from: '2026-01', employeeIds: [p.employeeId] })).rejects.toThrow('noch einmal prüfen')
   })
+})
+
+// Until 0.3.1 one-time pay charged to December had no health and care contributions when the person had become voluntary on 1 January (§ 23a Abs. 4 SGB IV).
+test('health and care contributions of December that were missing are offered, and taken only when somebody wants them', async () => {
+  const p = person(w.db, { record: { parent: true, salary: 7_000_00 } })
+  changeEmployee(w.db, p.client.id, p.employeeId, { contributionGroup: '9111' }, { validFrom: '2026-01-01' })
+  w.db.insert('payCarry', { employeeId: p.employeeId, clientId: p.client.id, year: 2025, data: JSON.stringify({ svDays: 360, counted: { kv: 64_800_00, pv: 64_800_00, rvAlv: 64_800_00 }, taxRegular: 64_800_00, taxOnce: 0, pensionTaxFree: 0, pensionSvFree: 0, lines: {} }) })
+  addMovement(w.db, p.client.id, { employeeId: p.employeeId, month: '2026-01', nr: '2000', amount: 10_000_00 })
+  const run = approveRun(w.db, p.client, '2026-01')
+  const row = w.db.one<{ id: number; data: string }>('SELECT id, data FROM payslips WHERE runId = ?', [run.id])!
+  const slip = JSON.parse(row.data) as Slip
+  // 1,350 at 7.3, 1.3 and 1.8 percent for each side.
+  const half = 98_55 + 17_55 + 24_30
+  for (const l of slip.sv.lines) if (l.year === 2025 && ['kv', 'kvZusatz', 'pv'].includes(l.branch)) Object.assign(l, { basis: 0, basisArbeitnehmer: 0, arbeitnehmer: 0, arbeitgeber: 0, gesamt: 0 })
+  Object.assign(slip.sv.once, { kv: 0, pv: 0 })
+  slip.sv.employee -= half
+  slip.sv.employer -= half
+  slip.net += half
+  slip.payout += half
+  slip.cost -= half
+  w.db.update('payslips', row.id, { data: JSON.stringify(slip), net: slip.net, payout: slip.payout, social: slip.sv.employee })
+  lockRun(w.db, p.client, run.id, null, true)
+  const clientId = p.client.id
+  // Nothing by itself.
+  expect((await w.call('payroll.month', { clientId, month: '2026-02' })).rows[0].corrections).toEqual([])
+  expect((await w.call('payroll.recheck', { clientId, from: '2026-01' })).people).toMatchObject([{ employeeId: p.employeeId, months: [{ month: '2026-01', social: half, payout: -half, tax: 0 }] }])
+  await w.call('payroll.finishRecheck', { clientId, from: '2026-01', employeeIds: [p.employeeId] })
+  expect((await w.call('payroll.month', { clientId, month: '2026-02' })).rows[0].corrections.map((c: any) => [c.month, c.payout])).toEqual([['2026-01', -half]])
 })
 
 describe('what only looks different is no difference', () => {

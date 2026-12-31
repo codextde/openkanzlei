@@ -12,8 +12,8 @@ import { cancelItem, items, type OpenItem } from './items.ts'
 import { landApplication, landCopy, landRegistration, landWithdrawal } from './landLetters.ts'
 import { noticeDates } from './seizureLetters.ts'
 
-const zPlot = z.object({ register: z.string().trim().min(2, 'Das Grundbuch fehlt.').max(100), sheet: z.string().trim().min(1, 'Das Blatt fehlt.').max(20), number: z.string().trim().max(20).default(''), parcel: z.string().trim().max(120).default('') })
-const zClaim = z.object({ text: z.string(), due: zDate, notice: zDate.nullable(), amount: zCents, rank: z.union([z.literal(3), z.literal(5), z.literal(7)]) })
+export const zPlot = z.object({ register: z.string().trim().min(2, 'Das Grundbuch fehlt.').max(100), sheet: z.string().trim().min(1, 'Das Blatt fehlt.').max(20), number: z.string().trim().max(20).default(''), parcel: z.string().trim().max(120).default('') })
+export const zClaim = z.object({ text: z.string(), due: zDate, notice: zDate.nullable(), amount: zCents, rank: z.union([z.literal(3), z.literal(5), z.literal(7)]) })
 export const landResults = { paid: 'Gezahlt, Antrag zurückgenommen', withdrawn: 'Antrag zurückgenommen', sold: 'Zugeschlagen und Erlös verteilt', cancelled: 'Vom Gericht aufgehoben', refused: 'Antrag abgelehnt' } as const
 export type LandResult = keyof typeof landResults
 export interface LandCase {

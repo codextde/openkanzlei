@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { addDays, endOfMonth, today } from '../../../core/dates.ts'
 import { averageDay } from '../../../core/hr/worktime.ts'
 import { AppError, client, zDate, zId, zMonth } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { changeEmployee } from '../payroll/service.ts'
 import { fullName, person, profileOf, saveProfile, staffBetween, toPerson } from './people.ts'
 import { approveSheet, branches, handoverLines, needsRecord, payOut, reopenSheet } from './sheets.ts'
@@ -90,9 +91,7 @@ export const timeApi = {
   }),
 
   timeModels: client('lohn:read', {}, (c) =>
-    c.db
-      .all<Omit<Model, 'week'> & { week: string }>('SELECT id, name, week, breakMinutes, start, "end", (SELECT COUNT(*) FROM hrProfiles WHERE modelId = m.id) AS people FROM hrModels m WHERE clientId = ? AND archived = 0 ORDER BY name', [c.clientId])
-      .map((m): Model => ({ ...m, week: JSON.parse(m.week) as number[] })),
+    readRows('Arbeitszeitmodell', c.db.all<Omit<Model, 'week'> & { week: string }>('SELECT id, name, week, breakMinutes, start, "end", (SELECT COUNT(*) FROM hrProfiles WHERE modelId = m.id) AS people FROM hrModels m WHERE clientId = ? AND archived = 0 ORDER BY name', [c.clientId]), (m): Model => ({ ...m, week: JSON.parse(m.week) as number[] })),
   ),
   saveTimeModel: client('lohn:write', { id: zId.optional(), name: z.string().trim().min(2).max(60), week: zWeek, breakMinutes: z.number().int().min(0).max(180), start: z.string().regex(/^\d\d:\d\d$/).nullable(), end: z.string().regex(/^\d\d:\d\d$/).nullable() }, (c, { id, ...i }) => {
     if (c.db.value('SELECT id FROM hrModels WHERE clientId = ? AND name = ? AND id IS NOT ?', [c.clientId, i.name, id ?? null])) throw new AppError('Ein Modell mit diesem Namen gibt es schon.', 'name')

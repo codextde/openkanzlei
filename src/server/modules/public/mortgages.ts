@@ -9,8 +9,8 @@ import { charge, feeBase, fileLetter, forAct, requireCase, ruleOf } from './enfo
 import { clearLetter, mortgageCopy, mortgageRequest } from './mortgageLetters.ts'
 import { noticeDates } from './seizureLetters.ts'
 
-const zPlot = z.object({ register: z.string().trim().min(2, 'Das Grundbuch fehlt.').max(100), sheet: z.string().trim().min(1, 'Das Blatt fehlt.').max(20), number: z.string().trim().max(20).default(''), parcel: z.string().trim().max(120).default(''), amount: zCents.min(1) })
-const zClaim = z.object({ text: z.string(), due: zDate, notice: zDate.nullable(), amount: zCents })
+export const zPlot = z.object({ register: z.string().trim().min(2, 'Das Grundbuch fehlt.').max(100), sheet: z.string().trim().min(1, 'Das Blatt fehlt.').max(20), number: z.string().trim().max(20).default(''), parcel: z.string().trim().max(120).default(''), amount: zCents.min(1) })
+export const zClaim = z.object({ text: z.string(), due: zDate, notice: zDate.nullable(), amount: zCents })
 export interface Mortgage {
   id: number
   nr: number

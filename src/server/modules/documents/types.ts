@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { isDate, makeDate, year } from '../../../core/dates.ts'
 import { type Db, json } from '../../db.ts'
 import { AppError, client, type Ctx, firm, self, zId } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { type DocumentKind, keepUntil, longVouchers } from '../files/service.ts'
 import { readDoc, requireStaff } from './access.ts'
 import { autoRun } from './flows.ts'
@@ -82,7 +83,7 @@ function setValues(db: Db, doc: Doc, type: DocumentType | null, values: Record<s
 }
 
 const zField = z.object({ key: z.string().regex(/^[a-z0-9_]{1,40}$/i), label: z.string().trim().min(1, 'Name des Felds fehlt').max(60), type: z.enum(Object.keys(fieldKinds) as [TypeField['type'], ...TypeField['type'][]]), required: z.boolean(), options: z.array(z.string().trim().min(1).max(80)).max(50) })
-const types = (c: Ctx) => c.db.all<Omit<DocumentType, 'fields'> & { fields: string }>('SELECT * FROM documentTypes WHERE archived = 0 ORDER BY name COLLATE NOCASE').map(read)
+const types = (c: Ctx) => readRows('Belegart', c.db.all<Omit<DocumentType, 'fields'> & { fields: string }>('SELECT * FROM documentTypes WHERE archived = 0 ORDER BY name COLLATE NOCASE'), read)
 
 export const typeApi = {
   documentTypes: self({}, (c) => (c.user.kind === 'staff' ? types(c) : [])),

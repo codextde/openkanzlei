@@ -6,6 +6,7 @@ import { abroadHow, allExempt, type ForeignCover, insuredPay, noExempt, splitPay
 import type { AbroadMonth } from './abroadDays.ts'
 import { type Claim, exemptBonus, shareClaims } from './attach.ts'
 import { careFeatures } from './childCount.ts'
+import { casualProblem, type CasualShare, sumTaxes } from './casual.ts'
 import { CAP } from './commuter.ts'
 import { PAID_ABROAD } from './inbound.ts'
 import type { OtherJobs } from './jobs.ts'
@@ -60,6 +61,8 @@ export interface CalcInput {
   levyFund?: { name: string; member: string; iban: string; u1: number; u2: number } | null
   /** Insured jobs with other employers in this month. */
   jobs?: OtherJobs | null
+  /** Share of a job of less than a week in the ceilings of the month; set by socialSecurity(). */
+  casual?: CasualShare
   /** Set by calculate() when the month has pay with tax features beside flat-taxed pay: one-time pay goes with the first. */
   taxedOnce?: boolean
   /** Free pay of a short-term job; the levies count it, as the pension insurance would (§ 7 Abs. 2 AAG, § 358 Abs. 2 SGB III). */
@@ -187,7 +190,7 @@ function statutory(i: CalcInput, lines: PayLine[]): Statutory {
   const flatPart = i.parts?.map((p) => p.employee.taxMode !== 'elstam')
   const mixed = Boolean(flatPart?.includes(true) && flatPart.includes(false))
   const { employee: e, insurer } = mixed ? i.parts!.findLast((p) => p.employee.taxMode === 'elstam')! : i
-  // They end with the change, like those of somebody who leaves (R 39b.5 Abs. 2 LStR).
+  // Days with flat-taxed pay are neither days without pay nor days with the deduction of wage tax (R 39b.5 Abs. 2 Satz 3 and 4 LStR).
   const taxDays = mixed ? i.parts!.reduce((n, p, k) => (flatPart![k] ? n : n + diffDays(p.span.from, p.span.to) + 1), 0) : i.days.taxDays
   const year = Number(i.month.slice(0, 4))
   const counts = (l: PayLine) => l.kind === 'earning' || l.kind === 'benefit'
@@ -253,11 +256,16 @@ function statutory(i: CalcInput, lines: PayLine[]): Statutory {
   const monthly = e.kind === 'official' ? 1 : 30 / (taxDays || 30)
   const insurance = insuranceForTax({ ...i, employee: e, insurer }, sv.childless, sv.children, round((subsidy.kv + subsidy.pv) * monthly))
   const asked = { year, days: split?.days ?? taxDays, regular, once, employee: e, state: i.state, yearly: i.year.taxRegular + i.year.taxOnce + regular + taxableRest(i.abroad, i.usualTaxable * i.monthsLeft), insurance, pension }
+  // Every job of less than a week is an employment and a pay period of its own (§ 39b Abs. 2 EStG).
+  const jobs = i.parts?.filter((p) => p.casual && p.employee.taxMode === 'elstam')
+  const jobPay = jobs?.length ? sharePay(jobs, regular, lines.filter((l) => l.tax === 'laufend')) : []
   const tax = flatMode
     ? { regular: zero(), once: zero(), churches: [], how: how.wage!, howChurch: [] }
     : split?.days === 0
       ? { regular: zero(), once: zero(), churches: [], how: ['Kein steuerpflichtiger Lohn in diesem Monat'], howChurch: [] }
-      : limited(cap, regular + once, pensionTax(asked, pensions ?? [], i.month))
+      : jobs?.length
+        ? sumTaxes(jobs.map((p, n) => ({ span: p.span, tax: wageTax({ ...asked, days: diffDays(p.span.from, p.span.to) + 1, regular: jobPay[n]!, once: n === jobs.length - 1 ? once : 0 }) })))
+        : limited(cap, regular + once, pensionTax(asked, pensions ?? [], i.month))
   if (cap) flat.splice(0, flat.length, ...flat.map((f) => (f.rate > CAP ? { ...f, rate: CAP, wage: cut(f.base, CAP), soli: 0, church: 0 } : f)))
   const settled = zero()
   if (i.settle && !flatMode) {
@@ -332,10 +340,11 @@ function subsidyHint(i: CalcInput, s: Statutory): string[] {
 /** Pay the month cannot take: work is paid where there is insurance, and keys nobody can work with. */
 function problemsOf(i: CalcInput): string[] {
   const keys = keyProblem(i.employee)
+  const casual = casualProblem(i.employee)
   const rests = !i.days.beyond && restsAll(i)
   const worked = i.lines.filter((l) => rests && l.amount > 0 && (forWork(l) || (i.days.calendar === 0 && l.kind === 'earning' && (l.sv === 'laufend' || l.sv === 'pauschal') && l.nr !== '1120')))
   return [
-    ...(i.problems ?? []), ...(keys ? [keys.text] : []), ...(farmMember(i.employee, i.insurer) && !farmPremium(i.employee, Number(i.month.slice(0, 4)), { kinderlos: false, kinder: 0 }, false, 30) ? ['Der Monatsbeitrag zur freiwilligen landwirtschaftlichen Krankenversicherung fehlt. Bitte unter „Sozialversicherung“ eintragen, was die Kasse mitgeteilt hat.'] : []),
+    ...(i.problems ?? []), ...(keys ? [keys.text] : []), ...(casual ? [casual] : []), ...(farmMember(i.employee, i.insurer) && !farmPremium(i.employee, Number(i.month.slice(0, 4)), { kinderlos: false, kinder: 0 }, false, 30) ? ['Der Monatsbeitrag zur freiwilligen landwirtschaftlichen Krankenversicherung fehlt. Bitte unter „Sozialversicherung“ eintragen, was die Kasse mitgeteilt hat.'] : []),
     ...worked.map((l) => `„${l.name}“ von ${formatEuro(l.amount)} ist laufender Lohn, aber ${i.days.calendar ? 'im ganzen Monat besteht keine Versicherung' : 'das Arbeitsverhältnis ist schon zu Ende'}. Bitte in dem Monat erfassen, in dem dafür gearbeitet wurde. Ein ausgezahltes Zeitkonto gehört auf Lohnart 1120.`),
   ]
 }
@@ -377,7 +386,10 @@ export function calculate(given: CalcInput): Slip {
   const premium = e.kind === 'official' ? 0 : s.subsidy.kv - (s.selfPaid ?? 0)
   if (premium) extra.push(calc('9010', premium, ['Hälfte der Prämie, höchstens der halbe Höchstbeitrag der gesetzlichen Kassen (§ 257 Abs. 2a SGB V)']))
   if (s.subsidy.pv) extra.push(calc('9011', s.subsidy.pv, ['Hälfte der Prämie, höchstens der halbe Beitrag zur sozialen Pflegeversicherung (§ 61 Abs. 2 SGB XI)']))
-  if (s.subsidy.fund) extra.push(calc('9030', s.subsidy.fund, ['Hälfte des Beitrags zum Versorgungswerk, höchstens wie in der Rentenversicherung (§ 172a SGB VI)']))
+  if (s.subsidy.fund) {
+    const assumed = (s.sv.parts ?? [s.sv]).reduce((n, p) => n + (p.scheme ? p.scheme.lost + p.scheme.extra : 0), 0)
+    extra.push(calc('9030', s.subsidy.fund, ['Hälfte des Beitrags zum Versorgungswerk, höchstens wie in der Rentenversicherung (§ 172a SGB VI)', ...(assumed ? [`Dazu der ganze Beitrag auf ${formatEuro(assumed)} angenommenes Entgelt aus Kurzarbeit oder Altersteilzeit (§ 163 Abs. 5 und 6, § 168 Abs. 1 Nr. 1a und 6 SGB VI)`] : [])]))
+  }
   if (i.lines.some((l) => l.nr === '6001') && e.construction?.staff === 'worker') {
     const lost = s.sv.lines.filter((z) => z.alone && !z.borne && /^(kv|kvZusatz|pv|rv)$/.test(z.branch)).reduce((n, z) => n + z.arbeitgeber, 0)
     if (lost) extra.push(calc('5230', -lost, ['Beiträge auf 80 % des ausgefallenen Lohns, die Agentur für Arbeit erstattet sie (§ 102 Abs. 4 SGB III)']))
@@ -410,7 +422,7 @@ export function calculate(given: CalcInput): Slip {
 
   const problems = problemsOf(i)
   const flatTotal = s.tax.flat.reduce((n, f) => n + f.wage + f.soli + f.church, 0)
-  const cash = sumLines(lines, (l) => l.kind === 'earning' || (l.kind === 'net' && !/^(153[01]|600[012]|6040|81\d\d|90(1[01]|20|3[05]))$/.test(l.nr)) || l.kind === 'employer')
+  const cash = sumLines(lines, (l) => l.kind === 'earning' || (l.kind === 'net' && !/^(153[01]|600[0126]|6040|81\d\d|90(1[01]|20|3[05]))$/.test(l.nr)) || l.kind === 'employer')
   const cost = cash + s.subsidy.kv + s.subsidy.pv + s.subsidy.fund + s.sv.employer + s.sv.levies + s.sv.flatTax + flatTotal - sumLines(lines, (l) => l.nr === '8017')
   if (payout < 0) warnings.push(`Der Auszahlungsbetrag ist negativ (${formatEuro(payout)}). Der Rest bleibt als Forderung an den Mitarbeiter stehen.`)
   checkMinimumWage(i, warnings)

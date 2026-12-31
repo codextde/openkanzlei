@@ -91,7 +91,7 @@ export const outsideTables: Record<string, OutsideTable> = {
   payRuns: { area: 'lohn', columns: 'id month no status payDate approvedAt lockedAt paidAt' },
   payslips: { area: 'lohn', columns: 'id runId employeeId month payMonth gross tax social net payout cost' },
   payRecurring: { area: 'lohn', columns: 'id employeeId nr quantity rate amount months start end text' },
-  payMovements: { area: 'lohn', columns: 'id employeeId month nr quantity rate amount text' },
+  payMovements: { area: 'lohn', columns: 'id employeeId month nr day until quantity rate amount text' },
   payAbsences: { area: 'lohn', columns: 'id employeeId kind start end days' },
   payStatements: { area: 'lohn', columns: 'id insurer month total submittedAt' },
   hrShifts: { area: 'lohn', columns: 'id employeeId day start end breaks breakMinutes status' },

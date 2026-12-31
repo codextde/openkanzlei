@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { assessCrisis, crisisFindings, crisisLetter } from '../../../core/advisory/crisis.ts'
 import { today, year } from '../../../core/dates.ts'
 import { AppError, client, type Ctx, zDate, zId } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { createLetter } from '../practice/post.ts'
 import { letterValues } from '../practice/letters.ts'
 import { suggest } from './books.ts'
@@ -33,9 +34,8 @@ export const crisisApi = {
   /** The figures of today's books, for a check that is already there. */
   crisisFigures: client('beratung:read', {}, (c) => suggest(c.db, c.client, 'crisis')),
   notices: client('beratung:read', {}, (c) =>
-    c.db.all<Omit<Notice, 'findings' | 'state'> & { findings: string; status: string | null }>(
-      `SELECT n.id, n.caseId, n.date, n.findings, n.postId, n.confirmedOn, n.note, u.name AS person, p.status, p.documentId FROM advisoryNotices n LEFT JOIN users u ON u.id = n.createdBy LEFT JOIN postItems p ON p.id = n.postId WHERE n.clientId = ? ORDER BY n.id DESC`, [c.clientId])
-      .map(({ status, findings, ...n }): Notice => ({ ...n, findings: JSON.parse(findings) as string[], state: status === 'done' ? 'sent' : status ? 'draft' : 'gone' }))),
+    readRows('Hinweis zur Krise', c.db.all<Omit<Notice, 'findings' | 'state'> & { findings: string; status: string | null }>(
+      `SELECT n.id, n.caseId, n.date, n.findings, n.postId, n.confirmedOn, n.note, u.name AS person, p.status, p.documentId FROM advisoryNotices n LEFT JOIN users u ON u.id = n.createdBy LEFT JOIN postItems p ON p.id = n.postId WHERE n.clientId = ? ORDER BY n.id DESC`, [c.clientId]), ({ status, findings, ...n }): Notice => ({ ...n, findings: JSON.parse(findings) as string[], state: status === 'done' ? 'sent' : status ? 'draft' : 'gone' }))),
   noticeDraft: client('beratung:read', { caseId: zId }, (c, i) => {
     mustWrite(c)
     const input = crisisCase(c, i.caseId)

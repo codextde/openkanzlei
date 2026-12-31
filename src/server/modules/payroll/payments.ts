@@ -3,7 +3,7 @@ import { ibanProblem } from '../../../core/bank/iban.ts'
 import { insurerOf, statementName } from '../../../core/payroll/pension.ts'
 import { payrollAccounts } from '../../../core/payroll/posting.ts'
 import { fullName } from '../../../core/payroll/record.ts'
-import type { PayLine, Slip } from '../../../core/payroll/slip.ts'
+import { payeeKey, type PayLine, type Slip } from '../../../core/payroll/slip.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
 import { addPayments, type PaymentInput } from '../bank/service.ts'
@@ -35,6 +35,8 @@ export interface PlannedPayment {
   cash?: 'waiting' | 'paid'
   /** Account the money was put on when it is not the usual one (VWL). */
   account?: string
+  /** One sum for all people: where the single amounts go. */
+  payee?: string
 }
 
 type Plan = Omit<PlannedPayment, 'done' | 'paidOn' | 'cash'>
@@ -45,7 +47,6 @@ function inAdvance(run: RunRow): string {
   const done = run.lockedAt?.slice(0, 10) ?? today()
   return early >= done ? early : done < run.payDate ? done : run.payDate
 }
-const payeeKey = (l: PayLine) => [l.payee!.iban, l.payee!.reference, l.payee!.name].join('|')
 /** Net pay and everything kept back for others, corrections included. */
 function people(db: Db, results: Result[], run: RunRow, client: Client): Plan[] {
   const label = formatMonth(run.month)
@@ -68,9 +69,9 @@ function people(db: Db, results: Result[], run: RunRow, client: Client): Plan[] 
     const add = (s: Slip, sign: 1 | -1) => {
       for (const l of s.lines) {
         if (!l.payee) continue
-        const known = lines.get(payeeKey(l))
+        const known = lines.get(payeeKey(l.payee))
         if (known) known.amount += sign * l.amount
-        else lines.set(payeeKey(l), { line: l, amount: sign * l.amount })
+        else lines.set(payeeKey(l.payee), { line: l, amount: sign * l.amount })
       }
     }
     for (const r of rows) {
@@ -84,10 +85,10 @@ function people(db: Db, results: Result[], run: RunRow, client: Client): Plan[] 
       const claim = line.claimId !== undefined
       const { name: payee, iban, reference } = line.payee!
       if (line.payee!.pooled) {
-        const key = payeeKey(line)
+        const key = payeeKey(line.payee!)
         const sea = line.nr === '8016' || line.nr === '5170'
         const to = iban ?? (sea ? settings.insurers['98094032']?.iban || null : null)
-        const known = pooled.get(key) ?? { group: 'plan', name: payee, iban: to, amount: 0, account: payAccount(db, client, payrollAccounts[client.chart].claims), text: [reference, sea ? `Betriebsnummer ${settings.companyNumber} Seemannskasse` : line.nr === '5160' ? 'Versorgungsumlage' : line.nr === '5180' ? 'Umlagen U1 und U2' : 'Zusatzversorgung', label].filter(Boolean).join(' '), date: run.payDate, ref: `payroll:${run.id}:fund:${pooled.size + 1}`, other: null, problem: ibanProblem(to) }
+        const known = pooled.get(key) ?? { group: 'plan', name: payee, payee: key, iban: to, amount: 0, account: payAccount(db, client, payrollAccounts[client.chart].claims), text: [reference, sea ? `Betriebsnummer ${settings.companyNumber} Seemannskasse` : line.nr === '5160' ? 'Versorgungsumlage' : line.nr === '5180' ? 'Umlagen U1 und U2' : 'Zusatzversorgung', label].filter(Boolean).join(' '), date: run.payDate, ref: `payroll:${run.id}:fund:${pooled.size + 1}`, other: null, problem: ibanProblem(to) }
         pooled.set(key, { ...known, amount: known.amount + amount })
         continue
       }

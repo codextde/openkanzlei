@@ -3,6 +3,7 @@ import { noAmounts, type RuleSource, type Sphere, type SphereAmounts, type Spher
 import { type Cents, round, sum } from '../../../../core/money.ts'
 import { type Db, json } from '../../../db.ts'
 import type { Client } from '../../../module.ts'
+import { readRows } from '../../../rows.ts'
 import type { FiscalYear } from '../../clients/index.ts'
 import { getChart } from '../../ledger/chart.ts'
 import { cashEntries } from '../../reports/cashBasis.ts'
@@ -46,7 +47,7 @@ interface Row {
   doc1: string | null
 }
 
-export const keysOf = (db: Db, clientId: number): Map<number, SphereShares> => new Map(db.all<{ id: number; shares: string }>('SELECT id, shares FROM npKeys WHERE clientId = ?', [clientId]).map((k) => [k.id, json<SphereShares>(k.shares, {})]))
+export const keysOf = (db: Db, clientId: number): Map<number, SphereShares> => new Map(readRows('Verteilschlüssel', db.all<{ id: number; shares: string }>('SELECT id, shares FROM npKeys WHERE clientId = ?', [clientId]), (k) => [k.id, json<SphereShares>(k.shares, {})]))
 const targets = (db: Db, sql: string, clientId: number) => new Map(db.all<{ id: string | number; target: Target }>(sql, [clientId]).map((r) => [r.id, r.target]))
 
 /** Every income and cost of a year with its sphere. Bodies with an EÜR count what was paid. */

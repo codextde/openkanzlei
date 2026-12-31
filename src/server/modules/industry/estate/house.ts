@@ -7,6 +7,7 @@ import { sum } from '../../../../core/money.ts'
 import type { Db } from '../../../db.ts'
 import { json } from '../../../db.ts'
 import { AppError, type Client, client, zCents, zDate, zId } from '../../../module.ts'
+import { readRows } from '../../../rows.ts'
 import { type FiscalYear, fiscalYear } from '../../clients/index.ts'
 import { getChart } from '../../ledger/chart.ts'
 import { balancesAt } from '../../reports/data.ts'
@@ -30,7 +31,7 @@ export function houseAccount(db: Db, c: Client, o: EstateObject, fy: FiscalYear)
 
 export interface PlanRow { id: number; year: number; lines: { text: string; amount: number; key: CostKey; unitId: number | null }[]; reserve: number; decidedOn: string | null }
 export function plans(db: Db, clientId: number, objectId: number): PlanRow[] {
-  return db.all<Omit<PlanRow, 'lines'> & { lines: string }>('SELECT id, year, lines, reserve, decidedOn FROM estatePlans WHERE clientId = ? AND objectId = ? ORDER BY year DESC', [clientId, objectId]).map((p) => ({ ...p, lines: json<PlanRow['lines']>(p.lines, []) }))
+  return readRows('Wirtschaftsplan', db.all<Omit<PlanRow, 'lines'> & { lines: string }>('SELECT id, year, lines, reserve, decidedOn FROM estatePlans WHERE clientId = ? AND objectId = ? ORDER BY year DESC', [clientId, objectId]), (p) => ({ ...p, lines: json<PlanRow['lines']>(p.lines, []) }))
 }
 export interface PlanOwner extends OwnerPlan { unit: string; partner: string | null; leaseId: number | null }
 export function planOwners(db: Db, clientId: number, o: EstateObject, p: Pick<PlanRow, 'lines' | 'reserve' | 'year'>): PlanOwner[] {

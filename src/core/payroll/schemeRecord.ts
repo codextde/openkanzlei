@@ -7,6 +7,7 @@ import { fundOf, isMemberNumber, memberNumber, type ProfessionalFund } from './p
 import type { EmployeeRecord } from './record.ts'
 import type { DataRecord, FieldValues } from './recordFormat.ts'
 import { type Slip, svParts } from './slip.ts'
+import { isShortTime } from './wagetypes.ts'
 import { type Firm, head, nameBlock, noticeRecord, type NoticeSource, office, sexOf, siteOf, type SvFrame } from './svBuild.ts'
 import { nameLines } from './svRecords.ts'
 import type { RuleCase } from './svRules.ts'
@@ -29,17 +30,25 @@ export interface SchemeMonth {
   counted: Cents
   /** Whole contribution, both shares. */
   due: Cents
+  /** The regular pay is only assumed: short-time work without an hour of work, or Krankengeld in partial retirement. */
+  assumed?: boolean
 }
 /** One-time pay of January to March that counts for the December before stands there (§ 23a Abs. 4 SGB IV). */
 export function schemeMonth(month: string, slip: Slip | null, later: Slip[]): SchemeMonth {
   const { sv, grenzen } = yearParams(Number(month.slice(0, 4)))
   const whole = (base: Cents) => 2 * round((base * sv.rv.allgemein) / 200)
   const sum: SchemeMonth = { days: 0, regular: 0, once: 0, counted: 0, due: 0 }
-  const add = (x: Partial<SchemeMonth>, base: Cents) => {
-    for (const [k, n] of Object.entries(x)) sum[k as keyof SchemeMonth] += n
+  const add = (x: Partial<Omit<SchemeMonth, 'assumed'>>, base: Cents) => {
+    for (const [k, n] of Object.entries(x)) sum[k as keyof typeof x] += n
     sum.due += whole(base)
   }
-  for (const p of slip ? svParts(slip).filter((p) => p.personGroup && p.contributionGroup[1] === '0') : []) {
+  const own = slip ? svParts(slip).filter((p) => p.personGroup && p.contributionGroup[1] === '0') : []
+  for (const p of own) {
+    if (p.scheme) {
+      const { regular, once, counted, due } = p.scheme
+      add({ days: p.days, regular, once, counted, due }, 0)
+      continue
+    }
     const alv = p.lines.filter((l) => l.branch === 'alv' && !l.credit && l.year === Number(month.slice(0, 4))).reduce((n, l) => n + l.basis, 0)
     // In the Übergangsbereich one-time pay is part of the reduced pay.
     const insured = /^[12]$/.test(p.contributionGroup[2]!)
@@ -47,15 +56,19 @@ export function schemeMonth(month: string, slip: Slip | null, later: Slip[]): Sc
     else {
       const once = p.marchRule ? 0 : p.once.total
       const counted = p.marchRule ? 0 : p.once.rvAlv
-      // The unemployment insurance has the same ceiling and shares it among several jobs already (§ 22 Abs. 2 SGB IV).
-      add({ days: p.days, regular: p.regular, once, counted }, insured ? alv : Math.min(p.regular, round((grenzen.rvAlvMonat * p.days) / 30)) + counted)
+      // The unemployment insurance has the same ceiling and shares it among several jobs already (§ 22 Abs. 2 SGB IV); only assumed pay of earlier months uses up the one-time pay here alone.
+      add({ days: p.days, regular: p.regular, once, counted }, insured ? alv - (p.marchRule ? 0 : (p.once.alv ?? counted) - counted) : Math.min(p.regular, round((grenzen.rvAlvMonat * p.days) / 30)) + counted)
     }
   }
   for (const p of later.flatMap((s) => svParts(s)).filter((x) => x.marchRule)) add({ once: p.once.total, counted: p.once.rvAlv }, p.once.rvAlv)
-  return sum
+  return own.some((p) => p.scheme) && own.every((p) => p.scheme && p.scheme.regular === p.scheme.lost + p.scheme.extra) ? { ...sum, assumed: true } : sum
 }
-/** Pay the scheme counts otherwise than the program can tell. */
-export const schemeGap = (s: Slip): string | null => (s.partialRetirement ? 'Altersteilzeit: Diesen Monat bitte dem Versorgungswerk selbst melden' : s.lines.some((l) => /^600[0-2]$/.test(l.nr)) ? 'Kurzarbeit: Diesen Monat bitte dem Versorgungswerk selbst melden' : null)
+/** Months from before the program knew what the scheme counts, and a credit that is paid out at once (ABV-Rundschreiben, 4.3.2.7). */
+export function schemeGap(s: Slip): string | null {
+  if (s.partialRetirement?.paidOut) return 'Altersteilzeit, Störfall: Diesen Monat bitte dem Versorgungswerk selbst melden'
+  const why = s.partialRetirement ? 'Altersteilzeit' : s.lines.some((l) => isShortTime(l.nr)) ? 'Kurzarbeit' : null
+  return why && !svParts(s).some((p) => p.scheme) ? `${why}: Diesen Monat bitte neu abrechnen oder dem Versorgungswerk selbst melden` : null
+}
 
 const numberFor = (fund: ProfessionalFund, e: EmployeeRecord): string => memberNumber(e) || fund.dummy
 /** What is missing for the scheme; `reason`: of a notice, none for the monthly pay. */
@@ -103,7 +116,7 @@ export function schemePay(x: SvFrame, s: SchemePaySource): DataRecord {
   return {
     name: 'DSBE', values: {
       vf: 'BVBEI', ...head(x, 'DSBE', fund?.id ?? ''), 'ds-id': s.id, na1, na2, na3, str: street, hnr: number, plz: s.firm.zip, ort: s.firm.city, 'az-vu': String(s.number), bbnrvu: siteOf(x, e), bbnras: office(x), bbnrbv: fund?.id, mnrbv: fund ? numberFor(fund, e) : '',
-      abmo: s.month.replace('-', ''), vemo: (s.month > made ? s.month : made).replace('-', ''), mevo: 'G', svtg: p.days, lga: p.regular, lgaf: 0, ega: p.once, egab: p.counted, bz: '0', pb: p.due,
+      abmo: s.month.replace('-', ''), vemo: (s.month > made ? s.month : made).replace('-', ''), mevo: 'G', svtg: p.days, lga: p.regular, lgaf: p.assumed ? 1 : 0, ega: p.once, egab: p.counted, bz: '0', pb: p.due,
       DBMI: [{ kean: String(s.number), ...nameBlock(e), ge: sexOf(e), gbdt: e.birthDate }],
     },
   }
@@ -132,8 +145,9 @@ export function schemePayRules({ v, say }: RuleCase): void {
   if (digits(v, 'svtg') > Number(endOfMonth(day('abmo')).slice(8)) && digits(v, 'svtg') > 30) say('SVTG', 'DSBE230', 'nennt mehr Tage, als der Monat hat')
   if (digits(v, 'egab') > digits(v, 'ega')) say('EGAB', 'DSBE274', 'ist höher als die Einmalzahlung')
   const [days, regular, counted, due] = ['svtg', 'lga', 'egab', 'pb'].map((f) => digits(v, f))
-  if (!due && ((regular && days) || counted)) say('PB', 'DSBE295', 'fehlt')
-  if (due && !counted && !(days && regular)) say('PB', 'DSBE296', 'passt nicht zu Tagen und Entgelt')
+  const assumed = text('lgaf') === '1'
+  if (!due && ((regular && (days || assumed)) || counted)) say('PB', 'DSBE295', 'fehlt')
+  if (due && !counted && !((days || assumed) && regular)) say('PB', 'DSBE296', 'passt nicht zu Tagen und Entgelt')
   if (!/^[GK]$/.test(text('mevo'))) say('MEVO', 'DSBE210', 'muss „G“ oder „K“ sein')
   if (!/^[0-5]$/.test(text('bz'))) say('BZ', 'DSBE275', 'hat einen unzulässigen Wert')
 }

@@ -9,10 +9,11 @@ import { pensionable } from '../../../core/payroll/tariffFund.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Client, client, zCents, zDate, zId, zMonth } from '../../module.ts'
 import { effective } from './effective.ts'
-import { fundNotice, saveFundNotice } from './fundNotice.ts'
+import { fundNotice, requireFund, saveFundNotice } from './fundNotice.ts'
+import { fundTitle, fundUse, linesTo, moveToFund, newFundId, removePensionFund, savePensionFund } from './pensionFunds.ts'
 import { nameOf } from './run.ts'
 import { employees, recalcFrom } from './service.ts'
-import { payrollSettings } from './settings.ts'
+import { payrollSettings, zPensionFund } from './settings.ts'
 import { bonusPool, dropBonus, payBonus, saveBonusPool } from './tariffBonus.ts'
 import { ownTariffs, type OwnTariff, peopleWith } from './tariffTables.ts'
 
@@ -80,10 +81,11 @@ export interface FundRow {
   capitalOwn: Cents
   restructuring: Cents
 }
-/** What a year reported to the pension fund, by person. */
-export function fundYear(db: Db, c: Client, year: number): FundRow[] {
+/** What a year brought one pension fund, by person. */
+export function fundYear(db: Db, c: Client, year: number, fund: string): FundRow[] {
   const slips = effective(db, c.id, `${year}-01`, `${year}-12`)
-  const payee = (s: Slip) => (s.person.kind === 'official' ? [] : s.lines.filter((l) => l.payee?.pooled))
+  const usual = payrollSettings(c).publicPay.funds[0]?.id
+  const payee = (s: Slip) => linesTo(s, fund, usual)
   return employees(db, c.id, { who: 'active', date: `${year}-12-31` }).flatMap((e) => {
     const own = [...(slips.get(e.id) ?? [])].filter(([, s]) => payee(s).length).sort(([a], [b]) => a.localeCompare(b))
     if (!own.length) return []
@@ -91,7 +93,7 @@ export function fundYear(db: Db, c: Client, year: number): FundRow[] {
     const last = own.at(-1)![0]
     return [{
       id: e.id, number: e.number, name: nameOf(e), svNumber: e.svNumber, from: own[0]![0] === e.start.slice(0, 7) ? e.start : `${own[0]![0]}-01`, to: e.end?.startsWith(last) ? e.end : `${last}-${daysInMonth(Number(last.slice(0, 4)), Number(last.slice(5)))}`, months: own.length,
-      pensionable: own.reduce((n, [m, s]) => n + pensionable(s.lines, m), 0), levy: total(/^514[02]$/), levyOwn: total(/^5141$/), capital: total(/^5130$/), capitalOwn: total(/^510[01]$/), restructuring: total(/^1460$/),
+      pensionable: own.reduce((n, [m, s]) => n + (payee(s)[0]!.payee!.fund?.pay ?? pensionable(s.lines, m)), 0), levy: total(/^514[02]$/), levyOwn: total(/^5141$/), capital: total(/^5130$/), capitalOwn: total(/^510[01]$/), restructuring: total(/^1460$/),
     }]
   })
 }
@@ -125,12 +127,36 @@ export const tariffApi = {
   /** What the reports for the public service show; both false for everybody else. */
   publicPay: client('lohn:read', {}, (c) => ({
     bonus: shippedTariffs.some((t) => t.agreement && agreement(t.agreement).lob > 0 && peopleWith(c.db, c.clientId, t.id).length > 0),
-    fund: payrollSettings(c.client).publicPay.fund !== 'none',
+    /** Pension funds, the usual one first. */
+    funds: payrollSettings(c.client).publicPay.funds.map((f) => ({ id: f.id, name: fundTitle(f), member: f.member, from: f.from, until: f.until })),
   })),
-  fundNotice: client('lohn:read', { year: zYear }, (c, i) => fundNotice(c.db, c.client, i.year)),
-  saveFundNotice: client('lohn:write', { admission: z.string().trim().max(4), version: z.string().trim().max(4), file: z.number().int().min(1).max(9999), numbers: z.record(z.string().regex(/^\d+$/), z.string().trim().max(14)) }, (c, i) => {
-    saveFundNotice(c.db, c.clientId, { ...i, numbers: Object.fromEntries(Object.entries(i.numbers).filter(([, n]) => n)) })
-    c.audit('update', 'payFundNotice', null)
+  /** The pension funds with their data, and what binds the client to them. */
+  pensionFunds: client('lohn:read', {}, (c) => {
+    const use = fundUse(c.db, c.client)
+    return payrollSettings(c.client).publicPay.funds.map((f) => ({ ...f, title: fundTitle(f), ...use.get(f.id)! }))
+  }),
+  savePensionFund: client('lohn:write', { fund: zPensionFund.extend({ id: zPensionFund.shape.id.nullable() }) }, (c, i) => {
+    const id = i.fund.id ?? newFundId(c.client)
+    if (i.fund.id) requireFund(c.client, i.fund.id)
+    savePensionFund(c.db, c.client, { ...i.fund, id })
+    c.audit(i.fund.id ? 'update' : 'create', 'pensionFund', id, { name: i.fund.name || i.fund.kind })
+    return { id }
+  }),
+  removePensionFund: client('lohn:write', { id: z.string().max(12) }, (c, i) => {
+    removePensionFund(c.db, c.client, i.id)
+    c.audit('delete', 'pensionFund', i.id)
+  }),
+  /** Everybody insured with one fund on a day changes to another one. */
+  moveToFund: client('lohn:write', { from: z.string().max(12), to: z.string().max(12), day: zDate }, (c, i) => {
+    const people = moveToFund(c.db, c.client, { ...i, userId: c.user.id })
+    c.audit('move', 'pensionFund', i.from, { to: i.to, day: i.day, people: people.length })
+    return { people: people.length }
+  }),
+  fundNotice: client('lohn:read', { year: zYear, fund: z.string().max(12) }, (c, i) => fundNotice(c.db, c.client, i.year, i.fund)),
+  saveFundNotice: client('lohn:write', { fund: z.string().max(12), admission: z.string().trim().max(4), version: z.string().trim().max(4), file: z.number().int().min(1).max(9999), numbers: z.record(z.string().regex(/^\d+$/), z.string().trim().max(14)) }, (c, { fund, admission, version, file, numbers }) => {
+    requireFund(c.client, fund)
+    saveFundNotice(c.db, c.client, fund, { admission, version, file, numbers: Object.fromEntries(Object.entries(numbers).filter(([, n]) => n)) })
+    c.audit('update', 'payFundNotice', fund)
   }),
   bonusPool: client('lohn:read', { year: zYear }, (c, i) => bonusPool(c.db, c.client, i.year)),
   saveBonusPool: client('lohn:write', { year: zYear, percent: z.number().min(0).max(20), base: zCents.min(0).nullable(), carry: zCents.min(0).nullable(), mode: z.enum(['share', 'flat']), ratings: z.record(z.string().regex(/^\d+$/), z.number().min(0).max(1000)) }, (c, { year, ...pool }) => {
@@ -146,5 +172,5 @@ export const tariffApi = {
     dropBonus(c.db, c.clientId, i.year)
     c.audit('drop', 'payBonusPool', i.year)
   }),
-  fundYear: client('lohn:read', { year: zYear }, (c, i) => fundYear(c.db, c.client, i.year)),
+  fundYear: client('lohn:read', { year: zYear, fund: z.string().max(12) }, (c, i) => fundYear(c.db, c.client, i.year, requireFund(c.client, i.fund).id)),
 }

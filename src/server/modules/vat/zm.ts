@@ -54,7 +54,7 @@ function salesOf(db: Db, client: Client, period: string): Sale[] {
   return [...goods, ...sales(db, client, quarter.from, to).filter((s) => s.kind === 'S')]
 }
 
-interface ZmFigures {
+export interface ZmFigures {
   lines: ZmLine[]
 }
 const same = (a: ZmLine[], b: ZmLine[]) => zmCorrection(a, b).length === 0

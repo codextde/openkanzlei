@@ -13,6 +13,8 @@ export interface HolidayMonth {
   /** Hours without pay that keep a holiday pay: sickness, short-time work, seasonal short-time work. */
   lost: { sick: number; short: number; season: number }
   vacation: { days: number; pay: Cents; fromLast: number; payFromLast: Cents }
+  /** Leave paid out before partial retirement (No. 12.1): what it takes from the account, and what was paid for it. */
+  settled?: HolidayMonth['vacation'] & { paid: Cents }
   /** Painters: days of leave in a year. */
   entitled?: 25 | 28 | 30
   /** Painters: Mondays to Fridays without pay for sickness and maternity. */
@@ -54,6 +56,8 @@ export interface HolidayAccount {
   lastOpen: Amount
   /** What the fund pays about instead when the person leaves the trade (No. 6.2). */
   settlement: Cents
+  /** Part of the holiday pay that is left when it is paid out instead. */
+  share: { now: number; last: number }
 }
 
 /** Painters keep their account by other rules (constructionPainter.ts). */
@@ -79,15 +83,17 @@ export function holidayAccount(year: number, months: HolidayMonth[], carry: Holi
   // Without the rounding, 12 months of 2.5 days could end below 30.
   const exact = Math.round(groups.reduce((n, g) => n + g.days / g.rules.jeTag, 0) * 10_000) / 10_000
   const earned = { exact, days: Math.floor(exact), pay: groups.reduce((n, g) => n + percentOf(g.gross, g.rules.satz), 0) + minimum }
-  const lastTaken = { days: total((m) => m.vacation.fromLast), pay: total((m) => m.vacation.payFromLast) }
-  const taken = { days: start.takenDays + total((m) => m.vacation.days - m.vacation.fromLast), pay: start.takenPay + total((m) => m.vacation.pay - m.vacation.payFromLast) }
+  const used = months.flatMap((m) => [m.vacation, ...(m.settled ? [m.settled] : [])])
+  const lastTaken = { days: used.reduce((n, v) => n + v.fromLast, 0), pay: used.reduce((n, v) => n + v.payFromLast, 0) }
+  const taken = { days: start.takenDays + used.reduce((n, v) => n + v.days - v.fromLast, 0), pay: start.takenPay + used.reduce((n, v) => n + v.pay - v.payFromLast, 0) }
   const open = { days: Math.max(0, earned.days - taken.days), pay: Math.max(0, earned.pay - taken.pay) }
   const last = { days: start.lastDays, pay: start.lastPay }
   const lastOpen = { days: Math.max(0, last.days - lastTaken.days), pay: Math.max(0, last.pay - lastTaken.pay) }
   const settled = groups.reduce((n, g) => n + percentOf(g.gross, g.rules.abgeltung), 0) + minimum
+  const share = { now: earned.pay ? settled / earned.pay : 0, last: rules(severeNow, fund).abgeltung / rules(severeNow, fund).satz }
   return {
     year, employmentDays: groups.reduce((n, g) => n + g.days, 0), gross: groups.reduce((n, g) => n + g.gross, 0), minimum, sick: total((m) => minimumPay({ ...m, lost: { sick: m.lost.sick, short: 0, season: 0 } }, fund)), earned, taken, open, last, lastTaken, lastOpen,
-    settlement: (earned.pay ? round((settled * open.pay) / earned.pay) : 0) + round((lastOpen.pay * rules(severeNow, fund).abgeltung) / rules(severeNow, fund).satz),
+    settlement: round(open.pay * share.now) + round(lastOpen.pay * share.last), share,
   }
 }
 /** Rest for the next year: parts of a day are rounded (§ 8 Nr. 2.7 BRTV). What was left of the year before is lost. */
@@ -111,6 +117,8 @@ export function holidayPay(a: HolidayAccount, days: number): HolidayPay {
   const text = (label: string, from: Amount, p: Amount) => (p.days ? [`${label}: ${formatEuro(from.pay)} ÷ ${from.days} Tage × ${p.days} = ${formatEuro(p.pay)}`] : [])
   return { days: old.days + now.days, pay: old.pay + now.pay, fromLast: old.days, payFromLast: old.pay, missing: days - old.days - now.days, how: [...text('Resturlaub Vorjahr', a.lastOpen, old), ...text('Urlaub laufendes Jahr', a.open, now)] }
 }
+/** The same days paid out instead of taken (No. 6.2). */
+export const settledPay = (a: HolidayAccount, p: HolidayPay): Cents => round(p.payFromLast * a.share.last) + round((p.pay - p.payFromLast) * a.share.now)
 /** Share of the zusätzliches Urlaubsgeld in the Urlaubsentgelt, in percent. */
 export const bonusPercent = (fund: Fund) => (fund === 'maler' ? data.urlaubMaler.zusatz : set(fund).zusatz)
 /** Holiday pay consists of Urlaubsentgelt and the zusätzliches Urlaubsgeld on it. */

@@ -15,7 +15,7 @@ export function checkMinimumWage(i: CalcInput, warnings: string[]) {
   // Nobody works in a leave paid from a Wertguthaben.
   if (creditPhase(e, i.month) === 'leave') return
   // The hours of a month with two kinds of basic pay are not known for each of them.
-  if (['trainee', 'intern', 'director', 'owner', 'official', 'companyPension', 'volunteer'].includes(e.kind) || e.personGroup === '123' || i.retirement || i.lines.some((l) => l.period || PAID_ABROAD.includes(l.nr))) return
+  if (['trainee', 'intern', 'director', 'owner', 'official', 'companyPension', 'volunteer'].includes(e.kind) || e.personGroup === '123' || i.retirement || i.lines.some((l) => (l.period && e.kind !== 'casual') || PAID_ABROAD.includes(l.nr))) return
   const entered = i.lines.filter((l) => l.unit === 'hour' && l.minWage && l.quantity && l.percent === 100).reduce((n, l) => n + l.quantity!, 0)
   const hours = e.payKind === 'hourly' ? entered : i.days.whole && i.days.unpaidDays === 0 ? monthHours(e) * (1 - Math.min(1, (i.offHours ?? 0) / (i.days.hours || 1))) + entered : 0
   if (!hours) return

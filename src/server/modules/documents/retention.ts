@@ -2,6 +2,7 @@ import { formatDate, makeDate, today, year } from '../../../core/dates.ts'
 import { visibleClients } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import type { Ctx } from '../../module.ts'
+import { jsonAt } from '../../rows.ts'
 import type { DocumentKind } from '../files/service.ts'
 import { sightAllSql } from './access.ts'
 
@@ -34,7 +35,7 @@ export function deletable(c: Ctx): string | null {
 export function papers(db: Db, where: string, day = today()): Paper[] {
   return db.all<Paper>(
     `SELECT d.id, d.clientId, COALESCE(d.title, d.name) AS name, d.kind, COALESCE(d.date, substr(d.createdAt, 1, 10)) AS date, d.keepUntil, d.sha, d.limited, d.hold, d.status, d.lockedBy, d.readState,
-       d.size + COALESCE((SELECT SUM(v.size) FROM documentVersions v WHERE v.documentId = d.id), 0) AS size, json_extract(m.settings, '$.privacy.hold') AS clientHold,
+       d.size + COALESCE((SELECT SUM(v.size) FROM documentVersions v WHERE v.documentId = d.id), 0) AS size, ${jsonAt('m.settings', '$.privacy.hold', "'nicht lesbar'")} AS clientHold,
        EXISTS (SELECT 1 FROM documentRuns r WHERE r.documentId = d.id AND r.status = 'open') AS running, EXISTS (SELECT 1 FROM employeeDocuments p WHERE p.documentId = d.id) AS personnel,
        EXISTS (SELECT 1 FROM assets a WHERE a.clientId = d.clientId AND a.documentId = d.id AND a.state <> 'disposed') AS asset
      FROM documents d JOIN clients m ON m.id = d.clientId WHERE d.keepUntil < $day AND ${where} ORDER BY d.keepUntil, d.id`,
@@ -90,7 +91,7 @@ export function due(c: Ctx, day = today()): { count: number; bytes: number } {
   const [sight, clients] = [sightAllSql(c), deletable(c)]
   if (!sight || !clients) return { count: 0, bytes: 0 }
   return c.db.one<{ count: number; bytes: number }>(
-    `SELECT COUNT(*) AS count, COALESCE(SUM(d.size), 0) AS bytes FROM documents d JOIN clients m ON m.id = d.clientId WHERE d.keepUntil < ? AND d.clientId IN (${clients}) AND ${sight} AND d.hold IS NULL AND COALESCE(json_extract(m.settings, '$.privacy.hold'), '') = ''
+    `SELECT COUNT(*) AS count, COALESCE(SUM(d.size), 0) AS bytes FROM documents d JOIN clients m ON m.id = d.clientId WHERE d.keepUntil < ? AND d.clientId IN (${clients}) AND ${sight} AND d.hold IS NULL AND COALESCE(${jsonAt('m.settings', '$.privacy.hold', "'nicht lesbar'")}, '') = ''
        AND NOT EXISTS (SELECT 1 FROM employeeDocuments p WHERE p.documentId = d.id) AND d.id NOT IN (SELECT i.documentId FROM documentDisposalItems i JOIN documentDisposals r ON r.id = i.disposalId WHERE r.status IN ('draft','waiting','released'))`,
     [day],
   )!

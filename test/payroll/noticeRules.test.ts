@@ -83,6 +83,24 @@ describe('insolvency (GemRS 1.1.7 and Anlage 3, I.6)', () => {
     expect(levy('2026-08')).toEqual([[5_000_00, 7_50]])
     expect(payrollSettings(c.client()).insolvency).toBe(true)
   })
+  test('the base of the month of the opening is the pay the notice 33 names, in a short and in a long month', async () => {
+    for (const [day, base, levy, sum] of [
+      // 4,000 × 14/28 and × 30/31, at 0.15 percent; the notice adds the months before, in euros.
+      ['2026-02-15', 2_000_00, 3_00, 6000], ['2026-03-31', 3_870_97, 5_81, 11871],
+    ] as const) {
+      const c = await make()
+      addFirmEvent(c.db, c.client(), { kind: 'insolvency', day }, 1)
+      c.year(1, Number(day.slice(5, 7)) - 1)
+      expect(c.lock(day.slice(0, 7)).slip.sv.lines.filter((l) => l.branch === 'insolvenzgeld').map((l) => [l.basis, l.gesamt])).toEqual([[base, levy]])
+      expect(c.list('33').map((t) => Number(t.split(' ')[2]))).toEqual([sum])
+    }
+  })
+  test('unpaid leave after the opening: all pay was earned before it', async () => {
+    const c = await make({ away: [['unpaid', '2026-06-15', '2026-07-05']] })
+    addFirmEvent(c.db, c.client(), { kind: 'insolvency', day: '2026-06-15' }, 1)
+    const { slip } = c.lock('2026-06')
+    expect(slip.sv.lines.find((l) => l.branch === 'insolvenzgeld')!.basis).toBe(slip.sv.regular)
+  })
   test('entered after the month was closed, the levy of the days since comes back', async () => {
     const c = await make()
     c.lock('2026-06')

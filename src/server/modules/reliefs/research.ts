@@ -30,7 +30,7 @@ export type PersonData = z.output<typeof zPerson>
 export type ContractData = z.output<typeof zContract>
 export type AssetData = z.output<typeof zAsset>
 export type FundingData = z.output<typeof zFunding>
-type CostData = z.output<typeof zCost>
+export type CostData = z.output<typeof zCost>
 type Stored<T> = T & { id: number; projectId: number | null }
 
 const zYear = z.object({

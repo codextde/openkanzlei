@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import type { Value } from '../../db.ts'
 import { type ClientCtx, type Ctx, self, zId } from '../../module.ts'
+import { jsonAt } from '../../rows.ts'
 import type { DocumentKind } from '../files/service.ts'
 import { sightAllSql, sightSql } from './access.ts'
 import { short, zKind } from './shapes.ts'
@@ -86,7 +87,7 @@ export function searchDocuments(c: ClientCtx, q: DocQuery): { rows: DocItem[]; c
   const sums = c.db.one<{ count: number; total: number }>(`SELECT COUNT(*) AS count, COALESCE(SUM(CASE d.kind WHEN 'invoice_in' THEN d.amount WHEN 'receipt' THEN d.amount ELSE 0 END), 0) AS total FROM documents d WHERE ${where}`, params)!
   const order = q.tab === 'bin' ? 'd.deletedAt DESC' : q.tab === 'inbox' ? 'd.createdAt DESC, d.id DESC' : 'COALESCE(d.date, substr(d.createdAt, 1, 10)) DESC, d.id DESC'
   const rows = c.db.all<DocItem>(
-    `SELECT ${columns}, u.name AS by, (SELECT group_concat(tag, '|') FROM documentTags t WHERE t.documentId = d.id) AS tags, json_extract(d.data, '$.handedOver.at') AS clientDone, json_extract(d.data, '$.touched') AS touched,
+    `SELECT ${columns}, u.name AS by, (SELECT group_concat(tag, '|') FROM documentTags t WHERE t.documentId = d.id) AS tags, ${jsonAt('d.data', '$.handedOver.at')} AS clientDone, ${jsonAt('d.data', '$.touched')} AS touched,
        (SELECT json_group_object(field, value) FROM documentValues v WHERE v.documentId = d.id) AS fields, (SELECT name FROM documentTypes t WHERE t.id = d.typeId) AS typeName, (SELECT name FROM documentRuns r WHERE r.documentId = d.id AND r.status = 'open') AS run,
        (SELECT COUNT(*) FROM documentMessages m JOIN users a ON a.id = m.userId WHERE m.documentId = d.id AND m.open = 1 AND a.kind = 'staff') AS asked,
        (SELECT COUNT(*) FROM documentMessages m JOIN users a ON a.id = m.userId WHERE m.documentId = d.id AND m.open = 1 AND a.kind <> 'staff') AS toFirm

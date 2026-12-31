@@ -12,6 +12,7 @@ import { formatEuro, sum } from '../../../core/money.ts'
 import { getClient } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Ctx, fileResponse, type RouteCtx, zCents, zDate, zId } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { openNames } from '../files/service.ts'
 import { reportPdf } from '../../pdf.ts'
 import { small, table } from '../advisory/printKit.ts'
@@ -171,7 +172,7 @@ export const enforcementApi = {
   enforcements: desk('read', { matterId: zId }, (c, i) => {
     const matter = matterOf(c, i.matterId, 'read')
     const named = openNames(c)
-    return c.db.all<EnforcementRow>('SELECT * FROM legalEnforcements WHERE matterId = ? ORDER BY id DESC', [matter.id]).map((row) => {
+    return readRows('Vollstreckung', c.db.all<EnforcementRow>('SELECT * FROM legalEnforcements WHERE matterId = ? ORDER BY id DESC', [matter.id]), (row) => {
       const input = inputOf(row)
       const sums = calculate(c.db, matter, basisOf(input))
       return {

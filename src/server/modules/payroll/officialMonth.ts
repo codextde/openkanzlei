@@ -52,7 +52,7 @@ export function officialMonth(i: TariffInput, e: EmployeeRecord, t: Tariff | nul
   return {
     label: law && e.tariff ? `${law.name}, ${officialPlace(e.tariff.group, e.tariff.step)}${full && full !== weekHours(e) ? `, ${hours(weekHours(e))} von ${hours(full)} Stunden` : ''}` : t && e.tariff ? `${t.name}, Gruppe ${e.tariff.group}` : 'Besoldung nach Vertrag',
     ...(e.tariff ? { grade: officialPlace(e.tariff.group, e.tariff.step).replace('Besoldungsgruppe ', '') } : {}),
-    calendar: true, allowances, yearly: null, yearlyUsual: 0, fund: null,
+    calendar: true, allowances, yearly: null, yearlyUsual: 0, funds: [], first: true,
     vwl: law ? round(((e.tariff && isCandidate(e.tariff.group) && law.savingsCandidates) || (law.savings ?? 0)) * Math.min(1, share)) : 0,
     official: {
       official: o, group: e.tariff?.group ?? '', share,

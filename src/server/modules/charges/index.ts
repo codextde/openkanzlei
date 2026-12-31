@@ -5,6 +5,7 @@ import { mulDiv } from '../../../core/tax/est.ts'
 import { objectionDeadline } from '../../../core/tax/deadlines.ts'
 import { type Db, json } from '../../db.ts'
 import { AppError, client, defineModule, fileResponse, zCents, zDate, zId } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { requireStaff } from '../portal/service.ts'
 import { officeAddress } from '../practice/letters.ts'
 import { placeOf } from '../practice/place.ts'
@@ -43,8 +44,7 @@ export default defineModule({
   migrations: chargeSchema,
   api: {
     list: client('steuern:read', {}, (c) =>
-      c.db.all<ChargeRow & { letters: number }>('SELECT c.*, (SELECT count(*) FROM chargeLetters l WHERE l.chargeId = c.id) AS letters FROM charges c WHERE c.clientId = ? ORDER BY c.updatedAt DESC, c.id DESC', [c.clientId])
-        .map(({ input: _, report, clientId: __, ...r }) => ({ ...r, label: json<Report>(report, {} as Report).label, difference: r.assessed !== null && r.amount !== null ? r.assessed - r.amount : null }))),
+      readRows('Berechnung', c.db.all<ChargeRow & { letters: number }>('SELECT c.*, (SELECT count(*) FROM chargeLetters l WHERE l.chargeId = c.id) AS letters FROM charges c WHERE c.clientId = ? ORDER BY c.updatedAt DESC, c.id DESC', [c.clientId]), ({ input: _, report, clientId: __, ...r }) => ({ ...r, label: json<Report>(report, {} as Report).label, difference: r.assessed !== null && r.amount !== null ? r.assessed - r.amount : null }))),
     get: client('steuern:read', { id: zId }, (c, i) => {
       const { clientId: _, input, report, ...row } = getCharge(c.db, c.clientId, i.id)
       return {

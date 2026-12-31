@@ -93,7 +93,7 @@ function monthlyPay(db: Db, client: Client, x: SvFrame, o: Context, people: Memb
       const gap = schemeGap(slip)
       now.set(key, {
         e: { ...own, pensionFundNumber: numberOf(own, at) }, number: before?.number ?? e.number, month,
-        pay: before ? { days: Math.max(before.pay.days, pay.days), regular: before.pay.regular + pay.regular, once: before.pay.once + pay.once, counted: before.pay.counted + pay.counted, due: before.pay.due + pay.due } : pay,
+        pay: before ? { days: Math.max(before.pay.days, pay.days), regular: before.pay.regular + pay.regular, once: before.pay.once + pay.once, counted: before.pay.counted + pay.counted, due: before.pay.due + pay.due, ...(before.pay.assumed && pay.assumed ? { assumed: true } : {}) } : pay,
         gaps: new Set([...(before?.gaps ?? []), ...(gap ? [gap] : [])]),
       })
     }
@@ -125,7 +125,7 @@ function monthlyPay(db: Db, client: Client, x: SvFrame, o: Context, people: Memb
     if (!values) return []
     return [{
       ...base, id, procedure: 'schemePay', who: last.who, title: `Beitragserhebung ${formatMonth(month!)} zurücknehmen (${fundOf(office)?.name ?? office})`, about: { what: 'scheme', number: number!, month: month!, key }, gaps: [],
-      record: { name: 'DSBE', values: { ...values, ...head(x, 'DSBE', office), 'ds-id': id, vemo: x.created.slice(0, 7).replace('-', ''), svtg: 0, lga: 0, ega: 0, egab: 0, pb: 0 } },
+      record: { name: 'DSBE', values: { ...values, ...head(x, 'DSBE', office), 'ds-id': id, vemo: x.created.slice(0, 7).replace('-', ''), svtg: 0, lga: 0, lgaf: 0, ega: 0, egab: 0, pb: 0 } },
     }]
   })
   return [...asked, ...items, ...back]

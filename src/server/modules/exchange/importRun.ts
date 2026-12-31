@@ -115,7 +115,7 @@ function undoItems(db: Db, client: Client, id: number): void {
     const before = x.before ? (JSON.parse(x.before) as Record<string, string | number | null>) : null
     if (x.entity === 'partner') {
       const row = db.one<{ account: string }>('SELECT account FROM partners WHERE id = ? AND clientId = ?', [Number(x.key), client.id])
-      if (row && before) db.run(`UPDATE partners SET ${Object.keys(before).map((k) => `"${k}" = $${k}`).join(', ')} WHERE id = $rowId`, { ...before, rowId: Number(x.key) })
+      if (row && before) db.update('partners', Number(x.key), before)
       else if (row && !used(row.account) && !db.value('SELECT 1 FROM documents WHERE partnerId = ? LIMIT 1', [Number(x.key)])) db.run('DELETE FROM partners WHERE id = ?', [Number(x.key)])
     } else if (x.entity === 'account') {
       if (before) db.run('UPDATE accountOverrides SET name = ? WHERE clientId = ? AND nr = ?', [before.name, client.id, x.key])

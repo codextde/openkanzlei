@@ -1,6 +1,6 @@
 import { addDays, daysInMonth, endOfMonth, type IsoDate, today } from '../../../core/dates.ts'
 import { type Cents, round } from '../../../core/money.ts'
-import { type FundDay, fundNoticeFile, type FundPay, fundPeriods, type FundPerson, type FundSection, fundSections, leavingReason } from '../../../core/payroll/fundNotice.ts'
+import { type FundDay, fundNoticeFile, type FundPay, fundPeriods, type FundPerson, fundSections, leavingReason } from '../../../core/payroll/fundNotice.ts'
 import { type MonthAbsence, sickEnds } from '../../../core/payroll/month.ts'
 import { unpaidAbsences } from '../../../core/payroll/kinds.ts'
 import type { EmployeeRecord } from '../../../core/payroll/record.ts'
@@ -11,9 +11,10 @@ import { AppError, type Client } from '../../module.ts'
 import { clientSetting, saveClientSetting } from '../clients/index.ts'
 import { Case, shared } from './compute.ts'
 import { effective } from './effective.ts'
+import { fundFor, fundTitle, linesTo } from './pensionFunds.ts'
 import { nameOf } from './run.ts'
-import { absences, employees } from './service.ts'
-import { payrollSettings } from './settings.ts'
+import { absences, type Change, changes, employees, recordAt } from './service.ts'
+import { payrollSettings, type PensionFund } from './settings.ts'
 import { goesOn } from './sickTopUp.ts'
 
 export interface FundNoticeSettings {
@@ -25,21 +26,21 @@ export interface FundNoticeSettings {
   /** Number of a person at the fund, by employee. */
   numbers: Record<string, string>
 }
-const settingsOf = (c: Client) => clientSetting<FundNoticeSettings>(c, 'payroll.fundNotice', { admission: '', version: '', file: 1, numbers: {} })
-export const saveFundNotice = (db: Db, clientId: number, s: FundNoticeSettings): void => saveClientSetting(db, clientId, 'payroll.fundNotice', s)
+/** By fund: each has given its own numbers. */
+type Stored = Record<string, FundNoticeSettings>
+const stored = (c: Client) => clientSetting<Stored>(c, 'payroll.fundNotice', {})
+export const saveFundNotice = (db: Db, c: Client, fund: string, s: FundNoticeSettings): void => saveClientSetting(db, c.id, 'payroll.fundNotice', { ...stored(c), [fund]: s })
 
-/** Money for the pension fund, not for the Seemannskasse or a fund for sick pay. */
-const toFund = (l: PayLine): boolean => Boolean(l.payee?.pooled) && !['8016', '5170', '5180'].includes(l.nr)
 /** What the slip of a month brought the fund. */
-function fundPay(s: Slip, month: string): FundPay {
-  const lines = s.person.kind === 'official' ? [] : s.lines.filter(toFund)
+function fundPay(s: Slip, month: string, lines: PayLine[]): FundPay {
   const of = (nr: RegExp, free?: boolean) => sumLines(lines, (l) => nr.test(l.nr) && (free === undefined || (l.tax === 'frei') === free))
-  const pay = lines.length ? pensionable(s.lines, month) : 0
-  const limit = of(/^5142$/) ? payLimit('levy', month, s.lines.some((l) => l.nr === '1450')) : null
+  const part = lines[0]?.payee?.fund
+  const pay = part ? part.pay : lines.length ? pensionable(s.lines, month) : 0
+  const limit = !part && of(/^5142$/) ? payLimit('levy', month, s.lines.some((l) => l.nr === '1450')) : null
   return {
     pay, levyFree: of(/^5140$/, true), levyTaxed: of(/^5140$/, false), levyOwn: of(/^5141$/),
     capital: of(/^5130$/, true), capitalTaxed: of(/^5130$/, false), own: of(/^510[01]$/, true), ownTaxed: of(/^510[01]$/, false), restructuring: of(/^1460$/),
-    above: limit === null ? 0 : Math.max(0, pay - limit), aboveFree: of(/^5142$/, true), aboveTaxed: of(/^5142$/, false),
+    above: part ? part.above : limit === null ? 0 : Math.max(0, pay - limit), aboveFree: of(/^5142$/, true), aboveTaxed: of(/^5142$/, false),
   }
 }
 
@@ -61,20 +62,32 @@ function dayState(e: EmployeeRecord, list: MonthAbsence[], topped: Map<string, n
 }
 
 export interface FundNoticeRow extends FundPerson {
+  key: string
   id: number
   number: number
   label: string
   missing: string | null
 }
-export function fundNotice(db: Db, c: Client, year: number): { rows: FundNoticeRow[]; settings: FundNoticeSettings } {
-  const settings = settingsOf(c)
-  const system = payrollSettings(c).publicPay.fund === 'own' ? 'own' : 'vbl'
+/** Why the insurance with a fund ends while the job goes on: another account, another Abrechnungsverband of the VBL, or another fund. */
+const changeReason = (from: PensionFund, to: PensionFund): string => (from.kind === to.kind && fundTitle(from) === fundTitle(to) ? '20' : from.kind !== 'own' && to.kind !== 'own' ? '28' : '29')
+
+export function requireFund(c: Client, id: string): PensionFund {
+  const fund = payrollSettings(c).publicPay.funds.find((f) => f.id === id)
+  if (!fund) throw new AppError('Diese Zusatzversorgungskasse gibt es bei diesem Mandanten nicht.', 'fund', 404)
+  return fund
+}
+export function fundNotice(db: Db, c: Client, year: number, fundId: string): { fund: string; rows: FundNoticeRow[]; settings: FundNoticeSettings } {
+  const fund = requireFund(c, fundId)
+  const settings = { admission: '', version: '', file: 1, numbers: {}, ...stored(c)[fund.id] }
+  const { publicPay } = payrollSettings(c)
+  const usual = publicPay.funds[0]!.id
+  const system = fund.kind === 'own' ? 'own' : 'vbl'
   const slips = effective(db, c.id, `${year}-01`, `${year}-12`)
   const all = shared(db, c)
   const rows = employees(db, c.id, { who: 'all', date: `${year}-12-31` }).flatMap((e): FundNoticeRow[] => {
     const own = slips.get(e.id)
-    if (!own || ![...own.values()].some((s) => s.person.kind !== 'official' && s.lines.some(toFund))) return []
-    const months = new Map([...own].map(([m, s]) => [m, fundPay(s, m)]))
+    const months = new Map([...(own ?? [])].flatMap(([m, s]) => { const lines = linesTo(s, fund.id, usual); return lines.length ? [[m, fundPay(s, m, lines)] as const] : [] }))
+    if (!own || !months.size) return []
     const list = absences(db, c.id, { employeeId: e.id })
     const topped = new Map([...own].map(([m, s]) => [m, s.lines.find((l) => l.nr === '6030' && l.funded !== undefined)?.quantity ?? 0]))
     const [first, last] = [`${year}-01-01`, `${year}-12-31`]
@@ -96,23 +109,56 @@ export function fundNotice(db: Db, c: Client, year: number): { rows: FundNoticeR
       return sum
     }
     const children = (d: IsoDate) => e.children.filter((k) => k.birthDate <= d && `${Number(k.birthDate.slice(0, 4)) + 3}${k.birthDate.slice(4)}` > d).length
-    const sections: FundSection[] = fundSections({ periods: fundPeriods(from, to, dayState(e, list, topped)), months, fictive, children, system })
     const insured = settings.numbers[e.id] ?? ''
-    return [{ id: e.id, number: e.number, label: nameOf(e), insured, name: { firstName: e.firstName, lastName: e.lastName }, sections, left: e.end && e.end < last ? { on: e.end, reason: leavingReason(e.endReason) } : null, missing: insured ? null : 'Versicherungsnummer der Kasse' }]
+    const over = e.end && e.end <= last ? { on: e.end, reason: leavingReason(e.endReason) } : null
+    return timesWith({ list: changes(db, e.id), funds: publicPay.funds, id: fund.id, slips: own, from, to }).flatMap((time, n): FundNoticeRow[] => {
+      const paid = [...months].filter(([m]) => m >= time.from.slice(0, 7) && m <= time.to.slice(0, 7))
+      for (const [m] of paid) months.delete(m)
+      const sections = fundSections({ periods: fundPeriods(time.from, time.to, dayState(e, list, topped)), months: new Map(paid), fictive, children, system })
+      const left = time.next ? { on: time.to, reason: changeReason(fund, time.next) } : over
+      return paid.length ? [{ key: `${e.id}:${n}`, id: e.id, number: e.number, label: nameOf(e), insured, name: { firstName: e.firstName, lastName: e.lastName }, sections, left, missing: insured ? null : 'Versicherungsnummer der Kasse' }] : []
+    })
   })
-  return { rows, settings }
+  return { fund: fund.id, rows, settings }
+}
+
+interface FundTimes {
+  list: Change[]
+  funds: PensionFund[]
+  id: string
+  slips: Map<string, Slip>
+  from: IsoDate
+  to: IsoDate
+}
+/** Runs of days with one fund, and the fund that follows. The slips say whose a month was, the master data divide one with two funds and tell of the months to come. */
+function timesWith({ list, funds, id, slips, from, to }: FundTimes): { from: IsoDate; to: IsoDate; next: PensionFund | null }[] {
+  if (funds.length < 2) return [{ from, to, next: null }]
+  const steps = list.map((x) => ({ from: x.validFrom, key: fundFor({ funds }, recordAt(list, x.validFrom).tariff)?.id ?? null }))
+  const paid = new Map([...slips].map(([m, s]) => [m, funds.filter((f) => linesTo(s, f.id, funds[0]!.id).length).map((f) => f.id)]))
+  const keyOn = (d: IsoDate) => { const keys = paid.get(d.slice(0, 7)) ?? []; return keys.length === 1 ? keys[0]! : ((steps.findLast((s) => s.from <= d) ?? steps[0])?.key ?? null) }
+  const result: { from: IsoDate; to: IsoDate; next: PensionFund | null }[] = []
+  // One day more: a change on the first of January ends the insurance on the last day of the year.
+  for (let d = from; d <= addDays(to, 1); d = addDays(d, 1)) {
+    const key = keyOn(d)
+    const run = result.at(-1)?.to === addDays(d, -1) ? result.at(-1) : undefined
+    if (key !== null && key !== id) { if (run) run.next = funds.find((f) => f.id === key) ?? null }
+    else if (d > to) break
+    else if (run) run.to = d
+    else result.push({ from: d, to: d, next: null })
+  }
+  return result
 }
 
 /** The file for the fund; every file has the next number, without a gap (section 4.1). */
-export function fundNoticeText(db: Db, c: Client, year: number): string {
-  const { rows, settings } = fundNotice(db, c, year)
-  const { fundMember } = payrollSettings(c).publicPay
-  const missing = [...(settings.admission ? [] : ['die Zulassungsnummer']), ...(settings.version ? [] : ['die Versionsnummer']), ...(fundMember ? [] : ['die Kontonummer der Kasse in den Lohn-Einstellungen']), ...rows.filter((r) => r.missing).map((r) => `die Versicherungsnummer von ${r.label}`)]
+export function fundNoticeText(db: Db, c: Client, year: number, fundId: string): string {
+  const { rows, settings } = fundNotice(db, c, year, fundId)
+  const { member } = requireFund(c, fundId)
+  const missing = [...(settings.admission ? [] : ['die Zulassungsnummer']), ...(settings.version ? [] : ['die Versionsnummer']), ...(member ? [] : ['die Kontonummer der Kasse in den Lohn-Einstellungen']), ...rows.filter((r) => r.missing).map((r) => `die Versicherungsnummer von ${r.label}`)]
   if (!rows.length) throw new AppError(`Für ${year} ist noch nichts abgerechnet.`)
   if (missing.length) throw new AppError(`Für die Meldedatei fehlt noch: ${missing.slice(0, 5).join(', ')}${missing.length > 5 ? ` und ${missing.length - 5} weitere` : ''}.`)
-  if (fundMember.replace(/\D/g, '').length > 7) throw new AppError('Die Kontonummer der Kasse hat höchstens 7 Ziffern. Bitte in den Lohn-Einstellungen unter Tarif berichtigen.')
+  if (member.replace(/\D/g, '').length > 7) throw new AppError('Die Kontonummer der Kasse hat höchstens 7 Ziffern. Bitte in den Lohn-Einstellungen unter Tarif berichtigen.')
   const long = rows.find((r) => r.insured.replace(/\s/g, '').length > 12)
   if (long) throw new AppError(`Die Versicherungsnummer von ${long.label} hat mehr als 12 Stellen.`)
   const p = payrollSettings(c)
-  return fundNoticeFile({ name: c.name, street: c.street ?? '', city: `${c.zip ?? ''} ${c.city ?? ''}`.trim(), contact: p.contact || (c.contact ?? ''), phone: p.phone || (c.phone ?? ''), account: fundMember, admission: settings.admission, version: settings.version, file: settings.file, created: today() }, rows)
+  return fundNoticeFile({ name: c.name, street: c.street ?? '', city: `${c.zip ?? ''} ${c.city ?? ''}`.trim(), contact: p.contact || (c.contact ?? ''), phone: p.phone || (c.phone ?? ''), account: member, admission: settings.admission, version: settings.version, file: settings.file, created: today() }, rows)
 }

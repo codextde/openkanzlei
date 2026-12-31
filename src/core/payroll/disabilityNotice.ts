@@ -24,6 +24,7 @@ export interface Workplace {
 
 /** Longest job that is not a workplace: eight weeks (§ 156 Abs. 3). */
 const isShort = (e: EmployeeRecord) => {
+  if (e.kind === 'casual') return true
   const last = e.limitedUntil ?? (e.kind === 'shortterm' ? e.end : null)
   return last !== null && last < addDays(e.start, 56)
 }

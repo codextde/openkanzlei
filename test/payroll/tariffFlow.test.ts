@@ -7,7 +7,7 @@ import { approveRun, lockRun, runs, storedRun } from '../../src/server/modules/p
 import { changeEmployee, createEmployee, employee, employees, setAbsence } from '../../src/server/modules/payroll/service.ts'
 import { type PayrollSettings, payrollSettings } from '../../src/server/modules/payroll/settings.ts'
 import { testClient, type World, world } from '../helpers.ts'
-import { person } from './locked.ts'
+import { pensionFund, person } from './locked.ts'
 
 let w: World
 beforeAll(async () => void (w = await world()))
@@ -22,7 +22,7 @@ const reconciled = (p: ReturnType<typeof clerk>, month: string) => storedRun(w.d
 
 // By hand from the text of 1 January 2027 (VKA) and the table of 1 May 2026: E 9a, 3,877.94 in step 2 and 4,097.67 in step 3.
 test('a year in E 9a: the step in November, the Jahressonderzahlung and the levy of the VBL', () => {
-  const p = clerk({ start: '2024-11-15', tariff: place('E9a', 2, '2024-11-15') }, { fund: 'vbl-west', fundIban: 'DE02120300000000202051' })
+  const p = clerk({ start: '2024-11-15', tariff: place('E9a', 2, '2024-11-15') }, { funds: [pensionFund({ iban: 'DE02120300000000202051' })] })
   for (let m = 1; m <= 10; m++) p.lock(`2026-${String(m).padStart(2, '0')}`)
   const { slip } = p.lock('2026-11')
   const of = (nr: string) => slip.lines.filter((l) => l.nr === nr).reduce((n, l) => n + l.amount, 0)
@@ -80,7 +80,7 @@ describe('pay from the table', () => {
 describe('public service', () => {
   test('VBL West, example of the Regierungspräsidium Kassel 01/2026: 7,900 €', () => {
     // Pay typed by hand would do: the table only says who is insured.
-    const p = clerk({ tariff: place('E15', 1, '2025-12-01', { guarantee: 0 }) }, { fund: 'vbl-west', fundIban: 'DE02120300000000202051' })
+    const p = clerk({ tariff: place('E15', 1, '2025-12-01', { guarantee: 0 }) }, { funds: [pensionFund({ iban: 'DE02120300000000202051' })] })
     const extra = 7_900_00 - 5_669_12
     const { slip } = p.lock('2026-01', [{ nr: '1310', amount: extra }])
     expect(slip.taxable.regular).toBe(7_903_68)
@@ -92,20 +92,20 @@ describe('public service', () => {
     expect(slip.payout).toBe(slip.net - 142_99)
   })
   test('VBL East: funded contributions are free by § 3 Nr. 63 and use up the limit of the levy', async () => {
-    const p = clerk({ tariff: place('E8', 3, '2025-12-01') }, { fund: 'vbl-ost' })
+    const p = clerk({ tariff: place('E8', 3, '2025-12-01') }, { funds: [pensionFund({ kind: 'vbl-ost' })] })
     // 3,738.68: 2 % employer 74.77, 4.25 % employee 158.89, levy 1.06 % 39.63
     expect(amounts(p.lock('2026-01').slip)).toEqual({ '1000 laufend/laufend': 3_738_68, '5130 frei/frei': 74_77, '5100 frei/frei': 158_89, '5140 frei/laufend': 26_33, '5140 frei/frei': 13_30 })
-    expect(await w.call('payroll.fundYear', { clientId: p.client.id, year: 2026 })).toMatchObject([{ capital: 74_77, capitalOwn: 158_89, levy: 39_63, levyOwn: 0 }])
+    expect(await w.call('payroll.fundYear', { clientId: p.client.id, year: 2026, fund: 'k1' })).toMatchObject([{ capital: 74_77, capitalOwn: 158_89, levy: 39_63, levyOwn: 0 }])
   })
   test('the fund gets one payment for everybody, and the year on a list', async () => {
-    const p = clerk({ tariff: place('E8', 3, '2025-12-01') }, { fund: 'vbl-west', fundIban: 'DE02120300000000202051', fundMember: '4711' })
+    const p = clerk({ tariff: place('E8', 3, '2025-12-01') }, { funds: [pensionFund({ iban: 'DE02120300000000202051', member: '4711' })] })
     createEmployee(w.db, p.client.id, { firstName: 'Lea', lastName: 'Zwei', birthDate: '1990-01-01', start: '2026-01-01', week: full, taxClass: 1, insurer: '67450665', tariff: place('E8', 3, '2026-01-01') })
     const clientId = p.client.id
     const run = lockRun(w.db, p.client, approveRun(w.db, p.client, '2026-01', { userId: 1 }).id, 1, true)
     const list = (await w.call('payroll.payments', { clientId, runId: run.id })).filter((x: { group: string }) => x.group === 'plan')
     // 7.30 % of 3,738.68, once for each person: 205.25 + 67.67
     expect(list.map((x: { amount: number; text: string; problem: string | null }) => [x.amount, x.text, x.problem])).toEqual([[2 * 272_92, '4711 Zusatzversorgung Januar 2026', null]])
-    const rows = await w.call('payroll.fundYear', { clientId, year: 2026 })
+    const rows = await w.call('payroll.fundYear', { clientId, year: 2026, fund: 'k1' })
     expect(rows.map((r: { months: number; pensionable: number; levy: number; levyOwn: number }) => [r.months, r.pensionable, r.levy, r.levyOwn])).toEqual([[1, 3_738_68, 205_25, 67_67], [1, 3_738_68, 205_25, 67_67]])
     const file = await (await w.fetch(`payroll/${clientId}/fund?year=2026`)).text()
     expect(file).toContain('3738,68')

@@ -31,7 +31,7 @@ interface Relief {
   decidedAt: string | null
   documentId: number | null
 }
-const zPlan = z.array(z.object({ date: zDate, amount: zCents.positive() })).max(60)
+export const zPlan = z.array(z.object({ date: zDate, amount: zCents.positive() })).max(60)
 type Plan = z.output<typeof zPlan>
 const idsOf = (r: Relief): number[] => stored(z.array(zId), r.items, [])
 const planOf = (r: Relief): Plan => stored(zPlan, r.plan, [])

@@ -3,6 +3,7 @@ import { formatEuro } from '../../../core/money.ts'
 import { type Certificate, certificate, certificateLines } from '../../../core/payroll/reports.ts'
 import { certificatePensionRows } from '../../../core/payroll/pension.ts'
 import { fullName } from '../../../core/payroll/record.ts'
+import { taxedByFeatures } from '../../../core/payroll/slip.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
 import { type Filing, filings, prepareFiling } from '../elster/service.ts'
@@ -36,7 +37,7 @@ export function certificates(db: Db, client: Client, year: number, employeeId: n
     const lines = Object.values(carry?.lines ?? {}).some(Boolean)
     if (own.length === 0 && !lines) return []
     // Nothing to certify for wages taxed at a flat rate only.
-    if (own.every((s) => s.person.taxMode !== 'elstam') && !lines) return []
+    if (!own.some(taxedByFeatures) && !lines) return []
     const from = e.start > `${year}-01-01` ? e.start : `${year}-01-01`
     const to = e.end && e.end < `${year}-12-31` ? e.end : `${year}-12-31`
     return [{ ...certificate(own, carry?.lines), employeeId: e.id, number: e.number, name: `${e.lastName}, ${e.firstName}`, from, to, complete: last >= to.slice(0, 7) }]

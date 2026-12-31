@@ -18,7 +18,7 @@ export interface OwnIncome {
   /** The same books hold a trade and a farm of a sole owner; the pack says which part is the farm. */
   farmBeside: boolean
 }
-interface Settings {
+export interface Settings {
   kind: OwnKind | null
   /** Tax office of the owner's home when it is not the one of the business. */
   homeOffice: string | null

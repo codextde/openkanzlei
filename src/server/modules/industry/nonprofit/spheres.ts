@@ -4,6 +4,7 @@ import { type Cents, sum } from '../../../../core/money.ts'
 import { vatRules } from '../../../../core/vat/codes.ts'
 import { type Db, json } from '../../../db.ts'
 import { AppError, type Client, client, zId } from '../../../module.ts'
+import { readRows } from '../../../rows.ts'
 import { type FiscalYear, fiscalYear } from '../../clients/index.ts'
 import { getChart } from '../../ledger/chart.ts'
 import { type SphereBooks, sphereBooks } from './books.ts'
@@ -59,7 +60,7 @@ export function vatFindings(b: SphereBooks): VatFinding[] {
   return [...found.values()]
 }
 
-export const keyList = (db: Db, clientId: number) => db.all<{ id: number; name: string; shares: string }>('SELECT id, name, shares FROM npKeys WHERE clientId = ? ORDER BY name', [clientId]).map((k) => ({ ...k, shares: json<SphereShares>(k.shares, {}) }))
+export const keyList = (db: Db, clientId: number) => readRows('Verteilschlüssel', db.all<{ id: number; name: string; shares: string }>('SELECT id, name, shares FROM npKeys WHERE clientId = ? ORDER BY name', [clientId]), (k) => ({ ...k, shares: json<SphereShares>(k.shares, {}) }))
 export function sphereView(db: Db, c: Client, fy: FiscalYear) {
   const b = sphereBooks(db, c, fy)
   const { lines, ...totals } = b

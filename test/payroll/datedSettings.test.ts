@@ -1,11 +1,13 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 import type { RecordInput } from '../../src/core/payroll/record.ts'
 import type { Slip } from '../../src/core/payroll/slip.ts'
-import { getClient } from '../../src/server/access.ts'
+import { getClient, writeAudit } from '../../src/server/access.ts'
 import type { Db } from '../../src/server/db.ts'
+import { addFirmEvent, removeFirmEvent } from '../../src/server/modules/payroll/firmEvents.ts'
 import { storedRun, runs } from '../../src/server/modules/payroll/run.ts'
+import { payrollSchema } from '../../src/server/modules/payroll/schema.ts'
 import { createEmployee } from '../../src/server/modules/payroll/service.ts'
-import { payrollSettings, wageTypes } from '../../src/server/modules/payroll/settings.ts'
+import { datedOf, payrollSettings, wageTypes } from '../../src/server/modules/payroll/settings.ts'
 import { svItems } from '../../src/server/modules/payroll/svFiles.ts'
 import { type World, world } from '../helpers.ts'
 import { person } from './locked.ts'
@@ -139,5 +141,93 @@ describe('levies (§§ 1, 7, 12 AAG, § 358 SGB III)', () => {
     const item = svItems(db, getClient(db, p.client.id), '2026-01', '2026-01-28T08:00:00').find((x) => x.procedure === 'statement')!
     const values = item.record.values as Record<string, unknown>
     expect([values.keinsbn, values.insgu ?? 0]).toEqual([1, 0])
+  })
+})
+
+// § 358 SGB III, circular of 3 November 2010, 2.1: from the opening on the firm pays no levy any more. 0.15 percent of 4,000 are 6.00.
+describe('the levy ends with the insolvency, whatever happens to the settings', () => {
+  const insolvent = (p: Person, day: string) => addFirmEvent(db, getClient(db, p.client.id), { kind: 'insolvency', day }, 1)
+  const mistake = (p: Person) => removeFirmEvent(db, getClient(db, p.client.id), 'insolvency')
+  const due = (p: Person, ...months: string[]) => months.map((m) => levy(p.lock(m).slip, 'insolvenzgeld'))
+
+  test('another setting is changed after the opening was entered', async () => {
+    const p = make()
+    p.lock('2026-06')
+    insolvent(p, '2026-08-01')
+    await save(p, { partial: 'thirty' })
+    expect(due(p, '2026-07', '2026-08', '2026-09')).toEqual([6_00, 0, 0])
+  })
+  test('the same before any month is closed: the days up to the opening count', async () => {
+    const p = make()
+    insolvent(p, '2026-07-16')
+    await save(p, { partial: 'thirty' })
+    // 4,000 × 15/31 = 1,935.48.
+    expect(due(p, '2026-07', '2026-08')).toEqual([2_90, 0])
+  })
+  test('an opening entered by mistake leaves nothing behind', async () => {
+    const p = make()
+    p.lock('2026-06')
+    insolvent(p, '2026-07-16')
+    await save(p, { partial: 'thirty' })
+    mistake(p)
+    expect(due(p, '2026-07', '2026-08')).toEqual([6_00, 6_00])
+  })
+  test('without the levy there is none before the opening either', async () => {
+    const p = make()
+    await save(p, { insolvency: false })
+    insolvent(p, '2026-08-01')
+    expect(due(p, '2026-07', '2026-08')).toEqual([0, 0])
+  })
+
+  /** What versions 0.3.0 and 0.3.1 did: the end stood in the settings. */
+  describe('settings of 0.3', () => {
+    const move = payrollSchema.find((s) => s.includes("'$.payroll.insolvency'"))!
+    const store = (p: Person, patch: Partial<ReturnType<typeof payrollSettings>>) => db.run("UPDATE clients SET settings = json_set(settings, '$.payroll', json(?)) WHERE id = ?", [JSON.stringify({ ...settings(p), ...patch }), p.client.id])
+    const entry = (p: Person, until: string, insolvency: boolean) => ({ until, values: { ...datedOf(settings(p)), insolvency } })
+    const opened = [{ kind: 'insolvency' as const, day: '2026-08-01' }]
+    const levies = (p: Person) => [settings(p).insolvency, settings(p).before.map((b) => [b.until, b.values.insolvency])]
+
+    test('the end that was stored with the opening is taken back', () => {
+      const p = make()
+      p.lock('2026-06')
+      store(p, { insolvency: false, events: opened, before: [entry(p, '2026-08', true)] })
+      db.raw.run(move)
+      expect(levies(p)).toEqual([true, [['2026-08', true]]])
+      expect(due(p, '2026-07', '2026-08', '2026-09')).toEqual([6_00, 0, 0])
+    })
+    test('also when another change had already taken the months before with it, and a second run changes nothing', async () => {
+      const p = make()
+      p.lock('2026-06')
+      // Saved from July on, and again from September on: July was closed without the levy.
+      store(p, { insolvency: false, events: opened, before: [entry(p, '2026-06', true), entry(p, '2026-08', false)] })
+      expect(levy(p.lock('2026-07').slip, 'insolvenzgeld')).toBe(0)
+      db.raw.run(move)
+      const repaired = settings(p)
+      db.raw.run(move)
+      expect(settings(p)).toEqual(repaired)
+      expect(levies(p)).toEqual([true, [['2026-06', true], ['2026-08', true]]])
+      // The closed month stays as it is until somebody asks for it.
+      expect(marks(p)).toEqual([])
+      expect((await w.call('payroll.recheck', { clientId: p.client.id, from: '2026-01' })).people).toMatchObject([{ employeeId: p.employeeId, months: [{ month: '2026-07', payout: 0 }] }])
+      await w.call('payroll.finishRecheck', { clientId: p.client.id, from: '2026-01', employeeIds: [p.employeeId] })
+      p.lock('2026-08')
+      expect(Object.entries(lastRun(p)).map(([m, s]) => [m, levy(s, 'insolvenzgeld')])).toEqual([['2026-07', 6_00], ['2026-08', 0]])
+    })
+    test('an event that is gone again is known from the log', () => {
+      const p = make()
+      store(p, { insolvency: false, before: [] })
+      writeAudit(db, 1, p.client.id, 'create', 'payrollEvent', 'insolvency', { day: '2026-07-16', ended: 0 })
+      writeAudit(db, 1, p.client.id, 'delete', 'payrollEvent', 'insolvency')
+      db.raw.run(move)
+      expect(due(p, '2026-07')).toEqual([6_00])
+    })
+    test('who pays no levy without an insolvency, and a municipality, keep that', () => {
+      const [p, town] = [make(), make()]
+      store(p, { insolvency: false, before: [entry(p, '2026-03', true)] })
+      store(town, { insolvency: false, events: opened })
+      db.run("UPDATE clients SET legalForm = 'kommune' WHERE id = ?", [town.client.id])
+      db.raw.run(move)
+      expect([levies(p), levies(town)]).toEqual([[false, [['2026-03', true]]], [false, []]])
+    })
   })
 })

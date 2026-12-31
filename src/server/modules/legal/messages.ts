@@ -26,7 +26,7 @@ const zRecord = z.object({
   /** Kinds of the brief and of each document. */
   kinds: z.array(zCode).min(1).max(filingLimits.files), personIds: z.array(zId).max(100), clientIsPerson: z.boolean(),
 })
-interface StoredRecord extends z.output<typeof zRecord> {
+export interface StoredRecord extends z.output<typeof zRecord> {
   id: string
   ids: string[]
 }

@@ -1,4 +1,4 @@
-import { addMonths, formatMonth } from '~/core/dates.ts'
+import { addMonths, formatDate, formatMonth } from '~/core/dates.ts'
 import { insurerName } from '~/core/payroll/params.ts'
 import type { Out } from '../../api.ts'
 import { Card, Details, Field, Fields, NumberInput, Select, Switch, TextInput } from '../../kit/index.ts'
@@ -15,11 +15,12 @@ export function LevyCard({ s, set, insurers, farm, disabled }: { s: Settings; se
   const chosen = (o: (typeof offers)[number]) => s.u1Refund[o.key] ?? o.ids.map((id) => s.u1Refund[id]).find((n) => n !== undefined)
   const choose = (o: (typeof offers)[number], value: string) => set({ u1Refund: { ...Object.fromEntries(Object.entries(s.u1Refund).filter(([id]) => id !== o.key && !o.ids.includes(id))), ...(value ? { [o.key]: Number(value) } : {}) } })
   const fund = s.levyFund
+  const opened = s.events.find((e) => e.kind === 'insolvency')?.day
   const setFund = (patch: Partial<NonNullable<typeof fund>>) => set({ levyFund: { ...fund!, ...patch } })
   return (
     <Card title="Umlagen">
       <Fields>
-        <Field label="Insolvenzgeldumlage" hint="Nicht für öffentliche Arbeitgeber und Privathaushalte">
+        <Field label="Insolvenzgeldumlage" hint={opened ? `Endet mit der Insolvenz am ${formatDate(opened)}` : 'Nicht für öffentliche Arbeitgeber und Privathaushalte'}>
           <Select value={s.releasedOnly ? 'released' : s.insolvency ? 'yes' : 'no'} disabled={disabled} onChange={(v) => set({ insolvency: v !== 'no', releasedOnly: v === 'released' })}
             options={{ yes: 'Ja', no: 'Nein', released: 'Nein, hier stehen nur Freigestellte nach einer Insolvenz' }} />
         </Field>
@@ -73,8 +74,8 @@ export function FromMonth({ last, value, onChange, disabled }: { last: string; v
 
 /** What earlier months are calculated with. */
 export function EarlierValues({ s, dated }: { s: Settings; dated: Data['dated'] }) {
-  if (!s.before.length) return null
-  const list = [...s.before].sort((a, b) => b.until.localeCompare(a.until))
+  const list = [...s.before].sort((a, b) => b.until.localeCompare(a.until)).filter((b, i, all) => changedDated({ ...s, ...b.values }, { ...s, ...(all[i - 1]?.values ?? {}) }, dated).length > 0)
+  if (!list.length) return null
   const text = (v: Settings['before'][number]['values']) => [
     `Umlage U1 ${v.u1 ? 'ja' : 'nein'}`, ...Object.entries(v.u1Refund).map(([id, n]) => `${id === '01029094' ? 'BKK-Landesverband Mitte' : insurerName(id)} ${percent(n)}`), `Insolvenzgeldumlage ${v.insolvency && !v.releasedOnly ? 'ja' : 'nein'}`, ...(v.levyFund ? [v.levyFund.name] : []),
   ].join(', ')

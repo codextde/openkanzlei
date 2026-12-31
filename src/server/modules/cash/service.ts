@@ -3,6 +3,7 @@ import type { SalesCase } from '../../../core/cash/report.ts'
 import type { Db } from '../../db.ts'
 import { json } from '../../db.ts'
 import { AppError } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { type CheckOptions, type CheckResult, runTillChecks } from './checks.ts'
 import { type DeviceReport, deviceReport } from './devices.ts'
 import type { TillFile } from './archive.ts'
@@ -94,8 +95,8 @@ export const tillRegisters = (db: Db, clientId: number): ArchivedRegister[] =>
 /** Closings (Z) by day, oldest first, with their sums per case and payment. */
 export function tillClosings(db: Db, clientId: number, span: Pick<ReceiptFilter, 'from' | 'to' | 'registerId'> = {}): ArchivedClosing[] {
   type Row = Omit<ArchivedClosing, 'cases' | 'payments' | 'problems'> & { cases: string; payments: string; problems: string }
-  return db.all<Row>('SELECT c.id, c.registerId, g.name AS register, c.number, c.date, c.createdAt, c.total, c.cash, c.cases, c.payments, c.problems, c.receipts FROM tillClosings c JOIN tillRegisters g ON g.id = c.registerId WHERE c.clientId = $clientId AND ($from IS NULL OR c.date >= $from) AND ($to IS NULL OR c.date <= $to) AND ($registerId IS NULL OR c.registerId = $registerId) ORDER BY c.date, c.createdAt',
-    { clientId, from: span.from ?? null, to: span.to ?? null, registerId: span.registerId ?? null }).map((c) => ({ ...c, cases: json(c.cases, []), payments: json(c.payments, []), problems: json(c.problems, []) }))
+  return readRows('Kassenabschluss', db.all<Row>('SELECT c.id, c.registerId, g.name AS register, c.number, c.date, c.createdAt, c.total, c.cash, c.cases, c.payments, c.problems, c.receipts FROM tillClosings c JOIN tillRegisters g ON g.id = c.registerId WHERE c.clientId = $clientId AND ($from IS NULL OR c.date >= $from) AND ($to IS NULL OR c.date <= $to) AND ($registerId IS NULL OR c.registerId = $registerId) ORDER BY c.date, c.createdAt',
+    { clientId, from: span.from ?? null, to: span.to ?? null, registerId: span.registerId ?? null }), (c) => ({ ...c, cases: json(c.cases, []), payments: json(c.payments, []), problems: json(c.problems, []) }))
 }
 
 type ReceiptRow = Omit<ArchivedReceipt, 'taxes' | 'payments' | 'void'> & { taxes: string; payments: string; void: number }
@@ -120,7 +121,7 @@ function filtered(clientId: number, f: ReceiptFilter): { where: string; params: 
 export function tillReceipts(db: Db, clientId: number, filter: ReceiptFilter = {}, page: { limit?: number; offset?: number } = {}): { rows: ArchivedReceipt[]; count: number; gross: number } {
   const { where, params } = filtered(clientId, filter)
   const { count, gross } = db.one<{ count: number; gross: number | null }>(`SELECT COUNT(*) AS count, SUM(r.gross) AS gross ${table} WHERE ${where}`, params)!
-  return { count, gross: gross ?? 0, rows: db.all<ReceiptRow>(`SELECT ${fields} ${table} WHERE ${where} ORDER BY r.start DESC, r.id DESC LIMIT $limit OFFSET $offset`, { ...params, limit: page.limit ?? 200, offset: page.offset ?? 0 }).map(parse) }
+  return { count, gross: gross ?? 0, rows: readRows('Kassenbeleg', db.all<ReceiptRow>(`SELECT ${fields} ${table} WHERE ${where} ORDER BY r.start DESC, r.id DESC LIMIT $limit OFFSET $offset`, { ...params, limit: page.limit ?? 200, offset: page.offset ?? 0 }), parse) }
 }
 
 /** Every receipt that matches, one after the other in the order of loading, without holding a whole year in memory. */
@@ -128,7 +129,7 @@ export function* eachTillReceipt(db: Db, clientId: number, filter: ReceiptFilter
   const { where, params } = filtered(clientId, filter)
   for (let after = 0; ; ) {
     const rows = db.all<ReceiptRow>(`SELECT ${fields} ${table} WHERE ${where} AND r.id > $after ORDER BY r.id LIMIT 1000`, { ...params, after })
-    for (const row of rows) yield parse(row)
+    yield* readRows('Kassenbeleg', rows, parse)
     if (rows.length < 1000) return
     after = rows.at(-1)!.id
   }
@@ -174,5 +175,5 @@ export interface ArchivedFile extends Pick<TillFile, 'id' | 'documentId' | 'form
 }
 /** Loaded files, newest first, with the state of the check of each TSE. */
 export const tillFiles = (db: Db, clientId: number): ArchivedFile[] =>
-  db.all<TillFile>('SELECT * FROM tillFiles WHERE clientId = ? ORDER BY id DESC', [clientId]).map((f) => ({ id: f.id, documentId: f.documentId, format: f.format, name: f.name, start: f.start, end: f.end, closings: f.closings, receipts: f.receipts, createdAt: f.createdAt, problems: json(f.problems, []), pending: Boolean(f.pending),
+  readRows('Kassendatei', db.all<TillFile>('SELECT * FROM tillFiles WHERE clientId = ? ORDER BY id DESC', [clientId]), (f) => ({ id: f.id, documentId: f.documentId, format: f.format, name: f.name, start: f.start, end: f.end, closings: f.closings, receipts: f.receipts, createdAt: f.createdAt, problems: json(f.problems, []), pending: Boolean(f.pending),
     registers: db.all<{ name: string }>('SELECT DISTINCT g.name FROM tillClosings c JOIN tillRegisters g ON g.id = c.registerId WHERE c.fileId = ? ORDER BY g.name', [f.id]).map((r) => r.name), device: deviceReport(db, f) }))

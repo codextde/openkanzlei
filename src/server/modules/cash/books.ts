@@ -5,6 +5,7 @@ import { cashAccounts } from '../../../core/cash/report.ts'
 import type { Db } from '../../db.ts'
 import { json } from '../../db.ts'
 import { AppError, type Client, corporations, zCents, zDate } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { settingsOf } from '../invoicing/settings.ts'
 import { forgetChart, getChart } from '../ledger/chart.ts'
 
@@ -36,7 +37,7 @@ export interface Template {
 }
 
 const parse = (row: Omit<Book, 'mapping'> & { mapping: string }): Book => ({ ...row, mapping: json(row.mapping, {}) })
-export const listBooks = (db: Db, clientId: number): Book[] => db.all<Omit<Book, 'mapping'> & { mapping: string }>('SELECT * FROM cashBooks WHERE clientId = ? ORDER BY active DESC, account', [clientId]).map(parse)
+export const listBooks = (db: Db, clientId: number): Book[] => readRows('Kasse', db.all<Omit<Book, 'mapping'> & { mapping: string }>('SELECT * FROM cashBooks WHERE clientId = ? ORDER BY active DESC, account', [clientId]), parse)
 export function getBook(db: Db, clientId: number, id: number): Book {
   const row = db.one<Omit<Book, 'mapping'> & { mapping: string }>('SELECT * FROM cashBooks WHERE id = ? AND clientId = ?', [id, clientId])
   if (!row) throw new AppError('Diese Kasse gibt es nicht.', undefined, 404)

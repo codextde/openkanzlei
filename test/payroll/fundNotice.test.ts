@@ -8,7 +8,7 @@ import { setAbsence } from '../../src/server/modules/payroll/service.ts'
 import { getClient } from '../../src/server/access.ts'
 import { saveClientSetting } from '../../src/server/modules/clients/index.ts'
 import { testClient, type World, world } from '../helpers.ts'
-import { person } from './locked.ts'
+import { pensionFund, person } from './locked.ts'
 
 const key = (s: { payer: string; feature: string; tax: string; pay: number }) => [`${s.payer} ${s.feature} ${s.tax}`, s.pay]
 const between = (...list: [string, string, FundDay][]) => (d: string): FundDay => list.find(([a, b]) => d >= a && d <= b)?.[2] ?? 'paid'
@@ -65,20 +65,20 @@ describe('from the payroll', () => {
   beforeAll(async () => void (w = await world()))
   test('the sections add up to the pay and the levies of the year', async () => {
     const week = [7.8, 7.8, 7.8, 7.8, 7.8, 0, 0]
-    const p = person(w.db, { record: { salary: 0, week, start: '2025-01-01', tariff: newPlace('tvoed-vka', 'E8', 3, '2025-12-01') }, settings: { publicPay: { ...payrollSettings(testClient(w.db)).publicPay, fund: 'vbl-west', fundMember: '4102208' } } })
+    const p = person(w.db, { record: { salary: 0, week, start: '2025-01-01', tariff: newPlace('tvoed-vka', 'E8', 3, '2025-12-01') }, settings: { publicPay: { ...payrollSettings(testClient(w.db)).publicPay, funds: [pensionFund({ member: '4102208' })] } } })
     setAbsence(w.db, p.client.id, { employeeId: p.employeeId, kind: 'unpaid', start: '2026-03-01', end: '2026-03-31' })
     for (const m of ['01', '02', '03', '04']) p.lock(`2026-${m}`)
-    const { rows, settings } = await w.call('payroll.fundNotice', { clientId: p.client.id, year: 2026 })
+    const { rows, settings } = await w.call('payroll.fundNotice', { clientId: p.client.id, year: 2026, fund: 'k1' })
     expect(rows).toHaveLength(1)
-    const year = (await w.call('payroll.fundYear', { clientId: p.client.id, year: 2026 }))[0]
+    const year = (await w.call('payroll.fundYear', { clientId: p.client.id, year: 2026, fund: 'k1' }))[0]
     const sum = (f: 'pay' | 'amount') => rows[0].sections.reduce((n: number, s: Record<string, number>) => n + s[f]!, 0)
     expect([sum('pay'), sum('amount')]).toEqual([year.pensionable, year.levy + year.levyOwn])
     expect([...new Set(rows[0].sections.map((s: { from: string; feature: string }) => `${s.from} ${s.feature}`))]).toEqual(['2026-01-01 10', '2026-03-01 40', '2026-04-01 10'])
     expect(rows[0].missing).toBe('Versicherungsnummer der Kasse')
-    await w.call('payroll.saveFundNotice', { clientId: p.client.id, ...settings, admission: '1234', version: '0110', numbers: { [p.employeeId]: '12345678' } })
-    expect((await w.call('payroll.fundNotice', { clientId: p.client.id, year: 2026 })).rows[0]).toMatchObject({ missing: null, insured: '12345678' })
-    expect(fundNoticeText(w.db, getClient(w.db, p.client.id), 2026).split('\r\n')).toHaveLength(rows[0].sections.length + 3)
-    saveClientSetting(w.db, p.client.id, 'payroll', { ...payrollSettings(getClient(w.db, p.client.id)), publicPay: { ...payrollSettings(p.client).publicPay, fundMember: '41022081' } })
-    expect(() => fundNoticeText(w.db, getClient(w.db, p.client.id), 2026)).toThrow('höchstens 7 Ziffern')
+    await w.call('payroll.saveFundNotice', { clientId: p.client.id, fund: 'k1', ...settings, admission: '1234', version: '0110', numbers: { [p.employeeId]: '12345678' } })
+    expect((await w.call('payroll.fundNotice', { clientId: p.client.id, year: 2026, fund: 'k1' })).rows[0]).toMatchObject({ missing: null, insured: '12345678' })
+    expect(fundNoticeText(w.db, getClient(w.db, p.client.id), 2026, 'k1').split('\r\n')).toHaveLength(rows[0].sections.length + 3)
+    saveClientSetting(w.db, p.client.id, 'payroll', { ...payrollSettings(getClient(w.db, p.client.id)), publicPay: { ...payrollSettings(p.client).publicPay, funds: [pensionFund({ member: '41022081' })] } })
+    expect(() => fundNoticeText(w.db, getClient(w.db, p.client.id), 2026, 'k1')).toThrow('höchstens 7 Ziffern')
   })
 })

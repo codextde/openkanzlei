@@ -14,7 +14,7 @@ import type { Levies } from './eubpFirm.ts'
 import { nextMonth } from './run.ts'
 import { absences, type Change, changes, type Employee, recordAt } from './service.ts'
 import { accidentAccounts, levyRates, payrollSettings, ratesFor, settingsAt } from './settings.ts'
-import { fundOf } from './tariffMonth.ts'
+import { fundFor, fundTitle, ratesIn } from './pensionFunds.ts'
 
 /** The people in the wage file (euBP): master data as every pay slip knew them, and all pay slips of the period. */
 
@@ -39,6 +39,10 @@ function history(client: Client, e: Employee, list: Change[], first: string, pai
   const s = payrollSettings(client)
   const accident = { accounts: accidentAccounts(client), member: s.bg.member }
   const start = e.start > first ? e.start : first
+  const fundOn = (day: string, list: Change[]) => {
+    const fund = fundFor(s.publicPay, recordAt(list, day).tariff)
+    return fund && ratesIn(fund, day.slice(0, 7)) ? fundTitle(fund) : null
+  }
   const created = Math.min(...list.filter((c) => !c.derived).map((c) => c.id))
   const entries: { day: string; values: EubpValues }[] = []
   const shown = new Map<string, { content: string; at: string }>()
@@ -58,7 +62,7 @@ function history(client: Client, e: Employee, list: Change[], first: string, pai
       const own = known.filter((c, i) => i === 0 || c.validFrom <= day)
       const near = slips.find(([m]) => m >= day.slice(0, 7))?.[1]
       const values = personValues(recordAt(known, day), {
-        from: day, changedAt: '', state: client.state, midijob: near?.sv.midijob ?? false, lowPay: near?.sv.lowPay ?? false, fund: fundOf(s.publicPay, day.slice(0, 7))?.name ?? null, building: s.construction.fund, accident, average: near?.sea?.average ?? null,
+        from: day, changedAt: '', state: client.state, midijob: near?.sv.midijob ?? false, lowPay: near?.sv.lowPay ?? false, fund: fundOn(day, known), building: s.construction.fund, accident, average: near?.sea?.average ?? null,
       })
       const text = content(values)
       const last = shown.get(day)

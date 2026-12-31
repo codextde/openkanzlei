@@ -6,6 +6,7 @@ import { dutiesOf } from '../../../core/tax/estate/duties.ts'
 import { complete, emptyAcquirer, emptyEstate, type Estate, type Later, type Person } from '../../../core/tax/estate/types.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Client, client, zDate, zId } from '../../module.ts'
+import { jsonAt, readRows } from '../../rows.ts'
 import { requireStaff } from '../portal/service.ts'
 import { officeAddress } from '../practice/letters.ts'
 import { placeOf } from '../practice/plan.ts'
@@ -85,7 +86,7 @@ const laterCase = (db: Db, clientId: number, id: number): number => {
 const zTitle = z.string().trim().min(1, 'Name fehlt').max(120)
 
 export const caseApi = {
-  cases: client('steuern:read', {}, (c) => c.db.all<Row>(`${select} WHERE c.clientId = ? ORDER BY json_extract(c.input, '$.date') DESC, c.id DESC`, [c.clientId]).map((r) => {
+  cases: client('steuern:read', {}, (c) => readRows('Erb- oder Schenkungsfall', c.db.all<Row>(`${select} WHERE c.clientId = ? ORDER BY ${jsonAt('c.input', '$.date')} DESC, c.id DESC`, [c.clientId]), (r) => {
     const { input: e, later, ...row } = view(c.db, r)
     const result = assessEstate(e, undefined, later)
     const next = dutiesOf(e, result, placeOf(c.db, c.clientId), later).filter((d) => (d.kind === 'notice' || d.kind === 'return') && d.due && !d.done).toSorted((a, b) => a.due!.localeCompare(b.due!))[0]

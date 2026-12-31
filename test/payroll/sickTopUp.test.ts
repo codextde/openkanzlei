@@ -6,7 +6,7 @@ import { newPlace } from '../../src/core/payroll/tariff.ts'
 import { setAbsence } from '../../src/server/modules/payroll/service.ts'
 import { type PayrollSettings, payrollSettings } from '../../src/server/modules/payroll/settings.ts'
 import { testClient, type World, world } from '../helpers.ts'
-import { person } from './locked.ts'
+import { pensionFund, person } from './locked.ts'
 
 let w: World
 beforeAll(async () => void (w = await world()))
@@ -71,7 +71,7 @@ describe('in the payroll', () => {
     expect(april.lock('2026-04').line('6030')!.amount).toBe(Math.round((normal * 18) / 30) - 2 * 70_00 - 16 * 74_00)
   })
   test('the pension fund gets the levy on the pay of the days, even when the Krankengeld is higher (Anlage 3 Satz 3 ATV)', () => {
-    const own = { fund: 'vbl-west' as const }
+    const own = { funds: [pensionFund()] }
     const normal = clerk({}, own).lock('2026-05').line('5141')!.amount
     const p = clerk({}, own).ill().lock('2026-05', [{ nr: '6031', rate: 120_00 }])
     expect(p.line('6030')!.amount).toBe(0)

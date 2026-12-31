@@ -21,11 +21,14 @@ export interface ShortTimeFigures {
   factor: number | null
   /** Lost hours of the month the health insurer pays (§ 47b Abs. 4 SGB V). */
   sickHours?: number
+  /** In a transfer company: lost hours on days of an illness. */
+  sickLost?: number
 }
 
-/** 6000: Kurzarbeitergeld. 6001: Saison-Kurzarbeitergeld with the extra benefits of § 102 SGB III. 6002: the same amount as sick pay. */
-export const shortTimeKinds = { normal: 'Kurzarbeitergeld', seasonal: 'Saison-Kurzarbeitergeld' } as const
+/** 6000: Kurzarbeitergeld. 6001: Saison-Kurzarbeitergeld with the extra benefits of § 102 SGB III. 6006: Transfer-Kurzarbeitergeld, see transfer.ts. 6002: the same amount as sick pay. */
+export const shortTimeKinds = { normal: 'Kurzarbeitergeld', seasonal: 'Saison-Kurzarbeitergeld', transfer: 'Transfer-Kurzarbeitergeld' } as const
 export type ShortTimeKind = keyof typeof shortTimeKinds
+const lines: Record<ShortTimeKind, string> = { normal: '6000', seasonal: '6001', transfer: '6006' }
 export const forms = data.vordrucke
 
 /** Last day for the claim of a month (§ 325 Abs. 3 SGB III); a weekend or holiday moves it to the next working day. */
@@ -59,7 +62,7 @@ export function sickAtKugProblems(e: Pick<EmployeeRecord, 'contributionGroup'>, 
   const text = 'Krankengeld in Höhe des Kurzarbeitergelds (Lohnart 6002)'
   if (!/^[19]/.test(e.contributionGroup)) return [`${text} gibt es nur für gesetzlich Versicherte mit Anspruch auf Krankengeld.`]
   if (!days.sick.from) return [`${text}: In diesem Monat ist keine Krankheit mit Entgeltfortzahlung eingetragen.`]
-  return days.sick.from > days.from ? [`${text}: Die Krankheit begann erst in einem Monat mit Kurzarbeit. Dann zahlt die Agentur für Arbeit, bitte Lohnart 6000 oder 6001 verwenden.`] : []
+  return days.sick.from > days.from ? [`${text}: Die Krankheit begann erst in einem Monat mit Kurzarbeit. Dann zahlt die Agentur für Arbeit, bitte Lohnart 6000, 6001 oder 6006 verwenden.`] : []
 }
 
 /** What a slip contributes to the claim. */
@@ -79,7 +82,7 @@ export function shortTimeRow(slip: Slip, kind: ShortTimeKind): ShortTimeRow | nu
     const list = slip.lines.filter((l) => l.nr === nr)
     return { hours: list.reduce((n, l) => n + (l.quantity ?? 0), 0), amount: list.reduce((n, l) => n + l.amount, 0), figures: list[0]?.shortTime ?? null }
   }
-  const main = get(kind === 'normal' ? '6000' : '6001')
+  const main = get(lines[kind])
   const none = { hours: 0, amount: 0 }
   const only = ({ hours, amount }: { hours: number; amount: Cents }) => ({ hours, amount })
   const [extra, bonus] = kind === 'seasonal' ? [only(get('1530')), only(get('1531'))] : [none, none]
@@ -91,9 +94,9 @@ export const rowTotal = (r: ShortTimeRow): Cents => r.benefit + r.extra.amount +
 /** What the employer declares with a claim. */
 export const declarations = (kind: ShortTimeKind): string[] => [
   `${shortTimeKinds[kind]}${kind === 'seasonal' ? ' und ergänzende Leistungen sind' : ' ist'} an die Berechtigten ausgezahlt und die Beiträge sind an die Einzugsstelle abgeführt, oder beides ist veranlasst. Nachzahlungen gehen unverzüglich weiter.`,
-  'Erholungsurlaub und verwertbare Arbeitszeitguthaben sind vorrangig eingebracht, um die Kurzarbeit zu vermeiden.',
+  ...(kind === 'transfer' ? ['Alle Personen der Liste haben vor dem Übergang an einer Maßnahme zur Feststellung ihrer Eingliederungsaussichten teilgenommen.'] : ['Erholungsurlaub und verwertbare Arbeitszeitguthaben sind vorrangig eingebracht, um die Kurzarbeit zu vermeiden.']),
   ...(kind === 'seasonal' ? ['Arbeitszeitguthaben sind in der Schlechtwetterzeit aufgelöst. Seit der letzten Schlechtwetterzeit wurden sie nur für verstetigten Monatslohn, Ausfall durch Witterung oder Qualifizierung verwendet.'] : []),
-  'Die Liste enthält nur Personen mit Anspruch. Der Entgeltausfall beruht allein auf den Gründen, die zum Bezug berechtigen.',
+  `Die Liste enthält nur Personen mit Anspruch. Der Entgeltausfall beruht allein auf den Gründen, die zum Bezug berechtigen${kind === 'transfer' ? ': einem dauerhaften, unvermeidbaren Arbeitsausfall wegen einer Betriebsänderung' : ''}.`,
   'Die Auszahlung ist bargeldlos oder gegen Einzelquittung erfolgt. Bestreitet jemand die Auszahlung und ist sie nicht nachweisbar, ersetzt der Arbeitgeber der Agentur für Arbeit den Betrag.',
   'Zu Unrecht erhaltene Beträge sind zu erstatten, wenn die Prüfung der Arbeitszeit- und Lohnunterlagen das ergibt.',
   'Die Angaben sind nach bestem Wissen und sorgfältiger Prüfung gemacht. Die Abrechnungsliste ist Teil des Antrags.',

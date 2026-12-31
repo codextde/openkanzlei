@@ -8,7 +8,7 @@ import type { Note } from './exportDatev.ts'
 import { isPayrollFile } from './wageTax.ts'
 
 export type ExportKind = 'datev' | 'documents' | 'z3'
-interface ExportFile {
+export interface ExportFile {
   name: string
   title?: string
   about?: string

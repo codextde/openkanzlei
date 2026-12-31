@@ -26,7 +26,7 @@ export interface BonusPool {
 }
 
 /** Table pay, monthly allowances, and pay during sickness and leave; no overtime, one-time pay or surcharges (§ 18 Abs. 3 VKA). */
-const counted = new Set('1000 1010 1050 1051 1052 1080 1081 1082 1083 1310 1350 1420 1430'.split(' '))
+const counted = new Set('1000 1010 1050 1051 1052 1080 1081 1082 1083 1084 1310 1350 1420 1430'.split(' '))
 const FLAT = 6
 const ref = (year: number, id: number) => `lob:${year}:${id}`
 

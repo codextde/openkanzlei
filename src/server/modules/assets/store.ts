@@ -2,6 +2,7 @@ import { ownBooks, ownPlan, type OwnBook, type OwnValuation } from '../../../cor
 import { getClient } from '../../access.ts'
 import { type Db, json } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { type FiscalCalendar, fiscalCalendar } from '../../../core/assets/years.ts'
 import { clientSetting, fiscalYears } from '../clients/index.ts'
 import { getDocument } from '../files/service.ts'
@@ -13,15 +14,11 @@ type RawEvent = Omit<AssetEventRow, 'data' | 'entryIds'> & { data: string; entry
 /** All assets of a client with their events and cut-off parts. */
 export function loadAssets(db: Db, clientId: number): Asset[] {
   const events = new Map<number, AssetEventRow[]>()
-  for (const e of db.all<RawEvent>('SELECT id, assetId, type, date, amount, data, entryIds, note, createdAt FROM assetEvents WHERE clientId = ? ORDER BY date, id', [clientId])) {
-    const list = events.get(e.assetId) ?? []
-    list.push({ ...e, data: json(e.data, {}), entryIds: json(e.entryIds, []) })
-    events.set(e.assetId, list)
+  for (const e of readRows('Vorgang an einer Anlage', db.all<RawEvent>('SELECT id, assetId, type, date, amount, data, entryIds, note, createdAt FROM assetEvents WHERE clientId = ? ORDER BY date, id', [clientId]), (e): AssetEventRow => ({ ...e, data: json(e.data, {}), entryIds: json(e.entryIds, []) }))) {
+    events.set(e.assetId, [...(events.get(e.assetId) ?? []), e])
   }
   const settings = assetSettings(getClient(db, clientId))
-  const all = db
-    .all<Raw>('SELECT * FROM assets WHERE clientId = ? ORDER BY number', [clientId])
-    .map((r): Asset => ({ ...r, ...plansOf(settings, r.type, json(r.plans, {})), costSplit: json(r.costSplit, []), events: events.get(r.id) ?? [], parts: [] }))
+  const all = readRows('Anlage', db.all<Raw>('SELECT * FROM assets WHERE clientId = ? ORDER BY number', [clientId]), (r): Asset => ({ ...r, ...plansOf(settings, r.type, json(r.plans, {})), costSplit: json(r.costSplit, []), events: events.get(r.id) ?? [], parts: [] }))
   const byId = new Map(all.map((x) => [x.id, x]))
   for (const x of all) if (x.parentId) byId.get(x.parentId)?.parts.push(x)
   return all

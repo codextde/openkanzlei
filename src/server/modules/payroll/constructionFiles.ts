@@ -22,6 +22,7 @@ const base = (report: FundReport): Column<FundRow>[] => [
 const workers = (report: FundReport): Column<FundRow>[] => [
   ...base(report), ['Lohngruppe', 'text', 40, (r) => r.data.wageGroup], ['Stundenlohn', 'money', 42, (r) => r.data.rate], ['Bruttolohn', 'money', 42, (r) => r.data.gross], ['Lohnstunden', 'number', 43, (r) => r.data.hours],
   ['Beschäft.-Tage', 'number', 36, (r) => (r.data.whole && r.data.days === 30 ? null : r.data.days)], ['Urlaubstage', 'number', 50, (r) => r.data.vacation.days || null], ['Urlaubsvergütung', 'money', 59, (r) => r.data.vacation.pay || null],
+  ...([...report.rows, ...report.corrections].some((r) => r.data.settled) ? [['Abgeltung Altersteilzeit Tage', 'number', 48, (r) => r.data.settled?.days ?? null], ['Abgeltung Altersteilzeit', 'money', 48, (r) => r.data.settled?.paid ?? null]] satisfies Column<FundRow>[] : []),
   ['Krank ohne Lohn Std.', 'number', 40, (r) => r.data.lost.sick || null], ['Kug Std.', 'number', 26, (r) => r.data.lost.short || null], ['S-Kug Std.', 'number', 26, (r) => r.data.lost.season || null],
 ]
 const clerks = (report: FundReport): Column<FundRow>[] => [...base(report), ['Beitrag', 'money', 60, (r) => r.contribution]]

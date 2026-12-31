@@ -24,7 +24,7 @@ export function townStaff(db: Db, client: Client, y: number, userId: number): st
   if (!hasRates(from)) return null
   saveClientSetting(db, client.id, 'payroll', {
     ...payrollSettings(client), companyNumber: '99000122', since: from, contact: client.contact ?? '', phone: client.phone ?? '', insurers: { '15027365': { iban: demoIban('60050101', 7_702_222), debit: false } }, taxAccount: { iban: demoIban('41650001', 5_303_000), debit: false },
-    publicPay: { yearly: true, care: false, fund: 'vbl-west', fundName: '', fundMember: '512 40 17', fundIban: demoIban('60050101', 5_120_440), rates: [], flatMonth: 92_03 },
+    publicPay: { yearly: true, care: false, funds: [{ id: 'k1', kind: 'vbl-west', name: '', member: '512 40 17', iban: demoIban('60050101', 5_120_440), from: null, until: null, rates: [], flatMonth: 92_03 }] },
     officials: { fundName: 'Kommunale Versorgungskasse Auenland', fundMember: '3 114 020', fundIban: demoIban('41650001', 5_880_120), rates: [{ from: `${y}-01`, percent: 40 }] },
   })
   staff.forEach(([firstName, lastName, birthDate, jobTitle, group, step, hours, taxClass], i) =>

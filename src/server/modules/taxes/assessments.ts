@@ -7,6 +7,7 @@ import { paperOf } from '../../../core/tax/notices/paper.ts'
 import { readTradeData } from '../../../core/tax/notices/tradeData.ts'
 import { type Db, json } from '../../db.ts'
 import { AppError, type Client, client, type ClientCtx, zCents, zDate, zId } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { namesFor, readDoc, requireLink } from '../documents/access.ts'
 import { getDocument } from '../files/service.ts'
 import { requireStaff } from '../portal/service.ts'
@@ -228,7 +229,7 @@ const nullable = (max: number) => z.string().trim().max(max).nullable()
 
 export const assessmentApi = {
   assessments: client('steuern:read', {}, (c) =>
-    c.db.all<AssessmentRow>('SELECT * FROM taxAssessments WHERE clientId = ? ORDER BY year DESC, date DESC, id DESC', [c.clientId]).map((row) => {
+    readRows('Bescheid', c.db.all<AssessmentRow>('SELECT * FROM taxAssessments WHERE clientId = ? ORDER BY year DESC, date DESC, id DESC', [c.clientId]), (row) => {
       const { lines: _, ...v } = view(c, row)
       return v
     }),

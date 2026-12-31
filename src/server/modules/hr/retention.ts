@@ -13,7 +13,7 @@ import { fullName } from './people.ts'
 
 type Folder = (typeof fileFolders)[number]
 const defaults = personal.aufbewahrung.ablagen as Record<Folder, Rule & { min: number; basis: string }>
-interface Setting {
+export interface Setting {
   /** Periods the client has changed. */
   rules: Partial<Record<Folder, { from: Rule['from']; years: number }>>
   audit: Audit | null

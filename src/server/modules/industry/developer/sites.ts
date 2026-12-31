@@ -5,6 +5,7 @@ import { sum } from '../../../../core/money.ts'
 import type { Sale } from '../../../../core/industry/developer/vat.ts'
 import { type Db, json } from '../../../db.ts'
 import { AppError, type Client, client, zCents, zDate, zId } from '../../../module.ts'
+import { readRows } from '../../../rows.ts'
 import { getDoc, getPartner } from '../../invoicing/docs.ts'
 import { getChart } from '../../ledger/chart.ts'
 import { type Billed, billBook, billed } from '../construction/projects.ts'
@@ -64,9 +65,8 @@ export interface Unit {
 interface StageRow { id: number; unitId: number; parts: string; docId: number | null; amount: number | null; kept: number | null }
 
 export const sites = (db: Db, clientId: number, only?: number): Site[] =>
-  db.all<Omit<Site, 'missing' | 'progress'> & { missing: string; progress: string }>(
-    `SELECT s.*, COALESCE(k.name, s.nr) AS name FROM devSites s LEFT JOIN costCenters k ON k.clientId = s.clientId AND k.dimension = 2 AND k.nr = s.nr WHERE s.clientId = $clientId AND ($id IS NULL OR s.id = $id) ORDER BY s.nr`, { clientId, id: only })
-    .map((s) => ({ ...s, missing: json<Trade[]>(s.missing, []), progress: json<Site['progress']>(s.progress, {}) }))
+  readRows('Bauvorhaben', db.all<Omit<Site, 'missing' | 'progress'> & { missing: string; progress: string }>(
+    `SELECT s.*, COALESCE(k.name, s.nr) AS name FROM devSites s LEFT JOIN costCenters k ON k.clientId = s.clientId AND k.dimension = 2 AND k.nr = s.nr WHERE s.clientId = $clientId AND ($id IS NULL OR s.id = $id) ORDER BY s.nr`, { clientId, id: only }), (s) => ({ ...s, missing: json<Trade[]>(s.missing, []), progress: json<Site['progress']>(s.progress, {}) }))
 export function getSite(db: Db, clientId: number, id: number): Site {
   const site = sites(db, clientId, id)[0]
   if (!site) throw new AppError('Dieses Bauvorhaben gibt es nicht.', undefined, 404)
@@ -77,7 +77,7 @@ const read = (u: UnitData): Unit => {
   const extras = json<Extra[]>(u.extras, [])
   return { ...u, extras, earlierDocIds: json<number[]>(u.earlierDocIds, []), total: u.price + sum(extras.map((e) => e.amount)) }
 }
-export const units = (db: Db, clientId: number, siteId?: number): Unit[] => db.all<UnitData>('SELECT * FROM devUnits WHERE clientId = $clientId AND ($siteId IS NULL OR siteId = $siteId) ORDER BY siteId, nr, id', { clientId, siteId }).map(read)
+export const units = (db: Db, clientId: number, siteId?: number): Unit[] => readRows('Einheit', db.all<UnitData>('SELECT * FROM devUnits WHERE clientId = $clientId AND ($siteId IS NULL OR siteId = $siteId) ORDER BY siteId, nr, id', { clientId, siteId }), read)
 export function getUnit(db: Db, clientId: number, id: number): Unit {
   const unit = db.one<UnitData>('SELECT * FROM devUnits WHERE id = ? AND clientId = ?', [id, clientId])
   if (!unit) throw new AppError('Diese Einheit gibt es nicht.', undefined, 404)
@@ -121,7 +121,7 @@ export function unitSheets(db: Db, c: Client, o: { siteId?: number; day?: string
   const all = units(db, c.id)
   const docs = new Map(all.flatMap((u) => [...(plans.get(u.id) ?? []).map((s) => s.docId), u.finalDocId].filter((id) => id !== null)).map((id) => [id, getDoc(db, c.id, id)]))
   const numbers = new Map(all.flatMap((u) => [...(plans.get(u.id) ?? []).map((s) => s.docId), u.finalDocId].filter((id) => id !== null).map((id) => [docs.get(id)!.number, u.id] as const)))
-  return all.filter((u) => !o.siteId || u.siteId === o.siteId).map((u) => {
+  return readRows('Einheit', all.filter((u) => !o.siteId || u.siteId === o.siteId), (u) => {
     const site = of.get(u.siteId)!
     const partner = u.partnerId ? getPartner(db, c.id, u.partnerId) : null
     const rows = plans.get(u.id) ?? []

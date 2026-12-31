@@ -2,7 +2,7 @@ import { formatMonth } from '../../../core/dates.ts'
 import { municipalAccounts } from '../../../core/payroll/municipal.ts'
 import { statementKey } from '../../../core/payroll/pension.ts'
 import { payrollAccounts, slipPostings, socialPostings } from '../../../core/payroll/posting.ts'
-import type { Slip, SvLineYear } from '../../../core/payroll/slip.ts'
+import { payeeKey, type Slip, type SvLineYear } from '../../../core/payroll/slip.ts'
 import { allocate } from '../../../core/money.ts'
 import { makeReference } from '../../../core/public/reference.ts'
 import { json, type Db } from '../../db.ts'
@@ -41,7 +41,7 @@ function sharesOf(db: Db, client: Client, s: Slip, p: PlannedPayment, sign: 1 | 
     return
   }
   for (const l of s.lines) {
-    if (!l.payee || Boolean(l.payee.pooled) !== p.ref.includes(':fund:') || (l.payee.pooled && l.payee.name !== p.name)) continue
+    if (!l.payee || Boolean(l.payee.pooled) !== p.ref.includes(':fund:') || (l.payee.pooled && payeeKey(l.payee) !== p.payee)) continue
     if (l.kind !== 'employer') fromPay(l.amount)
     else allocate(l.amount, s.person.costs.map((c) => c.percent)).forEach((part, i) => add(to, `${payAccount(db, client, l.accounts[client.chart], official)}|${s.person.costs[i]!.nr}`, sign * part))
   }

@@ -8,6 +8,7 @@ import { letterPdf, plainTable } from '../../pdf.ts'
 import { isChief } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type ClientCtx, type Ctx, client, fileResponse, type RouteCtx, zCents, zDate, zId } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { saveClientSetting } from '../clients/index.ts'
 import { getDocument, readDocument } from '../files/service.ts'
 import { type Partner, savePartner } from '../ledger/service.ts'
@@ -20,7 +21,7 @@ import { noteReject } from './returns.ts'
 import { insertPayment } from './service.ts'
 import { bankSettings } from './settings.ts'
 
-const paymentsOf = (db: Db, clientId: number, runId: number) => db.all<Parameters<typeof toPayment>[0]>(`${paymentSql} WHERE p.runId = ? AND p.clientId = ? ORDER BY p.id`, [runId, clientId]).map(toPayment)
+const paymentsOf = (db: Db, clientId: number, runId: number) => readRows('Zahlung', db.all<Parameters<typeof toPayment>[0]>(`${paymentSql} WHERE p.runId = ? AND p.clientId = ? ORDER BY p.id`, [runId, clientId]), toPayment)
 
 const purposes = ['supplier', 'salary', 'tax', 'social', 'customer', 'other'] as const
 const shorten = (max: number) => z.string().trim().max(max)
@@ -88,13 +89,11 @@ export const paymentsApi = {
   }),
 
   payments: client('bank:read', { state: z.enum(['list', 'done']).default('list') }, (c, i) => {
-    const rows = c.db
-      .all<Parameters<typeof toPayment>[0] & { byName: string | null; approvedName: string | null }>(
+    const rows = readRows('Zahlung', c.db.all<Parameters<typeof toPayment>[0] & { byName: string | null; approvedName: string | null }>(
         `SELECT x.*, u.name AS byName, v.name AS approvedName FROM (${paymentSql} WHERE p.clientId = ? AND ${i.state === 'list' ? "p.status IN ('open','approved')" : "p.status = 'exported'"}) x
          LEFT JOIN users u ON u.id = x.createdBy LEFT JOIN users v ON v.id = x.approvedBy ORDER BY x.date ${i.state === 'list' ? '' : 'DESC'}, x.id LIMIT 2000`,
         [c.clientId],
-      )
-      .map((r) => ({ ...toPayment(r), byName: r.byName, approvedName: r.approvedName }))
+      ), (r) => ({ ...toPayment(r), byName: r.byName, approvedName: r.approvedName }))
     const seen = split(rows, c.can('lohn:read'))
     const checks = i.state === 'list' ? checkPayments(c.db, c.clientId, seen.rows) : new Map()
     const groups = Map.groupBy(seen.wages, (p) => `${p.date}|${p.status}`)

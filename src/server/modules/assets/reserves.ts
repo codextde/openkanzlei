@@ -7,6 +7,7 @@ import type { EntryInput } from '../../../core/ledger/types.ts'
 import { type Cents, formatEuro, sum } from '../../../core/money.ts'
 import { type Db, json } from '../../db.ts'
 import { AppError, type Client, corporations } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { fiscalYear } from '../clients/index.ts'
 import { type Chart, getChart } from '../ledger/chart.ts'
 import { post } from '../ledger/service.ts'
@@ -77,11 +78,11 @@ const accountKeys: Record<ReserveKind, [reserve: AccountKey, expense: AccountKey
 export function loadReserves(db: Db, client: Client): Reserve[] {
   const calendar = calendarOf(db, client.id)
   const uses = Map.groupBy(
-    db.all<Omit<ReserveUse, 'entryIds'> & { entryIds: string }>("SELECT id, reserveId, kind, date, amount, reduction, surcharge, assetId, (SELECT number || ' ' || name FROM assets a WHERE a.id = u.assetId) AS asset, eventId, entryIds, note FROM assetReserveUses u WHERE clientId = ? ORDER BY date, id", [client.id]),
+    readRows('Übertragung einer Rücklage', db.all<Omit<ReserveUse, 'entryIds'> & { entryIds: string }>("SELECT id, reserveId, kind, date, amount, reduction, surcharge, assetId, (SELECT number || ' ' || name FROM assets a WHERE a.id = u.assetId) AS asset, eventId, entryIds, note FROM assetReserveUses u WHERE clientId = ? ORDER BY date, id", [client.id]), (u): ReserveUse => ({ ...u, entryIds: json<number[]>(u.entryIds, []) })),
     (u) => u.reserveId)
-  return db.all<ReserveRow & { entryIds: string }>('SELECT id, kind, sold, name, date, assetId, price, costs, bookValue, amount, carried, urban, building, extended, reason, note, entryIds FROM assetReserves WHERE clientId = ? ORDER BY date, id', [client.id]).map((r) => {
+  return readRows('Rücklage', db.all<ReserveRow & { entryIds: string }>('SELECT id, kind, sold, name, date, assetId, price, costs, bookValue, amount, carried, urban, building, extended, reason, note, entryIds FROM assetReserves WHERE clientId = ? ORDER BY date, id', [client.id]), (r) => {
     const terms: ReserveTerms = { kind: r.kind, sold: r.sold, urban: Boolean(r.urban), building: Boolean(r.building), extended: Boolean(r.extended) }
-    const own = (uses.get(r.id) ?? []).map((u) => ({ ...u, entryIds: json<number[]>(u.entryIds, []) }))
+    const own = uses.get(r.id) ?? []
     return {
       ...r, terms, law: lawOf(client, r.kind), entryIds: json<number[]>(r.entryIds, []), uses: own, open: r.amount - sum(own.map((u) => u.amount)),
       end: reserveEnd(terms, r.date, calendar), shareEnd: r.kind === 'shares' ? purchaseWindow(terms, 'shares', r.date, calendar).to : null,

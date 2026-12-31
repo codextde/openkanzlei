@@ -9,6 +9,7 @@ import { round, sum } from '../../../../core/money.ts'
 import type { Db } from '../../../db.ts'
 import { json } from '../../../db.ts'
 import { AppError, type Client, client, zId, zMonth } from '../../../module.ts'
+import { readRows } from '../../../rows.ts'
 import { type FiscalYear, fiscalYear } from '../../clients/index.ts'
 import { getChart } from '../../ledger/chart.ts'
 import { balancesAt, legalGroup, monthsOf, previousYear } from '../../reports/data.ts'
@@ -22,7 +23,7 @@ import { healthSettings } from './settings.ts'
 const daysIn = (month: string) => daysInMonth(Number(month.slice(0, 4)), Number(month.slice(5, 7)))
 
 export const careMonths = (db: Db, clientId: number, from: string, to: string): CareMonth[] =>
-  db.all<{ month: string; places: number; days: string }>('SELECT month, places, days FROM healthDays WHERE clientId = ? AND month BETWEEN ? AND ? ORDER BY month', [clientId, from.slice(0, 7), to.slice(0, 7)]).map((m) => ({ ...m, days: json<number[]>(m.days, []) }))
+  readRows('Pflegetage', db.all<{ month: string; places: number; days: string }>('SELECT month, places, days FROM healthDays WHERE clientId = ? AND month BETWEEN ? AND ? ORDER BY month', [clientId, from.slice(0, 7), to.slice(0, 7)]), (m) => ({ ...m, days: json<number[]>(m.days, []) }))
 
 export function careView(db: Db, c: Client, from: string, to: string) {
   const { care, places } = healthSettings(db, c)

@@ -8,6 +8,7 @@ import { periodAt } from '../../../core/vat/periods.ts'
 import { visibleClients } from '../../access.ts'
 import { type Db, json } from '../../db.ts'
 import { AppError, type Client, client, firm, zId, zMonth } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { clientSetting, type FiscalYear, fiscalYearAt, saveClientSetting } from '../clients/index.ts'
 import { planFor } from '../costing/service.ts'
 import { getChart } from '../ledger/chart.ts'
@@ -178,7 +179,7 @@ const zLimits = z.object({ reach: z.number().min(0).max(36).nullable(), plan: zP
 export const warningsApi = {
   /** People of the client see what was sent to them, in the words meant for them. */
   warnings: client('rewe:read', {}, (c): { settings: WarningSettings | null; firm: WarningLimits | null; checks: WarningCheck[] } => {
-    const checks = c.db.all<CheckRow>('SELECT * FROM reportChecks WHERE clientId = ? ORDER BY month DESC LIMIT 24', [c.clientId]).map(read)
+    const checks = readRows('Prüfung der Frühwarnung', c.db.all<CheckRow>('SELECT * FROM reportChecks WHERE clientId = ? ORDER BY month DESC LIMIT 24', [c.clientId]), read)
     if (c.user.kind === 'staff') return { settings: warningSettings(c.client), firm: firmLimits(c.db), checks }
     return { settings: null, firm: null, checks: checks.filter((x) => x.clientAt).map((x) => ({ ...x, doneAt: null, note: null, findings: x.findings.map((f) => ({ ...f, text: f.forClient })) })) }
   }),

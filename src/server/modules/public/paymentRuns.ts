@@ -6,6 +6,7 @@ import { formatDate } from '../../../core/dates.ts'
 import { formatReference } from '../../../core/public/reference.ts'
 import { json } from '../../db.ts'
 import { AppError, zDate, zId } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import type { Partner } from '../ledger/service.ts'
 import { body, type Books, nameOf, requireLiquid, requireOfficer } from './base.ts'
 import { isOthers, items, type OpenItem, requireItems, settle } from './items.ts'
@@ -24,7 +25,7 @@ interface PaymentRun {
   releasedAt: string | null
   confirmedOn: string | null
 }
-interface Line {
+export interface Line {
   itemId: number
   /** Always positive. */
   amount: number
@@ -119,7 +120,7 @@ export function runFile(b: Books, id: number): { name: string; xml: string } {
 export const paymentRunsApi = {
   dueItems: body('bank:read', { direction: z.enum(['in', 'out']), until: zDate }, (c, i) => due(c, i.direction, i.until).map((d) => ({ ...d.item, iban: d.iban, problem: d.problem }))),
   paymentRuns: body('bank:read', {}, (c) =>
-    c.db.all<PaymentRun>('SELECT * FROM publicPaymentRuns WHERE clientId = ? ORDER BY id DESC LIMIT 300', [c.clientId]).map((r) => {
+    readRows('Zahlungslauf', c.db.all<PaymentRun>('SELECT * FROM publicPaymentRuns WHERE clientId = ? ORDER BY id DESC LIMIT 300', [c.clientId]), (r) => {
       const lines = json<Line[]>(r.lines, [])
       return { ...r, lines: undefined, count: lines.length, createdName: nameOf(c.db, r.createdBy), releasedName: nameOf(c.db, r.releasedBy) }
     })),

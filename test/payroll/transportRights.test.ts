@@ -178,6 +178,23 @@ describe('Dateien von Fremden', () => {
     expect(kept()).toEqual(['EDUA0000013'])
   })
 
+  test('ein gelöschter Mandant nimmt nur seine eigenen Rückmeldungen mit', async () => {
+    const { a, b } = await firm()
+    await a.call('releaseSvClient', { on: false })
+    const text = (id: string, company: string, last: string, sv = '15070685K101') => member(id, company).replaceAll('Heide', last).replaceAll('15070685C108', sv)
+    const forFirm = (...lines: string[]) => answerFile('KKSAG', lines).replaceAll('12345671', '11111110').replaceAll('77777777', '12345671')
+    // One names the client by its Betriebsnummer, one a person of it by the insurance number.
+    server.answer('EDUA0000020', forFirm(text('kk-a', '77777777', 'Adler'), text('kk-b', '99999999', 'Conny'), text('kk-c', '88888888', 'Adler', '15070685C108')), ownOf(w))
+    await b.call('fetchSvAnswers')
+    w.db.run("UPDATE clients SET until = '2010-12-31' WHERE id = ?", [a.clientId])
+    const row = () => w.db.one<{ unread: number; data: Uint8Array | null }>("SELECT unread, data FROM svInbox WHERE name = 'EDUA0000020'")!
+    expect(readAnswers(new Uint8Array(row().data!)).answers.map((x) => x.company)).toEqual(['12345671', '99999999', '88888888'])
+    await deleteClient(w.db, getClient(w.db, a.clientId), 1)
+    expect(row().unread).toBe(1)
+    expect(readAnswers(new Uint8Array(row().data!)).answers.map((x) => x.company)).toEqual(['99999999'])
+    expect(Buffer.from(row().data!).toString('latin1')).not.toContain('Adler')
+  })
+
   test('nichts wird größer als das, was gelesen wird', async () => {
     const p = await start(w)
     const bomb = enveloped(signed(gzipSync(Buffer.alloc(40_000_000)), pension), ownOf(w))

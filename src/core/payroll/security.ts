@@ -1,6 +1,7 @@
 import { formatDate, type IsoDate } from '../dates.ts'
 import { type Cents, formatEuro, percentOf, round } from '../money.ts'
 import type { CalcInput } from './calculate.ts'
+import { type CasualPart, casualLimits, casualShares } from './casual.ts'
 import { careFeatures } from './childCount.ts'
 import { type OtherJobs, shareOnce, splitJobs } from './jobs.ts'
 import { stateLines } from './infection.ts'
@@ -8,9 +9,10 @@ import { farmFamily, farmMember, farmPremium } from './farm.ts'
 import { keyProblem, twoOffices } from './keys.ts'
 import { insurerRates, type InsurerRates, MINIJOB_CENTER, yearParams } from './params.ts'
 import { retirementSecurity } from './partialRetirement.ts'
+import { inProfessionalFund } from './professionalFunds.ts'
 import { isProtected, protectedDecember, protectedInput, protectedLines } from './protectedWork.ts'
 import type { EmployeeRecord } from './record.ts'
-import { addPeriod, ceilingTimes, insuredIn, type PayLine, type PayPeriod, type RetirementPay, type Slip, type SvLineYear, type SvPart, wasInsured, type YearState } from './slip.ts'
+import { addPeriod, ceilingTimes, insuredIn, type PayLine, type PayPeriod, type RetirementPay, type SchemePay, type Slip, type SvLineYear, type SvPart, wasInsured, type YearState } from './slip.ts'
 import { anteiligeBbg, type Branch, type ByBranch, byBranch, einmalzahlung, inBranch, svBeitraege, type SvInput, type SvLine, svParams, type SvYear } from './sv.ts'
 import { creditSecurity, hasCredit } from './timeCredit.ts'
 
@@ -42,6 +44,8 @@ export interface MonthPart {
   /** Days with a benefit of a fund, which count when contributions are due for them (§ 23c SGB IV); `paidDays`: SV days without them. */
   benefitDays: number
   paidDays?: number
+  /** A job of less than a week. */
+  casual?: CasualPart['casual']
 }
 export interface Security {
   sv: Slip['sv']
@@ -60,10 +64,11 @@ export interface Security {
 export const noSv = (insurer: string | null): Slip['sv'] => ({ insurer, regular: 0, once: { kv: 0, pv: 0, rvAlv: 0, total: 0 }, counted: { kv: 0, pv: 0, rvAlv: 0 }, midijob: false, lowPay: false, marchRule: false, childless: false, children: 0, lines: [], employee: 0, employer: 0, levies: 0, flatTax: 0 })
 const add = (a: ByBranch, b: ByBranch | null): ByBranch => (b ? byBranch((k) => inBranch(a, k) + inBranch(b, k)) : a)
 
-/** A month with insurance on every day has thirty of them, however many periods (§ 223 Abs. 2 Satz 2 SGB V): the last one with more than a single day takes the difference. */
+/** A month with insurance on every day has thirty of them, however many periods (§ 1 Abs. 1 BVV). The days February lacks go to the last one with more than a single day (GemRS Meldeverfahren 2.2.3); the one too many of a long month comes from the longest, where pay and ceiling stay closest together. */
 export function monthOf30(parts: MonthPart[], calendar: number): MonthPart[] {
   const sum = parts.reduce((n, p) => n + p.svDays, 0)
-  const at = sum === calendar ? parts.findLastIndex((p) => p.svDays > 1) : -1
+  const longest = Math.max(...parts.map((p) => p.svDays))
+  const at = sum === calendar ? parts.findLastIndex((p) => (sum > 30 ? p.svDays === longest : p.svDays > 1)) : -1
   return parts.map((p, n) => {
     const svDays = p.svDays + (n === at ? 30 - sum : 0)
     return { ...p, svDays, minimumDays: p.minimumDays === p.svDays ? svDays : Math.min(p.minimumDays, svDays) }
@@ -94,8 +99,12 @@ export function sharePay(parts: MonthPart[], amount: Cents, lines: PayLine[] = [
   share(rest, parts)
   return pay
 }
-/** One-time pay belongs to the last period with insurance (§ 23a Abs. 2 SGB IV). */
-export const paidPart = (parts: MonthPart[]): number => Math.max(0, parts.findLastIndex((p) => p.svDays > 0))
+/** One-time pay belongs to the last period with insurance (§ 23a Abs. 1 Satz 3 and Abs. 2 SGB IV); a short-term job has days, but none. */
+export const paidPart = (parts: MonthPart[]): number => {
+  const last = (test: (p: MonthPart) => boolean) => parts.findLastIndex((p) => p.svDays > 0 && test(p))
+  const insured = last((p) => p.employee.contributionGroup !== '0000')
+  return Math.max(0, insured < 0 ? last(() => true) : insured)
+}
 
 /** Insured by its keys, but not on a single day of the month: after the end of the job, or while it rests. */
 export const restsAll = (i: CalcInput): boolean => !i.parts && i.days.svDays === 0 && !['official', 'companyPension'].includes(i.employee.kind) && !i.foreign && i.employee.personGroup !== '' && i.employee.contributionGroup !== '0000'
@@ -118,11 +127,12 @@ export function socialSecurity(i: CalcInput, regular: Cents, once: Cents, hours:
   const charged = i.replacement?.charged ? sharePay(i.parts.map((p) => ({ ...p, weight: p.benefitDays })), i.replacement.charged) : null
   const [pay, lost, short, last] = [sharePay(i.parts, regular - (i.replacement?.charged ?? 0), i.lines.filter((l) => l.sv === 'laufend' || l.sv === 'pauschal')), sharePay(i.parts, i.fictive), sharePay(i.parts, i.shortTerm ?? 0, i.lines.filter(isShortTerm)), paidPart(i.parts)]
   let year = i.year
+  const casual = i.parts.some((p) => p.casual) ? casualShares(i.parts, pay, i.month, svParams(Number(i.month.slice(0, 4)) as SvYear)) : null
   const results = i.parts.map((p, n) => {
-    const premium = (monthly: Cents) => round((monthly * Math.min(30, p.svDays)) / 30)
+    const premium = (monthly: Cents) => round(casual ? monthly * casual[n]!.premium.fund : (monthly * Math.min(30, p.svDays)) / 30)
     const employee = { ...p.employee, pensionFund: premium(p.employee.pensionFund) }
-    const r = periodSecurity({ ...i, employee, days: { ...i.days, from: p.from, to: p.to, svDays: p.svDays, minimumDays: p.minimumDays, strikeDays: n ? 0 : i.days.strikeDays }, insurer: p.insurer, u1: p.u1, jobs: p.jobs, usualPay: p.usualPay, fictive: lost[n]!, ...(charged ? { paidDays: p.paidDays!, replacement: { ...i.replacement!, charged: charged[n]! } } : {}), compensation: state[n] ? { ...i.compensation!, gross: state[n] } : null, shortTerm: short[n]!, sickPension: n ? 0 : i.sickPension, year }, pay[n]! + (charged?.[n] ?? 0), n === last ? once : 0, n === last ? hours : 0)
-    year = addPeriod(year, { contributionGroup: p.employee.contributionGroup, days: p.svDays, counted: r.sv.counted }, r.lost, n ? 0 : i.days.strikeDays)
+    const r = periodSecurity({ ...i, employee, days: { ...i.days, from: p.from, to: p.to, svDays: p.svDays, minimumDays: p.minimumDays, strikeDays: n ? 0 : i.days.strikeDays }, insurer: p.insurer, u1: p.u1, jobs: p.jobs, usualPay: p.usualPay, ...(casual ? { casual: casual[n]!, usualPay: casual[n]!.usualPay } : {}), fictive: lost[n]!, ...(charged ? { paidDays: p.paidDays!, replacement: { ...i.replacement!, charged: charged[n]! } } : {}), compensation: state[n] ? { ...i.compensation!, gross: state[n] } : null, shortTerm: short[n]!, sickPension: n ? 0 : i.sickPension, year }, pay[n]! + (charged?.[n] ?? 0), n === last ? once : 0, n === last ? hours : 0)
+    year = addPeriod(year, { contributionGroup: p.employee.contributionGroup, days: p.svDays, ...(casual ? { ceilingDays: casual[n]!.days } : {}), counted: r.sv.counted }, r.lost, n ? 0 : i.days.strikeDays)
     return r
   })
   const end = results.at(-1)!.sv
@@ -142,8 +152,8 @@ export function socialSecurity(i: CalcInput, regular: Cents, once: Cents, hours:
       lines: results.flatMap((r, n) => r.sv.lines.map((l) => ({ ...l, part: n, ...(l.insurer || !r.sv.insurer || r.sv.insurer === end.insurer ? {} : { insurer: r.sv.insurer }) }))),
       parts: results.map((r, n): SvPart => {
         const p = i.parts![n]!
-        const { insurer, regular: own, once: extra, counted, midijob, lowPay, marchRule } = r.sv
-        return { from: p.from, to: p.to, insurer, personGroup: p.employee.personGroup, contributionGroup: p.employee.contributionGroup, days: p.svDays, regular: own, once: extra, counted, midijob, lowPay, marchRule }
+        const { insurer, regular: own, once: extra, counted, midijob, lowPay, marchRule, scheme } = r.sv
+        return { from: p.from, to: p.to, insurer, personGroup: p.employee.personGroup, contributionGroup: p.employee.contributionGroup, days: p.svDays, ...(casual ? { ceilingDays: casual[n]!.days } : {}), regular: own, once: extra, counted, midijob, lowPay, marchRule, ...(scheme ? { scheme } : {}) }
       }),
       employee: sum((r) => r.sv.employee), employer: sum((r) => r.sv.employer), levies: sum((r) => r.sv.levies), flatTax: sum((r) => r.sv.flatTax),
     },
@@ -173,7 +183,7 @@ function beside(i: CalcInput, p: ReturnType<typeof svParams>, once: Cents): { ba
 }
 
 /** Farmers with a job, their families, and people with disabilities follow the general rules, with least bases of their own. */
-const likeEmployees = ['112', '113', '114', '107', '111', '127']
+const likeEmployees = ['112', '113', '114', '107', '111', '117', '118', '127']
 
 function periodSecurity(i: CalcInput, regular: Cents, once: Cents, hours: Cents): Security & { lost: ByBranch | null } {
   const e = i.employee
@@ -191,29 +201,30 @@ function periodSecurity(i: CalcInput, regular: Cents, once: Cents, hours: Cents)
   const mini = e.personGroup === '109'
   const [kv] = e.contributionGroup
   const split = i.jobs && !mini && e.contributionGroup !== '0000' ? splitJobs(i.jobs, regular + i.fictive + (i.compensation?.gross ?? 0), i.days.svDays, params) : null
-  const limits = split?.params ?? params
-  const ceiling = byBranch((k) => anteiligeBbg(k === 'kv' ? limits.bbgKvJahr : k === 'pv' ? limits.bbgPvJahr : limits.bbgRvAlvJahr, i.days.svDays))
+  const casual = i.casual ?? null
+  const limits = casual ? casualLimits(params, casual.base, i.days.svDays) : (split?.params ?? params)
+  const ceiling = casual?.base ?? byBranch((k) => anteiligeBbg(k === 'kv' ? limits.bbgKvJahr : k === 'pv' ? limits.bbgPvJahr : limits.bbgRvAlvJahr, i.days.svDays))
   const counted = { kv: Math.min(regular, ceiling.kv), pv: Math.min(regular, ceiling.pv), rvAlv: Math.min(regular, ceiling.rvAlv) }
   // Lost pay of short-time work comes next, one-time pay gets what is left.
   const idle = i.fictive > 0 ? byBranch((k) => Math.min(i.fictive, Math.max(0, inBranch(ceiling, k) - (i.beside ?? inBranch(counted, k))))) : null
   const used = add(counted, idle)
   const state = i.compensation ? byBranch((k) => Math.min(i.compensation!.gross, inBranch(ceiling, k) - inBranch(used, k))) : null
   const lost = idle ?? state ? add(state ?? byBranch(() => 0), idle) : null
-  const elsewhere = split ? { kv: split.kv.elsewhere, pv: split.pv.elsewhere, rvAlv: split.rvAlv.elsewhere } : null
-  const how: Slip['how'] = split ? { ...(split.how.kv.length ? { kv: [...split.how.kv], pv: [...split.how.kv] } : {}), ...(split.how.rv.length ? { rv: [...split.how.rv], alv: [...split.how.rv] } : {}) } : {}
+  const elsewhere = casual?.elsewhere ?? (split ? { kv: split.kv.elsewhere, pv: split.pv.elsewhere, rvAlv: split.rvAlv.elsewhere } : null)
+  const how: Slip['how'] = split ? { ...(split.how.kv.length ? { kv: [...split.how.kv], pv: [...split.how.kv] } : {}), ...(split.how.rv.length ? { rv: [...split.how.rv], alv: [...split.how.rv] } : {}) } : casual ? { ...(casual.how.kv.length ? { kv: [...casual.how.kv], pv: [...casual.how.kv] } : {}), rv: [...casual.how.rv] } : {}
 
   let oncePart = byBranch(() => once)
   let marchRule = false
   let march = 0
   const last = year > 2025 ? i.lastYear : null
   if (once > 0 && !mini) {
-    const stand = (y: YearState, group: string, here?: { days: number; pay: ByBranch }) => {
+    const stand = (y: YearState, group: string, here?: { days: ByBranch; pay: ByBranch }) => {
       const { days, pay } = ceilingTimes(y, group)
       const more = (x: ByBranch | null | undefined, k: Branch) => (x ? inBranch(x, k) : 0)
       // Periods of one month are counted by the calendar, a whole year still has 360 days.
-      return { svTage: byBranch((k) => Math.min(360, inBranch(days, k) + (here?.days ?? 0) + (here && (k === 'kv' || k === 'pv') ? i.days.strikeDays : 0))), entgelt: byBranch((k) => inBranch(pay, k) + more(y.elsewhere, k) + (here ? inBranch(here.pay, k) + more(elsewhere, k) : 0)) }
+      return { svTage: byBranch((k) => Math.min(360, inBranch(days, k) + (here ? inBranch(here.days, k) : 0) + (here && (k === 'kv' || k === 'pv') ? i.days.strikeDays : 0))), entgelt: byBranch((k) => inBranch(pay, k) + more(y.elsewhere, k) + (here ? inBranch(here.pay, k) + more(elsewhere, k) : 0)) }
     }
-    const own = stand(i.year, e.contributionGroup, { days: i.days.svDays, pay: add(counted, lost) })
+    const own = stand(i.year, e.contributionGroup, { days: casual?.days ?? byBranch(() => i.days.svDays), pay: add(counted, lost) })
     const before = own.entgelt
     const result = einmalzahlung({
       // A time account paid out in a year without insurance belongs to the last period, whatever the month.
@@ -236,8 +247,8 @@ function periodSecurity(i: CalcInput, regular: Cents, once: Cents, hours: Cents)
       oncePart = byBranch((k) => parts[k])
     }
     marchRule = result.maerzklausel
-    // Voluntary members pay from the ceiling of the month whatever they earn: the March clause leaves their health and care insurance alone.
-    if (marchRule && (kv === '9' || last!.contributionGroup[0] === '9')) oncePart = { ...oncePart, kv: 0, pv: 0 }
+    // Voluntary members pay from the ceiling of the month whatever they earn: for one of December the March clause leaves health and care insurance alone.
+    if (marchRule && last!.contributionGroup[0] === '9') oncePart = { ...oncePart, kv: 0, pv: 0 }
     how.once = marchRule
       ? [`Märzklausel (§ 23a Abs. 4 SGB IV): ${formatEuro(once)} passen nicht mehr unter die anteilige Grenze und zählen zum Dezember des Vorjahres`, `Beitragsgruppe im Dezember ${year - 1}: ${last!.contributionGroup}. Beitragspflichtig KV/PV ${formatEuro(oncePart.kv)}, ${pensionText(oncePart)}`]
       : [`Einmalzahlung ${formatEuro(once)}: anteilige Grenzen bis ${i.month.slice(5)}/${year} KV ${formatEuro(result.bbg.kv)}, RV ${formatEuro(result.bbg.rvAlv)}`, `Beitragspflichtig KV/PV ${formatEuro(oncePart.kv)}, ${pensionText(oncePart)}`]
@@ -272,7 +283,7 @@ function periodSecurity(i: CalcInput, regular: Cents, once: Cents, hours: Cents)
   const minis = i.jobs?.mini ?? 0
   const amounts = farmMember(e, i.insurer) ? farmPremium(e, year, features, i.state === 'SN', i.days.svDays) : null
   // Half of what the insurance costs for the days with pay (§ 257 Abs. 2 Satz 2, § 223 Abs. 1 and 2 SGB V, § 61 Abs. 2 SGB XI).
-  const covered = (monthly: Cents) => round((monthly * premium * (Math.min(30, i.days.svDays) || 30)) / 30)
+  const covered = (monthly: Cents) => round(casual ? monthly * casual.premium.health : (monthly * premium * (Math.min(30, i.days.svDays) || 30)) / 30)
   const schemes: Partial<SvInput> = {
     ...(e.privateHealth > 0 ? { pkv: { kv: covered(e.privateHealth), pv: covered(e.privateCare), krankengeld: e.privateSickPay } } : {}),
     ...(e.pensionFund > 0 ? { versorgungswerk: e.pensionFund } : {}),
@@ -281,6 +292,8 @@ function periodSecurity(i: CalcInput, regular: Cents, once: Cents, hours: Cents)
   const current = svBeitraege({
     ...common, params: limits, svTage: i.days.svDays, laufend: training ? round((yearParams(year).grenzen.bezugsgroesseMonat * i.days.svDays) / 3000) : regular + (e.personGroup === '110' ? (i.shortTerm ?? 0) : 0), einmal: marchRule ? 0 : oncePart, uebergangsbereich: inZone(allJobs),
     ...(several && split?.now ? { teilmonat: fraction(split.now, paidOnce('rvAlv')) } : {}),
+    // Each job has its proportion of the month.
+    ...(casual?.total && regular ? { teilmonat: { monatsentgelt: casual.total, zaehler: regular + paidOnce('rvAlv'), nenner: casual.total + paidOnce('rvAlv'), umlage: { zaehler: regular, nenner: casual.total } } } : {}),
     ...(split?.unemployment ? { arbeitslos: { uebergangsbereich: inZone(i.usualPay + split.unemployment.regular), ...(several && split.unemployment.now ? { teilmonat: fraction(split.unemployment.now, paidOnce('alv')) } : {}) } } : {}),
     ...(i.lastPeriod ? { davor: i.lastPeriod } : {}),
     zusatzbeitrag: i.insurer?.supplement ?? params.kvZusatzDurchschnitt,
@@ -302,10 +315,13 @@ function periodSecurity(i: CalcInput, regular: Cents, once: Cents, hours: Cents)
     how.rv = work.how
   }
   if (i.openedOn) {
-    const insured = i.days.insured.filter((d) => d.date >= i.days.from && d.date <= i.days.to && d.date < i.openedOn!).length
+    // By paid days, like the pay in the notice for the time up to the day before (GemRS Meldeverfahren 1.1.7).
+    const own = [[...i.days.paidDates], i.days.insured.map((d) => d.date)].map((days) => days.filter((d) => d >= i.days.from && d <= i.days.to))
+    const days = own.find((d) => d.length) ?? []
+    const before = days.filter((d) => d < i.openedOn!).length
     lines = lines.map((l): SvLineYear => {
       if (l.branch !== 'insolvenzgeld') return l
-      const basis = round(((l.basis - (marchRule ? 0 : Math.min(l.basis, oncePart.rvAlv))) * Math.min(insured, i.days.svDays)) / Math.max(1, i.days.svDays))
+      const basis = round(((l.basis - (marchRule ? 0 : Math.min(l.basis, oncePart.rvAlv))) * before) / Math.max(1, days.length))
       const levy = percentOf(basis, params.insolvenzgeldumlage)
       return { ...l, basis, basisArbeitnehmer: basis, arbeitgeber: levy, gesamt: levy }
     }).filter((l) => l.branch !== 'insolvenzgeld' || l.gesamt)
@@ -332,7 +348,7 @@ function periodSecurity(i: CalcInput, regular: Cents, once: Cents, hours: Cents)
   }
   if (idle) lines.push(...fictiveLines(i, common.beitragsgruppe, idle, params, year))
   if (state) lines.push(...stateLines(state, { group: e.contributionGroup, year, params, supplement: i.insurer?.supplement ?? params.kvZusatzDurchschnitt, childless: features.kinderlos, levies: i.compensation!.levies && common }))
-  if (i.sickPension) {
+  if (i.sickPension && e.contributionGroup[1] === '1') {
     const amount = 2 * percentOf(i.sickPension, params.rv / 2)
     lines.push({ year, branch: 'rv', gruppe: '0100', basis: i.sickPension, basisArbeitnehmer: 0, arbeitnehmer: 0, arbeitgeber: amount, gesamt: amount, credit: 'sickPay', alone: true })
     how.rv = ['Altersteilzeit: zusätzliche Rentenbeiträge auch während des Krankengelds, der Arbeitgeber trägt sie allein (§ 163 Abs. 5 Satz 2 SGB VI)']
@@ -345,6 +361,8 @@ function periodSecurity(i: CalcInput, regular: Cents, once: Cents, hours: Cents)
   const secure = i.retirement ? retirementSecurity : hasCredit(i) ? creditSecurity : null
   const retirement = secure?.(i, lines, { params, common: { ...common, zusatzbeitrag: i.insurer?.supplement ?? params.kvZusatzDurchschnitt }, regular, once: marchRule ? 0 : once, counted: { kv: counted.kv + (marchRule ? 0 : oncePart.kv), pv: counted.pv, rvAlv: counted.rvAlv + (marchRule ? 0 : oncePart.rvAlv) } })
   if (retirement) lines = retirement.lines
+  const scheme = inProfessionalFund(e) && (idle || i.sickPension || i.retirement?.schemeBase) ? schemePay(i, regular, once, hours, idle?.rvAlv ?? 0) : null
+  if (scheme && e.pensionFund) subsidy.versorgungswerk = Math.min(Math.floor(e.pensionFund / 2), scheme.employer) + scheme.alone
   const elsewhereLevied = (z: SvLineYear) => (z.branch === 'u1' && Boolean(i.levyFund?.u1)) || (z.branch === 'u2' && Boolean(i.levyFund?.u2))
   const fund = lines.filter(elsewhereLevied)
   if (fund.length) lines = lines.filter((z) => !elsewhereLevied(z))
@@ -371,7 +389,7 @@ function periodSecurity(i: CalcInput, regular: Cents, once: Cents, hours: Cents)
       insurer: i.insurer?.id ?? e.insurer, regular, once: { ...oncePart, total: once },
       counted: marchRule ? counted : add(counted, oncePart),
       ...(elsewhere ? { elsewhere } : {}),
-      midijob: current.uebergangsbereich, lowPay: current.geringverdiener && !sheltered, marchRule, childless: features.kinderlos, children: features.kinder, lines,
+      midijob: current.uebergangsbereich, lowPay: current.geringverdiener && !sheltered, marchRule, childless: features.kinderlos, children: features.kinder, lines, ...(scheme ? { scheme: scheme.pay } : {}),
       employee: total((z) => z.arbeitnehmer, () => true),
       employer: total((z) => z.arbeitgeber, (z) => !levy(z) && z.branch !== 'pauschsteuer'),
       levies: total((z) => z.gesamt, levy),
@@ -387,6 +405,29 @@ const pensionText = (x: ByBranch) => (x.alv === undefined ? `RV/ALV ${formatEuro
 export function marchHints(last: LastYear, charged: boolean, once: Cents, year: number): string[] {
   if (last.missing) return [`Die Einmalzahlung von ${formatEuro(once)} übersteigt die anteilige Beitragsbemessungsgrenze ${year} und zählt damit zum Dezember ${year - 1} (§ 23a Abs. 4 SGB IV). Die Werte von ${year - 1} fehlen, die Beiträge stimmen noch nicht. Bitte beim Mitarbeiter unter „Mehr“, „Vortrag aus anderem Lohnprogramm“ für ${year - 1} eintragen.`]
   return charged && last.personGroup === '109' ? [`Die Einmalzahlung zählt zum Dezember ${year - 1}. Damals war es ein Minijob: Bitte die Beiträge prüfen.`] : []
+}
+
+/** Assumed pay of somebody exempt from the pension insurance: what would be due without the exemption is what the scheme gets (§ 172a SGB VI; ABV-Rundschreiben Meldeverfahren, 4.3.2.5 and 4.9). */
+function schemePay(i: CalcInput, regular: Cents, once: Cents, hours: Cents, lost: Cents): { pay: SchemePay; employer: Cents; alone: Cents } {
+  const { contributionGroup: g } = i.employee
+  const year = Number(i.month.slice(0, 4)) as SvYear
+  const params = svParams(year)
+  const { insured: _, ...before } = i.year
+  const { sv } = periodSecurity({ ...i, employee: { ...i.employee, pensionFund: 0, pensionFundOffice: null, contributionGroup: `${g[0]}1${g.slice(2)}` }, year: before, ...(i.retirement ? { retirement: { ...i.retirement, extraBase: i.retirement.schemeBase } } : {}) }, regular, once, hours)
+  const lines = sv.lines.filter((l) => l.branch === 'rv' && l.year === year && l.credit !== true)
+  const sum = (list: SvLineYear[], pick: (l: SvLineYear) => Cents) => list.reduce((n, l) => n + pick(l), 0)
+  const [assumed, own] = [lines.filter((l) => l.alone && !l.borne), lines.filter((l) => !l.alone)]
+  const base = sum(assumed, (l) => l.basis)
+  const extra = base - lost
+  const alone = percentOf(base, params.rv)
+  const reduced = sv.midijob || sv.marchRule
+  return {
+    pay: {
+      regular: (sv.midijob ? sum(own, (l) => l.basis) : regular) + base, once: reduced ? 0 : once, counted: reduced ? 0 : Math.max(0, sum(own, (l) => l.basis) - Math.min(regular, Math.max(0, anteiligeBbg(params.bbgRvAlvJahr, i.days.svDays) - extra))),
+      due: sum(lines.filter((l) => !l.alone || l.borne), (l) => l.gesamt) + alone, lost, extra,
+    },
+    employer: sum(own, (l) => l.arbeitgeber), alone,
+  }
 }
 
 /** Short-time work: the employer alone bears health, care and pension contributions from 80 percent of the lost pay. */

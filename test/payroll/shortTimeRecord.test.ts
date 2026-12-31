@@ -133,3 +133,32 @@ test('the same sum, but other people: also a correction; an old claim without it
   w.db.run('UPDATE payShortTimeClaims SET list = NULL, amount = 1 WHERE caseId = ?', [id])
   expect(p.items()[0]!.gaps).toEqual(['Liste des abgegebenen Antrags, die Korrektur geht nur über die Agentur für Arbeit'])
 })
+
+test('a transfer company: its own number and list, who came later, and no word about the staff (AbrechnungslisteTKug)', () => {
+  const transfer = { start: '2026-02-09', end: '2027-01-31', registered: '2026-01-20', profiled: '2026-01-22', holidays: 'full' as const }
+  const p = firm({ salary: 2_500_00, taxClass: 3, childAllowance: 1, transfer })
+  const id = saveCase(w.db, p.client().id, null, approval({ kind: 'transfer', department: 'beE Musterwerk', kugNumber: '123456', caseNumber: null, start: '2026-02-01', end: '2027-01-31' }), 1)
+  p.lock('2026-02')
+  expect(p.items().map((i) => [i.title, i.who, i.gaps])).toEqual([['Transfer-Kurzarbeitergeld Februar 2026', 'beE Musterwerk', []]])
+  const { text, findings, declarations } = p.file()
+  expect(findings).toEqual([])
+  expect(checkXmlFile('shortTime', withApproval(text, { product: '7654321', modification: '12345678' }), true)).toEqual([])
+  // The change is after the first of four weeks: 15 of 20 working days are lost.
+  has(text, 'Kug_Nr_TKug_Nr>TK-123456<', '<n4:TKug>', 'AbrechnungslisteTKug>', 'Spaeterer_Eintritt_am>2026-02-09<', 'Ausfallstunden>120<', 'Entgelt_Soll>2500.00<', 'Entgelt_Ist>625.00<', 'Leistungssatz_Soll_Entgelt>1340.00<', 'Erklaerungen zu TKug aus Abschnitt 4.4', 'Korrektur>false<')
+  for (const none of ['Arbeitsausfallnummer', 'Anzahl_Gesamt', 'Abteilung', 'Eintrittsdatum_am', 'Neueinstellung', 'Vorzeitiger_Austritt_am']) expect(text).not.toContain(none)
+  expect(declarations!.join()).toContain('Betriebsänderung')
+  submitClaim(w.db, p.client(), id, '2026-02', '2026-03-10', 1)
+  // Only the name, the number, pay, hours and the benefit ask for a corrected claim.
+  changeEmployee(w.db, p.client().id, p.employeeId, { activityKey: '714022112' }, { validFrom: '2026-02-01', userId: 1 })
+  expect(p.items()).toEqual([])
+  changeEmployee(w.db, p.client().id, p.employeeId, { firstName: 'Carla' }, { validFrom: '2026-02-01', userId: 1 })
+  const corrected = p.file()
+  expect(corrected.findings).toEqual([])
+  has(corrected.text, 'Vorname>Carla<', 'Korrektur>true<')
+})
+test('without a number for the transfer company nothing goes out', () => {
+  const p = firm({ transfer: { start: '2026-02-01', end: '2027-01-31', registered: null, profiled: null, holidays: 'full' } })
+  saveCase(w.db, p.client().id, null, approval({ kind: 'transfer', kugNumber: null, caseNumber: null, end: '2027-01-31' }), 1)
+  p.lock('2026-02')
+  expect(p.items()[0]!.gaps).toEqual(['Nummer für das Transfer-Kurzarbeitergeld (TK-)'])
+})

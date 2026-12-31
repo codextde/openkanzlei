@@ -82,9 +82,9 @@ function NewPerson({ onClose, onDone }: { onClose: () => void; onDone: (id: numb
           <Field label="Personalnummer" error={bad('number')}><NumberInput digits={0} value={number ?? next.data} onChange={setNumber} /></Field>
           <Field label="Beschäftigung"><Select<EmploymentKind> value={kind} onChange={(k) => set({ kind: k })} options={employmentKinds} /></Field>
           <Field label={kind === 'companyPension' ? 'Beginn der Rente' : 'Eintritt'} error={bad('start')}><DateInput value={r.start} onChange={(start) => start && set({ start })} /></Field>
-          {kind !== 'companyPension' && kind !== 'official' && <Field label="Vergütung"><Select value={r.payKind ?? 'salary'} onChange={(payKind) => set({ payKind })} options={{ salary: 'Monatlich', hourly: 'Nach Stunden' }} /></Field>}
-          <Field label={kind === 'companyPension' ? 'Rente im Monat' : kind === 'official' ? 'Grundgehalt, falls ohne Tabelle' : r.payKind === 'hourly' ? 'Stundenlohn' : 'Monatsgehalt'}><MoneyInput value={r.salary} onChange={(v) => set({ salary: v ?? 0 })} /></Field>
-          {kind !== 'companyPension' && <Field label="Stunden in der Woche"><NumberInput value={hours ?? (usual.data && weekHours({ week: usual.data }))} onChange={setHours} /></Field>}
+          {!['companyPension', 'official', 'casual'].includes(kind) && <Field label="Vergütung"><Select value={r.payKind ?? 'salary'} onChange={(payKind) => set({ payKind })} options={{ salary: 'Monatlich', hourly: 'Nach Stunden' }} /></Field>}
+          <Field label={kind === 'companyPension' ? 'Rente im Monat' : kind === 'official' ? 'Grundgehalt, falls ohne Tabelle' : kind === 'casual' ? 'Stundenlohn, wenn es einen festen gibt' : r.payKind === 'hourly' ? 'Stundenlohn' : 'Monatsgehalt'}><MoneyInput value={r.salary} onChange={(v) => set({ salary: v ?? 0 })} /></Field>
+          {kind !== 'companyPension' && kind !== 'casual' && <Field label="Stunden in der Woche"><NumberInput value={hours ?? (usual.data && weekHours({ week: usual.data }))} onChange={setHours} /></Field>}
         </Fields>
       </Form>
     </Dialog>

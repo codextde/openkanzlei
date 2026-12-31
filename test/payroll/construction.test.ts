@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, test } from 'bun:test'
 import { fundGross, isYouth } from '../../src/core/payroll/construction.ts'
 import { type HolidayMonth, holidayAccount, holidayPay, holidayRest, minimumPay } from '../../src/core/payroll/constructionHoliday.ts'
 import { type ConstructionSettings, fundRates, newConstruction, noConstruction, tradeMinimum } from '../../src/core/payroll/constructionRates.ts'
+import { newPartialRetirement } from '../../src/core/payroll/partialRetirementKinds.ts'
 import { line } from '../../src/core/payroll/slip.ts'
 import { standardWageType } from '../../src/core/payroll/wagetypes.ts'
 import type { Db } from '../../src/server/db.ts'
@@ -125,6 +126,31 @@ describe('a month of the payroll', () => {
     const p = person(db, { settings: { construction: bau() }, record: { ...worker } })
     setAbsence(db, p.client.id, { employeeId: p.employeeId, kind: 'vacation', start: '2026-07-06', end: '2026-07-10' })
     expect(p.lock('2026-07').slip.warnings.join()).toContain('Das Urlaubskonto reicht für 0 von 5 Urlaubstagen')
+  })
+  test('leave paid out at the start of partial retirement: 12.5 % instead of 14.25 %, refunded, no contributions (No. 6.2 and 12.1; § 12 Abs. 1, § 15 Abs. 4 VTV)', () => {
+    const old = { ...worker, birthDate: '1968-05-10', partialRetirement: { ...newPartialRetirement('2026-07-01', '2027-07-01', '2028-06-30', 40), security: 'Bürgschaft', shown: '2026-07-01' } }
+    const p = person(db, { settings: { construction: bau() }, record: old })
+    // 15 days and 2,850.00 earned (14.25 % of 20,000), 5 days taken for 1,000.00; 2 days of the year before with 400.00.
+    saveHolidayCarry(db, p.client, p.employeeId, 2026, { lastDays: 2, lastPay: 400_00, days: 180, gross: 20_000_00, minimum: 0, takenDays: 5, takenPay: 1_000_00 })
+    const { slip, line: get } = p.lock('2026-07', [{ nr: '1502', quantity: 7 }])
+    // 2 days of last year and 5 of 10 of this one: (400.00 + 925.00) × 12.5 ÷ 14.25.
+    const paid = 350_88 + 811_40
+    expect([get('1502')!.amount, get('1502')!.quantity, get('5240')!.amount, slip.sv.once.total]).toEqual([paid, 7, -paid, paid])
+    expect(slip.construction).toMatchObject({ gross: slip.gross - paid - (get('6050')?.amount ?? 0), vacation: { days: 0, pay: 0 }, settled: { days: 7, pay: 1_325_00, fromLast: 2, payFromLast: 400_00, paid } })
+    const { account } = holidayAccounts(db, p.client, 2026)[0]!
+    expect([account.lastOpen, account.open.days]).toEqual([{ days: 0, pay: 0 }, 7]) // 210 days ÷ 12 = 17, less 5 and 5
+    expect(fundReport(db, p.client, '2026-07')!.totals.refund).toBe(paid)
+  })
+  test('without partial retirement, or later than its first month, leave is not paid out', () => {
+    const settings = { construction: bau() }
+    const none = person(db, { settings, record: worker }).lock('2026-07', [{ nr: '1502', quantity: 3 }])
+    expect([none.line('1502'), none.slip.warnings.join()]).toEqual([undefined, expect.stringContaining('nur zum Beginn einer Altersteilzeit')])
+    const begun = { ...worker, birthDate: '1968-05-10', partialRetirement: newPartialRetirement('2026-06-01', '2027-06-01', '2028-05-31', 40) }
+    expect(person(db, { settings, record: begun }).lock('2026-07', [{ nr: '1502', quantity: 3 }]).line('1502')).toBeUndefined()
+    const next = person(db, { settings, record: { ...begun, partialRetirement: newPartialRetirement('2026-08-01', '2027-08-01', '2028-07-31', 40) } })
+    saveHolidayCarry(db, next.client, next.employeeId, 2026, { lastDays: 0, lastPay: 0, days: 24, gross: 4_000_00, minimum: 0, takenDays: 0, takenPay: 0 })
+    const july = next.lock('2026-07', [{ nr: '1502', quantity: 3 }])
+    expect([july.line('1502')!.amount, july.slip.warnings.join()]).toEqual([500_00, expect.stringContaining('Das Urlaubskonto reicht für 2 von 3 Urlaubstagen')]) // 12.5 % of 4,000
   })
   test('white-collar: fixed amounts, a twentieth for each working day of a partial month; no levy (§ 16 Abs. 3 VTV)', () => {
     const clerk = { ...newConstruction(), staff: 'clerk' as const }

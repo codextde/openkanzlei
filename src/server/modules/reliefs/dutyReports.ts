@@ -13,6 +13,7 @@ import { emptyMinimumTax, type MinimumTax } from '../../../core/tax/reliefs/mini
 import { emptyPlatform, nextPlatformFile, type Platform, platformFile, platformProblems, type PlatformSent } from '../../../core/tax/reliefs/platform.ts'
 import { type Db, json } from '../../db.ts'
 import { AppError, type Client, client, zId } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { fiscalYears } from '../clients/index.ts'
 import { shareholders } from '../closing/service.ts'
 import { getChart } from '../ledger/chart.ts'
@@ -33,7 +34,7 @@ export interface ReportData {
   owners: OwnerReport
 }
 export type ReportKind = keyof ReportData
-const shapes: { [K in ReportKind]: z.ZodType<ReportData[K]> } = { cbcr: zCbcr, dac6: zDac6, matrix: zMatrix, mintax: zMinimumTax, intrastat: zIntrastat, platform: zPlatform, foreign: zForeign, owners: zOwners }
+export const shapes: { [K in ReportKind]: z.ZodType<ReportData[K]> } = { cbcr: zCbcr, dac6: zDac6, matrix: zMatrix, mintax: zMinimumTax, intrastat: zIntrastat, platform: zPlatform, foreign: zForeign, owners: zOwners }
 export const zKind = z.enum(['cbcr', 'dac6', 'matrix', 'mintax', 'intrastat', 'platform', 'foreign', 'owners'])
 /** 0 for what holds for all years: the setup of Intrastat and the beneficial owners. */
 export const zReportYear = z.number().int().min(0).max(2100)
@@ -185,9 +186,9 @@ export const reportApi = {
   }),
   arrangements: client('steuern:read', {}, (c) => {
     requireStaff(c.user)
-    return c.db.all<{ id: number; year: number; data: string; files: number; updatedAt: string }>(
+    return readRows('Meldung', c.db.all<{ id: number; year: number; data: string; files: number; updatedAt: string }>(
       "SELECT id, year, data, updatedAt, (SELECT COUNT(*) FROM dutyFiles f WHERE f.reportId = r.id) AS files FROM dutyReports r WHERE clientId = ? AND kind = 'dac6' ORDER BY id DESC", [c.clientId],
-    ).map(({ data, ...r }) => { const d = JSON.parse(data) as Dac6; return { ...r, name: d.name, implementedOn: d.implementedOn, role: d.role } })
+    ), ({ data, ...r }) => { const d = JSON.parse(data) as Dac6; return { ...r, name: d.name, implementedOn: d.implementedOn, role: d.role } })
   }),
   saveDutyReport: client('steuern:write', { ...zNew, version: z.number().int().min(0), data: z.unknown() }, (c, i) => {
     requireStaff(c.user)

@@ -6,6 +6,7 @@ import type { CalcInput } from './calculate.ts'
 import type { LineInput } from './lines.ts'
 import type { MonthDays } from './month.ts'
 import { type PartialRetirement, type RetirementPhase, retirementPhases } from './partialRetirementKinds.ts'
+import { inProfessionalFund } from './professionalFunds.ts'
 import type { EmployeeRecord } from './record.ts'
 import { line, type PayLine, type RetirementPay, sumLines, type SvLineYear } from './slip.ts'
 import { anteiligeBbg, svBeitraege, type SvInput, type SvParams, svParams, type SvYear } from './sv.ts'
@@ -40,10 +41,10 @@ export function extraPensionBase(regular: Cents, ceiling: Cents, percent: number
   return Math.max(0, least, percent > law80 ? Math.min(percentOf(regular, percent), ceiling - regular) : 0)
 }
 /** Extra base for the days with Krankengeld or Krankentagegeld, where the agreement promises it. `regular`: the usual Regelarbeitsentgelt of a month. */
-export function sickPensionBase(e: Pick<EmployeeRecord, 'partialRetirement' | 'contributionGroup'>, month: string, days: Pick<MonthDays, 'states' | 'whole' | 'calendar'>, regular: Cents): Cents {
+export function sickPensionBase(e: EmployeeRecord, month: string, days: Pick<MonthDays, 'states' | 'whole' | 'calendar'>, regular: Cents): Cents {
   const sick = days.states.sickPay?.calendar ?? 0
   const phase = retirementPhase(e, month)
-  if (!sick || !phase || phase === 'leave' || !e.partialRetirement!.sickPension || e.contributionGroup[1] !== '1') return 0
+  if (!sick || !phase || phase === 'leave' || !e.partialRetirement!.sickPension || !(e.contributionGroup[1] === '1' || inProfessionalFund(e))) return 0
   const share = days.whole && sick === days.calendar ? 30 : Math.min(30, sick)
   return round((extraPensionBase(regular, anteiligeBbg(svParams(Number(month.slice(0, 4)) as SvYear).bbgRvAlvJahr, 30), e.partialRetirement!.pension) * share) / 30)
 }
@@ -70,6 +71,8 @@ export function employerRate(i: Pick<CalcInput, 'employee' | 'insurer' | 'state'
 export interface RetirementMonth {
   phase: RetirementPhase
   extraBase: Cents
+  /** The same for a professional pension scheme. */
+  schemeBase: Cents
   regular: Cents
   paidOut: Cents
   before: Dated[]
@@ -92,7 +95,8 @@ export function retirementMonth(i: CalcInput, net: (i: CalcInput) => Cents): { i
   const counts = (l: PayLine) => (l.kind === 'earning' || l.kind === 'benefit' || /^51[34]0$/.test(l.nr)) && l.sv === 'laufend' && !extraWork(l) && !l.irregular
   const regular = Math.min(ceiling, Math.max(0, sumLines(i.lines, counts) - sumLines(i.lines, conversion)))
   const unhalved = p.all ? 0 : sumLines(i.lines, (l) => counts(l) && (l.kind !== 'earning' || l.nr === '5000'))
-  const extraBase = e.contributionGroup[1] === '1' ? extraPensionBase(regular, ceiling, p.pension) : 0
+  const extra = extraPensionBase(regular, ceiling, p.pension)
+  const extraBase = e.contributionGroup[1] === '1' ? extra : 0
 
   const lines = i.lines.filter((l) => !oneTime(l))
   const month = { ...i, claims: [], loans: [], lateTaxable: 0, settle: null }
@@ -117,7 +121,7 @@ export function retirementMonth(i: CalcInput, net: (i: CalcInput) => Cents): { i
     input: {
       ...i, u1: phase === 'leave' ? null : i.u1,
       lines: [...i.lines, ...(free ? [line(standardWageType('6050'), free, how)] : []), ...(taxed ? [line(standardWageType('6051'), taxed, [`Entgelt und Aufstockung liegen ${formatEuro(taxed)} über dem Netto ohne Altersteilzeit von ${formatEuro(netFull)}: steuer- und beitragspflichtig (R 3.28 Abs. 3 LStR)`])] : [])],
-      retirement: { phase, extraBase, regular, paidOut, before: i.retirementBefore ?? [], carried: p.carried },
+      retirement: { phase, extraBase, schemeBase: inProfessionalFund(e) ? extra : 0, regular, paidOut, before: i.retirementBefore ?? [], carried: p.carried },
     },
     pay: { phase, full, half: halfPay, regular, extraBase, topUp: free, taxed, netFull, netHalf, credit, share: round(share, 4), paidOut, room: { health: 0, unemployment: 0, pension: 0 } },
   }

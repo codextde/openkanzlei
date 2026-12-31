@@ -142,6 +142,8 @@ export interface Proc<I = unknown, O = unknown> {
   permission?: Permission
   input: z.ZodType
   run: (ctx: never, input: never) => O | Promise<O>
+  /** Only reads, where the permission does not say so: a broken row is left out and named, see rows.ts. */
+  reads?: boolean
   /** Types only: what the browser sends and gets. */
   types?: { input: I; output: O }
 }

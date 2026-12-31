@@ -6,13 +6,14 @@ import { farmFamily } from './farm.ts'
 import type { InsurerRates, LevyRate, SharesRefund } from './params.ts'
 import type { EmployeeRecord } from './record.ts'
 import { type Slip, sumLines, type SvPart, svParts } from './slip.ts'
+import { isShortTime } from './wagetypes.ts'
 import { anteiligeBbg, svParams, type SvYear } from './sv.ts'
 
 /** What an insurer refunds after the AAG: continued pay (U1), pay during a ban on work and the subsidy to the maternity benefit (U2). */
 
-/** Not levied: left out by hand, family members of a farmer and people in workshops and facilities for people with disabilities (§ 11 Abs. 2 Nr. 1 and 4 AAG), and for U1 managing directors, who are no employees in labour law (Hinweise zum AAG of 19.11.2019). */
+/** Not levied: left out by hand, family members of a farmer and people in workshops and facilities for people with disabilities (§ 11 Abs. 2 Nr. 1 and 4 AAG), and for U1 managing directors, who are no employees in labour law (Hinweise zum AAG of 19.11.2019), and jobs of less than a week, which have no claim to continued pay (§ 3 Abs. 3 EFZG). */
 export const unlevied = (e: Pick<EmployeeRecord, 'kind' | 'personGroup' | 'contributionGroup' | 'noLevies'>, levy: 'u1' | 'u2'): boolean =>
-  (levy === 'u1' && e.kind === 'director') || farmFamily(e.contributionGroup) || ['107', '111'].includes(e.personGroup) || Boolean(e.noLevies?.includes(levy))
+  (levy === 'u1' && (e.kind === 'director' || e.kind === 'casual')) || farmFamily(e.contributionGroup) || ['107', '111'].includes(e.personGroup) || Boolean(e.noLevies?.includes(levy))
 
 export type ClaimKind = 'sick' | 'ban' | 'maternity'
 /** What the payroll cannot know about a refund claim. */
@@ -150,8 +151,10 @@ export function claimsOf(m: ClaimMonth, ratesOf: (p: SvPart) => ClaimRates): (Cl
   const entered = s.lines.reduce((n, l) => (/^(10[156]\d|108[012])$/.test(l.nr) && l.quantity ? n + l.quantity : n), 0)
   const parts = svParts(s)
   // Short-time work: the pay it cost, and its hours. Those of 6002 belong to an illness from the time before, the others may lie on any day.
-  const off = s.lines.filter((l) => /^600[012]$/.test(l.nr) && l.quantity)
+  const off = s.lines.filter((l) => isShortTime(l.nr) && l.quantity)
   const [offHours, offSick] = [off, off.filter((l) => l.nr === '6002')].map((list) => list.reduce((n, l) => n + l.quantity!, 0)) as [number, number]
+  // In a transfer company the program knows what of the illness was lost.
+  const sickLost = off.find((l) => l.shortTime?.sickLost !== undefined)?.shortTime!.sickLost
   const offPay = off[0]?.shortTime ? Math.max(0, off[0].shortTime.target - off[0].shortTime.actual) : 0
   return parts.flatMap((p, n) => {
     const rates = ratesOf(p)
@@ -185,7 +188,7 @@ export function claimsOf(m: ClaimMonth, ratesOf: (p: SvPart) => ClaimRates): (Cl
       const away = worked ? spell.days.slice(1) : spell.days
       const units = count(away)
       const hours = away.reduce((n, d) => n + d.hours, 0)
-      const told = offSick ? share(offSick, hours, ill.flatMap((x) => x.days).reduce((n, d) => n + d.hours, 0)) : note.offHours?.[s.month]
+      const told = offSick || sickLost !== undefined ? share(offSick + (sickLost ?? 0), hours, ill.flatMap((x) => x.days).reduce((n, d) => n + d.hours, 0)) : note.offHours?.[s.month]
       const asks = offHours > 0 && hours > 0 && !sickPay
       const off = asks ? Math.min(hours, told ?? (offHours * hours) / days.reduce((n, d) => n + (d.paid ? d.hours : 0), 0)) : 0
       const amounts = costs(sickPay ? share(sickPay, units, lost) : goneOn(units, off), units)

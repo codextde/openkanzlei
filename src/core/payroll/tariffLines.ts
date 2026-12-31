@@ -1,12 +1,22 @@
-import { formatEuro, percentOf, round, type Cents } from '../money.ts'
+import { formatDate, type IsoDate } from '../dates.ts'
+import { allocate, formatEuro, percentOf, round, type Cents } from '../money.ts'
 import type { LineInput, Plan } from './lines.ts'
 import { type OfficialMonth, officialLines } from './officialLines.ts'
 import { yearParams } from './params.ts'
 import { line, type Payee, type PayLine, sumLines } from './slip.ts'
 import type { FundRates } from './tariffData.ts'
-import { type LimitKind, limitRule, payLimit, pensionable, splitLevy } from './tariffFund.ts'
+import { type Levy, type LimitKind, limitRule, payLimit, pensionable, splitLevies } from './tariffFund.ts'
 import { countsForYearly, yearlyAmount } from './tariffYearly.ts'
 import { standardWageType, type WageType } from './wagetypes.ts'
+
+export interface FundPart {
+  key: string
+  from: IsoDate
+  rates: FundRates
+  restructuring: number
+  payee: Payee
+  above: LimitKind | null
+}
 
 /** What a pay table adds to a month: allowances, Jahressonderzahlung, pension fund, savings. */
 export interface TariffMonth {
@@ -21,7 +31,10 @@ export interface TariffMonth {
   yearly: { percent: number; base: { amount: Cents; how: string } | null; missing: number; parental: number; /** Part for a training in the same year, before the job. */ training?: { percent: number; base: Cents; months: number } } | null
   /** Expected Jahressonderzahlung of a normal year. */
   yearlyUsual: Cents
-  fund: { rates: FundRates; restructuring: number; payee: Payee; first: boolean; above: LimitKind | null } | null
+  /** Pension funds, each from its first day in the month: more than one when the fund changes inside it. */
+  funds: FundPart[]
+  /** First job: the levies have their tax-free and flat-taxed parts. */
+  first: boolean
   /** Employer's share of a savings contract. */
   vwl: Cents
   /** Pay of a civil servant. */
@@ -63,30 +76,55 @@ function yearlyLine(i: LineInput, lines: PayLine[]): PayLine | null {
 /** Savings: the employer's share of the agreement comes out of the agreed total. */
 const withSavings = (plans: Plan[], share: Cents): Plan[] => plans.map((p) => (p.kind === 'vwl' && !p.employer && share ? { ...p, employer: Math.min(share, p.employee), employee: Math.max(0, p.employee - share) } : p))
 
+/** Pay each fund counts: regular pay by the paid days and what they earned, one-time pay for the fund of the day it is paid. */
+function sharedPay(i: LineInput, parts: FundPart[], lines: PayLine[], base: Cents): Cents[] {
+  if (parts.length < 2) return [base]
+  const regular = Math.min(base, pensionable(lines.filter((l) => l.sv !== 'einmal'), i.month))
+  const paid = [...i.days.paidDates]
+  const weights = parts.map((p, n) => paid.filter((d) => (n === 0 || d >= p.from) && !(d >= (parts[n + 1]?.from ?? '9999'))).reduce((sum, d) => sum + (i.segments.findLast((s) => s.from <= d) ?? i.segments[0]!).salary, 0))
+  return allocate(regular, weights).map((pay, n) => (n === parts.length - 1 ? pay + base - regular : pay))
+}
+
 function levyLines(i: LineInput, lines: PayLine[], yearly: PayLine | null): { lines: PayLine[]; plans: Plan[] } {
-  const fund = i.tariff?.fund
-  if (!fund) return { lines: [], plans: [] }
+  const { funds = [], first = true } = i.tariff ?? {}
+  if (!funds.length) return { lines: [], plans: [] }
   const p = yearParams(Number(i.month.slice(0, 4)))
-  const base = pensionable([...lines, ...(yearly ? [yearly] : [])], i.month)
-  if (!base) return { lines: [], plans: [] }
-  const { rates, payee, first } = fund
-  const of = (rate: number) => round((base * rate) / 100)
-  const limit = fund.above && payLimit(fund.above, i.month, yearly !== null || lines.some((l) => l.nr === '1450'))
-  const excess = limit === null ? 0 : Math.max(0, base - limit)
-  const rule = fund.above && limitRule(fund.above)
-  const more = rule ? percentOf(excess, rule.percent) : 0
-  const moreHow = rule && limit !== null ? `${rule.percent} % von ${formatEuro(excess)} über dem Grenzbetrag von ${formatEuro(limit)} (${rule.law})` : ''
-  const plans: Plan[] = rates.capital || rates.capitalOwn ? [{ id: 0, kind: 'fund', provider: payee.name, contract: payee.reference, employee: of(rates.capitalOwn), employer: of(rates.capital), iban: payee.iban, bic: payee.bic, pooled: true }] : []
-  if (fund.above === 'voluntary' && more) plans.push({ id: 0, kind: 'fund', provider: payee.name, contract: 'Freiwillige Versicherung, § 82 Abs. 1 VBLS', employee: 0, employer: more, iban: payee.iban, bic: payee.bic })
-  const extra = fund.above === 'levy' ? more : 0
+  const all = [...lines, ...(yearly ? [yearly] : [])]
+  const whole = pensionable(all, i.month)
+  if (!whole) return { lines: [], plans: [] }
+  const several = funds.length > 1
+  const parts = sharedPay(i, funds, all, whole).map((base, n) => {
+    const fund = funds[n]!
+    const of = (rate: number) => round((base * rate) / 100)
+    const limit = fund.above && payLimit(fund.above, i.month, yearly !== null || lines.some((l) => l.nr === '1450'))
+    const excess = limit === null ? 0 : round((Math.max(0, whole - limit) * base) / whole)
+    const rule = fund.above && limitRule(fund.above)
+    const more = rule ? percentOf(excess, rule.percent) : 0
+    const extra = fund.above === 'levy' ? more : 0
+    return {
+      ...fund, base, of, more, extra, payee: { ...fund.payee, fund: { key: fund.key, pay: base, above: extra ? excess : 0 } },
+      moreHow: rule && limit !== null ? `${rule.percent} % von ${formatEuro(excess)} über dem Grenzbetrag von ${formatEuro(limit)} (${rule.law})` : '',
+      what: `Zusatzversorgungspflichtiges Entgelt ${formatEuro(base)}${several ? ` von ${formatEuro(whole)}, ${n ? `ab ${formatDate(fund.from)}` : `bis zum Wechsel der Kasse am ${formatDate(funds[1]!.from)}`}` : ''}`,
+    }
+  })
+  const plans = parts.flatMap(({ rates, payee, of, above, more }): Plan[] => [
+    ...(rates.capital || rates.capitalOwn ? [{ id: 0, kind: 'fund' as const, provider: payee.name, contract: payee.reference, employee: of(rates.capitalOwn), employer: of(rates.capital), iban: payee.iban, bic: payee.bic, pooled: true, fund: payee.fund }] : []),
+    ...(above === 'voluntary' && more ? [{ id: 0, kind: 'fund' as const, provider: payee.name, contract: 'Freiwillige Versicherung, § 82 Abs. 1 VBLS', employee: 0, employer: more, iban: payee.iban, bic: payee.bic }] : []),
+  ])
   // § 3 Nr. 56 Satz 3 EStG: contributions free by Nr. 63 use up the limit of the levy.
   const funded = Math.min(Math.max(0, p.steuerfrei.bavSteuerfreiJahr - i.year.pensionTaxFree), [...plans, ...i.plans].reduce((n, x) => (['insurance', 'fund', 'pension'].includes(x.kind) ? n + x.employee + x.employer : n), 0))
   const before = i.year.levy ?? { months: 0, free: 0, funded: 0 }
   const freeRoom = round((p.steuerfrei.umlagefinanzierteBavJahr * (before.months + 1)) / 12) - before.free - before.funded - funded
-  const s = splitLevy({ base, rates, freeRoom, first, extra })
-  const what = `Zusatzversorgungspflichtiges Entgelt ${formatEuro(base)}`
   const result: PayLine[] = []
-  const push = (nr: string, amount: Cents, text: string | null, how: string[], change: Partial<PayLine> = {}) => void (amount > 0 && result.push(line(standardWageType(nr), amount, [...how, what], { payee, text, ...change })))
+  splitLevies(parts, { freeRoom, first }).forEach((s, n) => result.push(...levyOf(parts[n]!, s, first, several)))
+  return { lines: result, plans }
+}
+
+type SharedPart = FundPart & { of: (rate: number) => Cents; extra: Cents; moreHow: string; what: string }
+/** The lines of one fund. */
+function levyOf({ rates, payee, restructuring, of, extra, moreHow, what }: SharedPart, s: Levy, first: boolean, named: boolean): PayLine[] {
+  const result: PayLine[] = []
+  const push = (nr: string, amount: Cents, text: string | null, how: string[], change: Partial<PayLine> = {}) => void (amount > 0 && result.push(line(standardWageType(nr), amount, [...how, what], { payee, text: named ? [payee.name, text].filter(Boolean).join(': ') : text, ...change })))
   const levy = `Umlage ${numberText(rates.levy)} % = ${formatEuro(s.levy - extra)}`
   const social = `Hinzurechnung zur Sozialversicherung ${formatEuro(s.social)} (§ 1 Abs. 1 Satz 3 und 4 SvEV)`
   // The usual levy takes the tax-free and the flat-taxed room first.
@@ -111,9 +149,9 @@ function levyLines(i: LineInput, lines: PayLine[], yearly: PayLine | null): { li
   const usualTaxed = s.levy - extra - usual.free - usual.flat
   push('5140', usualTaxed, 'mit dem Lohn versteuert', [levy, above], { tax: 'laufend', sv: 'laufend' })
   push('5142', s.taxed - usualTaxed, 'mit dem Lohn versteuert', [`Zusätzliche Umlage: ${moreHow}`, above], { tax: 'laufend', sv: 'laufend' })
-  push('1460', of(fund.restructuring), null, [`${numberText(fund.restructuring)} %, kein Arbeitslohn (§ 19 Abs. 1 Satz 1 Nr. 3 Satz 2 Buchst. d EStG)`])
+  push('1460', of(restructuring), null, [`${numberText(restructuring)} %, kein Arbeitslohn (§ 19 Abs. 1 Satz 1 Nr. 3 Satz 2 Buchst. d EStG)`])
   push('5141', s.own, 'Umlage', [`Eigener Anteil ${numberText(rates.levyOwn)} % aus dem Netto`])
-  return { lines: result, plans }
+  return result
 }
 
 /** Jahressonderzahlung and pension fund; `plans` are the contracts with what the agreement adds to them. */

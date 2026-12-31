@@ -1,5 +1,7 @@
+import { addDays } from '../../../core/dates.ts'
 import type { RecordInput } from '../../../core/payroll/record.ts'
 import { newConstruction, noConstruction } from '../../../core/payroll/constructionRates.ts'
+import { lastDay } from '../../../core/payroll/transfer.ts'
 import { getClient } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import { demoEnd, demoIban } from '../../demo.ts'
@@ -10,6 +12,7 @@ import { recordsDemo } from './recordsDemo.ts'
 import { nextMonth } from './run.ts'
 import { createEmployee } from './service.ts'
 import type { PayrollSettings } from './settings.ts'
+import { saveCase } from './shortTime.ts'
 
 type Person = RecordInput & { serial: string }
 interface Firm {
@@ -24,11 +27,14 @@ interface Firm {
   industry: string
   unit: { office: string; firm: string }
   settings: (from: string, tools: BuilderTools) => Partial<PayrollSettings>
-  crew: (y: number) => Person[]
+  /** `first`: day the payroll begins. */
+  crew: (y: number, first: string) => Person[]
+  extra?: (db: Db, clientId: number, first: string, userId: number) => void
 }
 const hall = { zip: '74523', city: 'Schwäbisch Hall' }
 const hamburg = { zip: '22767', city: 'Hamburg' }
 const painter = { ...hall, department: 'Baustelle', payKind: 'hourly' as const, hazardClass: '100' }
+const moved = (first: string) => ({ ...hall, start: first, limitedUntil: lastDay(first), transfer: { start: first, end: lastDay(first), registered: addDays(first, -16), profiled: addDays(first, -12), holidays: 'full' as const }, hazardClass: '1' })
 const sailor = { ...hamburg, department: 'MS Levensau', hazardClass: '10' }
 const firms: Firm[] = [
   {
@@ -54,9 +60,25 @@ const firms: Firm[] = [
       { serial: '63', firstName: 'Levke', lastName: 'Thomsen', birthDate: '1993-06-21', sex: 'w', street: 'Lippmannstraße 53', ...sailor, start: `${y - 3}-08-01`, jobTitle: 'Schiffsmechanikerin', activityKey: '252423211', salary: 4_250_00, taxClass: 5, insurer: '15027365', taxIdNumber: '47268135075', iban: demoIban('20050550', 982_328), sea: { job: '31', insurance: '20', ship: '40', licence: '00', key: '1465', taxKept: true } },
     ],
   },
+  {
+    number: 10034, name: 'Neustart Transfer GmbH', place: { street: 'Daimlerstraße 18', ...hall }, state: 'BW', tax: ['84/083/61044', '2884'], contact: 'Petra Wolff', phone: '0791 5550880', email: 'lohn@neustart-transfer.example', industry: 'Transfergesellschaft',
+    unit: { office: '15250094', firm: '418702659136001' },
+    settings: (_, tools) => ({
+      companyNumber: '99000213', insurers: { '67450665': tools.insurer(1) }, bg: { name: 'VBG', member: '88 0412 906', pin: '40718', classes: [{ nr: '1', name: 'Büro', rate: 0.72 }] },
+    }),
+    crew: (y, first) => [
+      { serial: '27', firstName: 'Petra', lastName: 'Wolff', birthDate: '1976-05-18', sex: 'w', street: 'Gelbinger Gasse 40', ...hall, start: `${y - 4}-01-01`, jobTitle: 'Beraterin', activityKey: '715333411', salary: 4_300_00, taxClass: 4, insurer: '67450665', taxIdNumber: '47312846050', iban: demoIban('62250030', 983_102), hazardClass: '1' },
+      { serial: '19', firstName: 'Detlef', lastName: 'Hauser', birthDate: '1968-10-02', sex: 'm', street: 'Ringstraße 7', ...moved(first), jobTitle: 'Zerspanungsmechaniker', activityKey: '242222213', salary: 3_650_00, taxClass: 3, insurer: '67450665', taxIdNumber: '47427350816', iban: demoIban('62250030', 983_377) },
+      { serial: '74', firstName: 'Yasemin', lastName: 'Acar', birthDate: '1987-03-29', sex: 'w', street: 'Komburgstraße 12', ...moved(first), jobTitle: 'Industriemechanikerin', activityKey: '251022213', salary: 3_280_00, taxClass: 2, childAllowance: 0.5, children: [{ name: 'Eda', birthDate: `${y - 6}-08-14` }], insurer: '67450665', taxIdNumber: '47382605173', iban: demoIban('50010517', 983_518) },
+    ],
+    extra: (db, clientId, first, userId) => void saveCase(db, clientId, null, {
+      kind: 'transfer', department: 'beE Metallbau Rapp', companyNumber: '99000213', kugNumber: 'TK-204817', caseNumber: null, agency: 'Agentur für Arbeit Schwäbisch Hall-Tauberbischofsheim\nBahnhofstraße 18\n74523 Schwäbisch Hall', council: true, start: first, end: lastDay(first), note: null,
+      conditions: { advised: addDays(first, -84), agreed: addDays(first, -47), reported: addDays(first, -9), licensedUntil: addDays(lastDay(first), 300), quality: false },
+    }, userId),
+  },
 ]
 
-/** Two small firms for wages only, since last month: painters with their fund, and a shipping company that keeps the wage tax of its crew. */
+/** Small firms for wages only, since last month: painters with their fund, a shipping company that keeps the wage tax of its crew, and a transfer company. */
 export function crewDemo(db: Db, y: number, userId: number, tools: BuilderTools): void {
   const from = [nextMonth(demoEnd().slice(0, 7), -1), `${y}-01`].sort().at(-1)!
   for (const f of firms) {
@@ -68,7 +90,8 @@ export function crewDemo(db: Db, y: number, userId: number, tools: BuilderTools)
     post(db, id, [{ date: `${y}-01-01`, amount: 80_000_00, side: 'S', account: '1200', contra: '0800', text: 'Bankguthaben', phase: 'open' }], { userId, origin: 'opening' })
     saveClientSetting(db, id, 'payroll', tools.settings(getClient(db, id), { since: from, ...f.settings(from, tools) }))
     recordsDemo(db, id, { ...f.unit, contact: 'Johanna Sommer', phone: '0791 5550100' })
-    f.crew(y).forEach((p, i) => createEmployee(db, id, tools.person(p), { number: i + 1, userId }))
+    f.crew(y, `${from}-01`).forEach((p, i) => createEmployee(db, id, tools.person(p), { number: i + 1, userId }))
+    f.extra?.(db, id, `${from}-01`, userId)
     tools.year(getClient(db, id), from)
   }
 }

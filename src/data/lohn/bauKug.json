@@ -8,9 +8,11 @@
       "url": "https://www.arbeitsagentur.de/vor-ort/oschatz/presse/2025-1-bezugsdauer-fur-kurzarbeitergeld-von-zwolf-auf-24-monate-verlangert"
     },
     {"name": "Vierte Kurzarbeitergeldbezugsdauerverordnung, BGBl. 2025 I Nr. 338, 24 Monate bis 31.12.2026", "url": "https://www.recht.bund.de/bgbl/1/2025/338/VO.html"},
+    {"name": "§ 111 SGB III", "url": "https://www.gesetze-im-internet.de/sgb_3/__111.html"},
+    {"name": "Bundesagentur für Arbeit, Fachliche Weisungen §§ 110, 111 SGB III, gültig ab 04.05.2026", "url": "https://www.arbeitsagentur.de/datei/dok_ba036500.pdf"},
     {"name": "Bundesagentur für Arbeit, Vordrucke", "url": "https://www.arbeitsagentur.de/unternehmen/downloads-unternehmen"}
   ],
-  "vordrucke": {"antrag": "Kug 107, Stand 08/2024", "liste": "Kug 108, Stand 01/2025", "saisonAntrag": "Kug 307, Stand 12/2024", "saisonListe": "Kug 308, Stand 12/2024"},
+  "vordrucke": {"antrag": "Kug 107, Stand 08/2024", "liste": "Kug 108, Stand 01/2025", "saisonAntrag": "Kug 307, Stand 12/2024", "saisonListe": "Kug 308, Stand 12/2024", "transferAntrag": "Kug 207, Stand 05/2025", "transferListe": "Kug 208, Stand 01/2026"},
   "fristMonate": 3,
   "bezugsdauer": [{"ab": "2024-01", "monate": 12}, {"ab": "2025-01", "monate": 24}, {"ab": "2027-01", "monate": 12}],
   "unterbrechungMonate": 3

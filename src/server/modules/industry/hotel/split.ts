@@ -5,6 +5,7 @@ import type { EntryInput } from '../../../../core/ledger/types.ts'
 import { sum } from '../../../../core/money.ts'
 import { type Db, json } from '../../../db.ts'
 import { AppError, type Client } from '../../../module.ts'
+import { readRows } from '../../../rows.ts'
 import { listBooks } from '../../cash/books.ts'
 import { removeEntry, saveEntry } from '../../cash/entries.ts'
 import { getChart } from '../../ledger/chart.ts'
@@ -50,7 +51,7 @@ export interface Booked {
 }
 type Stored = Omit<Booked, 'entryIds'> & { entryIds: string }
 export const splitsOf = (db: Db, clientId: number, from: string, to: string): Booked[] =>
-  db.all<Stored>('SELECT id, date, kind, text, doc1, money, gross, entryIds, cashEntryId FROM hotelSplits WHERE clientId = ? AND date BETWEEN ? AND ? ORDER BY date DESC, id DESC', [clientId, from, to]).map((r) => ({ ...r, entryIds: json<number[]>(r.entryIds, []) }))
+  readRows('Aufteilung', db.all<Stored>('SELECT id, date, kind, text, doc1, money, gross, entryIds, cashEntryId FROM hotelSplits WHERE clientId = ? AND date BETWEEN ? AND ? ORDER BY date DESC, id DESC', [clientId, from, to]), (r) => ({ ...r, entryIds: json<number[]>(r.entryIds, []) }))
 
 const tillOf = (db: Db, clientId: number, account: string) => listBooks(db, clientId).find((b) => b.active && b.account === account)
 

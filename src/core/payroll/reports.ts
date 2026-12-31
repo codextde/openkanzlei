@@ -181,8 +181,9 @@ export function certificate(slips: Slip[], carried: Record<string, Cents> = {}):
     gaps += s.days.gapU
     // One-time pay taxed without the wages of an earlier employer in the same year.
     if (s.taxable.once && s.person.start.slice(0, 4) === s.month.slice(0, 4) && !s.person.start.endsWith('-01-01') && !carried['3']) letters.add('S')
-    // Nothing of a Minijob with the uniform tax of 2 percent is certified.
-    const certified = svParts(s).filter((p) => !p.lines.some((l) => l.branch === 'pauschsteuer')).flatMap((p) => p.lines)
+    // Nothing of a Minijob with a flat tax of 2 or 20 percent is certified (§ 41b Abs. 6 EStG).
+    const flat = s.tax.flat.some((f) => f.nr === '1052')
+    const certified = svParts(s).filter((p) => !(p.personGroup === '109' && (flat || p.lines.some((l) => l.branch === 'pauschsteuer')))).flatMap((p) => p.lines)
     const part = (pick: (l: Slip['sv']['lines'][number]) => boolean, side: 'arbeitnehmer' | 'arbeitgeber' | 'gesamt') => certified.filter(pick).reduce((n, l) => n + l[side], 0)
     // Not certified: contributions the employer bears alone for people with a full pension (group 3), and free of tax for partial retirement and short-time work.
     add('22a', part((l) => l.branch === 'rv' && l.gruppe !== '0300' && !l.alone, 'arbeitgeber'))

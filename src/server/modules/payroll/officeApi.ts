@@ -196,7 +196,7 @@ export const officeApi = {
       settings, farm, last: lastLocked(c.db, c.clientId), dated: datedFields, insurers: [...used].map((id) => { const k = insurerRates(id, today()); return { id, name: insurerName(id), pool: k?.pool ?? null, u1: k?.u1 ?? [] } }).sort((a, b) => a.name.localeCompare(b.name, 'de')), taxNumber: c.client.taxNumber, employees: employees(c.db, c.clientId).length,
     }
   }),
-  /** `from`: the month amounts change from; without it the first open one. */
+  /** `from`: the month amounts change from; without it the first open one. Pension funds have people behind them and are changed on their own. */
   saveSettings: client('lohn:write', { settings: zSettings, from: zMonth.nullable().optional() }, (c, i) => {
     const before = payrollSettings(c.client)
     if (i.settings.companyNumber && i.settings.companyNumber !== before.companyNumber && !isCompanyNumber(i.settings.companyNumber)) throw new AppError('Das ist keine gültige Betriebsnummer. Bitte mit dem Schreiben der Bundesagentur für Arbeit vergleichen.', 'companyNumber')
@@ -209,7 +209,7 @@ export const officeApi = {
     }
     const [old, next] = [reportNumbers(c.client, before), reportNumbers(c.client, i.settings)]
     mustBeFree(c, next, old)
-    c.db.tx(() => saveClientSetting(c.db, c.clientId, 'payroll', { ...changeSettings(c.db, c.clientId, before, i.settings, i.from), events: before.events }))
+    c.db.tx(() => saveClientSetting(c.db, c.clientId, 'payroll', { ...changeSettings(c.db, c.clientId, before, i.settings, i.from), events: before.events, publicPay: { ...i.settings.publicPay, funds: before.publicPay.funds } }))
     c.audit('update', 'payrollSettings', c.clientId, changedNumbers(old, next))
   }),
   /** Events have effects on the people, so they do not come with the other settings. */

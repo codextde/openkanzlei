@@ -91,7 +91,7 @@ Some last steps belong to authorities or other companies. The program prepares e
 
 This is version 0.3, and nobody has used it in a real firm yet. The calculations are tested against official figures where they exist: the wage tax tables of the BMF, the BMF calculators for income tax and inheritance tax, the KoSIT validator for e-invoices, the public taxonomy for the E-Bilanz. Run it beside your present software first and compare.
 
-**Payroll** was compared with the full requirements the social insurance sets for payroll programs (version 2027.1), and the 63 official test tasks for 2025 and 2026 were entered and calculated month by month. Contributions agree with our own calculation from the law in 399 of 402 months, and all 279 expected notices come out right; the official solutions are not public. Three months depend on how the subsidy to private insurance is divided in part of a month. The program is not certified, so it may not send anything to the insurers yet. Jobs by the day (person groups 117 and 118) and mining firms are not covered; the program stops and says so.
+**Payroll** was compared with the full requirements the social insurance sets for payroll programs (version 2027.1), and the 63 official test tasks for 2025 and 2026 were entered and calculated month by month. Contributions agree with our own calculation from the law in 399 of 402 months, and all 279 expected notices come out right; the official solutions are not public. Three months depend on how the subsidy to private insurance is divided in part of a month. The program is not certified, so it may not send anything to the insurers yet. Mining firms are not covered; the program stops and says so.
 
 Texts for contracts, letters and notices are templates and no legal advice.
 

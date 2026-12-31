@@ -27,12 +27,12 @@ export function shortTimeItems(db: Db, client: Client, month: string, x: SvFrame
   const employers = new Set(employerNumbers(client))
   return open.map((c): SvItem => {
     const own = c.case!
-    const seasonal = c.kind === 'seasonal'
-    const gaps = [!employers.has(own.companyNumber) && `Betriebsnummer ${own.companyNumber} in den Lohn-Einstellungen`, !own.kugNumber && 'Kug-Nummer', !seasonal && !own.caseNumber && 'Arbeitsausfall-Nummer', seasonal && !account && 'Betriebskontonummer der Umlage', !iban && 'IBAN des Mandanten'].filter((g) => typeof g === 'string')
+    const [seasonal, transfer] = [c.kind === 'seasonal', c.kind === 'transfer']
+    const gaps = [!employers.has(own.companyNumber) && `Betriebsnummer ${own.companyNumber} in den Lohn-Einstellungen`, !own.kugNumber && (transfer ? 'Nummer für das Transfer-Kurzarbeitergeld (TK-)' : 'Kug-Nummer'), c.kind === 'normal' && !own.caseNumber && 'Arbeitsausfall-Nummer', seasonal && !account && 'Betriebskontonummer der Umlage', !iban && 'IBAN des Mandanten'].filter((g) => typeof g === 'string')
     const { people, gaps: missing } = claimPeople(db, c, staff, slips)
     gaps.push(...missing)
     if (c.state !== 'open' && !c.list) gaps.push('Liste des abgegebenen Antrags, die Korrektur geht nur über die Agentur für Arbeit')
-    const others = employedIn(staff, month, own.department).filter((e) => e.start.startsWith(month) && !people.some((p) => p.number === e.number))
+    const others = transfer ? [] : employedIn(staff, month, own.department).filter((e) => e.start.startsWith(month) && !people.some((p) => p.number === e.number))
     gaps.push(...others.filter((e) => !e.activityKey).map((e) => `Tätigkeitsschlüssel von ${fullName(e)}`))
     const hired: Record<string, number> = {}
     for (const e of others) if (e.activityKey) hired[e.activityKey.slice(0, 5)] = (hired[e.activityKey.slice(0, 5)] ?? 0) + 1

@@ -239,3 +239,25 @@ test('voluntary members: the March clause moves the pension and unemployment par
   expect([slip.sv.marchRule, of('rv'), of('alv')]).toEqual([true, [[2026, 6_000_00], [2025, 2_500_00]], [[2026, 6_000_00], [2025, 2_500_00]]])
   expect([of('kv'), of('kvZusatz'), of('pv'), slip.sv.once.kv]).toEqual([[[2026, 5_812_50]], [[2026, 5_812_50]], [[2026, 5_812_50]], 0])
 })
+
+// The group of December decides about the contributions, the one of the month only about which ceiling is asked first (§ 23a Abs. 4 and 5 SGB IV).
+test('voluntary since 1 January, compulsorily insured in December: the December has health and care contributions', async () => {
+  const { db } = await world()
+  const p = person(db, { record: { ...salary, salary: 7_000_00 } })
+  changeEmployee(db, p.client.id, p.employeeId, { contributionGroup: '9111' }, { validFrom: '2026-01-01' })
+  enter(db, p, 2025, 64_800_00, 64_800_00)
+  const { slip } = p.lock('2026-01', bonus)
+  const then = slip.sv.lines.filter((l) => l.year === 2025 && l.basis).map((l) => [l.branch, l.basis, l.gesamt])
+  // 66,150 - 64,800 = 1,350 at the rates of 2025: 14.6 %, AOK Baden-Württemberg 2.6 %, care 3.6 %.
+  expect(then).toEqual([['kv', 1_350_00, 197_10], ['kvZusatz', 1_350_00, 35_10], ['rv', 10_000_00, 1_860_00], ['alv', 10_000_00, 260_00], ['pv', 1_350_00, 48_60], ['insolvenzgeld', 10_000_00, 15_00]])
+  // January itself stays at the ceiling of the month.
+  expect(slip.sv.lines.filter((l) => l.year === 2026 && ['kv', 'pv'].includes(l.branch)).map((l) => [l.gruppe, l.basis])).toEqual([['9000', 5_812_50], ['PVF', 5_812_50]])
+})
+test('voluntary in December, compulsorily insured since 1 January: nothing for health and care', async () => {
+  const { db } = await world()
+  const p = person(db, { record: { ...salary, contributionGroup: '9111' } })
+  changeEmployee(db, p.client.id, p.employeeId, { contributionGroup: '1111' }, { validFrom: '2026-01-01' })
+  enter(db, p, 2025, 64_800_00, 64_800_00)
+  const { slip } = p.lock('2026-01', bonus)
+  expect(slip.sv.lines.filter((l) => l.year === 2025 && l.basis).map((l) => [l.branch, l.basis])).toEqual([['rv', 10_000_00], ['alv', 10_000_00], ['insolvenzgeld', 10_000_00]])
+})

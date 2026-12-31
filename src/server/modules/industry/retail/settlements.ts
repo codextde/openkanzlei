@@ -8,6 +8,7 @@ import { isVatCode, vatRules } from '../../../../core/vat/codes.ts'
 import { ossCountry } from '../../../../core/vat/oss.ts'
 import { type Db, json } from '../../../db.ts'
 import { AppError, type Client } from '../../../module.ts'
+import { readRows } from '../../../rows.ts'
 import type { FiscalYear } from '../../clients/index.ts'
 import { getChart } from '../../ledger/chart.ts'
 import { deleteEntry, getEntry, post, reverseEntry } from '../../ledger/service.ts'
@@ -50,7 +51,7 @@ const liveEntries = (db: Db, clientId: number, ids: number[]): number[] =>
 const head = (db: Db, clientId: number, { entryIds, ...s }: Stored): SettlementHead => ({ ...s, status: liveEntries(db, clientId, json<number[]>(entryIds, [])).length ? 'booked' : 'open', difference: s.total - s.amount })
 
 export const settlementsOf = (db: Db, clientId: number, fy: FiscalYear): SettlementHead[] =>
-  db.all<Stored>(`SELECT ${columns} FROM retailSettlements WHERE clientId = ? AND date BETWEEN ? AND ? ORDER BY date DESC, id DESC`, [clientId, fy.start, fy.end]).map((s) => head(db, clientId, s))
+  readRows('Abrechnung', db.all<Stored>(`SELECT ${columns} FROM retailSettlements WHERE clientId = ? AND date BETWEEN ? AND ? ORDER BY date DESC, id DESC`, [clientId, fy.start, fy.end]), (s) => head(db, clientId, s))
 
 function stored(db: Db, clientId: number, id: number): Stored & { settlement: Settlement } {
   const row = db.one<Stored & { rows: string; payouts: string }>('SELECT * FROM retailSettlements WHERE id = ? AND clientId = ?', [id, clientId])

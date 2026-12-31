@@ -6,6 +6,7 @@ import { retirementPhase } from './partialRetirement.ts'
 import { weekHours } from './kinds.ts'
 import type { EmployeeRecord } from './record.ts'
 import { inGross, isConversion, type PayLine, type Slip, sumLines } from './slip.ts'
+import { isShortTime } from './wagetypes.ts'
 
 /**
  * Verdiensterhebung (EVAS 62361, StatistikID 0689): Liefervereinbarung version 4 and Fachliche Spezifikation version 8, both of 27.10.2026,
@@ -39,7 +40,7 @@ const isOvertime = (nr: string) => nr === '1100' || nr === '1120'
 export function paidWeek(e: EmployeeRecord, s: Slip): number {
   if (e.payKind === 'hourly') return 0
   const week = retirementPhase(e, s.month) ? e.partialRetirement!.hours / 2 : weekHours(e)
-  const lost = quantities(s, (nr) => /^600[012]$/.test(nr))
+  const lost = quantities(s, isShortTime)
   return week * (s.days.hours ? Math.max(0, 1 - lost / s.days.hours) : 1)
 }
 const contractHours = (e: EmployeeRecord, s: Slip) => paidWeek(e, s) * 4.345

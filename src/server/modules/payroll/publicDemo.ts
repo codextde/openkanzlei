@@ -17,7 +17,7 @@ import { saveProof, saveYear } from './disabilityNotice.ts'
 import { savePayGapSettings } from './payGap.ts'
 import { nextMonth } from './run.ts'
 import { saveFundNotice } from './fundNotice.ts'
-import { createEmployee, setAbsence } from './service.ts'
+import { changeEmployee, createEmployee, employee, setAbsence } from './service.ts'
 import { saveSurveySettings, submitSurvey, surveyMonth } from './survey.ts'
 import { saveBonusPool } from './tariffBonus.ts'
 
@@ -35,6 +35,8 @@ const staff: [string, string, 'm' | 'w', string, string, string, string, number,
   ['Jutta', 'Haas', 'w', '1970-12-21', 'Buchhalterin', '722133212', 'E9a', 5, 4, 4], ['Carina', 'Dorn', 'w', '1987-06-16', 'Buchhalterin', '722132211', 'E8', 3, 5, 1],
   ['Petra', 'Gall', 'w', '1973-08-27', 'Verbrauchsabrechnung', '714022212', 'E6', 6, 3, 5], ['Rolf', 'Maisch', 'm', '1965-04-04', 'Lagerist', '513122211', 'E5', 6, 5, 3], ['Erika', 'Stolz', 'w', '1967-10-10', 'Empfang', '714122212', 'E4', 6, 4, 4],
 ]
+/** Water works: they brought their own pension fund. */
+const water = (i: number) => i >= 8 && i < 12
 /** A number with its check digit that belongs to nobody we know of. */
 export function taxId(serial: number): string {
   for (let n = 0; ; n++) {
@@ -67,19 +69,24 @@ export function publicDemo(db: Db, y: number, userId: number, tools: BuilderTool
   saveClientSetting(db, id, 'payroll', tools.settings(client(), {
     since: from, companyNumber: '99000111', insurers: { '67450665': tools.insurer(1), '15027365': tools.insurer(2) },
     bg: { name: 'BG ETEM', member: '30 4471 902', pin: '', classes: [{ nr: '1101', name: 'Versorgung', rate: 1.9 }, { nr: '1900', name: 'Verwaltung', rate: 0.4 }] },
-    publicPay: { yearly: true, care: false, fund: 'vbl-west', fundName: '', fundMember: '410 22 08', fundIban: demoIban('60050101', 5_120_440), rates: [], flatMonth: 92_03 },
+    publicPay: { yearly: true, care: false, funds: [{ id: 'k1', kind: 'vbl-west', name: '', member: '410 22 08', iban: demoIban('60050101', 5_120_440), from: null, until: null, rates: [], flatMonth: 92_03 },
+      // The staff of the water works came with its own fund.
+      { id: 'k2', kind: 'own', name: 'Zusatzversorgungskasse Auenland', member: '32 118', iban: demoIban('41650001', 5_880_121), from: `${y - 1}-01-01`, until: null, rates: [{ from: `${y - 1}-01`, levy: 4.5, levyOwn: 0, capital: 1.6, capitalOwn: 0, restructuring: 1.9 }], flatMonth: 89_48 }] },
   }))
   const people = staff.map(([firstName, lastName, sex, birthDate, jobTitle, activityKey, group, step, days, taxClass], i) => {
     const start = `${y - 2 - step * 2}-0${1 + (i % 9)}-01`
     const office = /^(7|9)/.test(activityKey)
     const record: RecordInput & { serial: string } = {
       serial: String(20 + i), firstName, lastName, sex, birthDate, street: `Amselweg ${i + 1}`, ...place, start, jobTitle, department: office ? 'Verwaltung' : 'Netz', week: [1, 2, 3, 4, 5, 6, 7].map((d) => (d <= days ? 7.8 : 0)), activityKey, hazardClass: office ? '1900' : '1101', taxClass, insurer: i % 3 ? '67450665' : '15027365', taxIdNumber: taxId(i), iban: demoIban('62250030', 981_000 + i * 97), parent: i % 4 !== 1,
-      tariff: newPlace('tvoed-vka', group, step, `${y - 1}-0${1 + (i % 9)}-01`), ...(lastName === 'Maisch' ? { disability: { degree: 50, equal: false, until: null } } : {}),
+      tariff: { ...newPlace('tvoed-vka', group, step, `${y - 1}-0${1 + (i % 9)}-01`), ...(water(i) ? { fund: 'k2' } : {}) }, ...(lastName === 'Maisch' ? { disability: { degree: 50, equal: false, until: null } } : {}),
     }
     return createEmployee(db, id, tools.person(record), { number: i + 1, userId })
   })
   const start = from.slice(5) > '08' ? `${y}-09-01` : `${y - 1}-09-01`
   const emma = createEmployee(db, id, tools.person({ serial: '62', firstName: 'Emma', lastName: 'Lang', birthDate: `${y - 18}-06-18`, sex: 'w', street: 'Amselweg 30', ...place, kind: 'trainee', start, jobTitle: 'Auszubildende Industriekauffrau', department: 'Verwaltung', week: [7.8, 7.8, 7.8, 7.8, 7.8, 0, 0], activityKey: '713023113', hazardClass: '1900', taxClass: 1, insurer: '67450665', taxIdNumber: taxId(40), iban: demoIban('62250030', 984_100), parent: false, tariff: newPlace('tvaoed', 'BBiG', 1, start) }), { number: 22, userId })
+  // The youngest of them changes to the VBL inside a month.
+  const jan = people[11]!
+  changeEmployee(db, id, jan, { tariff: { ...employee(db, id, jan, `${from}-16`).tariff!, fund: 'k1' } }, { validFrom: `${from}-16`, note: 'Zusatzversorgung: VBL', userId })
   // Insured since the old fund law: above 1.133 times E 15, Stufe 6 an additional levy is due (§ 82 VBLS).
   const chief = createEmployee(db, id, tools.person({ serial: '48', firstName: 'Ulrike', lastName: 'Hahn', birthDate: '1968-07-12', sex: 'w', street: 'Amselweg 34', ...place, start: '1998-04-01', jobTitle: 'Geschäftsführerin', department: 'Verwaltung', week: [7.8, 7.8, 7.8, 7.8, 7.8, 0, 0], activityKey: '713944511', hazardClass: '1900', taxClass: 4, insurer: '15027365', taxIdNumber: taxId(22), iban: demoIban('62290110', 990_322), tariff: { ...newPlace('tvoed-vka', 'E15', 6, '2019-04-01'), extraLevy: true } }), { number: 23, userId })
   db.insert('payRecurring', { employeeId: chief, clientId: id, nr: '1310', amount: 1_900_00, start: `${from}-01`, text: 'Zulage Geschäftsführung' })
@@ -88,7 +95,9 @@ export function publicDemo(db: Db, y: number, userId: number, tools: BuilderTool
   setAbsence(db, id, { employeeId: ines, kind: 'sick', start: addDays(`${from}-14`, -42), end: addDays(demoEnd(), 30), userId })
   db.insert('payRecurring', { employeeId: ines, clientId: id, nr: '6031', rate: 41_20, start: `${from}-01`, text: 'Krankengeld laut Bescheinigung der Kasse' })
   setAbsence(db, id, { employeeId: laura, kind: 'maternity', start: `${current}-08`, end: addDays(`${current}-08`, 98), userId })
-  saveFundNotice(db, id, { admission: '2104', version: '0110', file: 1, numbers: Object.fromEntries([...people, emma, chief].map((p, i) => [p, String(48_310_227 + i * 9_173)])) })
+  const numbers = (list: number[], first: number) => Object.fromEntries(list.map((p, i) => [p, String(first + i * 9_173)]))
+  saveFundNotice(db, client(), 'k1', { admission: '2104', version: '0110', file: 1, numbers: numbers([...people.filter((p, i) => !water(i) || p === jan), emma, chief], 48_310_227) })
+  saveFundNotice(db, client(), 'k2', { admission: '', version: '', file: 1, numbers: numbers(people.filter((_, i) => water(i)), 7_104_418) })
   saveSurveySettings(db, id, { unit: '084127305', agreement: 1 })
   savePayGapSettings(db, id, { groups: {}, fullWeek: 39, criteria: 'Das Entgelt richtet sich nach dem TVöD (VKA). Die Eingruppierung folgt der Entgeltordnung nach der auszuübenden Tätigkeit, die Stufe der Zeit in der Entgeltgruppe.' })
   saveBonusPool(db, id, y, { percent: 2, base: 905_000_00, carry: null, mode: 'share', ratings: { [people[4]!]: 120, [people[13]!]: 120 } })

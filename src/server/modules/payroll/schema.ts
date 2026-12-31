@@ -240,4 +240,42 @@ export const payrollSchema = [
   `UPDATE payRecurring SET nr = '3071' WHERE nr = '3070' AND months IS NULL AND NOT EXISTS (SELECT 1 FROM wageTypes w WHERE w.clientId = payRecurring.clientId AND w.nr = '3070' AND w.data <> '');`,
   // On Linux version 0.3.0 wrote the list of papers as a text.
   `UPDATE payAnswers SET data = json_set(data, '$.papers', json(json_extract(data, '$.papers'))) WHERE json_valid(data) AND kind IN ('a1','clearance') AND json_type(data, '$.papers') = 'text' AND json_valid(json_extract(data, '$.papers'));`,
+  // Several pension funds of the public service for one client: the one there was becomes the first, with its numbers for the yearly notice.
+  `UPDATE clients SET settings = json_set(settings, '$.payroll.publicPay', json_object('yearly', json(COALESCE(settings -> '$.payroll.publicPay.yearly', 'true')), 'care', json(COALESCE(settings -> '$.payroll.publicPay.care', 'false')), 'funds', json_array(json_object(
+       'id', 'k1', 'kind', settings ->> '$.payroll.publicPay.fund', 'name', COALESCE(settings ->> '$.payroll.publicPay.fundName', ''), 'member', COALESCE(settings ->> '$.payroll.publicPay.fundMember', ''), 'iban', COALESCE(settings ->> '$.payroll.publicPay.fundIban', ''), 'from', NULL, 'until', NULL,
+       'rates', json(COALESCE(settings -> '$.payroll.publicPay.rates', '[]')), 'flatMonth', COALESCE(settings ->> '$.payroll.publicPay.flatMonth', 8948)))))
+     WHERE json_valid(settings) AND settings ->> '$.payroll.publicPay.fund' IN ('vbl-west','vbl-ost','own');
+   UPDATE clients SET settings = json_set(settings, '$.payroll.publicPay', json_object('yearly', json(COALESCE(settings -> '$.payroll.publicPay.yearly', 'true')), 'care', json(COALESCE(settings -> '$.payroll.publicPay.care', 'false')), 'funds', json_array()))
+     WHERE json_valid(settings) AND json_type(settings, '$.payroll.publicPay') = 'object' AND json_type(settings, '$.payroll.publicPay.funds') IS NULL;
+   UPDATE clients SET settings = json_set(settings, '$."payroll.fundNotice"', json_object('k1', json(settings -> '$."payroll.fundNotice"')))
+     WHERE json_valid(settings) AND json_type(settings, '$."payroll.fundNotice".admission') = 'text';`,
+  // Short-time work in a transfer company is a third kind, with the conditions of § 111 SGB III.
+  `CREATE TABLE payShortTimeNew (
+     id INTEGER PRIMARY KEY, clientId INTEGER NOT NULL REFERENCES clients(id), kind TEXT NOT NULL CHECK (kind IN ('normal','seasonal','transfer')),
+     department TEXT, companyNumber TEXT NOT NULL, kugNumber TEXT, caseNumber TEXT, agency TEXT, council INTEGER NOT NULL DEFAULT 0,
+     start TEXT NOT NULL, "end" TEXT, note TEXT, conditions TEXT, createdAt TEXT NOT NULL, createdBy INTEGER);
+   INSERT INTO payShortTimeNew (id, clientId, kind, department, companyNumber, kugNumber, caseNumber, agency, council, start, "end", note, createdAt, createdBy)
+     SELECT id, clientId, kind, department, companyNumber, kugNumber, caseNumber, agency, council, start, "end", note, createdAt, createdBy FROM payShortTime;
+   CREATE TABLE payShortTimeClaimsNew (
+     id INTEGER PRIMARY KEY, caseId INTEGER NOT NULL REFERENCES payShortTimeNew(id), clientId INTEGER NOT NULL, month TEXT NOT NULL,
+     state TEXT NOT NULL CHECK (state IN ('submitted','paid')), amount INTEGER NOT NULL, corrected INTEGER NOT NULL DEFAULT 0,
+     submittedAt TEXT NOT NULL, submittedBy INTEGER, paidAt TEXT, paidAmount INTEGER, list TEXT, ticket TEXT, UNIQUE (caseId, month));
+   INSERT INTO payShortTimeClaimsNew (id, caseId, clientId, month, state, amount, corrected, submittedAt, submittedBy, paidAt, paidAmount, list, ticket)
+     SELECT id, caseId, clientId, month, state, amount, corrected, submittedAt, submittedBy, paidAt, paidAmount, list, ticket FROM payShortTimeClaims;
+   DROP TABLE payShortTimeClaims;
+   DROP TABLE payShortTime;
+   ALTER TABLE payShortTimeNew RENAME TO payShortTime;
+   ALTER TABLE payShortTimeClaimsNew RENAME TO payShortTimeClaims;
+   CREATE INDEX payShortTimeByClient ON payShortTime(clientId, start);`,
+  // Jobs of less than a week: the first and the last day the hours and the pay of a movement are for.
+  `ALTER TABLE payMovements ADD COLUMN day TEXT;
+   ALTER TABLE payMovements ADD COLUMN until TEXT;`,
+  // Versions 0.3.0 and 0.3.1 wrote the end of the insolvency levy into the settings, where it outlived the event and moved with later changes. The event itself ends it now (§ 358 SGB III), so the values since the last ones with the levy get it back. An event that was taken out again stands in the log.
+  `UPDATE clients SET settings = json_set(settings, '$.payroll.insolvency', json('true'), '$.payroll.before', json((
+       SELECT json_group_array(json(CASE WHEN b.value ->> '$.until' > COALESCE((SELECT MAX(l.value ->> '$.until') FROM json_each(clients.settings, '$.payroll.before') l WHERE l.value ->> '$.values.insolvency' = 1), '')
+         THEN json_set(b.value, '$.values.insolvency', json('true')) ELSE b.value END))
+       FROM json_each(clients.settings, '$.payroll.before') b)))
+     WHERE json_valid(settings) AND legalForm <> 'kommune' AND settings ->> '$.payroll.insolvency' = 0
+       AND (EXISTS (SELECT 1 FROM json_each(clients.settings, '$.payroll.events') e WHERE e.value ->> '$.kind' = 'insolvency')
+         OR EXISTS (SELECT 1 FROM auditLog a WHERE a.clientId = clients.id AND a.entity = 'payrollEvent' AND a.entityId = 'insolvency'));`,
 ]

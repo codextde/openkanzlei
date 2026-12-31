@@ -5,6 +5,7 @@ import { buildingLimit, buildingTax } from '../../../core/tax/deductions/constru
 import { type ForeignForm, type ForeignKind, foreignTax, orderTax, licenceFree, licenceLimit, quarterOf, showLimit } from '../../../core/tax/deductions/foreign.ts'
 import { type Db, json } from '../../db.ts'
 import { AppError } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { certificates as packCertificates } from '../industry/construction/certificates.ts'
 
 export type PartyKind = 'foreign' | 'builder'
@@ -204,7 +205,7 @@ export function linesOf(db: Db, clientId: number, extra?: PaymentRow): Line[] {
   )
   const orders = new Map(db.all<OrderRow>('SELECT * FROM withholdingOrders WHERE clientId = ?', [clientId]).map((o) => [o.id, o]))
   const licences = new Map<string, Cents>()
-  return rows.flatMap((p): Line[] => {
+  return readRows('Zahlung mit Steuerabzug', rows, (p): Line[] => {
     const party = parties.get(p.partyId)!
     const certificate = certificateFor(p)
     const common = { ...p, shows: json<Show[]>(p.shows, []), party, certificate, order: orders.get(p.orderId ?? 0) ?? null }
@@ -224,5 +225,5 @@ export function linesOf(db: Db, clientId: number, extra?: PaymentRow): Line[] {
     if (!p.secondStage || !figures.tax) return [{ ...common, key: foreignKey(p.paidOn), ...figures }]
     const waived: Line = { ...common, key: foreignKey(p.paidOn), ...figures, tax: 0, soli: 0, payout: p.amount, rate: 0, legalRate: 0, free: 'stage', reason: 'Zweite Stufe: Die Einnahme des Zahlers unterlag schon dem Steuerabzug (§ 50a Abs. 4 Satz 1 EStG)' }
     return p.claimedOn ? [waived, { ...common, key: foreignKey(p.claimedOn), ...figures, payout: p.amount, reason: `Zweite Stufe, am ${formatDate(p.claimedOn)} nachzuholen (§ 50a Abs. 4 Satz 2 EStG). ${figures.reason}` }] : [waived]
-  })
+  }).flat()
 }

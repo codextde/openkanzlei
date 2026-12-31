@@ -4,7 +4,7 @@ import { readGrid } from '../../src/core/payroll/tariffPaste.ts'
 import { type EmployeeRecord, zRecord } from '../../src/core/payroll/record.ts'
 import { allowancesOn, newPlace, nextStep, payOn, regroup, stepBreaks, type Tariff, withPay } from '../../src/core/payroll/tariff.ts'
 import { agreement, fundRates, shippedTariffs, yearlyPercent } from '../../src/core/payroll/tariffData.ts'
-import { splitLevy } from '../../src/core/payroll/tariffFund.ts'
+import { splitLevies } from '../../src/core/payroll/tariffFund.ts'
 import { missingMonths, yearlyBase, yearlyAmount } from '../../src/core/payroll/tariffYearly.ts'
 
 const table = (id: string): Tariff => shippedTariffs.find((t) => t.id === id)!
@@ -156,17 +156,17 @@ describe('annual payment, examples of the BMI circular of 22 December 2017 (GMBl
 describe('levy of the pension fund', () => {
   const west = fundRates('vbl-west', '2026-01')!
   test('worked example of the Regierungspräsidium Kassel, 01/2026: 7,900 € with the VBL West', () => {
-    const r = splitLevy({ base: 7_900_00, rates: west, freeRoom: 338_00, first: true })
+    const r = splitLevies([{ base: 7_900_00, rates: west }], { freeRoom: 338_00, first: true })[0]!
     expect(r).toMatchObject({ levy: 433_71, own: 142_99, free: 338_00, flat: 92_03, taxed: 3_68 })
     // 330.03 above 100 €, 32.24 from the first 100 €, and what the employee pays tax on: 8,265.95 with the pay.
     expect(7_900_00 + r.social).toBe(8_265_95)
   })
   test('second job: fully taxed and contributable', () => {
-    expect(splitLevy({ base: 1_000_00, rates: west, freeRoom: 338_00, first: false })).toMatchObject({ free: 0, flat: 0, taxed: 54_90, social: 54_90 })
+    expect(splitLevies([{ base: 1_000_00, rates: west }], { freeRoom: 338_00, first: false })[0]).toMatchObject({ free: 0, flat: 0, taxed: 54_90, social: 54_90 })
   })
   test('below 100 €: 2.5 % of the pay less 13.30 € (§ 1 Abs. 1 Satz 3 SvEV)', () => {
     // 1,000 × 5.49 % = 54.90; 25.00 − 13.30
-    expect(splitLevy({ base: 1_000_00, rates: west, freeRoom: 338_00, first: true }).social).toBe(11_70)
+    expect(splitLevies([{ base: 1_000_00, rates: west }], { freeRoom: 338_00, first: true })[0]!.social).toBe(11_70)
   })
   test('rates of the VBL East change in 2027 (Rechengrößen Ost)', () => {
     expect([fundRates('vbl-ost', '2026-12')!.levy, fundRates('vbl-ost', '2027-01')!.levy]).toEqual([1.06, 2.59])

@@ -2,6 +2,7 @@ import { isA } from '../../../core/public/accounts.ts'
 import { available, noFigures, type Pool, type UnitFigures, unitOf, updatedPlan } from '../../../core/public/budget.ts'
 import { financeAccount } from '../../../core/public/flows.ts'
 import { json } from '../../db.ts'
+import { readRows } from '../../rows.ts'
 import { accountName, begins, type Books, fiscalYearOf, hasAccount } from './base.ts'
 
 export { available, updatedPlan }
@@ -23,7 +24,7 @@ export interface BudgetRow {
 export const budgetsOf = (b: Books, fiscalYearId: number): BudgetRow[] => b.db.all<BudgetRow>('SELECT * FROM publicBudgets WHERE clientId = ? AND fiscalYearId = ? ORDER BY nr', [b.clientId, fiscalYearId])
 
 export const pools = (b: Books): Pool[] =>
-  b.db.all<{ id: number; name: string; products: string; accounts: string; income: number }>('SELECT * FROM publicPools WHERE clientId = ? ORDER BY id', [b.clientId]).map((p) => ({ id: p.id, name: p.name, products: json(p.products, []), accounts: json(p.accounts, []), income: Boolean(p.income) }))
+  readRows('Deckungskreis', b.db.all<{ id: number; name: string; products: string; accounts: string; income: number }>('SELECT * FROM publicPools WHERE clientId = ? ORDER BY id', [b.clientId]), (p) => ({ id: p.id, name: p.name, products: json(p.products, []), accounts: json(p.accounts, []), income: Boolean(p.income) }))
 
 /** Account whose authorisation an expense uses: itself, or for assets the payment for investments. null: nothing to check. */
 export function fundsAccount(b: Books, account: string): string | null {

@@ -10,6 +10,7 @@ import { ConstructionFields } from './ConstructionSettings.tsx'
 import { PartialRetirementFields } from './PartialRetirementFields.tsx'
 import { QualificationFields } from './QualificationFields.tsx'
 import { FundFields } from './FundFields.tsx'
+import { CasualGroup } from './CasualJobs.tsx'
 import { HealthFields } from './HealthFields.tsx'
 import { JobFields } from './JobFields.tsx'
 import { InsurerInput } from './parts.tsx'
@@ -21,6 +22,7 @@ import { SeaFields } from './SeaFields.tsx'
 import { PlaceFields } from './Sites.tsx'
 import { TimeCreditFields } from './TimeCredit.tsx'
 import { PayFields, TariffFields } from './TariffFields.tsx'
+import { TransferFields } from './TransferFields.tsx'
 
 export interface FormProps {
   r: EmployeeRecord
@@ -82,12 +84,13 @@ export function ContractFields(p: FormProps) {
   const { r, set, disabled, from } = p
   const retired = r.kind === 'companyPension'
   const official = r.kind === 'official'
+  const casual = r.kind === 'casual'
   const costs = r.costs.length ? r.costs : [{ nr: '', percent: 100 }]
   const setCosts = (list: EmployeeRecord['costs']) => set({ costs: list.filter((c) => c.nr || list.length > 1) })
   return (
     <div className="flex flex-col gap-5">
       <Fields columns={3}>
-        <Field label="Art der Beschäftigung" hint="Setzt die üblichen Schlüssel für Steuer und Sozialversicherung"><Select value={r.kind} disabled={disabled} options={employmentKinds} onChange={(kind) => set({ kind, ...kindKeys[kind], ...(kind === 'official' ? { official: r.official ?? newOfficial(), tariff: null, payKind: 'salary' as const, netPay: null } : r.kind === 'official' ? { official: null, tariff: null } : {}), taxMode: kind === 'minijob' ? 'flat2' : kind === 'shortterm' ? 'flat25' : 'elstam', ...(kind === 'companyPension' ? { week: [0, 0, 0, 0, 0, 0, 0], salary: 0, tariff: null, pension: r.pension ?? newPension(from ?? r.start) } : {}) })} /></Field>
+        <Field label="Art der Beschäftigung" hint="Setzt die üblichen Schlüssel für Steuer und Sozialversicherung"><Select value={r.kind} disabled={disabled} options={employmentKinds} onChange={(kind) => set({ kind, ...kindKeys[kind], ...(kind === 'official' ? { official: r.official ?? newOfficial(), tariff: null, payKind: 'salary' as const, netPay: null } : r.kind === 'official' ? { official: null, tariff: null } : {}), taxMode: kind === 'minijob' ? 'flat2' : kind === 'shortterm' ? 'flat25' : 'elstam', ...(kind === 'casual' ? { week: [0, 0, 0, 0, 0, 0, 0], payKind: 'hourly' as const, tariff: null, vacationDays: 0 } : {}), ...(kind === 'companyPension' ? { week: [0, 0, 0, 0, 0, 0, 0], salary: 0, tariff: null, pension: r.pension ?? newPension(from ?? r.start) } : {}) })} /></Field>
         {!retired && <><Text {...p} name="jobTitle" label="Tätigkeit" /><Text {...p} name="department" label="Abteilung" /></>}
         <Field label={retired ? 'Erste Zahlung' : 'Eintritt'}><DateInput value={r.start} onChange={(start) => start && set({ start })} disabled={disabled} /></Field>
         <Day {...p} name="end" label={retired ? 'Letzte Zahlung' : 'Austritt'} hint={retired ? 'Zum Beispiel der Todestag' : 'Letzter Tag der Beschäftigung'} />
@@ -99,16 +102,16 @@ export function ContractFields(p: FormProps) {
       {retired ? <PensionFields {...p} /> : <><Fields columns={3}>
         {official ? <OfficialPay {...p} /> : <PayFields {...p} />}
         {!official && <Field label="Abzüge" hint={r.netPay ? 'Das Entgelt oben ist netto vereinbart. Die Abrechnung rechnet es hoch (Lohnart 1096)' : undefined}><Select value={r.netPay ?? 'own'} onChange={(v) => set({ netPay: v === 'own' ? null : v })} options={{ own: 'Trägt der Mitarbeiter', all: `Nettolohn: ${netPays.all} trägt der Arbeitgeber`, tax: `Arbeitgeber trägt nur die Steuern`, social: 'Arbeitgeber trägt nur die Sozialversicherung' }} disabled={disabled} /></Field>}
-        <Field label="Urlaubstage im Jahr"><NumberInput value={r.vacationDays} onChange={(v) => set({ vacationDays: v ?? 0 })} disabled={disabled} /></Field>
+        {!casual && <Field label="Urlaubstage im Jahr"><NumberInput value={r.vacationDays} onChange={(v) => set({ vacationDays: v ?? 0 })} disabled={disabled} /></Field>}
       </Fields>
       {official ? <OfficialFields {...p} /> : <><TariffFields {...p} />
-      <div className="flex flex-wrap gap-2 [&>section]:w-full"><PartialRetirementFields {...p} /><TimeCreditFields {...p} /><QualificationFields {...p} /><SeaFields {...p} /></div>
+      <div className="flex flex-wrap gap-2 [&>section]:w-full"><PartialRetirementFields {...p} /><TimeCreditFields {...p} /><QualificationFields {...p} /><TransferFields {...p} /><SeaFields {...p} /></div>
       <ConstructionFields {...p} /></>}
-      <Field label="Stunden an den Wochentagen" hint={`${weekHours(r).toLocaleString('de-DE')} Stunden in der Woche`}>
+      {casual ? <p className="text-sm text-muted">Die Tage mit Stunden und Lohn erfassen Sie unter „Lohn“, „Bewegungsdaten“, „Einsätze“.</p> : <Field label="Stunden an den Wochentagen" hint={`${weekHours(r).toLocaleString('de-DE')} Stunden in der Woche`}>
         <div className="grid grid-cols-7 gap-1.5 max-w-[560px]">
           {days.map((d, i) => <label key={d} className="text-sm text-muted text-center">{d}<NumberInput aria-label={`Stunden ${d}`} value={r.week[i] || null} disabled={disabled} onChange={(v) => set({ week: r.week.map((h, n) => (n === i ? (v ?? 0) : h)) })} /></label>)}
         </div>
-      </Field></>}
+      </Field>}</>}
       <Field label="Kostenstellen" hint={costs.length > 1 ? `Zusammen ${costs.reduce((n, c) => n + c.percent, 0).toLocaleString('de-DE')} %` : undefined}>
         <div className="flex flex-col gap-1.5 max-w-[560px]">
           {costs.map((c, i) => (
@@ -232,7 +235,7 @@ export function SocialFields(p: FormProps) {
         <Text {...p} name="svNumber" label="Versicherungsnummer" placeholder="15070649C103" />
         <Field label="Krankenkasse" hint={r.personGroup === '109' ? 'Beiträge gehen an die Minijob-Zentrale' : undefined}><InsurerInput value={r.insurer} onChange={(insurer) => set({ insurer })} /></Field>
         {!retired && <><Text {...p} name="activityKey" label="Tätigkeitsschlüssel" hint="Neun Ziffern" />
-        <Field label="Personengruppe" hint={insured ? undefined : 'Leer: nicht sozialversichert'}><TextInput value={r.personGroup} maxLength={3} onChange={(personGroup) => set({ personGroup })} disabled={disabled} /></Field>
+        {r.kind === 'casual' ? <CasualGroup {...p} /> : <Field label="Personengruppe" hint={insured ? undefined : 'Leer: nicht sozialversichert'}><TextInput value={r.personGroup} maxLength={3} onChange={(personGroup) => set({ personGroup })} disabled={disabled} /></Field>}
         <Field label="Beitragsgruppen" hint="Kranken, Rente, Arbeitslosen, Pflege"><TextInput value={r.contributionGroup} maxLength={4} onChange={(contributionGroup) => set({ contributionGroup })} disabled={disabled} /></Field>
         <Text {...p} name="hazardClass" label="Gefahrtarifstelle" hint={more.length ? `${(100 - more.reduce((n, h) => n + h.percent, 0)).toLocaleString('de-DE')} % der Arbeitszeit` : undefined} /></>}
       </Fields>}

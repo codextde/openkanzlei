@@ -4,6 +4,7 @@ import { type PriceSplit, priceSplitSource, type PropertyInput, splitPrice } fro
 import { formatDate } from '../../../core/dates.ts'
 import { type Db, json } from '../../db.ts'
 import { AppError, client, type Client, zCents, zDate, zId } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { captureEntry } from './capture.ts'
 import { saveAsset, typeForAccount } from './register.ts'
 import { getChart } from '../ledger/chart.ts'
@@ -44,7 +45,7 @@ interface SplitRow {
   createdAt: string
 }
 const loadSplits = (db: Db, clientId: number): SplitRow[] =>
-  db.all<Omit<SplitRow, 'input'> & { input: string }>('SELECT id, name, input, landId, buildingId, createdAt FROM assetPriceSplits WHERE clientId = ? ORDER BY id DESC', [clientId]).map((r) => ({ ...r, input: json(r.input, {} as PropertyInput) }))
+  readRows('Kaufpreisaufteilung', db.all<Omit<SplitRow, 'input'> & { input: string }>('SELECT id, name, input, landId, buildingId, createdAt FROM assetPriceSplits WHERE clientId = ? ORDER BY id DESC', [clientId]), (r) => ({ ...r, input: json(r.input, {} as PropertyInput) }))
 function getSplit(db: Db, clientId: number, id: number): SplitRow {
   const found = loadSplits(db, clientId).find((s) => s.id === id)
   if (!found) throw new AppError('Diese Kaufpreisaufteilung gibt es nicht.', undefined, 404)

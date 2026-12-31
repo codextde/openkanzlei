@@ -8,8 +8,8 @@ import { body, type Books, nextNumber, placeOfClient, requireOfficer, stored } f
 import { charge, fileLetter, forAct, requireCase } from './enforcement.ts'
 import { debtorLetter, holderLetter, liftLetter } from './seizureLetters.ts'
 
-const zHolder = z.object({ name: z.string().trim().min(2, 'Bitte nennen Sie Bank, Arbeitgeber oder wer sonst zahlen soll.').max(120), street: z.string().trim().min(2, 'Die Anschrift fehlt.').max(100), zip: z.string().trim().min(4, 'Die Postleitzahl fehlt.').max(10), city: z.string().trim().min(2, 'Der Ort fehlt.').max(80) })
-const zDeclaration = { date: zDate, accepted: z.boolean(), amount: zCents.min(0).nullable().default(null), note: z.string().trim().max(1000).default('') }
+export const zHolder = z.object({ name: z.string().trim().min(2, 'Bitte nennen Sie Bank, Arbeitgeber oder wer sonst zahlen soll.').max(120), street: z.string().trim().min(2, 'Die Anschrift fehlt.').max(100), zip: z.string().trim().min(4, 'Die Postleitzahl fehlt.').max(10), city: z.string().trim().min(2, 'Der Ort fehlt.').max(80) })
+export const zDeclaration = { date: zDate, accepted: z.boolean(), amount: zCents.min(0).nullable().default(null), note: z.string().trim().max(1000).default('') }
 export interface SeizureRow {
   id: number
   nr: number

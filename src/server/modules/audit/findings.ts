@@ -1,6 +1,7 @@
 import type { CheckKey, Severity } from '../../../core/audit/checks.ts'
 import { type Db, json } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import type { FiscalYear } from '../clients/index.ts'
 import { getChart } from '../ledger/chart.ts'
 import { type CheckResult, runChecks } from './analysis.ts'
@@ -75,10 +76,7 @@ const rank: Record<Severity, number> = { high: 0, medium: 1, low: 2 }
 export function getAnalysis(db: Db, fy: FiscalYear, payroll: boolean): Analysis {
   const run = db.one<{ at: string; by: string | null; entries: number; state: string; checks: string }>('SELECT r.at, r.entries, r.state, r.checks, u.name AS "by" FROM auditRuns r LEFT JOIN users u ON u.id = r.userId WHERE r.fiscalYearId = ? AND r.clientId = ?', [fy.id, fy.clientId])
   if (!run) return { run: null, findings: [] }
-  const findings = db.all<Row>('SELECT f.*, u.name AS "by" FROM auditFindings f LEFT JOIN users u ON u.id = f.decidedBy WHERE f.fiscalYearId = ? AND f.clientId = ? ORDER BY f.id', [fy.id, fy.clientId])
-    .filter((f) => payroll || f.kind !== 'employeeBank')
-    .sort((a, b) => a.gone - b.gone || rank[a.severity] - rank[b.severity] || b.amount - a.amount)
-    .map(({ entryIds, gone, id, kind, key, severity, title, reason, amount, status, note, decidedAt, by }) => ({ id, kind, key, severity, title, reason, amount, status, note, decidedAt, by, gone: gone === 1, entries: json<number[]>(entryIds, []).length }))
+  const findings = readRows('Auffälligkeit', db.all<Row>('SELECT f.*, u.name AS "by" FROM auditFindings f LEFT JOIN users u ON u.id = f.decidedBy WHERE f.fiscalYearId = ? AND f.clientId = ? ORDER BY f.id', [fy.id, fy.clientId]).filter((f) => payroll || f.kind !== 'employeeBank').sort((a, b) => a.gone - b.gone || rank[a.severity] - rank[b.severity] || b.amount - a.amount), ({ entryIds, gone, id, kind, key, severity, title, reason, amount, status, note, decidedAt, by }) => ({ id, kind, key, severity, title, reason, amount, status, note, decidedAt, by, gone: gone === 1, entries: json<number[]>(entryIds, []).length }))
   const checks = json<CheckResult[]>(run.checks, []).filter((c) => payroll || c.key !== 'employeeBank').map((c) => ({ ...c, found: findings.filter((f) => f.kind === c.key && !f.gone).length }))
   return { run: { at: run.at, by: run.by, entries: run.entries, stale: run.state !== stateOf(db, fy), checks }, findings }
 }

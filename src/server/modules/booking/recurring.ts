@@ -3,6 +3,7 @@ import { addMonths, today } from '../../../core/dates.ts'
 import type { EntryInput } from '../../../core/ledger/types.ts'
 import { type Db, json } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { fiscalYearAt } from '../clients/index.ts'
 import { getChart } from '../ledger/chart.ts'
 import { entryPostings, getEntry, post } from '../ledger/service.ts'
@@ -42,7 +43,7 @@ export function recurringList(db: Db, clientId: number): Recurring[] {
     const [, id, month] = origin.split(':') as [string, string, string]
     booked.set(Number(id), [...(booked.get(Number(id)) ?? []), month])
   }
-  return db.all<RecurringTable>('SELECT id, clientId, kind, name, every, day, start, "end", entry, amounts, skipped, paused FROM recurring WHERE clientId = ? ORDER BY name, id', [clientId]).map((r) => ({
+  return readRows('Wiederkehrende Buchung', db.all<RecurringTable>('SELECT id, clientId, kind, name, every, day, start, "end", entry, amounts, skipped, paused FROM recurring WHERE clientId = ? ORDER BY name, id', [clientId]), (r) => ({
     ...r, entry: JSON.parse(r.entry), amounts: json(r.amounts, null), skipped: json(r.skipped, []), paused: Boolean(r.paused), booked: booked.get(r.id) ?? [],
   }))
 }

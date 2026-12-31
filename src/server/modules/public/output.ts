@@ -1,4 +1,5 @@
 import type { Content, TableCell } from 'pdfmake/interfaces'
+import { csvText } from '../../../core/csv.ts'
 import { formatDate, today, year } from '../../../core/dates.ts'
 import { formatCents, formatEuro } from '../../../core/money.ts'
 import { formatReference } from '../../../core/public/reference.ts'
@@ -116,7 +117,7 @@ function enforcementPdf(b: Books, day: string): Promise<Uint8Array> {
 }
 
 const books = (c: RouteCtx, permission: Parameters<RouteCtx['requireClient']>[1]): Books => booksOf(c.db, c.requireClient(Number(c.params.clientId), permission), c.user.id)
-const csv = (rows: (string | number)[][]) => `\ufeff${rows.map((r) => r.map((v) => (typeof v === 'number' ? formatCents(v).replace(/\./g, '') : `"${v.replace(/"/g, '""')}"`)).join(';')).join('\r\n')}\r\n`
+const csv = (rows: (string | number)[][]) => `\ufeff${rows.map((r) => r.map((v) => (typeof v === 'number' ? formatCents(v).replace(/\./g, '') : csvText(v))).join(';')).join('\r\n')}\r\n`
 
 export const publicRoutes = {
   'GET /public/:clientId/statement': async (c: RouteCtx) => {

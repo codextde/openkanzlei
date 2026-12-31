@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 import { getClient } from '../../src/server/access.ts'
 import { configOf } from '../../src/server/modules/public/base.ts'
+import { withoutLocks } from '../../src/server/modules/system/scope.ts'
 import { bring, exportOf, rows, tampered } from '../admin/archives.ts'
 import { person } from '../admin/actors.ts'
 import { testClient, world } from '../helpers.ts'
@@ -27,12 +28,23 @@ test('gefälschte Angaben aus einer Exportdatei kommen in kein Schreiben der Gem
   const runId = there.db.insert('publicLevyRuns', { clientId, year: 2026, date: '2026-02-01', kind: 'annual', status: 'released', data: '[]', count: 2, total: 192_00, createdBy: 1, createdAt: '2026-02-01' })
   for (const nr of [1, 2]) there.db.insert('publicNotices', { clientId, runId, nr: `2026/0000${nr}`, kind: 'annual', year: 2026, reference: item.reference, partnerId: item.partnerId, date: '2026-02-01', effective: '2026-02-04', total: 96_00, lines: JSON.stringify({ lines: [line], remedy: 'Widerspruch' }) })
 
+  // Settings that do not fit count as not set, so they are let in.
   const file = tampered(await exportOf(there, clientId, t.cashA), (files) => {
-    rows(files, 'publicMortgages', (r) => { if (r.nr === 1) Object.assign(r, { plots: JSON.stringify([{ ...plot, register: cell }]), claims: JSON.stringify([{ text: cell, due: '2026-02-10', notice: null, amount: 1 }]), office: JSON.stringify({ ...office, name: cell }) }) })
-    rows(files, 'publicNotices', (r) => { if (r.nr === '2026/00001') r.lines = JSON.stringify({ lines: [{ ...line, label: cell }], remedy: cell }) })
     rows(files, 'clients', (r) => { r.settings = JSON.stringify({ ...JSON.parse(String(r.settings)), public: { ...JSON.parse(String(r.settings)).public, mayor: cell, enforcementRemedy: cell, vat: cell } }) })
   })
+  const forge = (r: Record<string, unknown>, table: string) => {
+    if (table === 'publicMortgages' && r.nr === 1) Object.assign(r, { plots: JSON.stringify([{ ...plot, register: cell }]), claims: JSON.stringify([{ text: cell, due: '2026-02-10', notice: null, amount: 1 }]), office: JSON.stringify({ ...office, name: cell }) })
+    if (table === 'publicNotices' && r.nr === '2026/00001') r.lines = JSON.stringify({ lines: [{ ...line, label: cell }], remedy: cell })
+    return r
+  }
+  const tables = ['publicMortgages', 'publicNotices']
+  for (const table of tables) await expect(bring(here, [tampered(file, (files) => rows(files, table, (r) => forge(r, table)))], 4711)).rejects.toThrow(`Die Tabelle „${table}“ im Auszug stimmt nicht`)
+
+  // What an earlier version let in is still there.
   const c = await bring(here, [file], 4711)
+  withoutLocks(here.db, tables, 'UPDATE', () => {
+    for (const table of tables) for (const { id, ...row } of here.db.all<{ id: number }>(`SELECT * FROM "${table}" WHERE clientId = ?`, [c.id])) here.db.update(table, id, forge(row, table) as Record<string, string>)
+  })
   const cash = await person(here, { email: 'kasse@town.example', name: 'Kasse', clients: [{ clientId: c.id, perms: { rewe: 'write', bank: 'write', belege: 'read', steuern: 'write' } }] })
   await here.call('public.saveOfficer', { clientId: c.id, userId: cash.id, role: 'cash' })
 

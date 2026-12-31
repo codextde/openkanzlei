@@ -32,7 +32,7 @@ export function surveyMonth(db: Db, client: Client, month: string) {
     const values = left ? null : surveyValues((m) => recordAt(history, endOfMonth(`${m}-01`)), slips)
     return [{ id: e.id, number: e.number, name: `${e.lastName}, ${e.firstName}`, left, values, gaps: values ? surveyGaps(e, values) : [], row: values && personRow(e.number, e, values) }]
   })
-  const flags: SurveyMonthFlags = { ...noFlags, shortTime: people.some((p) => paid.get(p.id)!.some((s) => s.slip.lines.some((l) => l.nr === '6000'))), seasonal: people.some((p) => paid.get(p.id)!.some((s) => s.slip.lines.some((l) => l.nr === '6001'))), ...JSON.parse(row?.data ?? '{}') }
+  const flags: SurveyMonthFlags = { ...noFlags, shortTime: people.some((p) => paid.get(p.id)!.some((s) => s.slip.lines.some((l) => l.nr === '6000' || l.nr === '6006'))), seasonal: people.some((p) => paid.get(p.id)!.some((s) => s.slip.lines.some((l) => l.nr === '6001'))), ...JSON.parse(row?.data ?? '{}') }
   return {
     month, settings, people, flags, ...dueBy(`${addMonths(`${month}-01`, 1).slice(0, 7)}-10`, placeOf(db, client.id)), submittedAt: row?.submittedAt ?? null, columns: surveyColumns,
     gaps: [...(settings.unit ? [] : ['Berichtseinheit laut Schreiben des Statistischen Landesamts']), ...(settings.agreement ? [] : ['Tarifbindung']), ...(paid.size ? [] : ['Abrechnung des Monats']), ...people.filter((p) => p.gaps.length).map((p) => `${p.name}: ${p.gaps.join(', ')}`)],

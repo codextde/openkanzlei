@@ -4,7 +4,7 @@ import { formatDate, formatMonth } from '~/core/dates.ts'
 import { abroadDaysText, abroadRows, abroadTitle } from '~/core/payroll/abroad.ts'
 import { countryName } from '~/core/payroll/abroadKinds.ts'
 import { churches } from '~/core/payroll/kinds.ts'
-import { inGross, type PayLine, type Slip, taxOf } from '~/core/payroll/slip.ts'
+import { inGross, type PayLine, type Slip, taxedByFeatures, taxOf } from '~/core/payroll/slip.ts'
 import { api } from '../../api.ts'
 import { useClient } from '../../context.tsx'
 import { Badge, Button, Callout, cx, Facts, Money, Sheet, Spinner, Tabs } from '../../kit/index.ts'
@@ -79,14 +79,14 @@ function Body({ slip: s, last }: { slip: Slip; last: Slip | null }) {
       {s.warnings.length > 0 && <Callout tone="warn"><ul>{s.warnings.map((w, i) => <li key={i}>{w}</li>)}</ul></Callout>}
       <Facts columns={2} items={[
         ['Zeitraum', `${formatDate(s.days.from)} bis ${formatDate(s.days.to)}`], ['Steuertage, SV-Tage', `${s.days.tax}, ${s.days.sv}`],
-        ['Steuer', p.taxMode === 'elstam' ? `Klasse ${['', 'I', 'II', 'III', 'IV', 'V', 'VI'][p.taxClass ?? 6]}${p.factor ? `, Faktor ${String(p.factor).replace('.', ',')}` : ''}${p.childAllowance ? `, ${String(p.childAllowance).replace('.', ',')} Kinder` : ''}` : 'pauschal'],
+        ['Steuer', taxedByFeatures(s) ? `Klasse ${['', 'I', 'II', 'III', 'IV', 'V', 'VI'][p.taxClass ?? 6]}${p.factor ? `, Faktor ${String(p.factor).replace('.', ',')}` : ''}${p.childAllowance ? `, ${String(p.childAllowance).replace('.', ',')} Kinder` : ''}` : 'pauschal'],
         ['Sozialversicherung', p.personGroup ? `${p.contributionGroup}, Personengruppe ${p.personGroup}` : s.pension?.reported ? 'Beiträge aus der Betriebsrente' : 'keine'],
         ...(s.sv.midijob ? [['Übergangsbereich', 'verminderte Beiträge'] as [string, string]] : []), ...(s.abroad ? abroadRows(s.abroad).map((r): [string, ReactNode] => [`Steuerfrei nach ${r.law}`, <Money key={r.law} cents={r.regular + r.once} euro />]) : []), ...(s.abroad && abroadRows(s.abroad).length ? [[abroadTitle(s.abroad), `${s.abroad.countries.map(countryName).join(', ')}: ${abroadDaysText(s.abroad)}`] as [string, string]] : []),
         ...(s.days.notes.length ? [['Hinweis', s.days.notes.join(', ')] as [string, string]] : []),
       ]} />
       {(s.pension || s.partialRetirement || s.abroad?.foreign === 1) && s.how.sv?.map((text) => <p key={text} className="text-sm text-muted">{text}</p>)}
       <Block title="Bezüge" items={s.lines.filter(inGross).map(line)} sum={s.gross} sumLabel="Gesamtbrutto" />
-      <Block title="Gesetzliche Abzüge" items={[...(p.taxMode === 'elstam' ? taxes : [{ key: 'flat', label: 'Lohnsteuer', amount: 0, how: s.how.wage ?? [] }]), ...share(branches, 'arbeitnehmer')]} sum={s.net} sumLabel="Netto" />
+      <Block title="Gesetzliche Abzüge" items={[...(taxedByFeatures(s) ? taxes : [{ key: 'flat', label: 'Lohnsteuer', amount: 0, how: s.how.wage ?? [] }]), ...share(branches, 'arbeitnehmer')]} sum={s.net} sumLabel="Netto" />
       {rest.length > 0 && <Block title="Weitere Zahlungen und Abzüge" items={rest.map(line)} />}
       <div className="flex justify-between text-lg font-semibold border-y border-line-strong py-2"><span>Auszahlung</span><Money cents={s.payout} euro /></div>
       <Block title="Kosten des Betriebs über das Brutto hinaus" items={[...share(employerBranches, 'arbeitgeber'), ...(s.sv.flatTax ? [{ key: 'st', label: 'Pauschsteuer 2 %', amount: s.sv.flatTax, how: ['§ 40a Abs. 2 EStG, geht an die Minijob-Zentrale'] }] : []), ...flat, ...s.lines.filter((l) => l.kind === 'employer').map((l, i) => ({ ...line(l, i), amount: l.amount, last: undefined }))]} sum={s.cost} sumLabel="Kosten insgesamt" />

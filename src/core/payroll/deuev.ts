@@ -127,11 +127,13 @@ export interface NoticeInput {
   carried?: (year: number) => CarriedPay | null
   /** The same for the accident insurance. */
   accidentBefore?: (year: number) => AccidentJob['before']
+  /** Jobs of less than a week, as entered: days in a row are one. */
+  jobs?: { from: IsoDate; to: IsoDate }[]
   /** Other employments of the same person here: one report for all, by the one that began last. */
   others?: (AccidentJob & { last: boolean })[]
 }
 
-const euro = (cents: Cents) => Math.floor(cents / 100 + 0.5)
+export const euro = (cents: Cents) => Math.floor(cents / 100 + 0.5)
 /** Pay up to the last program change, for the first report made here. */
 export interface CarriedPay {
   /** First day the old program has not reported. */
@@ -141,7 +143,7 @@ export interface CarriedPay {
 }
 
 /** A period cut at the ends of the years. */
-const yearsOf = (from: IsoDate, to: IsoDate): [IsoDate, IsoDate][] =>
+export const yearsOf = (from: IsoDate, to: IsoDate): [IsoDate, IsoDate][] =>
   Array.from({ length: Number(to.slice(0, 4)) - Number(from.slice(0, 4)) + 1 }, (_, n) => Number(from.slice(0, 4)) + n).map((y) => [from > `${y}-01-01` ? from : `${y}-01-01`, to < `${y}-12-31` ? to : `${y}-12-31`])
 /** Pay a period of a month reports (GemRS Meldeverfahren, Anlage 3): of the first branch the person is insured in, regular and one-time. */
 export function periodPay(p: ReturnType<typeof svParts>[number], month: string) {
@@ -219,7 +221,7 @@ function monthsWithout(i: NoticeInput, from: IsoDate, to: IsoDate, gaps: Gap[]):
   return list
 }
 
-const soon = (day: IsoDate) => addDays(day, 42)
+export const soon = (day: IsoDate) => addDays(day, 42)
 /** An interruption that has to be reported. `rests`: the registration stays, contributions stop. */
 interface Break {
   reason: '30' | '34' | '35' | '51' | '52' | '53'
@@ -336,7 +338,7 @@ function accidentNotices(i: NoticeInput, keys: (day: IsoDate) => Pick<NoticeDraf
     const accounts = i.accident?.accounts ?? []
     const parts = accidentYear([{ record: i.record, slips, before, released: releasedOn(i.absences), ...(i.accident?.hours ? { hours: i.accident.hours } : {}) }, ...others], { cap: (n) => i.accident?.cap(y, n) ?? null, account: (e, day) => accountOn(accounts, e, day), ...(complete || !broke ? {} : { to: addDays(broke, -1) }) })
     const [from, first] = [start > `${y}-01-01` ? start : `${y}-01-01`, `${slips.map((s) => s.month).sort()[0]}-01`]
-    const without = !before && from < first && i.since > from.slice(0, 7) ? monthsWithout(i, from, addDays(first, -1), []) : []
+    const without = !i.jobs && !before && from < first && i.since > from.slice(0, 7) ? monthsWithout(i, from, addDays(first, -1), []) : []
     const left = [`${y}-12-31`, end ?? '9999-12-31'].sort()[0]!
     const lost = i.changes.filter((d) => d <= left && inAccidentInsurance(i.record(addDays(d, -1)))).sort().at(-1)
     const last = inAccidentInsurance(i.record(left)) || !lost ? left : addDays(lost, -1)
@@ -474,6 +476,12 @@ export function notices(i: NoticeInput): NoticeDraft[] {
   if (end && !inOneMonth) report(endReason === 'death' ? '49' : isReleased(end) ? '72' : endReason === 'transfer' && idle(end)?.kind === 'unpaid' ? '34' : '30', end)
 
   list.push(...parentalNotices(i, end))
+  return withOthers(i, list, keys, gaps, end)
+}
+/** Notices that do not follow the times of the employment, and the days all of them are due. */
+export function withOthers(i: NoticeInput, list: NoticeDraft[], keys: (day: IsoDate) => Pick<NoticeDraft, 'personGroup' | 'contributionGroup' | 'insurer'>, gaps: Gap[], end: IsoDate | null): NoticeDraft[] {
+  const sinceDay = `${i.since}-01`
+  const lastCertain = endOfMonth(`${i.until}-01`)
   list.push(...alone(i, gaps, end).map((o) => ({ reason: '54' as const, start: `${o.month}-01`, end: endOfMonth(`${o.month}-01`), due: soon(o.paid), ...keys(o.day), pay: euro(o.pay), pensionPay: null, midijob: 0 as const })))
   // A credit that is paid out is reported apart from the pay, in the month of the payout, also when no contributions are due for it.
   for (const [month, s] of i.slips) {
@@ -489,7 +497,7 @@ export function notices(i: NoticeInput): NoticeDraft[] {
       if (pay && to >= sinceDay && to <= lastCertain) list.push({ reason: '56', start: from, end: to, due: soon(to), ...keys(to), pay: euro(pay), pensionPay: null, midijob: 0 })
     }
   }
-  for (const { from, to, asked, ...month } of i.monthly ?? []) if (!['', '109', '110', '190'].includes(groupOn(to))) list.push({ reason: '58', start: from, end: to, due: soon(asked), ...keys(to), pay: null, pensionPay: null, midijob: 0, month })
+  for (const { from, to, asked, ...month } of i.monthly ?? []) if (!['', '109', '110', '117', '190'].includes(i.record(to).personGroup)) list.push({ reason: '58', start: from, end: to, due: soon(asked), ...keys(to), pay: null, pensionPay: null, midijob: 0, month })
   list.push(...accidentNotices(i, keys))
   // Reason 20 is due when the work begins, on whatever day that is.
   return list.flatMap(byOffice).map((d) => (d.reason === '20' ? d : { ...d, ...dueBy(d.due, i.place) })).sort((a, b) => a.start.localeCompare(b.start) || a.reason.localeCompare(b.reason))

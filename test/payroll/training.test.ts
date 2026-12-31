@@ -6,7 +6,7 @@ import { shippedTariffs } from '../../src/core/payroll/tariffData.ts'
 import { changeEmployee, employee, setAbsence } from '../../src/server/modules/payroll/service.ts'
 import { type PayrollSettings, payrollSettings } from '../../src/server/modules/payroll/settings.ts'
 import { testClient, type World, world } from '../helpers.ts'
-import { person } from './locked.ts'
+import { pensionFund, person } from './locked.ts'
 
 let w: World
 beforeAll(async () => void (w = await world()))
@@ -53,7 +53,7 @@ describe('trainees', () => {
     expect(vwl('tval-a', 'SN', '2027-02')).toBe(13_29)
   })
   test('nobody is insured with the pension fund before the 17th birthday (§ 2 Abs. 1 ATV)', () => {
-    const p = () => someone('tvaoed', 'BBiG', 1, '2025-09-01', { birthDate: '2009-05-20' }, { fund: 'vbl-west' })
+    const p = () => someone('tvaoed', 'BBiG', 1, '2025-09-01', { birthDate: '2009-05-20' }, { funds: [pensionFund()] })
     expect(p().lock('2026-04').line('5140')).toBeUndefined()
     expect(p().lock('2026-06').slip.lines.some((l) => l.nr === '5140')).toBe(true)
   })

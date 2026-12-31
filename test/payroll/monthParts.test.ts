@@ -103,6 +103,36 @@ describe('a month with another insurer or group from the 16th has two periods (�
     const days = async (validFrom: string) => svParts((await changed({}, { insurer: '15027365' }, validFrom)).p.lock(validFrom.slice(0, 7)).slip).map((x) => x.days)
     expect([await days('2026-07-31'), await days('2026-07-02'), await days('2026-02-15'), await days('2026-06-16')]).toEqual([[29, 1], [1, 29], [14, 16], [15, 15]])
   })
+  // The month has 30 days, its longest period gives up the one too many: a 360th of the yearly limit counts for every calendar day of a short one (§ 1 Abs. 1 BVV, § 223 Abs. 3 SGB V).
+  test('a change on the 29th or 30th of a long month: pay below the ceiling is charged in full', async () => {
+    const at = async (validFrom: string, record: Partial<RecordInput> = {}, patch: Partial<RecordInput> = { insurer: '15027365' }) => (await changed({ parent: true, ...record }, patch, validFrom)).p.lock('2026-07').slip
+    const figures = (slip: Slip) => svParts(slip).map((x) => [x.days, x.regular, x.counted.kv, x.counted.rvAlv])
+    // 2 and 3 of the 23 working days; 5,812.50 × 2/30 = 387.50 and × 3/30 = 581.25.
+    expect(figures(await at('2026-07-30'))).toEqual([[28, 3_652_17, 3_652_17, 3_652_17], [2, 347_83, 347_83, 347_83]])
+    expect(figures(await at('2026-07-29'))).toEqual([[27, 3_478_26, 3_478_26, 3_478_26], [3, 521_74, 521_74, 521_74]])
+    // Two short periods beside a long one.
+    const { db, p } = await changed({}, { insurer: '15027365' }, '2026-07-03')
+    changeEmployee(db, p.client.id, p.employeeId, { insurer: '67450665' }, { validFrom: '2026-07-30' })
+    expect(svParts(p.lock('2026-07').slip).map((x) => x.days)).toEqual([2, 26, 2])
+    // A trainee with 1,200 becomes an employee: 21/23 of 1,200 and 2/23 of 4,000.
+    const trainee = await at('2026-07-30', { kind: 'trainee', salary: 1_200_00, personGroup: '102' }, { kind: 'employee', salary: 4_000_00, personGroup: '101' })
+    expect(figures(trainee)[1]).toEqual([2, 347_83, 347_83, 347_83])
+    // 7.3, 1.495, 9.3, 1.3 and 1.8 percent of 1,095.65: 79.98 + 16.38 + 101.90 + 14.24 + 19.72; of 347.83: 25.39 + 5.20 + 32.35 + 4.52 + 6.26.
+    expect(trainee.sv.employee).toBe(232_22 + 73_72)
+    // 1,500 a month: 130.43 in 2 days are 1,956.45 a month, below 2,000 (§ 20 Abs. 2 SGB IV).
+    expect(svParts(await at('2026-07-30', { salary: 1_500_00 })).map((x) => x.midijob)).toEqual([true, true])
+  })
+  // § 23a Abs. 1 Satz 3 and Abs. 2 SGB IV; circular on the insolvency levy of 3 November 2010, 3.3.3: it follows the part of the job it is paid for.
+  test('one-time pay in the month in which the job becomes a short-term one belongs to the insured period', async () => {
+    const short = { kind: 'shortterm' as const, salary: 2_000_00, personGroup: '110', contributionGroup: '0000', taxMode: 'flat25' as const }
+    const { p } = await changed({ parent: true }, short)
+    const { slip } = p.lock('2026-07', [{ nr: '2000', amount: 2_000_00 }])
+    const of = (branch: string) => slip.sv.lines.filter((l) => l.branch === branch && l.basis).map((l) => [l.part, l.basis, l.arbeitnehmer])
+    // 1,913.04 + 2,000.00 up to 15 July: 9.3 percent and 1.3 percent. The year began in July: 5,812.50 × 15/30 = 2,906.25 leave 993.21 in the health insurance, 8,450 × 15/30 = 4,225 are enough.
+    expect(svParts(slip).map((x) => x.once.total)).toEqual([2_000_00, 0])
+    expect([of('rv'), of('alv'), of('insolvenzgeld').map((x) => x.slice(0, 2))]).toEqual([[[0, 3_913_04, 363_91]], [[0, 3_913_04, 50_87]], [[0, 3_913_04], [1, 1_043_48]]])
+    expect(of('kv')).toEqual([[0, 2_906_25, 212_16]])
+  })
   test('pay beside sick pay: the base is that of a month without the change (§ 23c Abs. 1 SGB IV)', async () => {
     const [split, whole] = await Promise.all([{ insurer: '15027365' }, null].map(async (patch) => {
       const { db } = w

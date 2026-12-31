@@ -32,7 +32,7 @@ export interface LiabilityRow extends Terms {
   source: 'loan' | 'input' | 'chart'
 }
 
-type TermInput = Record<string, Omit<Terms, 'upTo1'>>
+export type TermInput = Record<string, Omit<Terms, 'upTo1'>>
 export const termInput = (db: Db, fy: FiscalYear): TermInput => closingData<TermInput>(db, fy, 'liabilities', {})
 export const saveTermInput = (db: Db, fy: FiscalYear, input: TermInput) => saveClosingData(db, fy, 'liabilities', input)
 

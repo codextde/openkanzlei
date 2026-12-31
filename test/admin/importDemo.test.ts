@@ -9,6 +9,7 @@ import { taken } from '../../src/server/modules/system/importRules.ts'
 import { columnsOf } from '../../src/server/modules/system/importRows.ts'
 import { type ImportResult, readClient } from '../../src/server/modules/system/importRun.ts'
 import { clientTables, type ScopedTable, storedPath } from '../../src/server/modules/system/scope.ts'
+import { noJson, shapes } from '../../src/server/modules/system/shapes/index.ts'
 import { unseal } from '../../src/server/secrets.ts'
 import { world } from '../helpers.ts'
 import { books, exported, numberedFirm, numbers, pages } from './moving.ts'
@@ -108,6 +109,23 @@ test('every value of every row arrives, and every number follows its row', () =>
     }
   }
   expect(Object.fromEntries(apart)).toEqual({})
+})
+
+test('every JSON in the demo stands in a column with a shape', () => {
+  const isJson = (v: string) => {
+    try {
+      return typeof JSON.parse(v) === 'object'
+    } catch {
+      return false
+    }
+  }
+  const found = scoped.flatMap(({ table }) =>
+    columnsOf(old, table)
+      .filter((c) => c.type === 'TEXT' && !(`${table}.${c.name}` in shapes) && !noJson.has(`${table}.${c.name}`))
+      .filter((c) => old.all<{ v: string }>(`SELECT "${c.name}" AS v FROM "${table}" WHERE "${c.name}" GLOB '[[{]*'`).some((r) => isJson(r.v)))
+      .map((c) => `${table}.${c.name}`),
+  )
+  expect(found, 'Neue Spalte mit JSON: bitte in src/server/modules/system/shapes beschreiben').toEqual([])
 })
 
 test('books: totals by account and year, trial balance, locked chain, open items', () => {

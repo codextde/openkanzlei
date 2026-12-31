@@ -1,4 +1,5 @@
 import type { Content, TableCell } from 'pdfmake/interfaces'
+import { csvText } from '../../../core/csv.ts'
 import { formatDate } from '../../../core/dates.ts'
 import { formatCents, round, sum } from '../../../core/money.ts'
 import { age, bucketLabels, type Buckets, overdueDays } from '../../../core/opos/aging.ts'
@@ -96,7 +97,7 @@ export function handover(db: Db, client: Client, ids: number[], asOf: string): H
   })
 }
 
-const csvCell = (v: string | number | null | undefined) => `"${String(v ?? '').replace(/"/g, '""').replace(/^([=+\-@\t])/, "'$1")}"`
+const csvCell = (v: string | number | null | undefined) => csvText(String(v ?? ''))
 
 export function handoverCsv(lines: HandoverLine[], asOf: string): string {
   const header = ['Debitor', 'Name', 'Ansprechpartner', 'Straße', 'PLZ', 'Ort', 'Land', 'E-Mail', 'Telefon', 'USt-IdNr.', 'Verbraucher', 'Rechnung', 'Rechnungsdatum', 'Fällig am', 'Text', 'Rechnungsbetrag', 'Offen', 'Mahnstufe', 'Letzte Mahnung', 'Verzug seit', 'Zinssatz heute in %', `Zinsen bis ${formatDate(asOf)}`]

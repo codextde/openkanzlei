@@ -3,6 +3,7 @@ import { addDays, today } from '../../../core/dates.ts'
 import { isChief, madeHere, writeAudit } from '../../access.ts'
 import { type Db, json } from '../../db.ts'
 import { AppError, client, type Ctx, firm, self, type User, zId } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { type DocumentKind, documentKinds } from '../files/service.ts'
 import { notify, tell } from '../portal/service.ts'
 import { mayRead, readDoc, requireStaff, sightAllSql } from './access.ts'
@@ -43,8 +44,8 @@ export interface Flow extends Omit<FlowRow, 'kinds' | 'typeIds' | 'stages' | 'au
 const flowOf = ({ archived: _, ...r }: FlowRow): Flow => ({ ...r, kinds: json(r.kinds, []), typeIds: json(r.typeIds, []), stages: json(r.stages, []), auto: Boolean(r.auto) })
 /** A flow somebody made at one site is for the clients of that site. */
 export const flowsFor = (db: Db, doc: Pick<Doc, 'clientId' | 'kind' | 'typeId'>): Flow[] =>
-  db.all<FlowRow>(`SELECT f.* FROM documentFlows f LEFT JOIN users u ON u.id = f.createdBy WHERE f.archived = 0 AND (f.clientId = $clientId OR (f.clientId IS NULL AND (u.siteId IS NULL OR u.siteId = (SELECT siteId FROM clients WHERE id = $clientId))))
-    ORDER BY f.clientId IS NULL, f.name`, { clientId: doc.clientId }).map(flowOf)
+  readRows('Freigabeweg', db.all<FlowRow>(`SELECT f.* FROM documentFlows f LEFT JOIN users u ON u.id = f.createdBy WHERE f.archived = 0 AND (f.clientId = $clientId OR (f.clientId IS NULL AND (u.siteId IS NULL OR u.siteId = (SELECT siteId FROM clients WHERE id = $clientId))))
+    ORDER BY f.clientId IS NULL, f.name`, { clientId: doc.clientId }), flowOf)
     .filter((f) => (f.kinds.length === 0 && f.typeIds.length === 0) || f.kinds.includes(doc.kind) || (doc.typeId !== null && f.typeIds.includes(doc.typeId)))
 
 interface StepRow {
@@ -209,7 +210,7 @@ export const flowApi = {
   documentFlows: self({}, (c) => {
     if (c.user.kind !== 'staff') return []
     const names = new Map(c.db.all<{ id: number; name: string }>('SELECT id, name FROM clients').map((m) => [m.id, m.name]))
-    return c.db.all<FlowRow>(`SELECT * FROM documentFlows WHERE archived = 0 AND ${madeHere(c.user, 'createdBy')} ORDER BY name`).map(flowOf).map((f) => ({ ...f, stages: f.stages.map((s) => ({ ...s, who: [...s.groups.map((id) => c.db.value<string>('SELECT name FROM documentGroups WHERE id = ?', [id])), ...s.people.map((id) => c.db.value<string>('SELECT name FROM users WHERE id = ?', [id]))].filter((n) => n !== null) })), clientName: f.clientId ? (names.get(f.clientId) ?? null) : null }))
+    return readRows('Freigabeweg', c.db.all<FlowRow>(`SELECT * FROM documentFlows WHERE archived = 0 AND ${madeHere(c.user, 'createdBy')} ORDER BY name`), flowOf).map((f) => ({ ...f, stages: f.stages.map((s) => ({ ...s, who: [...s.groups.map((id) => c.db.value<string>('SELECT name FROM documentGroups WHERE id = ?', [id])), ...s.people.map((id) => c.db.value<string>('SELECT name FROM users WHERE id = ?', [id]))].filter((n) => n !== null) })), clientName: f.clientId ? (names.get(f.clientId) ?? null) : null }))
   }),
   saveDocumentFlow: firm('kanzlei:write', { id: zId.nullable().default(null), name: z.string().trim().min(2, 'Name fehlt').max(80), clientId: zId.nullable(), kinds: z.array(zKind).max(20), typeIds: z.array(zId).max(50), auto: z.boolean(), stages: z.array(zStage).min(1, 'Bitte mindestens eine Stufe anlegen').max(8) }, (c, { id, ...i }) => {
     if (i.kinds.includes('invoice_in')) throw new AppError('Für Eingangsrechnungen gibt es die Rechnungsfreigabe.', 'kinds')

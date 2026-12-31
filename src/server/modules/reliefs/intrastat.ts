@@ -4,6 +4,7 @@ import { endOfMonth, today } from '../../../core/dates.ts'
 import { coreCsv, type Flow, groupLines, idevCsv, instatXml, type IntrastatLine, lineProblems, regionOf, type Sender, setupProblems } from '../../../core/tax/reliefs/intrastat.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Client, client, zDate, zId } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { requireStaff } from '../portal/service.ts'
 import { type FirmProfile, getSetting } from '../system/settings.ts'
 import { loadReport, saveReport, stamp } from './dutyReports.ts'
@@ -16,7 +17,7 @@ export interface StoredLine extends IntrastatLine {
   doc: string
 }
 const parsed = ({ data, ...row }: { id: number; entryId: number | null; partner: string; doc: string; data: string }): StoredLine => ({ ...(JSON.parse(data) as IntrastatLine), ...row })
-const linesOf = (db: Db, clientId: number, month: string) => db.all<{ id: number; entryId: number | null; partner: string; doc: string; data: string }>('SELECT id, entryId, partner, doc, data FROM intrastatLines WHERE clientId = ? AND month = ? ORDER BY flow, id', [clientId, month]).map(parsed)
+const linesOf = (db: Db, clientId: number, month: string) => readRows('Intrastat-Meldezeile', db.all<{ id: number; entryId: number | null; partner: string; doc: string; data: string }>('SELECT id, entryId, partner, doc, data FROM intrastatLines WHERE clientId = ? AND month = ? ORDER BY flow, id', [clientId, month]), parsed)
 
 interface Movement {
   entryId: number

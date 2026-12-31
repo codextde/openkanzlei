@@ -10,6 +10,7 @@ import { getClient } from '../../src/server/access.ts'
 import { saveClientSetting } from '../../src/server/modules/clients/index.ts'
 import { payrollSettings } from '../../src/server/modules/payroll/settings.ts'
 import { testClient, type World, world } from '../helpers.ts'
+import { pensionFund } from './locked.ts'
 import { type Town, town } from '../public/town.ts'
 
 const IBAN = 'DE89370400440532013000'
@@ -33,7 +34,7 @@ beforeAll(async () => {
   w.db.run("UPDATE clients SET taxNumber = '303/5700/0016', taxOffice = '5303' WHERE id = ?", [t.clientId])
   saveClientSetting(w.db, t.clientId, 'payroll', {
     ...payrollSettings(client), companyNumber: '99000014', since: '2026-01', insurers: { '15027365': { iban: IBAN, debit: false } }, taxAccount: { iban: IBAN, debit: false },
-    publicPay: { yearly: true, care: false, fund: 'vbl-west', fundName: '', fundMember: '410 22 08', fundIban: IBAN, rates: [], flatMonth: 92_03 },
+    publicPay: { yearly: true, care: false, funds: [pensionFund({ member: '410 22 08', iban: IBAN })] },
   })
   ids = []
   for (const o of [{ costs: [{ nr: '111', percent: 60 }, { nr: '211', percent: 40 }] }, { firstName: 'Olaf', lastName: 'Lamm', sex: 'm', iban: second, svNumber: makeSvNumber('15', '1988-04-02', 'L', '02'), taxIdNumber: '43928377114' }]) ids.push((await w.call<{ id: number }>('payroll.createPerson', at({ record: person(o) }))).id)

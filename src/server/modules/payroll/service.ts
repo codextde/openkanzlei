@@ -1,4 +1,5 @@
 import { addDays, formatDate, formatMonth, today } from '../../../core/dates.ts'
+import { casualProblem, isCasual } from '../../../core/payroll/casual.ts'
 import { keyProblem } from '../../../core/payroll/keys.ts'
 import { exitFields, type SickCause } from '../../../core/payroll/kinds.ts'
 import { type AbsenceKind, type EmployeeRecord, paysPremiums, type RecordInput, zRecord } from '../../../core/payroll/record.ts'
@@ -113,8 +114,8 @@ export const nextEmployeeNumber = (db: Db, clientId: number): number => (db.valu
 
 const clean = <T extends object>(input: T): T => Object.fromEntries(Object.entries(input).map(([k, v]) => [k, typeof v === 'string' && v.trim() === '' && k !== 'personGroup' && k !== 'nationality' ? null : v])) as T
 
-/** Recipients of a company pension have no working time. */
-const rested = <T extends Partial<EmployeeRecord>>(input: T): T => (input.kind === 'companyPension' ? { ...input, week: [0, 0, 0, 0, 0, 0, 0] } : input)
+/** Recipients of a company pension have no working time, and who works by the job no weekly pattern. */
+const rested = <T extends Partial<EmployeeRecord>>(input: T): T => (input.kind === 'companyPension' ? { ...input, week: [0, 0, 0, 0, 0, 0, 0] } : input.kind === 'casual' ? { ...input, week: [0, 0, 0, 0, 0, 0, 0], payKind: 'hourly', vacationDays: 0 } : input)
 
 /** Name, e-mail and dates of the current record, for lists and joins. */
 function refresh(db: Db, id: number) {
@@ -129,6 +130,8 @@ function checkSite(db: Db, clientId: number, site: string | null | undefined): v
 function checkKeys(e: EmployeeRecord): void {
   const wrong = keyProblem(e)
   if (wrong) throw new AppError(wrong.text, wrong.field)
+  const casual = casualProblem(e)
+  if (casual) throw new AppError(casual, 'personGroup')
 }
 
 export interface CreateOptions {
@@ -194,7 +197,8 @@ function store(db: Db, clientId: number, id: number, input: Partial<EmployeeReco
     if (before.end && 'start' in patch && next.start > before.end) throw new AppError(`Das Arbeitsverhältnis ist am ${formatDate(before.end)} zu Ende gegangen. Für die Rückkehr bitte einen neuen Mitarbeiter anlegen: Der alte Zeitraum behält so seine Abrechnungen und Meldungen, die Beitragsgrenzen des Jahres zählen zusammen.`, 'start')
     if (next.end && next.end < next.start) throw new AppError('Das Ende liegt vor dem Beginn.', 'end')
     if ('site' in patch) checkSite(db, clientId, next.site)
-    if ('personGroup' in patch || 'contributionGroup' in patch) checkKeys(next)
+    if ('personGroup' in patch || 'contributionGroup' in patch || 'kind' in patch) checkKeys(next)
+    if (isCasual(next) !== isCasual(before) && o.validFrom > before.start) throw new AppError('Einzelne Einsätze und eine laufende Beschäftigung sind getrennte Arbeitsverhältnisse mit eigenen Meldungen. Bitte das alte mit dem Austritt beenden und für das neue einen Mitarbeiter anlegen: Die Beitragsgrenzen des Jahres zählen zusammen.', 'kind')
     checkPlace(db, clientId, next, o.validFrom)
     // The dates of the employment hold for the whole history.
     const first = db.value<string>('SELECT MIN(validFrom) FROM employeeChanges WHERE employeeId = ?', [id])!
@@ -254,7 +258,10 @@ export interface MovementInput {
   text?: string | null
   /** Lump sum of a pension: the day it was paid, when it was not the pay day. */
   paidOn?: string | null
-  source?: 'manual' | 'import' | 'hr' | 'travel'
+  /** First and last day of a job of less than a week (source `job`). */
+  day?: string | null
+  until?: string | null
+  source?: 'manual' | 'import' | 'hr' | 'travel' | 'job'
   /** Unique key of the source per client: "trip:12". The same ref replaces the movement, but never one of another month that is already paid. */
   ref?: string | null
   userId?: number | null

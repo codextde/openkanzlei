@@ -1,6 +1,7 @@
 import type { Db } from '../../db.ts'
 import { json } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import type { PartnerTerms } from '../../../core/closing/capital.ts'
 
 export const shareholderRoles = { owner: 'Inhaber', unlimited: 'Persönlich haftender Gesellschafter', limited: 'Kommanditist', shareholder: 'Gesellschafter' } as const
@@ -39,9 +40,7 @@ export const fullName = (s: Pick<Shareholder, 'name' | 'firstName'>) => [s.first
 
 /** Owners of the client; with a year only those who belonged to it on its last day. */
 export function shareholders(db: Db, clientId: number, on?: string): Shareholder[] {
-  return db
-    .all<Row>('SELECT * FROM shareholders WHERE clientId = $clientId AND ($on IS NULL OR ((since IS NULL OR since <= $on) AND (until IS NULL OR until >= $on))) ORDER BY role = \'limited\', id', { clientId, on })
-    .map((r) => ({ ...r, manager: Boolean(r.manager), privateAccounts: json<string[]>(r.privateAccounts, []) }))
+  return readRows('Gesellschafter', db.all<Row>('SELECT * FROM shareholders WHERE clientId = $clientId AND ($on IS NULL OR ((since IS NULL OR since <= $on) AND (until IS NULL OR until >= $on))) ORDER BY role = \'limited\', id', { clientId, on }), (r) => ({ ...r, manager: Boolean(r.manager), privateAccounts: json<string[]>(r.privateAccounts, []) }))
 }
 
 /** Without a number the next free one. */

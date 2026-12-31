@@ -142,7 +142,7 @@ interface PlanRow {
   endReason: string | null
   documentId: number | null
 }
-const zRates = z.array(z.object({ date: zDate, amount: zCents.positive('Eine Rate hat keinen Betrag.') }))
+export const zRates = z.array(z.object({ date: zDate, amount: zCents.positive('Eine Rate hat keinen Betrag.') }))
 /** Payment plan of a case that nobody has ended, and how it stands. */
 export function planOf(b: Books, reference: string, day: string) {
   const row = b.db.one<PlanRow>('SELECT * FROM publicPlans WHERE clientId = ? AND reference = ? AND endedOn IS NULL ORDER BY id DESC', [b.clientId, reference])

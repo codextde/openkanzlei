@@ -4,6 +4,7 @@ import { calculatePrice, type PriceInput } from '../../../core/costing/overhead.
 import { percentOf, round } from '../../../core/money.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Client, client, zCents, zId } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { type FiscalYear, fiscalYear, fiscalYears } from '../clients/index.ts'
 import { centerList, productionCenters, zPeriod } from './centers.ts'
 import { costLines, costSettings, costView, directKind } from './lines.ts'
@@ -136,7 +137,7 @@ export const unitApi = {
   margins: client('rewe:read', { ...zPeriod }, (c, i) => unitMargins(c.db, c.client, fiscalYear(c.db, c.clientId, i.fiscalYearId), i.from, i.to)),
   projects: client('rewe:read', {}, (c) => projects(c.db, c.client)),
   calculations: client('rewe:read', {}, (c) =>
-    c.db.all<{ id: number }>('SELECT id FROM priceCalculations WHERE clientId = ? ORDER BY name', [c.clientId]).map(({ id }) => {
+    readRows('Kalkulation', c.db.all<{ id: number }>('SELECT id FROM priceCalculations WHERE clientId = ? ORDER BY name', [c.clientId]), ({ id }) => {
       const row = getCalculation(c.db, c.clientId, id)
       const lines = calculatePrice(row.data)
       const amount = (key: string) => lines.find((l) => l.key === key)!.amount

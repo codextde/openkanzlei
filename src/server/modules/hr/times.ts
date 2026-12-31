@@ -4,6 +4,7 @@ import { breakTotal, checkDay, type Finding, type LocalTime, minutesBetween, req
 import { writeAudit } from '../../access.ts'
 import { type Db, json } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { absentOn, type AbsenceEntry, leaveKinds, listAbsences, spanOf, tellEmployee, tellEmployer } from './absences.ts'
 import { isYouth, nowLocal, type Person, person, type Profile, profileOf, requireEmployed } from './people.ts'
 import { hrSettings } from './settings.ts'
@@ -29,7 +30,7 @@ interface ShiftRow {
   createdBy: number | null
 }
 /** A break without an end is still running. */
-type Pause = [from: LocalTime, to: LocalTime | null]
+export type Pause = [from: LocalTime, to: LocalTime | null]
 export interface ShiftEntry extends Omit<ShiftRow, 'breaks' | 'removal' | 'clientId'> {
   breaks: Pause[]
   removal: boolean
@@ -45,13 +46,11 @@ function toShift({ clientId: _, ...row }: ShiftRow): ShiftEntry {
 }
 
 export const listShifts = (db: Db, clientId: number, q: { employeeId?: number; from?: string; to?: string; status?: ShiftRow['status'][] }): ShiftEntry[] =>
-  db
-    .all<ShiftRow>(
+  readRows('Arbeitszeit', db.all<ShiftRow>(
       `SELECT * FROM hrShifts WHERE clientId = $clientId AND ($employeeId IS NULL OR employeeId = $employeeId) AND ($from IS NULL OR day >= $from) AND ($to IS NULL OR day <= $to)
        AND status IN (SELECT value FROM json_each($status)) ORDER BY start, id`,
       { clientId, employeeId: q.employeeId, from: q.from, to: q.to, status: JSON.stringify(q.status ?? ['running', 'valid']) },
-    )
-    .map(toShift)
+    ), toShift)
 function getShift(db: Db, clientId: number, id: number): ShiftEntry {
   const row = db.one<ShiftRow>('SELECT * FROM hrShifts WHERE id = ? AND clientId = ?', [id, clientId])
   if (!row) throw new AppError('Diese Zeit gibt es nicht.', undefined, 404)

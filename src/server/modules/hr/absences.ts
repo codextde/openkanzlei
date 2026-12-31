@@ -8,6 +8,7 @@ import type { AbsenceKind, SickCause } from '../../../core/payroll/kinds.ts'
 import { writeAudit } from '../../access.ts'
 import { type Db, json } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { removeAbsence, setAbsence } from '../payroll/service.ts'
 import { notify, peopleOf } from '../portal/service.ts'
 import { fullName, leaveSections, person, type Person, profileOf, requireEmployed } from './people.ts'
@@ -102,13 +103,11 @@ export interface AbsenceQuery {
   status?: AbsenceRow['status'][]
 }
 export const listAbsences = (db: Db, clientId: number, q: AbsenceQuery = {}): AbsenceEntry[] =>
-  db
-    .all<AbsenceRow>(
+  readRows('Fehlzeit', db.all<AbsenceRow>(
       `SELECT * FROM hrAbsences WHERE clientId = $clientId AND ($employeeId IS NULL OR employeeId = $employeeId) AND ($to IS NULL OR start <= $to) AND ($from IS NULL OR "end" >= $from)
        AND ($status IS NULL OR status IN (SELECT value FROM json_each($status))) ORDER BY start, id`,
       { clientId, employeeId: q.employeeId, from: q.from, to: q.to, status: q.status ? JSON.stringify(q.status) : null },
-    )
-    .map(toEntry)
+    ), toEntry)
 export function getAbsence(db: Db, clientId: number, id: number): AbsenceEntry {
   const row = db.one<AbsenceRow>('SELECT * FROM hrAbsences WHERE id = ? AND clientId = ?', [id, clientId])
   if (!row) throw new AppError('Diesen Eintrag gibt es nicht.', undefined, 404)

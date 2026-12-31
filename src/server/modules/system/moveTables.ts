@@ -232,7 +232,7 @@ const lists: Partial<Record<Area, string>> = {
     payRuns: id month no status payDate approvedAt lockedAt bookedAt paidAt
     payslips: id runId employeeId month payMonth gross tax social net payout cost data replaces
     payRecurring: id employeeId nr quantity rate amount months start end cost text
-    payMovements: id employeeId month nr quantity rate amount cost text paidOn source ref createdAt
+    payMovements: id employeeId month nr quantity rate amount cost text paidOn day until source ref createdAt
     payAbsences: id employeeId kind cause sameRef paidUntil start end days data ref createdAt
     payStatements: id insurer month estimated groups total carried submittedAt ticket createdAt
     payNotices: id employeeId key reason start due data record source review state cancels submittedAt ticket createdAt
@@ -255,7 +255,7 @@ const lists: Partial<Record<Area, string>> = {
     payClaimNotes: employeeId month kind start data
     payLevyClaims: id employeeId month kind start data record state submittedAt ticket cancelledAt cancelTicket kept
     payAnswers: id key kind employeeId reference data papers state createdAt doneAt
-    payShortTime: id kind department companyNumber kugNumber caseNumber agency council start end createdAt
+    payShortTime: id kind department companyNumber kugNumber caseNumber agency council start end conditions createdAt
     payShortTimeClaims: id caseId month state amount corrected list submittedAt ticket paidAt paidAmount
     payDisabilityProofs: employeeId data
     payDisabilityYears: year data submittedAt ticket

@@ -3,6 +3,7 @@ import { addMonths, endOfMonth, today } from '../../../core/dates.ts'
 import type { PlannedService } from '../../../core/practice/fee.ts'
 import type { Db } from '../../db.ts'
 import { AppError, firm, zCents, zId } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { type Billing, billingKinds, type EngagementKind, engagementKinds, monthlyKinds } from './kinds.ts'
 import { procedure } from './procedures.ts'
 import { mustLeadFirm } from './rights.ts'
@@ -36,7 +37,7 @@ export interface OrderType {
   archived: boolean
 }
 const view = (r: Omit<OrderType, 'services' | 'renews' | 'archived'> & { services: string; renews: number; archived: number }): OrderType => ({ ...r, services: JSON.parse(r.services), renews: Boolean(r.renews), archived: Boolean(r.archived) })
-export const orderTypes = (db: Db): OrderType[] => db.all<Parameters<typeof view>[0]>('SELECT * FROM engagementTypes ORDER BY archived, name').map(view)
+export const orderTypes = (db: Db): OrderType[] => readRows('Auftragsart', db.all<Parameters<typeof view>[0]>('SELECT * FROM engagementTypes ORDER BY archived, name'), view)
 export function orderType(db: Db, id: number): OrderType {
   const row = db.one<Parameters<typeof view>[0]>('SELECT * FROM engagementTypes WHERE id = ?', [id])
   if (!row) throw new AppError('Diese Auftragsart gibt es nicht.', 'orderTypeId')

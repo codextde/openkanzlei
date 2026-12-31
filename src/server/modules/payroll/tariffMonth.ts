@@ -5,13 +5,14 @@ import { type MonthAbsence, monthDays } from '../../../core/payroll/month.ts'
 import { type EmployeeRecord, weekHours } from '../../../core/payroll/record.ts'
 import { type Slip, sumLines } from '../../../core/payroll/slip.ts'
 import { type AgreementKey, allowancesOn, fullHours, stepName, type Tariff } from '../../../core/payroll/tariff.ts'
-import { agreement, type FundRates, fundRates, funds, yearlyPercent } from '../../../core/payroll/tariffData.ts'
-import type { TariffMonth } from '../../../core/payroll/tariffLines.ts'
+import { agreement, yearlyPercent } from '../../../core/payroll/tariffData.ts'
+import type { FundPart, TariffMonth } from '../../../core/payroll/tariffLines.ts'
 import { countsForYearly, missingMonths, yearlyBase, yearlyMonths } from '../../../core/payroll/tariffYearly.ts'
 import type { Client } from '../../module.ts'
 import { officialMonth } from './officialMonth.ts'
+import { fundFor, fundTitle, inTime, ratesIn } from './pensionFunds.ts'
 import { type Change, recordAt } from './service.ts'
-import type { PayrollSettings } from './settings.ts'
+import type { PayrollSettings, PensionFund } from './settings.ts'
 
 export interface TariffInput {
   client: Client
@@ -31,16 +32,27 @@ const placed = (e: EmployeeRecord): e is Placed => Boolean(e.tariff)
 const east = new Set(['BB', 'MV', 'SN', 'ST', 'TH'])
 const hours = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 2 })
 
-export type PublicPay = PayrollSettings['publicPay']
-/** Fund of the client with the rates of a month. */
-export function fundOf(s: PublicPay, month: string): { name: string; rates: FundRates; restructuring: number } | null {
-  if (s.fund === 'none') return null
-  if (s.fund !== 'own') {
-    const rates = fundRates(s.fund, month)
-    return rates && { name: funds[s.fund].name, rates, restructuring: 0 }
+/** The pension funds of a month. A change counts from its day; whoever is insured at the end of the month was so from its beginning. */
+function fundParts(i: TariffInput, e: Placed, t: Tariff, last: string, warnings: string[]): FundPart[] {
+  // Insured from the 17th birthday (§ 2 Abs. 1 ATV).
+  if (e.birthDate && addMonths(e.birthDate, 17 * 12) > last) return []
+  const [s, first] = [i.settings.publicPay, `${i.month}-01`]
+  if (!fundFor(s, e.tariff)) return []
+  const list: { from: string; fund: PensionFund }[] = []
+  for (const from of [first, ...i.history.map((c) => c.validFrom).filter((d) => d > first && d <= last)]) {
+    const fund = fundFor(s, recordAt(i.history, from).tariff)
+    if (fund && fund !== list.at(-1)?.fund) list.push({ from: list.length ? from : first, fund })
   }
-  const rate = [...s.rates].sort((a, b) => a.from.localeCompare(b.from)).findLast((r) => r.from <= month)
-  return rate ? { name: s.fundName || 'Zusatzversorgungskasse', rates: { ...rate, flatMonth: s.flatMonth }, restructuring: rate.restructuring } : null
+  const parts = list.flatMap(({ from, fund }, n): FundPart[] => {
+    const name = fundTitle(fund)
+    const until = list[n + 1] ? addDays(list[n + 1]!.from, -1) : e.end && e.end < last ? e.end : last
+    const now = ratesIn(fund, i.month)
+    if (!inTime(fund, from < e.start ? e.start : from, until)) warnings.push(`„${name}“ gilt für diesen Mandanten ${fund.until && fund.until < until ? `nur bis ${formatDate(fund.until)}` : `erst ab ${formatDate(fund.from!)}`}. Bitte beim Mitarbeiter die richtige Zusatzversorgung wählen.`)
+    else if (!now) warnings.push(`Für ${formatMonth(i.month)} fehlen die Sätze der Zusatzversorgungskasse „${name}“. Bitte in den Lohn-Einstellungen unter Tarif eintragen.`)
+    else return [{ key: fund.id, from, ...now, above: e.tariff.extraLevy ? 'levy' : fund.kind !== 'own' && (t.agreement === 'bund' || t.agreement === 'tvl') ? 'voluntary' : null, payee: { name, iban: fund.iban || null, bic: null, reference: fund.member || null, pooled: true } }]
+    return []
+  })
+  return parts.length === list.length ? parts : []
 }
 
 /** What the table and its agreement add to the pay of a month. */
@@ -70,16 +82,11 @@ export function tariffMonth(i: TariffInput): TariffMonth | null {
   const monthly = t.unit === 'month' ? e.salary + allowances.reduce((n, x) => n + x.segments.at(-1)!.salary, 0) : 0
   const s = i.settings.publicPay
   const usual = t.agreement && s.yearly ? yearlyPercent(t.agreement, e.tariff.group, Number(i.month.slice(0, 4)), s.care) : null
-  // Insured from the 17th birthday (§ 2 Abs. 1 ATV).
-  const insured = e.tariff.fund && (!e.birthDate || addMonths(e.birthDate, 17 * 12) <= last)
-  const fund = insured ? fundOf(s, i.month) : null
-  if (insured && s.fund !== 'none' && !fund) warnings.push(`Für ${formatMonth(i.month)} fehlen die Sätze der Zusatzversorgungskasse. Bitte in den Lohn-Einstellungen unter Tarif eintragen.`)
   return {
     label: `${t.name}, Gruppe ${e.tariff.group}, ${stepName(t, e.tariff.step)}${t.unit === 'month' && full && full !== weekHours(e) ? `, ${hours(weekHours(e))} von ${hours(full)} Stunden` : ''}`,
     grade: `${e.tariff.group}, ${stepName(t, e.tariff.step)}`,
     calendar: a !== null, allowances, yearly: a && s.yearly ? yearly(i, e, t, warnings) : null, yearlyUsual: percentOf(monthly, usual ?? 0),
-    fund: fund && { rates: fund.rates, restructuring: fund.restructuring, first: e.mainJob && e.taxClass !== 6,
-      above: e.tariff.extraLevy ? 'levy' : s.fund !== 'own' && (t.agreement === 'bund' || t.agreement === 'tvl') ? 'voluntary' : null, payee: { name: fund.name, iban: s.fundIban || null, bic: null, reference: s.fundMember || null, pooled: true } },
+    funds: fundParts(i, e, t, last, warnings), first: e.mainJob && e.taxClass !== 6,
     vwl: a && full ? round(((a.vwlEast && east.has(state) && i.month <= a.vwlEast.until ? a.vwlEast.amount : a.vwl) * weekHours(e)) / full) : 0,
     warnings,
   }

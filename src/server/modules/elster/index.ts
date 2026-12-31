@@ -5,6 +5,7 @@ import { readable } from '../../../core/elster/readable.ts'
 import { allowed, getClient, visibleClients } from '../../access.ts'
 import { type Db, json } from '../../db.ts'
 import { admin, AppError, client, type Ctx, defineModule, fileResponse, firm, type Level, type RouteCtx, self, zCents, zDate, zId } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { saveClientSetting } from '../clients/index.ts'
 import { requireLink } from '../documents/access.ts'
 import { getDocument, readDocument } from '../files/service.ts'
@@ -58,9 +59,7 @@ function outbox(db: Db, clients: number[], areas: (clientId: number) => string[]
     { type: i.type, from: i.from, status: i.status },
   )
   const seen = new Map<number, string[]>()
-  return rows
-    .filter((r) => (seen.get(r.clientId) ?? seen.set(r.clientId, areas(r.clientId)).get(r.clientId)!).includes(r.area))
-    .map((r) => ({ ...r, summary: json(r.summary, []), hints: json(r.hints, []), corrected: Boolean(r.corrected), sendable: sendable(r.type) }))
+  return readRows('Meldung', rows.filter((r) => (seen.get(r.clientId) ?? seen.set(r.clientId, areas(r.clientId)).get(r.clientId)!).includes(r.area)), (r) => ({ ...r, summary: json(r.summary, []), hints: json(r.hints, []), corrected: Boolean(r.corrected), sendable: sendable(r.type) }))
 }
 const areasOf = (c: Ctx) => (clientId: number) => (['steuern', 'lohn', 'abschluss'] as const).filter((a) => allowed(c.db, c.user, `${a}:read`, clientId))
 
@@ -129,7 +128,7 @@ export default defineModule({
 
     /** Filings of all clients the person looks after. */
     outbox: firm('stammdaten:read', { status: z.enum(['open', 'done']).optional(), type: z.string().max(20).optional(), from: zDate.optional() }, (c, i) => outbox(c.db, visibleClients(c.db, c.user, 'stammdaten:read'), areasOf(c), i)),
-    list: self({ clientId: zId, status: z.enum(['open', 'done']).optional() }, (c, i) => outbox(c.db, [i.clientId], areasOf(c), i)),
+    list: { ...self({ clientId: zId, status: z.enum(['open', 'done']).optional() }, (c, i) => outbox(c.db, [i.clientId], areasOf(c), i)), reads: true },
     get: self(target, (c, i) => {
       const filing = openFiling(c, i.clientId, i.id, 'read')
       const row = c.db.one<{ hints: string; checked: number }>("SELECT hints, EXISTS (SELECT 1 FROM filingLog WHERE filingId = f.id AND action = 'checked') AS checked FROM filings f WHERE id = ?", [i.id])!

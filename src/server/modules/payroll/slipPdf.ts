@@ -5,7 +5,7 @@ import { abroadDaysText, abroadRows, abroadTitle, foreignLawText, progressionTex
 import { countryName } from '../../../core/payroll/abroadKinds.ts'
 import { insurerName } from '../../../core/payroll/params.ts'
 import { churches, employmentKinds, fullName } from '../../../core/payroll/record.ts'
-import { inGross, type PayLine, type Slip, slipTax, taxOf } from '../../../core/payroll/slip.ts'
+import { inGross, type PayLine, type Slip, slipTax, taxedByFeatures, taxOf } from '../../../core/payroll/slip.ts'
 import { inBranch } from '../../../core/payroll/sv.ts'
 import { getClient } from '../../access.ts'
 import type { Db } from '../../db.ts'
@@ -28,7 +28,7 @@ function facts(s: Slip, number: number): [string, string][] {
     ['Personalnummer', String(number)], ['Geburtsdatum', formatDate(p.birthDate)], ['Eintritt', formatDate(p.start)], ['Austritt', p.end && p.end.slice(0, 7) === s.month && formatDate(p.end)],
     [p.kind === 'official' ? 'Besoldungsgruppe' : 'Entgeltgruppe', s.grade],
     ['Zeitraum', `${formatDate(s.days.from)} bis ${formatDate(s.days.to)}`], ['Steuertage / SV-Tage', `${s.days.tax} / ${s.days.sv}`],
-    ['Steuer-ID', p.taxIdNumber], ['Steuerklasse', p.taxMode === 'elstam' ? `${classes[p.taxClass ?? 6]}${p.factor ? ` Faktor ${String(p.factor).replace('.', ',')}` : ''}` : 'Pauschal versteuert'],
+    ['Steuer-ID', p.taxIdNumber], ['Steuerklasse', taxedByFeatures(s) ? `${classes[p.taxClass ?? 6]}${p.factor ? ` Faktor ${String(p.factor).replace('.', ',')}` : ''}` : 'Pauschal versteuert'],
     ['Kinderfreibeträge', p.childAllowance ? String(p.childAllowance).replace('.', ',') : '0,0'], ['Kirchensteuer', p.church ? `${churches[p.church]}${p.spouseChurch ? ` / ${churches[p.spouseChurch]}` : ''}` : 'keine'],
     ['Freibetrag Jahr / Monat', p.allowance ? `${formatCents(p.allowance * 12)} / ${formatCents(p.allowance)}` : ''], ['Hinzurechnung Jahr / Monat', p.addition ? `${formatCents(p.addition * 12)} / ${formatCents(p.addition)}` : ''],
     ['SV-Nummer', p.svNumber], ['Krankenkasse', p.personGroup ? insurerName(s.sv.insurer) : p.kind === 'official' ? 'Versicherungsfrei' : 'Nicht sozialversichert'], ['Beitragsgruppen', p.personGroup ? `${p.contributionGroup.split('').join(' ')} (Personengruppe ${p.personGroup})` : ''],
@@ -72,7 +72,7 @@ function payTable(s: Slip): Content {
 function deductionTable(s: Slip): Content {
   const t = s.tax
   const tax = (name: string, regular: number, once: number): TableCell[] => [name, '', moneyCell(regular), '', moneyCell(once), moneyCell(regular + once)]
-  const elstam = s.person.taxMode === 'elstam'
+  const elstam = taxedByFeatures(s)
   const body: TableCell[][] = [
     [th('Gesetzliche Abzüge'), th('Brutto laufend', true), th('Abzug laufend', true), th('Brutto einmalig', true), th('Abzug einmalig', true), th('Summe', true)],
     ...(elstam
@@ -192,12 +192,13 @@ export function slipContent(client: Client, d: SlipDocument): Content[] {
     },
     { columns: [{ width: '*', stack: [list(rows.slice(0, half))] }, { width: '*', stack: [list(rows.slice(half))] }], columnGap: 14 },
     section('Bezüge'), payTable(s),
-    ...(p.taxMode === 'elstam' || s.sv.employee || s.net !== s.gross ? [section('Steuer und Sozialversicherung')] : [section('Netto')]), deductionTable(s),
+    ...(taxedByFeatures(s) || s.sv.employee || s.net !== s.gross ? [section('Steuer und Sozialversicherung')] : [section('Netto')]), deductionTable(s),
     section('Auszahlung'), restTable(s, d.before, d.corrections, total),
     ...correctionTables(d.corrections),
     ...(flat.length || s.sv.flatTax || s.taxable.free ? [section('Pauschal besteuert und steuerfrei'), { stack: [...flat.map((f) => ({ text: `${flatLaw(f)}: ${formatEuro(f.base)} mit ${number(f.rate)} %, Steuer ${formatEuro(f.wage + f.soli + f.church)} trägt der Arbeitgeber` })), ...(s.sv.flatTax ? [{ text: `§ 40a Abs. 2 EStG: Pauschsteuer ${formatEuro(s.sv.flatTax)} an die Minijob-Zentrale, trägt der Arbeitgeber` }] : []), ...(s.taxable.free ? [{ text: `§ 3 Nr. 21 EStG (Aktivrente): ${formatEuro(s.taxable.free)} steuerfrei` }] : [])] } as Content] : []),
     ...abroadPart(s),
     yearTable(d.year, s.month.slice(0, 4)),
+    ...(p.personGroup === '118' ? [{ text: 'Hinweis: Als unständig Beschäftigte oder Beschäftigter melden Sie Ihrer Krankenkasse selbst, wann Sie diese Art der Arbeit aufnehmen und wann Sie sie aufgeben (§ 199 Abs. 1 SGB V).', margin: [0, 8, 0, 0] } as Content] : []),
     { text: `St: L laufend, S sonstiger Bezug, F steuerfrei, P pauschal. SV: L laufend, E einmalig, F beitragsfrei. Jeder Betrag der Tabelle „Bezüge“ zählt zum Gesamtbrutto.${cost ? ` Ihr Arbeitgeber zahlt zusätzlich ${formatEuro(cost)} Beiträge und Umlagen.` : ''}`, style: 'muted', fontSize: 6.8, margin: [0, 8, 0, 0] },
   ]
 }

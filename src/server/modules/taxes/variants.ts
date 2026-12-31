@@ -12,7 +12,7 @@ import { allGroups, type Data, only, pathOf, splitPath, type Value } from './for
 import { snapshot } from './snapshot.ts'
 import { getReturn, isDone, type ReturnRow } from './store.ts'
 
-interface Change {
+export interface Change {
   path: string
   value: Value
 }

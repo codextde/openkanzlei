@@ -6,12 +6,13 @@ import { dailyRates, units } from '~/core/payroll/wagetypes.ts'
 import { api, type Out } from '../../api.ts'
 import { useCan, useClient, usePeriod } from '../../context.tsx'
 import { Badge, Button, Callout, Card, CostInput, DateInput, Dialog, Empty, Field, Fields, Form, Kbd, MoneyInput, NumberInput, Page, Select, Spacer, Spinner, Table, TextInput, Toolbar } from '../../kit/index.ts'
+import { CasualJobs } from './CasualJobs.tsx'
 import { MovementImport } from './MovementImport.tsx'
 import { nextMonth, plural, useMonth, type WageType, WageTypeInput } from './parts.tsx'
 
 type Grid = Out<'payroll', 'grid'>
 type Movement = Grid['movements'][number]
-const sources = { manual: '', import: 'Import', hr: 'Zeiten', travel: 'Reise' } as const
+const sources = { manual: '', import: 'Import', hr: 'Zeiten', travel: 'Reise', job: 'Einsatz' } as const
 
 export default function GridPage() {
   const client = useClient()
@@ -44,6 +45,7 @@ export default function GridPage() {
             </Toolbar>
           )}
           <Matrix data={data} month={month} columns={columns} disabled={!mayWrite} onRemove={(nr) => setAdded(added.filter((a) => a !== nr))} removable={(nr) => added.includes(nr) && !data.used.includes(nr)} />
+          <CasualJobs month={month} mayWrite={mayWrite} />
           <Card title="Einzelne Posten" flush actions={mayWrite && <Button size="sm" icon={Plus} onClick={() => setDialog({ movement: null })}>Posten mit Text oder Kostenstelle</Button>}>
             <Lines data={data} byNr={byNr} mayWrite={mayWrite} onEdit={(movement) => setDialog({ movement })} />
           </Card>

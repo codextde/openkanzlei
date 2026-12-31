@@ -8,6 +8,7 @@ import { formatEuro } from '../../../core/money.ts'
 import { getClient } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Ctx, fileResponse, type RouteCtx, zCents, zDate, zId } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { reportPdf } from '../../pdf.ts'
 import { keep, small, table } from '../advisory/printKit.ts'
 import { feeSettings } from '../practice/feeData.ts'
@@ -72,7 +73,7 @@ const rowOf = (c: Ctx, id: number, level: 'read' | 'write' = 'write') => partOf<
 export const assessmentApi = {
   assessments: desk('read', { matterId: zId }, (c, i) => {
     const matter = matterOf(c, i.matterId, 'read')
-    return c.db.all<AssessmentRow>('SELECT * FROM legalAssessments WHERE matterId = ? ORDER BY id DESC', [i.matterId]).map((r) => {
+    return readRows('Kostenfestsetzung', c.db.all<AssessmentRow>('SELECT * FROM legalAssessments WHERE matterId = ? ORDER BY id DESC', [i.matterId]), (r) => {
       const a = view(r)
       return { ...a, text: textOf(c.db, matter, a) }
     })

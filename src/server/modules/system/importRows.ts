@@ -1,4 +1,5 @@
 import type { Db } from '../../db.ts'
+import { AppError } from '../../module.ts'
 import { type Around, columns, isPerson, refs, texts } from './importRules.ts'
 
 export type Cell = string | number | null
@@ -9,14 +10,20 @@ export interface Column {
   required: boolean
   /** Table of the foreign key. */
   parent: string | null
+  /** Text the column has by itself. */
+  empty: string | null
 }
+
+/** Refuses an export for what stands in one of its rows; `n` counts them from 0. */
+export const wrongRow = (table: string, row: Row, n: number, why: string): AppError =>
+  new AppError(`Die Tabelle „${table}“ im Auszug stimmt nicht: In der Zeile ${row.id ? `mit der Nummer ${row.id}` : n + 1} ${why}. Es wird nichts eingelesen.`, 'file')
 
 const quoted = (name: string) => `"${name.replace(/"/g, '""')}"`
 export function columnsOf(db: Db, table: string): Column[] {
   const parents = new Map(db.all<{ table: string; from: string }>(`PRAGMA foreign_key_list(${quoted(table)})`).map((k) => [k.from, k.table]))
   return db
-    .all<{ name: string; type: string; notnull: number; pk: number }>(`PRAGMA table_info(${quoted(table)})`)
-    .map((c) => ({ name: c.name, type: /INT/i.test(c.type) ? 'INTEGER' : /REAL|NUM|FLOA|DOUB/i.test(c.type) ? 'REAL' : 'TEXT', required: c.notnull === 1 || (c.pk > 0 && !/INT/i.test(c.type)), parent: parents.get(c.name) ?? null }))
+    .all<{ name: string; type: string; notnull: number; pk: number; dflt_value: string | null }>(`PRAGMA table_info(${quoted(table)})`)
+    .map((c) => ({ name: c.name, type: /INT/i.test(c.type) ? 'INTEGER' : /REAL|NUM|FLOA|DOUB/i.test(c.type) ? 'REAL' : 'TEXT', required: c.notnull === 1 || (c.pk > 0 && !/INT/i.test(c.type)), parent: parents.get(c.name) ?? null, empty: /^'(.*)'$/s.exec(c.dflt_value ?? '')?.[1] ?? null }))
 }
 
 /** The table a column's number belongs to, for `id` its own; "users" for people; null when it is no reference. */

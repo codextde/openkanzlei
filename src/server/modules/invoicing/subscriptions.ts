@@ -4,6 +4,7 @@ import { getClient } from '../../access.ts'
 import { type Db, json } from '../../db.ts'
 import { mailReady } from '../../mail.ts'
 import { AppError, type Client, zDate } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { type DocInput, getDoc, getPartner, saveDraft, totalsOf, zDoc } from './docs.ts'
 import { finalize, mailFor, sendDoc } from './finish.ts'
 
@@ -31,7 +32,7 @@ export const zSubscription = z.object({
 
 const parse = (row: Omit<Subscription, 'template'> & { template: string }): Subscription => ({ ...row, template: json(row.template, {} as DocInput) })
 export const subscriptions = (db: Db, clientId: number): (Subscription & { customer: string; net: number; gross: number })[] =>
-  db.all<never>('SELECT s.*, p.name AS customer FROM subscriptions s JOIN partners p ON p.id = s.partnerId WHERE s.clientId = ? ORDER BY s.active DESC, s.nextDate, s.name', [clientId]).map((row) => {
+  readRows('Wiederkehrende Rechnung', db.all<never>('SELECT s.*, p.name AS customer FROM subscriptions s JOIN partners p ON p.id = s.partnerId WHERE s.clientId = ? ORDER BY s.active DESC, s.nextDate, s.name', [clientId]), (row) => {
     const s = parse(row) as Subscription & { customer: string }
     const { net, gross } = totalsOf({ ...s.template, advances: [], lines: s.template.lines.map((l) => ({ ...l, id: 0, net: 0 })) })
     return { ...s, net, gross }

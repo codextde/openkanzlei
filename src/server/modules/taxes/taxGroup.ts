@@ -5,6 +5,7 @@ import { exemptSteps, type Participation, ownShare } from '../../../core/tax/kst
 import { getClient } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import type { Client } from '../../module.ts'
+import { jsonAt } from '../../rows.ts'
 import type { FiscalYear } from '../clients/index.ts'
 import { bookFigures, businessProfit, fiscalYearsOf, isCorporation, untaxedPart } from './books.ts'
 import { gewstFigures, gewstInput, type KstFigures, kstFigures } from './corporate.ts'
@@ -26,7 +27,7 @@ const parentOf = (db: Db, clientId: number, year: number): number | null => Numb
 
 /** Companies whose income this client taxes. */
 export function membersOf(db: Db, clientId: number, year: number): Client[] {
-  const rows = db.all<{ clientId: number }>("SELECT DISTINCT clientId FROM taxReturns WHERE kind = 'kst' AND year <= ? AND (json_extract(data, '$.control[0].values.parent') = ? OR json_extract(filedData, '$.control[0].values.parent') = ?) ORDER BY clientId", [year, clientId, clientId])
+  const rows = db.all<{ clientId: number }>(`SELECT DISTINCT clientId FROM taxReturns WHERE kind = 'kst' AND year <= ? AND (${jsonAt('data', '$.control[0].values.parent')} = ? OR ${jsonAt('filedData', '$.control[0].values.parent')} = ?) ORDER BY clientId`, [year, clientId, clientId])
   if (!rows.length) return []
   // Two companies that name each other would never end.
   const above = new Set([clientId])

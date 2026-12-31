@@ -9,6 +9,7 @@ import { taxDuties } from '../../../core/tax/legalForms.ts'
 import { el } from '../../../core/xml.ts'
 import { type Db, json } from '../../db.ts'
 import { AppError, type Client, client, zCents, zDate, zId } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { letterPdf, moneyCell, plainTable } from '../../pdf.ts'
 import { fullName, shareholders } from '../closing/service.ts'
 import { approveFiling, fileByHand } from '../elster/sending.ts'
@@ -124,7 +125,7 @@ export const distributionApi = {
       if (years.length) profits.set(y, bookFigures(c.db, c.client, years))
     }
     return {
-      rows: c.db.all<Row>('SELECT * FROM taxDistributions WHERE clientId = ? ORDER BY paidOn DESC, id DESC', [c.clientId]).map((r) => view(c.client, r)),
+      rows: readRows('Ausschüttung', c.db.all<Row>('SELECT * FROM taxDistributions WHERE clientId = ? ORDER BY paidOn DESC, id DESC', [c.clientId]), (r) => view(c.client, r)),
       /** § 27 KStG, year by year. */
       account: [...profits.keys()].map((y) => {
         const { contribution, reader } = kstFigures(c.db, c.client, y)

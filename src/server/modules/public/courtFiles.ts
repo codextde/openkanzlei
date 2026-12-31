@@ -16,7 +16,7 @@ import { lawFor } from './enforcement.ts'
 import { p } from './seizureLetters.ts'
 
 const text = (most = 120) => z.string().trim().max(most).default('')
-const zIdentity = z.object({
+export const zIdentity = z.object({
   person: z.boolean(), firstName: text(), lastName: text(), birthName: text(), birthDate: zDate.nullable().default(null), birthPlace: text(), gender: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]).default(0), trade: text(300),
   street: text(), house: text(20), zip: text(10), city: text(), legalForm: text(10), seat: text(), registerCourt: text(10), registerKind: text(5), registerNr: text(40), guarded: z.boolean().default(false),
 })

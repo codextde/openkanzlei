@@ -4,6 +4,7 @@ import { getClient, visibleClients } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import { json } from '../../db.ts'
 import { AppError, type Client, client, firm, zId, zMonth } from '../../module.ts'
+import { jsonAt } from '../../rows.ts'
 import { clientSetting, fiscalYear, saveClientSetting } from '../clients/index.ts'
 import { requireStaff } from '../portal/service.ts'
 import { bwa } from './service.ts'
@@ -69,7 +70,7 @@ const check = (scheme: BwaScheme) => {
 export const schemesApi = {
   schemes: firm('rewe:read', {}, (c) => {
     const used = new Map<string, number>()
-    for (const { key } of c.db.all<{ key: string | null }>("SELECT json_extract(settings, '$.bwaScheme.key') AS key FROM clients WHERE archived = 0")) if (key) used.set(key, (used.get(key) ?? 0) + 1)
+    for (const { key } of c.db.all<{ key: string | null }>(`SELECT ${jsonAt('settings', '$.bwaScheme.key')} AS key FROM clients WHERE archived = 0`)) if (key) used.set(key, (used.get(key) ?? 0) + 1)
     return allSchemes(c.db).map((s) => ({ ...s, own: s.key.startsWith('own:'), clients: used.get(s.key) ?? 0 }))
   }),
   saveScheme: firm('kanzlei:write', { id: zId.optional(), name: z.string().trim().min(2).max(80), scheme: zScheme }, (c, i) => {

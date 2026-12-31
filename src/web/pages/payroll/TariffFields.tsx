@@ -5,6 +5,7 @@ import { allowancesOn, amountAt, fullHours, newPlace, nextStep, payOn, type Plac
 import { api } from '../../api.ts'
 import { useClient } from '../../context.tsx'
 import { Callout, Card, DateInput, Facts, Field, Fields, MoneyInput, NumberInput, Select, Spinner, Switch } from '../../kit/index.ts'
+import { fundLabel } from './PensionFunds.tsx'
 import type { FormProps } from './recordFields.tsx'
 
 const hours = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 2 })
@@ -66,7 +67,7 @@ export function PlaceFields({ t, r, set, disabled, from, state, away = [] }: For
 export function TariffFields({ r, set, disabled, from, away = [] }: FormProps) {
   const client = useClient()
   const data = useTables()
-  const fund = api.payroll.publicPay.use({ clientId: client.id }).data?.fund
+  const funds = api.payroll.publicPay.use({ clientId: client.id }).data?.funds ?? []
   const place = r.tariff
   if (!place) return null
   if (!data) return <Spinner />
@@ -95,7 +96,8 @@ export function TariffFields({ r, set, disabled, from, away = [] }: FormProps) {
         <PlaceFields t={t} r={r} set={set} disabled={disabled} from={from} state={state} away={away} />
         {(place.guarantee > 0 || last.guarantee) && <Field label="Garantiebetrag" hint="Bei voller Arbeitszeit, bis zur nächsten Stufe"><MoneyInput value={place.guarantee || null} disabled={disabled} onChange={(v) => change({ guarantee: v ?? 0 })} /></Field>}
       </Fields>
-      {fund && <div className="mt-2 max-w-[640px]"><Switch checked={place.fund} disabled={disabled} onChange={(v) => change({ fund: v })} label="Zusatzversorgung" hint="Pflichtversichert bei der Kasse aus den Lohn-Einstellungen" />{place.fund && !t.training && <Switch checked={place.extraLevy} disabled={disabled} onChange={(v) => change({ extraLevy: v })} label="Zusätzliche Umlage seit 2001" hint="9 % über dem Grenzbetrag, wenn sie schon im Dezember 2001 gezahlt wurde (§ 82 Abs. 2 VBLS)" />}</div>}
+      {funds.length > 1 && <div className="mt-4 max-w-[420px]"><Field label="Zusatzversorgung" hint="Ein Wechsel gilt ab dem Tag, zu dem Sie die Änderung speichern"><Select value={place.fund === true ? funds[0]!.id : place.fund || 'none'} disabled={disabled} onChange={(v) => change({ fund: v === 'none' ? false : v })} options={[...funds.map((f) => ({ value: f.id, label: fundLabel(f) })), { value: 'none', label: 'Nicht versichert' }]} /></Field></div>}
+      {funds.length > 0 && <div className="mt-2 max-w-[640px]">{funds.length === 1 && <Switch checked={Boolean(place.fund)} disabled={disabled} onChange={(v) => change({ fund: v })} label="Zusatzversorgung" hint={`Pflichtversichert bei: ${funds[0]!.name}`} />}{place.fund && !t.training && <Switch checked={place.extraLevy} disabled={disabled} onChange={(v) => change({ extraLevy: v })} label="Zusätzliche Umlage seit 2001" hint="9 % über dem Grenzbetrag, wenn sie schon im Dezember 2001 gezahlt wurde (§ 82 Abs. 2 VBLS)" />}</div>}
       <div className="mt-4 pt-3 border-t border-line">
         <Facts columns={2} items={[
           [`Tabellenentgelt je ${unit}`, amount === null ? 'In dieser Zeit noch keine Tabelle' : formatEuro(amount)],

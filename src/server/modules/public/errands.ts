@@ -12,7 +12,7 @@ import { seize, zThing } from './goods.ts'
 import { receive } from './payments.ts'
 import { claimTable, p } from './seizureLetters.ts'
 
-const zReport = z.object({ time: z.string(), place: z.string(), present: z.string(), goods: z.string(), permission: z.string(), km: z.number() })
+export const zReport = z.object({ time: z.string(), place: z.string(), present: z.string(), goods: z.string(), permission: z.string(), km: z.number() })
 interface ErrandRow {
   id: number
   nr: number

@@ -41,16 +41,32 @@ export interface Levy {
   socialUntaxed: Cents
 }
 
-/** `freeRoom`: what is left of § 3 Nr. 56 EStG. `first`: first job; for a second one everything is taxed. */
-/** `extra`: additional levy, taxed together with the usual one. */
-export function splitLevy({ base, rates, freeRoom, first, extra = 0 }: { base: Cents; rates: Pick<FundRates, 'levy' | 'levyOwn' | 'flatMonth'>; freeRoom: Cents; first: boolean; extra?: Cents }): Levy {
-  const levy = percentOf(base, rates.levy) + extra
-  const free = first ? Math.min(levy, Math.max(0, freeRoom)) : 0
-  const flat = first ? Math.min(levy - free, rates.flatMonth) : 0
-  const untaxed = free + flat
-  // § 1 Abs. 1 Satz 3 and 4 SvEV: from the first 100 € 2.5 percent of the pay behind them less 13.30 €, everything above in full.
-  const small = Math.min(untaxed, levyTax.svLimit)
-  const behind = rates.levy ? round((small * 100) / rates.levy) : 0
-  const socialUntaxed = untaxed - small + Math.max(0, Math.min(small, percentOf(behind, levyTax.svShare)) - levyTax.svDeduction)
-  return { levy, own: percentOf(base, rates.levyOwn), free, flat, taxed: levy - untaxed, socialUntaxed, social: socialUntaxed + levy - untaxed }
+export interface LevyPart {
+  base: Cents
+  rates: Pick<FundRates, 'levy' | 'levyOwn' | 'flatMonth'>
+  /** Additional levy, taxed together with the usual one. */
+  extra?: Cents
+}
+/** `freeRoom`: what is left of § 3 Nr. 56 EStG. `first`: first job; for a second one everything is taxed. Several funds of one month share the limits, the earlier one takes them first. */
+export function splitLevies(parts: LevyPart[], { freeRoom, first }: { freeRoom: Cents; first: boolean }): Levy[] {
+  let free = first ? Math.max(0, freeRoom) : 0
+  let flat = first ? Math.max(0, ...parts.map((p) => p.rates.flatMonth)) : 0
+  let small: number = levyTax.svLimit
+  let deduction: number = levyTax.svDeduction
+  return parts.map(({ base, rates, extra = 0 }) => {
+    const levy = percentOf(base, rates.levy) + extra
+    const now = { free: Math.min(levy, free), flat: 0, small: 0 }
+    now.flat = Math.min(levy - now.free, flat, rates.flatMonth)
+    const untaxed = now.free + now.flat
+    // § 1 Abs. 1 Satz 3 and 4 SvEV: from the first 100 € of a month 2.5 percent of the pay behind them less 13.30 €, everything above in full.
+    now.small = Math.min(untaxed, small)
+    const behind = rates.levy ? round((now.small * 100) / rates.levy) : 0
+    const counted = Math.min(now.small, percentOf(behind, levyTax.svShare))
+    const socialUntaxed = untaxed - now.small + Math.max(0, counted - deduction)
+    free -= now.free
+    flat -= now.flat
+    small -= now.small
+    deduction = Math.max(0, deduction - counted)
+    return { levy, own: percentOf(base, rates.levyOwn), free: now.free, flat: now.flat, taxed: levy - untaxed, socialUntaxed, social: socialUntaxed + levy - untaxed }
+  })
 }

@@ -12,7 +12,7 @@ import { placeOf } from '../practice/place.ts'
 import type { Case } from './compute.ts'
 import { effective, paidIn, type PaidSlip } from './effective.ts'
 import { nameOf } from './run.ts'
-import { absences, type Employee, employee, employees, isLocked, recalcFrom } from './service.ts'
+import { absences, type Employee, employee, employees, isLocked, recalcFrom, recordAt } from './service.ts'
 import { payrollSettings } from './settings.ts'
 
 type Slips = Iterable<[month: string, slip: Slip]>
@@ -47,7 +47,7 @@ export function constructionOf(c: Case, e: EmployeeRecord, month: string): Const
   const first = `${month}-01`
   const longUnpaid = absences(c.shared.db, c.shared.client.id, { employeeId: c.employee.id }).some((a) => a.kind === 'unpaid' && a.start <= endOfMonth(first) && a.end >= first && diffDays(a.start, a.end) >= 14)
   const holiday = holidayFunds.includes(settings.fund) && roleOf(e) === 'worker' ? accountOf([...c.known].map(([m, k]) => [m, k.slip]), carries(c.shared.db, c.employee.id), Number(month.slice(0, 4)), { fund: settings.fund, e, month }, month) : null
-  return { settings, longUnpaid, holiday }
+  return { settings, longUnpaid, holiday, retires: recordAt(c.history, endOfMonth(addMonths(first, 1))).partialRetirement?.start ?? null }
 }
 
 export interface HolidayRow {

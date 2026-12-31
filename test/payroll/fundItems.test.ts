@@ -3,6 +3,7 @@ import { afterEach, beforeAll, describe, expect, setSystemTime, test } from 'bun
 import { type ConstructionSettings, newConstruction, noConstruction } from '../../src/core/payroll/constructionRates.ts'
 import { carryOf, type FundAccount } from '../../src/core/payroll/fundAnswers.ts'
 import { fundWants, provisionalNumber } from '../../src/core/payroll/fundRecord.ts'
+import { newPartialRetirement } from '../../src/core/payroll/partialRetirementKinds.ts'
 import type { RecordInput } from '../../src/core/payroll/record.ts'
 import { readAnswers } from '../../src/core/payroll/svAnswers.ts'
 import { checkSvFile } from '../../src/core/payroll/svRecords.ts'
@@ -171,6 +172,27 @@ describe('months (4.2, Anlage 3)', () => {
     expect(month({})).toEqual(['50', '1122.00', 0, 0])
     expect(month({ end: '2027-01-31', endReason: 'training' })).toEqual(['52', '1122.00', 3, 0])
     expect(month({ end: '2027-01-31', endReason: 'employee' })).toEqual(['51', '1122.00', 3, 0])
+  })
+  test('leave paid out before partial retirement is a report of its own beside the month (kind 22)', () => {
+    const f = firm({ birthDate: '1968-05-10', partialRetirement: { ...newPartialRetirement('2027-01-01', '2028-01-01', '2028-12-31', 40), security: 'Bürgschaft', shown: '2027-01-01' } })
+    saveHolidayCarry(w.db, f.client(), f.employeeId, 2027, { lastDays: 6, lastPay: 1_140_00, days: 0, gross: 0, minimum: 0, takenDays: 0, takenPay: 0 })
+    f.lock('2027-01', [{ nr: '1502', quantity: 4 }])
+    const [month, leave] = f.open('2027-02-05')
+    expect([month!.title, record(month!).Meldeart, record(month!).Urlaubstage_Gewaehrt, record(month!).Urlaubsverguetung_Gewaehrt]).toEqual(['Monatsmeldung Januar 2027', '01', 0, '0.00'])
+    // 4 of 6 days: 760.00 × 12.5 ÷ 14.25.
+    expect([leave!.title, leave!.gaps]).toEqual(['Urlaubsabgeltung vor Altersteilzeit Januar 2027', []])
+    expect(record(leave!)).toMatchObject({ Meldeart: '22', Korrekturnummer: 0, Abrechnungsmonat: '01', Beschaeftigungstage: 0, Bruttolohn: '0.00', Stunden_Gezahlt: '0.00', Urlaubstage_Gewaehrt: 4, Urlaubsverguetung_Gewaehrt: '666.67' })
+    const g = f.groups('2027-02-05').find((x) => x.title === 'Monatsmeldungen der Sozialkasse')!
+    expect([g.items.length, checkXmlFile('fund', withApproval(g.text, approval), true)]).toEqual([2, []])
+    f.send('2027-02-05')
+    expect(f.list('2027-02-06')).toEqual([])
+    // Another hourly pay changes the month alone; a corrected account changes the leave alone.
+    f.change({ salary: 21_00 }, '2027-01-01')
+    saveHolidayCarry(w.db, f.client(), f.employeeId, 2027, { lastDays: 6, lastPay: 1_710_00, days: 0, gross: 0, minimum: 0, takenDays: 0, takenPay: 0 })
+    f.lock('2027-02')
+    expect(f.open('2027-03-05').map((i) => [i.title, record(i).Korrekturnummer, record(i).Urlaubsverguetung_Gewaehrt])).toEqual([
+      ['Monatsmeldung Januar 2027, 1. Berichtigung', 1, '0.00'], ['Urlaubsabgeltung vor Altersteilzeit Januar 2027, 1. Berichtigung', 1, '1000.00'], ['Monatsmeldung Februar 2027', 0, '0.00'],
+    ])
   })
   test('clerks have no monthly report', () => {
     const f = firm({ construction: { ...newConstruction(), staff: 'clerk', number: '0000004711002' } })

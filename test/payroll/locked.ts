@@ -6,13 +6,15 @@ import { saveClientSetting } from '../../src/server/modules/clients/index.ts'
 import { reconcile } from '../../src/server/modules/payroll/booking.ts'
 import { approveRun, lockRun, storedRun } from '../../src/server/modules/payroll/run.ts'
 import { addMovement, createEmployee, type MovementInput } from '../../src/server/modules/payroll/service.ts'
-import { type PayrollSettings, payrollSettings } from '../../src/server/modules/payroll/settings.ts'
+import { type PayrollSettings, payrollSettings, type PensionFund } from '../../src/server/modules/payroll/settings.ts'
 import { testClient } from '../helpers.ts'
 
 const accounts = {
   skr03: { car: '8611', other: '8613', food: '8591', free: '8614', cost: '4152', people: '1530', claims: '1748', vat19: '1776', vat7: '1771' },
   skr04: { car: '4947', other: '4948', food: '4941', free: '4949', cost: '6072', people: '1340', claims: '3725', vat19: '3806', vat7: '3801' },
 } as const
+/** A pension fund of the public service, the VBL in the West unless said otherwise. */
+export const pensionFund = (own: Partial<PensionFund> = {}): PensionFund => ({ id: 'k1', kind: 'vbl-west', name: '', member: '', iban: '', from: null, until: null, rates: [], flatMonth: 89_48, ...own })
 type Entered = Pick<MovementInput, 'nr' | 'quantity' | 'amount' | 'rate'>[]
 
 /** One employee with 4,000 a month. `lock` calculates, locks and posts a month: the slip, and what stands on the accounts afterwards (credit is positive). */

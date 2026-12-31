@@ -1,6 +1,7 @@
 import pkg from '../../../../package.json' with { type: 'json' }
 import { addDays, addMonths, endOfMonth, formatMonth, makeDate, today } from '../../../core/dates.ts'
 import { isBankDay } from '../../../core/bank/target.ts'
+import { isCasual } from '../../../core/payroll/casual.ts'
 import { insurerRates } from '../../../core/payroll/params.ts'
 import { type Slip, slipTax } from '../../../core/payroll/slip.ts'
 import { writeAudit } from '../../access.ts'
@@ -64,7 +65,8 @@ export function computeRun(db: Db, client: Client, month: string, correction: bo
   const withMovement = new Set(db.all<{ employeeId: number }>('SELECT DISTINCT employeeId FROM payMovements WHERE clientId = ? AND month = ?', [client.id, month]).map((r) => r.employeeId))
   const results: Result[] = []
   for (const e of employees(db, client.id, { date: last, who: 'active' })) {
-    const employed = e.start <= last && (!e.end || e.end >= `${month}-01`)
+    // Who works by the job has no pay slip without one.
+    const employed = e.start <= last && (!e.end || e.end >= `${month}-01`) && !isCasual(e)
     const marked = all.marks.has(e.id)
     if (!marked && (correction || (!employed && !withMovement.has(e.id)))) continue
     const person = new Case(all, e)
@@ -133,7 +135,9 @@ export function approveRun(db: Db, client: Client, month: string, o: { correctio
   if (problem) throw new AppError(`Bitte zuerst klären: ${nameOf(employee(db, client.id, problem.employeeId))}: ${problem.text}${rest.length ? ` Und ${rest.length} weitere.` : ''}`)
   const [wrong] = firmProblems(client, results, month)
   if (wrong) throw new AppError(wrong)
-  if (results.length === 0) throw new AppError(correction ? 'Es gibt nichts zu korrigieren: Die Daten sind seit der Abrechnung unverändert.' : 'In diesem Monat ist niemand beschäftigt.')
+  // Who works by the job may have none in a month; the next one still follows after it.
+  const waiting = !correction && employees(db, client.id, { date: endOfMonth(`${month}-01`), who: 'active' }).some((e) => isCasual(e) && e.start <= endOfMonth(`${month}-01`) && (!e.end || e.end >= `${month}-01`))
+  if (results.length === 0 && !waiting) throw new AppError(correction ? 'Es gibt nichts zu korrigieren: Die Daten sind seit der Abrechnung unverändert.' : 'In diesem Monat ist niemand beschäftigt.')
   return db.tx(() => {
     db.run("DELETE FROM payRuns WHERE clientId = ? AND month = ? AND status = 'approved'", [client.id, month])
     const no = (db.value<number>('SELECT MAX(no) FROM payRuns WHERE clientId = ? AND month = ?', [client.id, month]) ?? 0) + 1

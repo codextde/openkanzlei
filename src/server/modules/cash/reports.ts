@@ -5,6 +5,7 @@ import { formatEuro } from '../../../core/money.ts'
 import type { Db } from '../../db.ts'
 import { json } from '../../db.ts'
 import { AppError, type Client, corporations, zCents, zDate } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { settingsOf } from '../invoicing/settings.ts'
 import { getChart } from '../ledger/chart.ts'
 import { type Book, cardAccountOf } from './books.ts'
@@ -25,7 +26,7 @@ export interface ReportRow {
 }
 type Stored = Omit<ReportRow, 'cases' | 'payments'> & { cases: string; payments: string }
 export const reportsOf = (db: Db, book: Book, from: string, to: string): ReportRow[] =>
-  db.all<Stored>('SELECT * FROM cashReports WHERE bookId = ? AND date BETWEEN ? AND ? ORDER BY date DESC, id DESC', [book.id, from, to]).map((r) => ({ ...r, cases: json(r.cases, []), payments: json(r.payments, []) }))
+  readRows('Kassenbericht', db.all<Stored>('SELECT * FROM cashReports WHERE bookId = ? AND date BETWEEN ? AND ? ORDER BY date DESC, id DESC', [book.id, from, to]), (r) => ({ ...r, cases: json(r.cases, []), payments: json(r.payments, []) }))
 
 /** Gaps in the numbers of each till since the book began. */
 export function gapsOf(db: Db, book: Book): { register: string; missing: string[] }[] {

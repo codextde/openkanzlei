@@ -3,6 +3,7 @@
  * Contribution by hand: pay up to the ceiling of the pension insurance (8,850.00 in 2027) times 9.3 %, twice (§ 168 Abs. 1 Nr. 1, § 172a SGB VI). Digits of the numbers are made up.
  */
 import { beforeAll, expect, test } from 'bun:test'
+import { newPartialRetirement } from '../../src/core/payroll/partialRetirementKinds.ts'
 import type { EmployeeRecord, RecordInput } from '../../src/core/payroll/record.ts'
 import type { DataRecord, FieldValues } from '../../src/core/payroll/recordFormat.ts'
 import { latin1Bytes } from '../../src/core/payroll/recordFormat.ts'
@@ -13,7 +14,7 @@ import { addFiscalYear, saveClientSetting } from '../../src/server/modules/clien
 import { answerViews, importAnswers } from '../../src/server/modules/payroll/answers.ts'
 import { listNotices, sendAgain, submitNotice } from '../../src/server/modules/payroll/notices.ts'
 import { approveRun, lockRun } from '../../src/server/modules/payroll/run.ts'
-import { changeEmployee, createEmployee } from '../../src/server/modules/payroll/service.ts'
+import { changeEmployee, createEmployee, setAbsence } from '../../src/server/modules/payroll/service.ts'
 import { svGroups, type SvItem, svItems } from '../../src/server/modules/payroll/svFiles.ts'
 import { type World, world } from '../helpers.ts'
 import { answerFile } from './answerFiles.ts'
@@ -76,6 +77,60 @@ test('pay above the ceiling is named in full, the contribution ends there; a par
   expect([v(january).svtg, v(january).pb]).toEqual([21, 1_152_28])
   // 8,850.00 x 9.3 % = 823.05, twice.
   expect(sums(february)).toEqual(['202702', 30, 10_000_00, 0, 0, 1_646_10])
+})
+
+/** 5,336.00 a month, as in the example of the ABV for short-time work (ABV-Information „Meldungen für Kurzarbeiter“, 1.2). */
+test('short-time work: 80 % of the lost pay counts on top, the employer alone bears it (§ 163 Abs. 6, § 168 Abs. 1 Nr. 1a, § 172a SGB VI)', () => {
+  const p = office({ salary: 5_336_00, pensionFund: 992_50 })
+  // February 2027 has 20 days of 8 hours: 48 of 160 hours are lost.
+  const { slip, line } = p.lock('2027-02', [{ nr: '6000', quantity: 48 }])
+  // 5,336.00 x 112 / 160 = 3,735.20, lost 1,600.80, 80 % of it 1,280.64.
+  // 3,735.20 x 9.3 % = 347.37 for each side, 1,280.64 x 18.6 % = 238.20 for the employer.
+  expect([slip.sv.regular, line('9030')!.amount]).toEqual([3_735_20, 347_37 + 238_20])
+  const [february] = p.pay('2027-03-01T10:00:00')
+  expect([sums(february), v(february).lgaf, february!.gaps]).toEqual([['202702', 30, 3_735_20 + 1_280_64, 0, 0, 2 * 347_37 + 238_20], 0, []])
+  // A whole month without work: nothing but assumed pay, 5,336.00 x 80 % x 18.6 % = 794.00.
+  p.lock('2027-03', [{ nr: '6000', quantity: 184 }])
+  const march = p.pay('2027-04-01T10:00:00').find((i) => i.about.month === '2027-03')
+  expect([sums(march), v(march).lgaf]).toEqual([['202703', 30, 4_268_80, 0, 0, 794_00], 1])
+  p.send('2027-04-01T10:00:00')
+  expect(p.pay('2027-04-02T10:00:00')).toEqual([])
+})
+test('the assumed pay ends at the ceiling and leaves less room for one-time pay (§ 23a Abs. 3 SGB IV)', () => {
+  const p = office({ salary: 9_600_00, pensionFund: 1_646_10 })
+  const { line } = p.lock('2027-02', [{ nr: '6000', quantity: 80 }, { nr: '2000', amount: 10_000_00 }])
+  // Half of the pay, 4,800.00; 80 % of what is lost below the ceiling of 8,850.00: 3,240.00. That leaves 810.00 for the bonus.
+  const [february] = p.pay('2027-03-01T10:00:00')
+  expect(sums(february)).toEqual(['202702', 30, 8_040_00, 10_000_00, 810_00, 2 * 521_73 + 602_64]) // 5,610.00 x 9.3 %, 3,240.00 x 18.6 %
+  expect(line('9030')!.amount).toBe(521_73 + 602_64)
+  // In March the ceiling of two months is 17,700.00, and 8,850.00 of it are used up: 9,600.00 fill the rest.
+  const { slip } = p.lock('2027-03', [{ nr: '2000', amount: 5_000_00 }])
+  // The unemployment insurance takes no assumed pay: 4,800.00 and the bonus of 810.00 leave 3,240.00 there.
+  expect([slip.sv.once.rvAlv, slip.sv.once.alv]).toEqual([0, 3_240_00])
+  expect(sums(p.pay('2027-04-01T10:00:00').find((i) => i.about.month === '2027-03'))).toEqual(['202703', 30, 9_600_00, 5_000_00, 0, 1_646_10])
+})
+test('partial retirement: the difference of § 163 Abs. 5 SGB VI counts on top, paid by the employer', () => {
+  const agreement = { ...newPartialRetirement('2027-01-01', '2028-01-01', '2028-12-31', 40), security: 'Bürgschaft', shown: '2027-01-01', sickPension: true }
+  const p = office({ birthDate: '1970-06-07', svNumber: null, start: '2020-01-01', salary: 6_000_00, pensionFund: 1_116_00, partialRetirement: agreement })
+  const { slip, line } = p.lock('2027-01')
+  // 3,000.00 and 80 % of it: 2,400.00. 3,000.00 x 9.3 % = 279.00 for each side, 2,400.00 x 18.6 % = 446.40.
+  expect([line('9030')!.amount, slip.partialRetirement!.extraBase, slip.sv.lines.some((l) => l.branch === 'rv')]).toEqual([279_00 + 446_40, 0, false])
+  const [january] = p.pay('2027-02-01T10:00:00')
+  expect([sums(january), v(january).lgaf, january!.gaps]).toEqual([['202701', 30, 5_400_00, 0, 0, 558_00 + 446_40], 0, []])
+})
+test('a month with Krankengeld in partial retirement has assumed pay without a single day (ABV-Rundschreiben, 4.3.2.6)', () => {
+  const agreement = { ...newPartialRetirement('2027-01-01', '2028-01-01', '2028-12-31', 40), security: 'Bürgschaft', shown: '2027-01-01', sickPension: true }
+  const p = office({ birthDate: '1970-06-07', svNumber: null, start: '2020-01-01', salary: 6_000_00, pensionFund: 1_116_00, partialRetirement: agreement })
+  // Six weeks of pay end on 14 February: March has nothing but Krankengeld.
+  setAbsence(w.db, p.client().id, { employeeId: p.employeeId, kind: 'sick', start: '2027-01-04', end: '2027-04-30' })
+  for (const month of ['2027-01', '2027-02']) p.lock(month)
+  const { line } = p.lock('2027-03')
+  expect(line('9030')!.amount).toBe(446_40)
+  const [, february, march] = p.pay('2027-04-01T10:00:00')
+  // Half of February: 1,500.00 paid, 80 % of it on top, and 2,400.00 x 14 / 30 for the Krankengeld.
+  expect(sums(february)).toEqual(['202702', 14, 1_500_00 + 1_200_00 + 1_120_00, 0, 0, 2 * 139_50 + 431_52])
+  expect([sums(march), v(march).lgaf, march!.gaps]).toEqual([['202703', 0, 2_400_00, 0, 0, 446_40], 1, []])
+  for (const g of svGroups(w.db, p.client(), p.pay('2027-04-01T10:00:00'), '2027-04-01T10:00:00')) expect(g.findings.filter((f) => f.code !== 'VOSZv44')).toEqual([])
 })
 
 test('what is out is not open; a changed month goes out as a whole once more', () => {

@@ -13,9 +13,9 @@ import { charge, fileLetter, forAct, requireCase, requireLaw, ruleOf } from './e
 import { items } from './items.ts'
 import { personId, zPerson } from './orders.ts'
 
-const zClaim = z.object({ text: z.string().trim().min(3, 'Wofür ist die Forderung?').max(200), due: zDate.nullable().default(null), amount: zCents.positive('Eine Forderung hat keinen Betrag.') })
+export const zClaim = z.object({ text: z.string().trim().min(3, 'Wofür ist die Forderung?').max(200), due: zDate.nullable().default(null), amount: zCents.positive('Eine Forderung hat keinen Betrag.') })
 /** An officer needs no address, everybody else does. */
-const zTarget = z.object({ name: z.string().trim().min(2, 'Bitte nennen Sie, an wen das Schreiben geht.').max(120), street: z.string().trim().max(100).default(''), zip: z.string().trim().max(10).default(''), city: z.string().trim().max(80).default('') })
+export const zTarget = z.object({ name: z.string().trim().min(2, 'Bitte nennen Sie, an wen das Schreiben geht.').max(120), street: z.string().trim().max(100).default(''), zip: z.string().trim().max(10).default(''), city: z.string().trim().max(80).default('') })
 export const arrestKinds = { bank: 'Guthaben bei einer Bank', wage: 'Arbeitseinkommen', other: 'Eine andere Forderung', goods: 'Bewegliche Sachen', land: 'Grundstück' } as const
 export type ArrestKind = keyof typeof arrestKinds
 export interface Arrest {

@@ -63,7 +63,7 @@ export interface Payee {
   iban: string
   bic: string
 }
-interface Payees {
+export interface Payees {
   office: Payee
   /** For trade tax without a town. */
   city: Payee

@@ -4,6 +4,7 @@ import { ossCountries } from '../../../core/vat/oss.ts'
 import { getClient } from '../../access.ts'
 import { type Db, json } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { notify } from '../portal/service.ts'
 import { getSetting, setSetting } from '../system/settings.ts'
 import { type CheckRhythm, vatSettings } from './service.ts'
@@ -51,10 +52,8 @@ export function customerNumbers(db: Db, client: Client): { rows: Known[]; german
       .map((r) => [r.account, r.date]),
   )
   const checks = new Map(
-    db
-      // The confirmation of the BZSt counts more than a later look at VIES.
-      .all<Omit<VatIdCheck, 'matches'> & { matches: string }>(`SELECT id, vatId, service, at, result, code, message, requestId, name, city, matches, ${validity} FROM vatIdChecks WHERE clientId = ? ORDER BY service DESC, id`, [client.id])
-      .map((r) => [r.vatId, { ...r, matches: json<Record<string, string>>(r.matches, {}) }]),
+    // The confirmation of the BZSt counts more than a later look at VIES.
+    readRows('Prüfung einer USt-IdNr.', db.all<Omit<VatIdCheck, 'matches'> & { matches: string }>(`SELECT id, vatId, service, at, result, code, message, requestId, name, city, matches, ${validity} FROM vatIdChecks WHERE clientId = ? ORDER BY service DESC, id`, [client.id]), (r) => [r.vatId, { ...r, matches: json<Record<string, string>>(r.matches, {}) }]),
   )
   const queue = new Map(db.all<{ vatId: string; nextAt: string | null; error: string | null }>('SELECT vatId, nextAt, error FROM vatIdQueue WHERE clientId = ?', [client.id]).map((q) => [q.vatId, q]))
   const rows = new Map<string, Known>()

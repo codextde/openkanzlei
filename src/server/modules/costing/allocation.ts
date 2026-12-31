@@ -4,6 +4,7 @@ import { addMonths, endOfMonth, formatMonth } from '../../../core/dates.ts'
 import { sum } from '../../../core/money.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Client, client, zCents, zId, zMonth } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { type FiscalYear, fiscalYearAt } from '../clients/index.ts'
 import { centerList, requireCenter, productionCenters } from './centers.ts'
 import { costLines, costView, directKind } from './lines.ts'
@@ -29,7 +30,7 @@ interface Allocation {
 }
 
 const parseKey = (row: Omit<CostKey, 'shares'> & { shares: string }): CostKey => ({ ...row, shares: JSON.parse(row.shares) as Record<string, number> })
-export const costKeyList = (db: Db, clientId: number): CostKey[] => db.all<Omit<CostKey, 'shares'> & { shares: string }>('SELECT id, name, kind, unit, shares FROM costKeys WHERE clientId = ? ORDER BY name', [clientId]).map(parseKey)
+export const costKeyList = (db: Db, clientId: number): CostKey[] => readRows('Umlageschlüssel', db.all<Omit<CostKey, 'shares'> & { shares: string }>('SELECT id, name, kind, unit, shares FROM costKeys WHERE clientId = ? ORDER BY name', [clientId]), parseKey)
 export function getKey(db: Db, clientId: number, id: number): CostKey {
   const row = db.one<Omit<CostKey, 'shares'> & { shares: string }>('SELECT id, name, kind, unit, shares FROM costKeys WHERE id = ? AND clientId = ?', [id, clientId])
   if (!row) throw new AppError('Diesen Schlüssel gibt es nicht.', 'keyId')

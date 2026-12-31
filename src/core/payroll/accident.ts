@@ -3,7 +3,7 @@ import type { Cents } from '../money.ts'
 import type { MonthAbsence } from './month.ts'
 import type { EmployeeRecord } from './record.ts'
 import { type PayLine, type Slip, svParts } from './slip.ts'
-import { isSfn, type WageType } from './wagetypes.ts'
+import { isSfn, isShortTime, type WageType } from './wagetypes.ts'
 
 /** Accident insurance: pay and hours of a person, and the Gefahrtarifstelle they belong to. */
 
@@ -35,7 +35,7 @@ export function accidentSlips(job: Pick<AccidentJob, 'record' | 'slips'>, year: 
 /** Part of the paid time that was not a release from work for good: nobody can have an accident at work then. */
 const atWork = (s: Slip): number => 1 - (s.days.releasedPart ?? 0)
 
-/** Hours really worked, without holidays taken and sick days. */
+/** Hours really worked, without holidays taken, sick days and the lost ones of short-time work. */
 export function workedHours(s: Slip): number {
   if ((s.timeCredit && s.timeCredit.used > s.timeCredit.saved) || s.partialRetirement?.phase === 'leave') return 0
   const entered = s.lines.filter((l) => l.unit === 'hour' && l.percent === 100 && l.kind === 'earning' && l.quantity && !/^108/.test(l.nr)).reduce((n, l) => n + l.quantity!, 0)
@@ -43,7 +43,9 @@ export function workedHours(s: Slip): number {
   const hourly = s.lines.some((l) => /^(1010|105\d|106\d)$/.test(l.nr) && l.quantity)
   if (hourly) return entered * here
   const perDay = s.days.paidWorkdays ? s.days.paidHours / s.days.paidWorkdays : 0
-  return (Math.max(0, s.days.paidHours - (s.days.vacation + s.days.sick + (s.days.released ?? 0)) * perDay) + entered) * here
+  // Those of an illness are out with its days: 6002, and what the program counted in a transfer company.
+  const lost = s.lines.reduce((n, l) => (isShortTime(l.nr) && l.nr !== '6002' ? n + (l.quantity ?? 0) - (l.shortTime?.sickLost ?? 0) : n), 0)
+  return (Math.max(0, s.days.paidHours - (s.days.vacation + s.days.sick + (s.days.released ?? 0)) * perDay - lost) + entered) * here
 }
 
 /** A carrier of the accident insurance with the number the firm has there, and the time both are valid. */

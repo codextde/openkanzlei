@@ -6,6 +6,7 @@ import { type Answers, asked, buildDocument, changesBetween, type Facts, missing
 import { isChief, levelsAt, loadUser, writeAudit } from '../../access.ts'
 import { type Db, json } from '../../db.ts'
 import { AppError, areas, client, type Client, fileResponse, legalForms, type Permissions, type RouteCtx, zDate } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { plainTable, reportPdf } from '../../pdf.ts'
 import { fiscalYears } from '../clients/index.ts'
 import { getDocument, readDocument, saveDocument } from '../files/service.ts'
@@ -129,7 +130,7 @@ export const procedureApi = {
     const sections = buildDocument(facts, answers)
     return {
       answers, sections, questions: asked(facts, answers).map(({ when: _, ...q }) => q), missing: missing(facts, answers), changes: last ? changesBetween(sectionsOf(last), sections) : [],
-      versions: list.filter((v) => v.status === 'final').map((v) => ({ version: v.version, validFrom: v.validFrom!, by: v.by, finalAt: v.finalAt!, changes: json<string[]>(v.changes, []) })),
+      versions: readRows('Verfahrensdokumentation', list.filter((v) => v.status === 'final'), (v) => ({ version: v.version, validFrom: v.validFrom!, by: v.by, finalAt: v.finalAt!, changes: json<string[]>(v.changes, []) })),
     }
   }),
   saveProcedure: client('stammdaten:write', { answers: z.record(z.string().max(30), z.string().max(3000)) }, (c, i) => {

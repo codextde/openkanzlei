@@ -19,7 +19,7 @@ export function remedyText(b: Books): string {
   return text.replaceAll('{{gemeinde}}', named(b.config.office || b.client.name, 'die')).replaceAll('{{anschrift}}', place || 'Anschrift siehe oben')
 }
 
-const zLine = z.object({
+export const zLine = z.object({
   levy: z.string(), label: z.string(), detail: z.string(), before: zCents, amount: zCents, dues: z.array(z.object({ date: zDate, amount: zCents })), law: z.string().nullable(), vat: z.enum(Object.keys(salesVat) as [SalesVat]).nullish(),
 })
 type Line = z.output<typeof zLine>

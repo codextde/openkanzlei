@@ -1,7 +1,8 @@
 import { addDays, daysInMonth, endOfMonth, formatDate, type IsoDate, weekday } from '../dates.ts'
 import { type Cents, formatCents, formatEuro, round } from '../money.ts'
 import { bikeLines, carLines, mealLines, withMealVat } from './benefits.ts'
-import { type ConstructionInput, fundLines, type FundMonth, holidayLines, winterLines } from './construction.ts'
+import { spanText } from './casual.ts'
+import { type ConstructionInput, fundLines, type FundMonth, holidayLines, settledLines, winterLines } from './construction.ts'
 import { kug } from './kug.ts'
 import { BENEFIT, dailySubsidy, type Subsidy } from './maternity.ts'
 import type { MonthDays } from './month.ts'
@@ -19,7 +20,8 @@ import { isConversion, line, type Payee, type PayLine, type PayPeriod, sumLines,
 import { monthWeeks } from './tariffData.ts'
 import { allowanceLines, tariffLines, type TariffMonth } from './tariffLines.ts'
 import { creditLines } from './timeCredit.ts'
-import { baseWageType, counted, isSfn, standardWageType, type WageType } from './wagetypes.ts'
+import type { TransferMonth } from './transfer.ts'
+import { baseWageType, counted, isSfn, isShortTime, standardWageType, type WageType } from './wagetypes.ts'
 
 export interface Entry {
   nr: string
@@ -29,6 +31,9 @@ export interface Entry {
   cost: string | null
   text: string | null
   irregular?: boolean
+  /** First and last day of a job of less than a week. */
+  day?: IsoDate | null
+  until?: IsoDate | null
 }
 export interface Plan {
   id: number
@@ -48,6 +53,7 @@ export interface Plan {
   bic: string | null
   /** Paid in one sum for all people. */
   pooled?: boolean
+  fund?: Payee['fund']
 }
 export interface LineInput {
   month: string
@@ -72,6 +78,8 @@ export interface LineInput {
   sickTopUp?: SickTopUp | null
   /** The pensions of other months, for payments that are for several months. */
   pensionAt?: PensionAt
+  /** Hours in a transfer company; the lost ones are an entry. */
+  transfer?: Pick<TransferMonth, 'held' | 'sick'> | null
 }
 
 const numberText = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 2 })
@@ -119,10 +127,11 @@ function salaryLine(i: LineInput, w: WageType, lostHours: number, leaveHours = 0
   }
   const uncut = amount
   for (const [hours, why] of [[lostHours, 'Kurzarbeit: Es fallen aus'], [leaveHours, 'Urlaub, bezahlt mit der Urlaubsvergütung:']] as const) {
-    if (!hours || !days.hours) continue
-    const cut = Math.min(amount, round((uncut * Math.min(hours, days.hours)) / days.hours))
+    // What is left of the pay is for the paid hours: days with Krankengeld are out of it already.
+    if (!hours || !days.paidHours) continue
+    const cut = Math.min(amount, round((uncut * Math.min(hours, days.paidHours)) / days.paidHours))
     amount -= cut
-    how.push(`${why} ${numberText(hours)} von ${numberText(days.hours)} Stunden, ${formatEuro(-cut)}`)
+    how.push(`${why} ${numberText(hours)} von ${numberText(days.paidHours)} Stunden, ${formatEuro(-cut)}`)
   }
   return amount ? line(w, amount, how) : null
 }
@@ -140,7 +149,8 @@ function hourlyLine(i: LineInput, e: EmployeeRecord, w: WageType, lostHours: num
 function entryLines(i: LineInput, m: Entry): PayLine[] {
   const w = i.wageType(m.nr)
   if (!w) return []
-  const extra: Partial<PayLine> = { cost: m.cost, text: m.text, ...(m.irregular ? { irregular: true } : {}) }
+  const period = m.day ? { from: m.day, to: m.until ?? m.day } : null
+  const extra: Partial<PayLine> = { cost: m.cost, text: period ? [spanText(period), m.text].filter(Boolean).join(', ') : m.text, ...(m.irregular ? { irregular: true } : {}), ...(period ? { period } : {}) }
   const rate = m.rate ?? w.rate ?? (w.unit === 'hour' ? hourlyRate(i.employee) : null)
   const quantity = m.quantity
   if (/^(5110|606[01])$/.test(m.nr)) return [line({ ...w, kind: 'earning' }, -Math.abs(m.amount ?? 0), [], extra)]
@@ -178,7 +188,7 @@ function planLines(i: LineInput, bonus: Cents, warnings: string[]): PayLine[] {
   const push = (nr: string, amount: Cents, payee: Payee, how: string[], change: Partial<PayLine> = {}) => void (amount > 0 && result.push(line(standardWageType(nr), amount, how, { payee, text: payee.name || null, ...(payee.pooled ? { name: nr === '5130' ? 'Zusatzversorgung, Beitrag Arbeitgeber' : 'Zusatzversorgung, Beitrag Mitarbeiter' } : {}), ...change })))
   const order = (plan: Plan) => (plan.kind === 'old' ? 0 : plan.employer > 0 ? 1 : 2)
   for (const plan of [...i.plans].sort((a, b) => order(a) - order(b))) {
-    const payee: Payee = { name: plan.provider, iban: plan.iban, bic: plan.bic, reference: plan.contract, ...(plan.pooled ? { pooled: true } : {}) }
+    const payee: Payee = { name: plan.provider, iban: plan.iban, bic: plan.bic, reference: plan.contract, ...(plan.pooled ? { pooled: true } : {}), ...(plan.fund ? { fund: plan.fund } : {}) }
     // A Direktzusage stays in the firm: nobody is paid.
     const to: Partial<PayLine> = plan.kind === 'promise' || plan.unpaid ? { payee: undefined } : {}
     if (plan.kind === 'vwl') {
@@ -267,7 +277,7 @@ export interface BuiltLines {
 }
 
 /** Kurzarbeitergeld from the lines a month would have without lost hours, and the ones it has (§ 106 SGB III). */
-function shortTimePay(i: LineInput, without: PayLine[], lines: PayLine[], entered: boolean) {
+function shortTimePay(i: LineInput, without: PayLine[], lines: PayLine[], entered: boolean, held: number) {
   const { employee: e, days } = i
   const regular = (list: PayLine[], overtime: boolean) =>
     sumLines(list, (l) => l.nr !== '1545' && (l.kind === 'earning' || l.kind === 'benefit') && l.sv === 'laufend' && (overtime || !/^11[012]0$/.test(l.nr))) - sumLines(list, (l) => isConversion(l) && l.sv === 'frei' && !l.fromOnce)
@@ -279,14 +289,18 @@ function shortTimePay(i: LineInput, without: PayLine[], lines: PayLine[], entere
   // Overtime counts for the pay that was earned, not for the pay without short-time work.
   const entry = (nr: string) => i.entries.reduce((n, m) => (m.nr === nr ? n + (m.amount ?? 0) : n), 0)
   const [side, more] = [entry('6003'), entry('6005')]
-  const [target, actual] = [regular(without, false) + other + more, regular(lines, true) + other + side]
+  const target = regular(without, false) + other + more
+  const earned = regular(lines, true) + other + side
+  // A public holiday paid at the level of the benefit counts with its whole pay on both sides (Hinweise Kug 11.4).
+  const actual = earned + held * (target - earned)
   const taxClass = e.taxClass ?? 6
   const asked = i.entries.find((m) => m.nr === '6004')?.quantity
   const child = asked ? asked === 67 : e.childAllowance >= 0.5
-  const result = kug(target, actual, Number(i.month.slice(0, 4)), taxClass, child, e.factor)
+  const result = kug(target, round(actual), Number(i.month.slice(0, 4)), taxClass, child, e.factor)
   if (side) result.how.push(`Im Ist-Entgelt ${formatEuro(side)} aus einer Beschäftigung, die während der Kurzarbeit begonnen hat (§ 106 Abs. 3 SGB III)`)
   if (more) result.how.push(`Im Soll-Entgelt ${formatEuro(more)} Zulagen für die ausgefallenen Stunden (§ 106 Abs. 1 SGB III)`)
-  return { ...result, figures: { target, actual, high: result.high, low: result.low, rate: child ? 1 as const : 2 as const, taxClass, factor: e.factor } }
+  const holiday = held ? kug(target, earned, Number(i.month.slice(0, 4)), taxClass, child, e.factor).amount - result.amount : 0
+  return { ...result, holiday, figures: { target, actual: round(actual), high: result.high, low: result.low, rate: child ? 1 as const : 2 as const, taxClass, factor: e.factor } }
 }
 
 /** Takes what is above the limit out of the top-up to the Kurzarbeitergeld, as pay with contributions. */
@@ -308,17 +322,22 @@ export function buildLines(i: LineInput): BuiltLines {
   const { employee: e, days } = i
   const warnings: string[] = []
   const problems: string[] = []
-  const isShortTime = (m: Entry) => /^600[012]$/.test(m.nr)
-  const shortTime = i.entries.find((m) => isShortTime(m) && m.nr !== '6002') ?? i.entries.find(isShortTime)
+  const short = i.entries.filter((m) => isShortTime(m.nr))
+  const shortTime = short.find((m) => m.nr !== '6002') ?? short[0]
   const training = shortTime ? null : qualificationMonth(e, i.month, days, i.entries)
   if (shortTime && e.qualification && e.qualification.start <= endOfMonth(`${i.month}-01`) && e.qualification.end >= `${i.month}-01`) problems.push('Kurzarbeitergeld und Qualifizierungsgeld gibt es nicht im selben Monat. Bitte eines von beiden herausnehmen.')
-  const lost = i.entries.reduce((n, m) => n + (isShortTime(m) ? (m.quantity ?? 0) : 0), training?.hours ?? 0)
+  if (short.some((m) => m.nr === '6006') && short.some((m) => m.nr === '6000' || m.nr === '6001')) problems.push('Kurzarbeitergeld und Transfer-Kurzarbeitergeld lassen sich nicht im selben Monat abrechnen. Bitte eines von beiden herausnehmen.')
+  const lost = short.reduce((n, m) => n + (m.quantity ?? 0), training?.hours ?? 0)
+  const held = lost > 0 ? (i.transfer?.held ?? 0) : 0
+  /** Hours the basic pay leaves out. */
+  const off = lost + held
   const typeOf = (x: EmployeeRecord) => i.wageType(baseWageType(x)) ?? standardWageType(baseWageType(x))
   const w = typeOf(e)
   const leave = holidayLines(i, warnings)
+  const paidOut = settledLines(i, leave.pay, warnings)
   const periods = basePeriods(i)
   const own = periods.flatMap(({ employee: x, period }): PayLine[] => {
-    const l = x.payKind === 'hourly' ? hourlyLine(i, x, typeOf(x), lost + leave.hours, period) : salaryLine(i, typeOf(x), lost, leave.hours, period)
+    const l = x.payKind === 'hourly' ? hourlyLine(i, x, typeOf(x), off + leave.hours, period) : salaryLine(i, typeOf(x), off, leave.hours, period)
     return l ? [period ? { ...l, period, text: `${formatDate(period.from)} bis ${formatDate(period.to)}` } : l] : []
   })
   const { base, lines: saved } = creditLines(e, i.month, retirementBase(i, own.at(-1) ?? null))
@@ -328,10 +347,10 @@ export function buildLines(i: LineInput): BuiltLines {
     const [p, ...more] = periods.filter((x) => x.period && typeOf(x.employee).nr === m.nr)
     return p && !more.length ? entryLines({ ...i, employee: p.employee }, m).map((l) => ({ ...l, period: p.period! })) : entryLines(i, m)
   }
-  let others = [...saved, ...leave.lines, ...winterLines(i, warnings), ...i.entries.filter((m) => !isShortTime(m) && !counted.has(m.nr)).flatMap(entered).map((l) => withMealVat(i, l)), ...mealLines(i, warnings)]
+  let others = [...saved, ...leave.lines, ...paidOut.lines, ...winterLines(i, warnings), ...i.entries.filter((m) => !isShortTime(m.nr) && !counted.has(m.nr)).flatMap(entered).map((l) => withMealVat(i, l)), ...mealLines(i, warnings)]
   if (i.sickTopUp) others.push(line(standardWageType('6030'), i.sickTopUp.amount, i.sickTopUp.how, { quantity: i.sickTopUp.days, unit: 'day', funded: i.sickTopUp.funded, cost: i.sickTopUp.cost, text: i.sickTopUp.text }))
   if (base && i.tariff) base.how.push(i.tariff.label)
-  others.push(...allowanceLines(i, [...bases, ...others], (segments, type) => salaryLine({ ...i, segments }, type, lost, leave.hours)))
+  others.push(...allowanceLines(i, [...bases, ...others], (segments, type) => salaryLine({ ...i, segments }, type, off, leave.hours)))
 
   // § 8 Abs. 2 Satz 11 EStG is a limit: one cent more and everything is taxed.
   const small = others.filter((l) => l.nr === '3050').reduce((n, l) => n + l.amount, 0)
@@ -357,17 +376,18 @@ export function buildLines(i: LineInput): BuiltLines {
     warnings.push(...shortTimeProblems(shortTime.nr, i.month, e), ...(sickHours ? sickAtKugProblems(e, days) : []))
     // The same month with no hours lost; where worked hours are entered, the lost ones come on top.
     const typed = e.payKind === 'hourly' && i.entries.some((m) => m.nr === w.nr)
-    const entries = [...i.entries.filter((m) => !isShortTime(m) && m.nr !== '6010'), ...(typed ? [{ nr: w.nr, quantity: lost, rate: null, amount: null, cost: null, text: null }] : [])]
-    const result = shortTimePay(i, buildLines({ ...i, entries }).lines, lines, typed)
+    const entries = [...i.entries.filter((m) => !isShortTime(m.nr) && m.nr !== '6010'), ...(typed ? [{ nr: w.nr, quantity: lost, rate: null, amount: null, cost: null, text: null }] : [])]
+    const result = shortTimePay(i, buildLines({ ...i, entries }).lines, lines, typed, held / off)
     // The insurer pays the hours of the illness and bears their contributions; the amount follows the hours.
     const forSick = round((result.amount * sickHours) / lost)
     fictive = round((result.fictive * (lost - sickHours)) / lost)
     const paid = (nr: string, amount: Cents, hours: number, text: string | null = null) =>
-      lines.push(line(i.wageType(nr) ?? standardWageType(nr), amount, [...result.how, hours === lost ? `Ausfall ${numberText(lost)} Stunden` : `Ausfall ${numberText(lost)} Stunden, davon hier ${numberText(hours)}`], { quantity: hours, text, shortTime: { ...result.figures, ...(sickHours ? { sickHours } : {}) } }))
+      lines.push(line(i.wageType(nr) ?? standardWageType(nr), amount, [...result.how, hours === lost ? `Ausfall ${numberText(lost)} Stunden` : `Ausfall ${numberText(lost)} Stunden, davon hier ${numberText(hours)}`], { quantity: hours, text, shortTime: { ...result.figures, ...(sickHours ? { sickHours } : {}), ...(i.transfer ? { sickLost: i.transfer.sick } : {}) } }))
     // Free only up to 80 percent of the lost pay together with the benefit (§ 1 Abs. 1 Nr. 8 SvEV).
     chargeTopUp(lines, Math.max(0, result.fictive - result.amount), `Frei sind 80 % des ausgefallenen Entgelts von ${formatEuro(result.fictive)}, davon ${formatEuro(result.amount)} Kurzarbeitergeld (§ 1 Abs. 1 Nr. 8 SvEV)`)
     if (lost > sickHours) paid(shortTime.nr, result.amount - forSick, lost - sickHours)
     if (sickHours) paid('6002', forSick, sickHours, sick.map((m) => m.text).filter(Boolean).join(', ') || null)
+    if (result.holiday) lines.push(line(i.wageType('1084') ?? standardWageType('1084'), result.holiday, [`${numberText(held)} Stunden an Feiertagen: So viel mehr Kurzarbeitergeld gäbe es, wenn sie ausgefallen wären (§ 2 Abs. 2 EFZG)`], { quantity: held }))
   } else if (lines.some((l) => l.nr === '6010')) chargeTopUp(lines, 0, 'In diesem Monat gibt es kein Kurzarbeitergeld, der Zuschuss ist beitragspflichtig.')
   if (training) {
     fictive = training.fictive
@@ -387,6 +407,6 @@ export function buildLines(i: LineInput): BuiltLines {
       if (inKind && amount) warnings.push(`Zuschuss zum Mutterschaftsgeld: „${inKind.name}“ läuft in der Schutzfrist weiter und steckt auch im Durchschnitt. Der Zuschuss kann als Sachbezug geleistet werden (BAG 11.10.2000, 5 AZR 240/99). Bitte prüfen, ob der Wert abzuziehen ist.`)
     }
   }
-  const fund = fundLines(i, lines, shortTime ? { nr: shortTime.nr, hours: lost } : null, leave, warnings)
-  return { lines: [...lines, ...fund.lines], fictive, ...(training ? { beside: training.beside } : {}), warnings, problems, offHours: lost + leave.hours, construction: fund.month }
+  const fund = fundLines(i, lines, shortTime ? { nr: shortTime.nr, hours: lost } : null, leave, paidOut.settled, warnings)
+  return { lines: [...lines, ...fund.lines], fictive, ...(training ? { beside: training.beside } : {}), warnings, problems, offHours: off + leave.hours, construction: fund.month }
 }

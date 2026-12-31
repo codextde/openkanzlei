@@ -1,5 +1,7 @@
 import { addDays, formatMonth, today } from '../../../core/dates.ts'
 import { releasedOn } from '../../../core/payroll/accident.ts'
+import { isCasual } from '../../../core/payroll/casual.ts'
+import { casualNotices } from '../../../core/payroll/casualNotices.ts'
 import { type NoticeDraft, noticeReasons, notices } from '../../../core/payroll/deuev.ts'
 import { formatEuro } from '../../../core/money.ts'
 import { banChanges, duringBan } from '../../../core/payroll/infection.ts'
@@ -51,7 +53,7 @@ export const firstMonth = (db: Db, client: Client): string =>
 
 /** Master data a notice repeats; a cancellation has to say what was sent before. */
 const reportedKeys = ['firstName', 'lastName', 'title', 'birthName', 'birthDate', 'birthPlace', 'birthCountry', 'sex', 'nationality', 'street', 'zip', 'city', 'country', 'svNumber', 'activityKey', 'kind', 'family', 'shareholder', 'seasonal', 'taxMode', 'taxIdNumber', 'hazardClass', 'otherJobs', 'sea', 'insurer', 'site'] as const satisfies (keyof EmployeeRecord)[]
-type Reported = Pick<EmployeeRecord, (typeof reportedKeys)[number]>
+export type Reported = Pick<EmployeeRecord, (typeof reportedKeys)[number]>
 const personKeys = ['firstName', 'lastName', 'title', 'street', 'zip', 'city', 'country', 'svNumber'] as const satisfies (keyof Reported)[]
 /** The record a notice speaks of: the job on its day, name and address as they are now. */
 export function noticeRecordOf(history: Change[], d: Pick<NoticeDraft, 'start' | 'end'>): EmployeeRecord {
@@ -133,7 +135,9 @@ export function refreshNotices(db: Db, client: Client): void {
     const history = person.history
     const mine = asked.filter((r) => r.employeeId === e.id).map((r) => r.end)
     const rows = stored.get(e.id) ?? []
-    const drafts = notices({
+    const jobSpans = isCasual(e) ? person.casualJobs : null
+    const drafts = (jobSpans ? casualNotices : notices)({
+      ...(jobSpans ? { jobs: jobSpans } : {}),
       place, record: (day) => duringBan(recordAt(history, day), away, day), changes: [...new Set([...history.map((c) => c.validFrom), ...banChanges(away)])].sort(), absences: away, slips, undivided: undivided(history, person.known),
       accident: { accounts, cap: (year, n) => accidentCap(all.settings, year, accounts[n]!.office), hours }, insolvency, closed, since, until, today: today(), instant: all.settings.instantReport, insurer: payTo, foreign: foreignTimes(e), asked: mine,
       monthly: [...new Map(monthly.filter((r) => r.employeeId === e.id).flatMap((r) => monthlyPay(person, r.start, r.end, r.asked ?? r.createdAt.slice(0, 10))).map((m) => [m.from, m])).values()],
@@ -146,7 +150,7 @@ export function refreshNotices(db: Db, client: Client): void {
       const sent = JSON.parse(row.data) as NoticeDraft
       const last = row.reason === '54' ? '9999-12-31' : addDays(sent.end ?? row.start, sent.end ? 1 : 60)
       const ids = (o: typeof own) => [...o.person.known].filter(([m]) => `${m}-01` <= last).map(([, k]) => k.id)
-      return Bun.hash(JSON.stringify([row.data, data, history.filter((c, n) => n === 0 || c.validFrom <= last).map((c) => c.patch), away.filter((a) => a.start <= last), ids(own), jobs.map(ids)])).toString(36)
+      return Bun.hash(JSON.stringify([row.data, data, history.filter((c, n) => n === 0 || c.validFrom <= last).map((c) => c.patch), away.filter((a) => a.start <= last), ids(own), jobs.map(ids), ...(jobSpans ? [jobSpans.filter((j) => j.from <= addDays(last, 21))] : [])])).toString(36)
     }
     const snapshot = (d: NoticeDraft) => JSON.stringify(pick(noticeRecordOf(history, d)))
     const insert = (d: NoticeDraft) => {

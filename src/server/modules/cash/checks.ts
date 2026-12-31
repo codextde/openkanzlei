@@ -2,6 +2,7 @@ import { missingNumbers } from '../../../core/cash/export.ts'
 import { formatEuro } from '../../../core/money.ts'
 import type { Db } from '../../db.ts'
 import { json } from '../../db.ts'
+import { readRows } from '../../rows.ts'
 import type { Comparison } from './devices.ts'
 
 export const tillChecks = {
@@ -159,7 +160,7 @@ function tseFailures(s: Scope): Pick<CheckResult, 'count' | 'amount' | 'rows'> &
 }
 
 function tseCompare(s: Scope): Pick<CheckResult, 'count' | 'rows'> & { units: number } {
-  const units = s.db.all<{ compared: string }>('SELECT compared FROM tillUnits WHERE clientId = $clientId AND compared IS NOT NULL', { clientId: s.params.clientId! }).map((u) => json<Comparison | null>(u.compared, null)!)
+  const units = readRows('Vergleich mit der TSE', s.db.all<{ id: number; compared: string }>('SELECT id, compared FROM tillUnits WHERE clientId = $clientId AND compared IS NOT NULL', { clientId: s.params.clientId! }), (u) => json<Comparison | null>(u.compared, null)!)
   const about = (list: { receiptId: number; text: string }[]) => {
     const texts = new Map(list.map((x) => [x.receiptId, x.text]))
     return s.db.all<FindingRow>(`SELECT ${rowFields}, r.gross AS amount, '' AS text ${from} WHERE ${s.where} AND r.id IN (SELECT value FROM json_each($ids)) ORDER BY r.start`, { ...s.params, ids: JSON.stringify([...texts.keys()]) }).map((r) => ({ ...r, text: texts.get(r.receiptId!)! }))
@@ -183,7 +184,8 @@ const duration = `(julianday(r."end") - julianday(r.start)) * 1440`
 export function runTillChecks(db: Db, clientId: number, options: CheckOptions = {}): CheckResult[] {
   const { from: low = '', to: high = '9999', registerId = null, hours, discountPercent = 20, minutes = 180, limit = 200 } = options
   const s: Scope = { db, limit, params: { clientId, from: low, to: high, registerId }, where: 'c.clientId = $clientId AND c.date BETWEEN $from AND $to AND ($registerId IS NULL OR c.registerId = $registerId)' }
-  const closings = db.all<ClosingRow>(`SELECT c.id, c.registerId, g.name AS register, c.number, c.date, c.total, c.receipts, (SELECT COALESCE(SUM(json_extract(k.value, '$.gross')), 0) FROM json_each(c.cases) k WHERE json_extract(k.value, '$.type') = 'Anfangsbestand') AS opening FROM tillClosings c JOIN tillRegisters g ON g.id = c.registerId WHERE c.clientId = $clientId AND c.date BETWEEN $from AND $to AND ($registerId IS NULL OR c.registerId = $registerId) ORDER BY c.registerId, c.createdAt`, s.params)
+  const closings = readRows('Kassenabschluss', db.all<Omit<ClosingRow, 'opening'> & { cases: string }>(`SELECT c.id, c.registerId, g.name AS register, c.number, c.date, c.total, c.receipts, c.cases FROM tillClosings c JOIN tillRegisters g ON g.id = c.registerId WHERE c.clientId = $clientId AND c.date BETWEEN $from AND $to AND ($registerId IS NULL OR c.registerId = $registerId) ORDER BY c.registerId, c.createdAt`, s.params),
+    ({ cases, ...c }): ClosingRow => ({ ...c, opening: json<{ type: string; gross: number }[]>(cases, []).filter((k) => k.type === 'Anfangsbestand').reduce((n, k) => n + k.gross, 0) }))
   if (!closings.length) return []
 
   const result = (check: TillCheck, tone: CheckResult['tone'], text: string, found: { count: number; amount?: number | null; rows: FindingRow[] }): CheckResult => ({ check, label: tillChecks[check], tone: found.count ? tone : 'good', count: found.count, amount: found.amount ?? null, text, rows: found.rows })

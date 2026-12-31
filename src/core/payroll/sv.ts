@@ -33,6 +33,8 @@ export interface SvParams {
   bbgKvJahr: Cents
   bbgPvJahr: Cents
   bbgRvAlvJahr: Cents
+  /** Only when the unemployment insurance has another ceiling than the pension insurance. */
+  bbgAlvJahr?: Cents
   geringfuegigkeitsgrenze: Cents
   midijobObergrenze: Cents
   faktorF: number
@@ -333,7 +335,7 @@ export function svBeitraege(input: SvInput): SvResult {
 
   const cap = (bbg: Cents) => Math.min(laufend, anteiligeBbg(bbg, days))
   const caps = { kv: cap(p.bbgKvJahr), pv: cap(p.bbgPvJahr), rv: cap(p.bbgRvAlvJahr) }
-  const normal = { kv: caps.kv + once.kv, pv: caps.pv + once.pv, rv: caps.rv + once.rvAlv, alv: caps.rv + inBranch(once, 'alv') }
+  const normal = { kv: caps.kv + once.kv, pv: caps.pv + once.pv, rv: caps.rv + once.rvAlv, alv: cap(p.bbgAlvJahr ?? p.bbgRvAlvJahr) + inBranch(once, 'alv') }
 
   // Übergangsbereich: the formulas work on the pay of a full month, the result is cut to the partial month
   const zone = (applies: boolean, teil: Fraction | undefined, extra: Cents): { be: Cents; an: Cents; umlage: Cents } | null => {

@@ -6,6 +6,7 @@ import { computePeriod, type LimitationKind, limitationEnd, limitationKinds, per
 import { visibleClients } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Ctx, zCents, zDate, zId } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { type DeadlineRow, logDeadline, setDeadline } from '../practice/service.ts'
 import { desk, matterOf, type MatterRow, openMatter, partOf } from './base.ts'
 import { claimEntries, type ClaimRow, type Plan, suspensionsOf } from './claimData.ts'
@@ -69,10 +70,10 @@ export function planBehind(plan: Plan | null, payments: { date: string; amount: 
 
 export const claimApi = {
   claims: desk('read', { state: z.enum(['open', 'all']).default('open') }, (c, i) =>
-    c.db.all<ClaimRow & { matterNumber: string; matterTitle: string; clientId: number; clientName: string; debtor: string | null }>(
+    readRows('Forderung', c.db.all<ClaimRow & { matterNumber: string; matterTitle: string; clientId: number; clientName: string; debtor: string | null }>(
       `SELECT x.*, m.number AS matterNumber, m.title AS matterTitle, m.clientId, c.name AS clientName, p.name AS debtor FROM legalClaims x JOIN legalMatters m ON m.id = x.matterId JOIN clients c ON c.id = m.clientId LEFT JOIN legalParties p ON p.id = x.debtorId
        WHERE m.clientId IN (SELECT value FROM json_each($seen)) AND ($state = 'all' OR x.status = 'open') ORDER BY x.id DESC`, { seen: JSON.stringify(visibleClients(c.db, c.user, 'kanzlei:read')), state: i.state },
-    ).map(({ suspensions, plan, ...x }): ClaimView => {
+    ), ({ suspensions, plan, ...x }): ClaimView => {
       const entries = claimEntries(c.db, x.id)
       const s = claimStatement(entries, today(), x.creditOrder)
       return { ...x, principal: s.principal, total: s.total, paid: s.paid, limitationEnd: limitationOf({ ...x, suspensions }).end, behind: planBehind(plan ? (JSON.parse(plan) as Plan) : null, entries.filter((e) => e.kind === 'payment'), s.total, today()) }

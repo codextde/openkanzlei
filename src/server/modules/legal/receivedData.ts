@@ -1,5 +1,6 @@
 import { periodsAfter, type ReceivedRecord } from '../../../core/legal/xjustizRead.ts'
 import type { Db } from '../../db.ts'
+import { readRows } from '../../rows.ts'
 
 export type ReceivedHearing = ReceivedRecord['hearings'][number]
 export interface ReceivedRow {
@@ -35,4 +36,4 @@ const viewOf = ({ matterId: _, ...row }: ReceivedRow): ReceivedView => {
   const papers = JSON.parse(row.papers) as ReceivedPaper[]
   return { ...row, urgent: Boolean(row.urgent), receipt: Boolean(row.receipt), papers: papers.length, hearings: JSON.parse(row.hearings) as ReceivedHearing[], periods: [...new Set(papers.flatMap((p) => periodsAfter(p, row.area, row.sender)))] }
 }
-export const receivedOf = (db: Db, matterId: number): ReceivedView[] => db.all<ReceivedRow>('SELECT id, matterId, sender, reference, title, area, at, urgent, receipt, papers, hearings, documentId, servedOn FROM legalReceived WHERE matterId = ? ORDER BY id DESC', [matterId]).map(viewOf)
+export const receivedOf = (db: Db, matterId: number): ReceivedView[] => readRows('Eingang', db.all<ReceivedRow>('SELECT id, matterId, sender, reference, title, area, at, urgent, receipt, papers, hearings, documentId, servedOn FROM legalReceived WHERE matterId = ? ORDER BY id DESC', [matterId]), viewOf)

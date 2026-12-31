@@ -18,6 +18,17 @@ import { clientSetting } from '../clients/index.ts'
 import { zConstructionSettings } from './constructionSettings.ts'
 
 const zRate = z.number().min(0).max(100)
+/** A pension fund of the public service: the VBL with its published rates, or another one with the rates of its statutes. */
+export const zPensionFund = z.object({
+  id: z.string().regex(/^[a-z0-9]{1,12}$/), kind: z.enum(['vbl-west', 'vbl-ost', 'own']), name: z.string().trim().max(80), member: z.string().trim().max(40), iban: z.string().trim().max(34),
+  /** Time the client pays into it. */
+  from: zDate.nullable(), until: zDate.nullable(),
+  /** Rates of another fund in percent, with the month they apply from: levy, funded contribution, Sanierungsgeld. */
+  rates: z.array(z.object({ from: z.string().regex(/^\d{4}-\d\d$/, 'Monat prüfen'), levy: zRate, levyOwn: zRate, capital: zRate, capitalOwn: zRate, restructuring: zRate })).max(40),
+  /** Levy the employer taxes at 20 percent, at most, per month. */
+  flatMonth: z.number().int().min(0).max(146_00),
+})
+export type PensionFund = z.output<typeof zPensionFund>
 /** Day: of the opening or the refusal; of the transfer; the last one of the business; the last one paid with this program. */
 export const firmEvents = { insolvency: 'Insolvenz eröffnet oder mangels Masse abgewiesen', transfer: 'Betrieb an einen neuen Inhaber übergegangen', closed: 'Betrieb eingestellt', program: 'Lohnabrechnung an ein anderes Programm abgegeben' } as const
 export type FirmEvent = keyof typeof firmEvents
@@ -69,11 +80,8 @@ export const zSettings = z.object({
   publicPay: z.object({
     /** Jahressonderzahlung by itself; `care`: hospitals and care homes (§ 52a BT-B). */
     yearly: z.boolean(), care: z.boolean(),
-    fund: z.enum(['none', 'vbl-west', 'vbl-ost', 'own']), fundName: z.string().trim().max(80), fundMember: z.string().trim().max(40), fundIban: z.string().trim().max(34),
-    /** Rates of another fund in percent, with the month they apply from. */
-    rates: z.array(z.object({ from: z.string().regex(/^\d{4}-\d\d$/, 'Monat prüfen'), levy: zRate, levyOwn: zRate, capital: zRate, capitalOwn: zRate, restructuring: zRate })).max(40),
-    /** Levy the employer taxes at 20 percent, at most, per month. */
-    flatMonth: z.number().int().min(0).max(146_00),
+    /** The first one is the usual one: who has no other is insured there. */
+    funds: z.array(zPensionFund).max(12),
   }),
   /** Pension association that provides for the civil servants: levy in percent of the pay a pension is worked out from. */
   officials: z.object({
@@ -107,7 +115,7 @@ export const zSettings = z.object({
 export type PayrollSettings = z.output<typeof zSettings>
 
 const fallback: PayrollSettings = {
-  companyNumber: '', sites: [], payerNumber: '', contact: '', phone: '', taxRhythm: 'month', u1: true, u1Refund: {}, insolvency: true, releasedOnly: false, levyInsurer: '', levyFund: null, before: [], partial: 'workdays', payDay: 0, contributions: 'actual', booking: true, yearSettlement: 'auto', canteen: { mode: 'open', price: 0, cost: 0, withheld: true, drinks: true }, instantReport: false, publicPay: { yearly: true, care: false, fund: 'none', fundName: '', fundMember: '', fundIban: '', rates: [], flatMonth: 89_48 }, officials: { fundName: '', fundMember: '', fundIban: '', rates: [] }, since: '', insurers: {}, taxAccount: { iban: '', debit: false },
+  companyNumber: '', sites: [], payerNumber: '', contact: '', phone: '', taxRhythm: 'month', u1: true, u1Refund: {}, insolvency: true, releasedOnly: false, levyInsurer: '', levyFund: null, before: [], partial: 'workdays', payDay: 0, contributions: 'actual', booking: true, yearSettlement: 'auto', canteen: { mode: 'open', price: 0, cost: 0, withheld: true, drinks: true }, instantReport: false, publicPay: { yearly: true, care: false, funds: [] }, officials: { fundName: '', fundMember: '', fundIban: '', rates: [] }, since: '', insurers: {}, taxAccount: { iban: '', debit: false },
   bg: { name: '', member: '', pin: '', classes: [] },
   events: [],
   construction: noConstruction,

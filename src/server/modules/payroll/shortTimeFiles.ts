@@ -37,16 +37,19 @@ const pay: Column[] = [
   { label: 'Je Stunde', width: 38, type: 'money', value: perHour },
 ]
 const benefit: Column = { label: 'Kurzarbeitergeld', width: 68, type: 'money', value: (p) => p.benefit, sum: (c) => c.sums.benefit }
-/** Columns of the settlement list, in the order of the official forms Kug 108 and Kug 308. */
-const columns = (c: Claim): Column[] =>
-  c.kind === 'normal'
-    ? [...person, ...pay, benefit]
-    : [
-        ...person,
-        { label: 'MWG Std.', width: 28, type: 'number', value: (p) => p.extra.hours || null, sum: (x) => x.people.reduce((n, p) => n + p.extra.hours, 0) }, { label: 'MWG', width: 38, type: 'money', value: (p) => p.extra.amount || null, sum: (x) => x.sums.extra },
-        { label: 'ZWG Std.', width: 28, type: 'number', value: (p) => p.bonus.hours || null, sum: (x) => x.people.reduce((n, p) => n + p.bonus.hours, 0) }, { label: 'ZWG', width: 38, type: 'money', value: (p) => p.bonus.amount || null, sum: (x) => x.sums.bonus },
-        ...pay, { label: 'Zusatz-beitrag %', width: 32, type: 'number', value: (p) => p.supplement }, { ...benefit, label: 'S-Kug', width: 48 }, { label: 'SV-Erstattung', width: 48, type: 'money', value: (p) => p.refund, sum: (x) => x.sums.refund },
-      ]
+const sickHours: Column = { label: 'Kranken-geld Std.', width: 40, type: 'number', value: (p) => p.figures?.sickHours ?? null, sum: (c) => c.people.reduce((n, p) => n + (p.figures?.sickHours ?? 0), 0) }
+const allHours: Column = { label: 'Std. ins-gesamt', width: 40, type: 'number', value: (p) => p.hours + (p.figures?.sickHours ?? 0), sum: (c) => c.people.reduce((n, p) => n + p.hours + (p.figures?.sickHours ?? 0), 0) }
+/** Columns of the settlement list, in the order of the official forms Kug 108, Kug 208 and Kug 308. */
+function columns(c: Claim): Column[] {
+  if (c.kind === 'normal') return [...person, ...pay, benefit]
+  if (c.kind === 'transfer') return [...person, sickHours, allHours, ...pay, { ...benefit, label: 'Transfer-Kurzarbeitergeld', width: 62 }]
+  return [
+    ...person,
+    { label: 'MWG Std.', width: 28, type: 'number', value: (p) => p.extra.hours || null, sum: (x) => x.people.reduce((n, p) => n + p.extra.hours, 0) }, { label: 'MWG', width: 38, type: 'money', value: (p) => p.extra.amount || null, sum: (x) => x.sums.extra },
+    { label: 'ZWG Std.', width: 28, type: 'number', value: (p) => p.bonus.hours || null, sum: (x) => x.people.reduce((n, p) => n + p.bonus.hours, 0) }, { label: 'ZWG', width: 38, type: 'money', value: (p) => p.bonus.amount || null, sum: (x) => x.sums.bonus },
+    ...pay, { label: 'Zusatz-beitrag %', width: 32, type: 'number', value: (p) => p.supplement }, { ...benefit, label: 'S-Kug', width: 48 }, { label: 'SV-Erstattung', width: 48, type: 'money', value: (p) => p.refund, sum: (x) => x.sums.refund },
+  ]
+}
 
 const th = (text: string, right: boolean, fontSize?: number): TableCell => ({ text, style: 'th', alignment: right ? 'right' : 'left', ...(fontSize && { fontSize }) })
 /** Eighteen columns on one landscape page. */
@@ -56,12 +59,13 @@ function listTable(c: Claim): Content {
   const cell = (col: Column, v: string | number | null): TableCell => (col.type === 'money' ? moneyCell(v as number | null) : { text: typeof v === 'number' ? hours(v) : (v ?? ''), alignment: col.type === 'number' ? 'right' : 'left' })
   const sums = all.map((col): TableCell => (col.sum ? (col.type === 'money' ? moneyCell(col.sum(c), { bold: true }) : { text: hours(col.sum(c)), bold: true, alignment: 'right' }) : ''))
   sums[1] = { text: 'Summe', bold: true }
-  return { fontSize: c.kind === 'normal' ? 8 : 6.8, table: { headerRows: 1, widths: c.kind === 'normal' ? all.map((col) => col.width) : seasonalWidths, body: [all.map((col) => th(col.label, col.type !== 'text', c.kind === 'normal' ? undefined : 6.5)), ...c.people.map((p, i) => all.map((col) => cell(col, col.value(p, i)))), sums] }, layout: plainTable }
+  return { fontSize: c.kind === 'seasonal' ? 6.8 : 8, table: { headerRows: 1, widths: c.kind === 'seasonal' ? seasonalWidths : all.map((col) => col.width), body: [all.map((col) => th(col.label, col.type !== 'text', c.kind === 'seasonal' ? 6.5 : undefined)), ...c.people.map((p, i) => all.map((col) => cell(col, col.value(p, i)))), sums] }, layout: plainTable }
 }
 
 function claimPdf(db: Db, client: Client, c: Claim): Promise<Uint8Array> {
   const s = payrollSettings(client)
-  const seasonal = c.kind === 'seasonal'
+  const [seasonal, transfer] = [c.kind === 'seasonal', c.kind === 'transfer']
+  const number = transfer ? 'TK-Nummer' : 'Kug-Nummer'
   const working = c.people.filter((p) => p.hours > 0)
   const by = (sex: ClaimPerson['sex']) => String(working.filter((p) => p.sex === sex).length)
   const facts = (rows: [string, string | null | undefined][], label = 190): Content => ({ table: { widths: [label, '*'], body: rows.map(([name, value]) => [{ text: name, color: ink.muted }, value || '–']) }, layout: plainTable, margin: [0, 0, 0, 12] })
@@ -69,11 +73,11 @@ function claimPdf(db: Db, client: Client, c: Claim): Promise<Uint8Array> {
   const line = (label: string): Content => ({ stack: [{ text: '\n\n' }, { canvas: [{ type: 'line', x1: 0, y1: 0, x2: 215, y2: 0, lineWidth: 0.6 }] }, { text: label, style: 'muted', fontSize: 7.5 }] })
   const content: Content = [
     { text: c.case?.agency || 'Agentur für Arbeit', margin: [0, 0, 0, 12] },
-    { columnGap: 20, columns: [[head('Antrag'), facts([['Kug-Nummer', c.case?.kugNumber], ['Arbeitsausfall-Nummer', c.case?.caseNumber], ['Betriebsnummer', c.case?.companyNumber || s.companyNumber], ...(seasonal ? [['Betriebskontonummer der Umlage', s.construction.account] as [string, string]] : []), ['Art', c.corrected || c.claimed !== null ? 'Korrekturantrag' : 'Erster Antrag für den Monat'], ['Beantragt für', c.case?.department ? `Betriebsabteilung ${c.case.department}` : 'Betrieb']], 100)], [head('Arbeitgeber'), facts([['Name', client.name], ['Anschrift', [client.street, [client.zip, client.city].filter(Boolean).join(' ')].filter(Boolean).join(', ')], ['Telefon', s.phone || client.phone], ['E-Mail', client.email], ['IBAN', client.iban], ['Kreditinstitut', client.bankName], ['Ansprechperson', s.contact || client.contact]], 75)]] },
+    { columnGap: 20, columns: [[head('Antrag'), facts([[number, c.case?.kugNumber], ...(transfer ? [] : [['Arbeitsausfall-Nummer', c.case?.caseNumber] as [string, string | null | undefined]]), ['Betriebsnummer', c.case?.companyNumber || s.companyNumber], ...(seasonal ? [['Betriebskontonummer der Umlage', s.construction.account] as [string, string]] : []), ['Art', c.corrected || c.claimed !== null ? 'Korrekturantrag' : 'Erster Antrag für den Monat'], ['Beantragt für', transfer ? c.case?.department || client.name : c.case?.department ? `Betriebsabteilung ${c.case.department}` : 'Betrieb']], 100)], [head('Arbeitgeber'), facts([['Name', client.name], ['Anschrift', [client.street, [client.zip, client.city].filter(Boolean).join(' ')].filter(Boolean).join(', ')], ['Telefon', s.phone || client.phone], ['E-Mail', client.email], ['IBAN', client.iban], ['Kreditinstitut', client.bankName], ['Ansprechperson', s.contact || client.contact]], 75)]] },
     head('Angaben zur Leistung'),
     facts([
-      ['Abrechnungsmonat', formatMonth(c.month)], ['Beschäftigte insgesamt', String(c.employed)], ['Kurzarbeitende', `${working.length} (männlich ${by('m')}, weiblich ${by('w')}, divers ${by('d')}, ohne Angabe ${by('x')})`],
-      ['Summe Soll-Entgelt', formatEuro(c.sums.target)], ['Summe Ist-Entgelt', formatEuro(c.sums.actual)], [seasonal ? 'Saison-Kurzarbeitergeld' : 'Kurzarbeitergeld', formatEuro(c.sums.benefit)],
+      ['Abrechnungsmonat', formatMonth(c.month)], ...(transfer ? [] : [['Beschäftigte insgesamt', String(c.employed)] as [string, string]]), ['Kurzarbeitende', `${working.length} (männlich ${by('m')}, weiblich ${by('w')}, divers ${by('d')}, ohne Angabe ${by('x')})`],
+      ['Summe Soll-Entgelt', formatEuro(c.sums.target)], ['Summe Ist-Entgelt', formatEuro(c.sums.actual)], [shortTimeKinds[c.kind], formatEuro(c.sums.benefit)],
       ...(seasonal ? ([['Erstattung der Beiträge zur Sozialversicherung', formatEuro(c.sums.refund)], ['Mehraufwands-Wintergeld', formatEuro(c.sums.extra)], ['Zuschuss-Wintergeld', formatEuro(c.sums.bonus)], ['Gesamtbetrag', formatEuro(c.sums.total)]] as [string, string][]) : []),
       ['Eingang bei der Agentur spätestens', formatDate(c.deadline)],
     ]),
@@ -82,18 +86,18 @@ function claimPdf(db: Db, client: Client, c: Claim): Promise<Uint8Array> {
     { columns: [line('Ort, Datum'), line('Unterschrift des Arbeitgebers')], columnGap: 24, unbreakable: true },
     ...(c.case?.council ? [{ columns: [{ text: '\n\nDer Antrag wird befürwortet.', fontSize: 8 }, line('Unterschrift der Betriebsvertretung')], columnGap: 24, unbreakable: true } as Content] : []),
     { text: 'Abrechnungsliste', style: 'title', fontSize: 12, bold: true, pageBreak: 'before', pageOrientation: 'landscape', margin: [0, 0, 0, 2] },
-    { text: [`${formatMonth(c.month)}, Kug-Nummer ${c.case?.kugNumber || '–'}, Arbeitsausfall-Nummer ${c.case?.caseNumber || '–'}, Betriebsnummer ${c.case?.companyNumber || s.companyNumber || '–'}`], style: 'muted', margin: [0, 0, 0, 8] },
+    { text: [`${formatMonth(c.month)}, ${number} ${c.case?.kugNumber || '–'}, ${transfer ? '' : `Arbeitsausfall-Nummer ${c.case?.caseNumber || '–'}, `}Betriebsnummer ${c.case?.companyNumber || s.companyNumber || '–'}`], style: 'muted', margin: [0, 0, 0, 8] },
     listTable(c),
-    { text: `Satz 1: 67 % mit Kind, Satz 2: 60 %. Soll-Entgelt ohne Mehrarbeit, Ist-Entgelt mit Mehrarbeit, beide ohne Einmalzahlungen und nicht gerundet. Inhalt nach ${seasonal ? `${forms.saisonAntrag}, und ${forms.saisonListe}` : `${forms.antrag}, und ${forms.liste}`}.`, style: 'muted', fontSize: 7.5, margin: [0, 8, 0, 0] },
+    { text: `Satz 1: 67 % mit Kind, Satz 2: 60 %. Soll-Entgelt ohne Mehrarbeit, Ist-Entgelt mit Mehrarbeit, beide ohne Einmalzahlungen und nicht gerundet. Inhalt nach ${seasonal ? `${forms.saisonAntrag}, und ${forms.saisonListe}` : transfer ? `${forms.transferAntrag}, und ${forms.transferListe}` : `${forms.antrag}, und ${forms.liste}`}.`, style: 'muted', fontSize: 7.5, margin: [0, 8, 0, 0] },
   ]
   return reportPdf(db, client, { title: `Antrag auf ${shortTimeKinds[c.kind]}`, subtitle: formatMonth(c.month), content })
 }
 
 function claimSheet(client: Client, c: Claim): Uint8Array {
   const all = columns(c)
-  const cols: SheetColumn[] = all.map((col) => ({ label: col.label.replace('-beitrag', 'beitrag'), type: col.type, width: col.label.startsWith('Name') ? 34 : col.type === 'text' ? 18 : 14 }))
+  const cols: SheetColumn[] = all.map((col) => ({ label: col.label.replace(/-(?=beitrag|geld|gesamt)/, ''), type: col.type, width: col.label.startsWith('Name') ? 34 : col.type === 'text' ? 18 : 14 }))
   const rows = c.people.map((p, i) => all.map((col) => { const v = col.value(p, i); return typeof v === 'string' ? v.replace('\n', ', ') : v }))
-  return xlsx([{ name: 'Abrechnungsliste', title: [`Abrechnungsliste ${shortTimeKinds[c.kind]} ${formatMonth(c.month)}`, client.name, `Kug-Nummer ${c.case?.kugNumber ?? '–'}, Betriebsnummer ${c.case?.companyNumber ?? '–'}`], columns: cols, rows: [...rows, all.map((col, i) => (i === 1 ? 'Summe' : (col.sum?.(c) ?? null)))], bold: [rows.length] }])
+  return xlsx([{ name: 'Abrechnungsliste', title: [`Abrechnungsliste ${shortTimeKinds[c.kind]} ${formatMonth(c.month)}`, client.name, `${c.kind === 'transfer' ? 'TK-Nummer' : 'Kug-Nummer'} ${c.case?.kugNumber ?? '–'}, Betriebsnummer ${c.case?.companyNumber ?? '–'}`], columns: cols, rows: [...rows, all.map((col, i) => (i === 1 ? 'Summe' : (col.sum?.(c) ?? null)))], bold: [rows.length] }])
 }
 
 export const shortTimeRoutes: NonNullable<Module['routes']> = {

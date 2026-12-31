@@ -1,6 +1,7 @@
+import { addMonths, type IsoDate } from '../dates.ts'
 import { type Cents, formatEuro, percentOf, round } from '../money.ts'
 import { type Construction, type ConstructionSettings, type Fund, fundData, fundRates, type Part, parts, type Region, type Staff, winterMoney } from './constructionRates.ts'
-import { bonusPercent, type HolidayAccount, holidayLaw, type HolidayMonth, holidayPay, refundPercent, splitHolidayPay } from './constructionHoliday.ts'
+import { bonusPercent, type HolidayAccount, holidayLaw, type HolidayMonth, holidayPay, refundPercent, settledPay, splitHolidayPay } from './constructionHoliday.ts'
 import { halfCovered, painterPay, type PainterNow } from './constructionPainter.ts'
 import type { LineInput } from './lines.ts'
 import type { MonthDays } from './month.ts'
@@ -17,6 +18,8 @@ export interface ConstructionInput {
   longUnpaid: boolean
   /** Holiday account up to the month before; null when the fund pays no holiday through this program. */
   holiday: HolidayAccount | null
+  /** First day of partial retirement, once it is agreed. */
+  retires: IsoDate | null
 }
 /** What a month reports to the fund, stored with the slip. */
 export interface FundMonth extends HolidayMonth {
@@ -99,6 +102,25 @@ export function painterNow(e: Person, month: string): PainterNow {
   return { severe: isSevere(e, month), entitled: e.construction?.holidayDays ?? 25, day: days ? round((hourly(e) * weekHours(e)) / days) : 0 }
 }
 
+/** Leave that could not be taken before partial retirement: the employer pays it out, the fund refunds it (§ 8 Nr. 12.1 BRTV, § 12 Abs. 1 VTV). The leave taken in the same month comes first. */
+export function settledLines(i: LineInput, taken: ReturnType<typeof holidayLines>['pay'], warnings: string[]): { lines: PayLine[]; settled?: FundMonth['settled'] } {
+  const days = i.entries.filter((m) => m.nr === '1502').reduce((n, m) => n + (m.quantity ?? 0), 0)
+  if (!days) return { lines: [] }
+  const c = i.construction
+  if (c?.settings.fund !== 'bau' || !c.holiday || !c.retires || ![0, -1].some((n) => addMonths(c.retires!, n).startsWith(i.month))) {
+    warnings.push('Urlaub zahlt der Betrieb nur zum Beginn einer Altersteilzeit aus: im letzten Monat davor oder in ihrem ersten Monat, für gewerbliche Arbeitnehmer mit Urlaubskonto bei SOKA-BAU (§ 8 Nr. 12.1 BRTV). Die Abgeltung ist nicht gerechnet.')
+    return { lines: [] }
+  }
+  const before = taken ?? { days: 0, pay: 0, fromLast: 0, payFromLast: 0, missing: 0 }
+  const all = holidayPay(c.holiday, before.days + before.missing + days)
+  const p = { ...all, days: all.days - before.days, pay: all.pay - before.pay, fromLast: all.fromLast - before.fromLast, payFromLast: all.payFromLast - before.payFromLast }
+  if (p.days < days) warnings.push(`Das Urlaubskonto reicht für ${p.days} von ${days} Urlaubstagen, die abgegolten werden sollen. Für die übrigen wird nichts gezahlt.`)
+  const paid = settledPay(c.holiday, p)
+  if (!paid) return { lines: [] }
+  const how = [`Urlaubsvergütung für ${p.days} Tage: ${formatEuro(p.pay)}`, `Bei einer Abgeltung zählen 12,5 statt 14,25 % vom Bruttolohn, schwerbehindert 14,6 statt 16,63 % (§ 8 Nr. 6.2 BRTV): ${formatEuro(paid)}`]
+  return { lines: [line(standardWageType('1502'), paid, how, { quantity: p.days, unit: 'day' })], settled: { days: p.days, pay: p.pay, fromLast: p.fromLast, payFromLast: p.payFromLast, paid } }
+}
+
 const winterTypes: Record<string, { rate: Cents; name: string; months: string[] }> = {
   1530: { rate: winterMoney.mehraufwand, name: 'Mehraufwands-Wintergeld', months: Object.keys(winterMoney.stunden) },
   1531: { rate: winterMoney.zuschuss, name: 'Zuschuss-Wintergeld', months: ['12', '01', '02', '03'] },
@@ -124,7 +146,7 @@ export function winterLines(i: LineInput, warnings: string[]): PayLine[] {
 }
 
 /** Contributions, levy and the refund of holiday pay; needs all other lines of the month. */
-export function fundLines(i: LineInput, lines: PayLine[], short: { nr: string; hours: number } | null, holiday: ReturnType<typeof holidayLines>, warnings: string[]): { lines: PayLine[]; month: FundMonth | null } {
+export function fundLines(i: LineInput, lines: PayLine[], short: { nr: string; hours: number } | null, holiday: ReturnType<typeof holidayLines>, settled: FundMonth['settled'], warnings: string[]): { lines: PayLine[]; month: FundMonth | null } {
   const c = i.construction
   const e = i.employee
   const none = { lines: [], month: null }
@@ -172,6 +194,7 @@ export function fundLines(i: LineInput, lines: PayLine[], short: { nr: string; h
   const surcharge = refundPercent(s.fund as Fund, i.month)
   const paid = holiday.lines.reduce((n, l) => n + l.amount, 0)
   if (given && paid) result.push(line(standardWageType('5240'), -(paid + percentOf(paid, surcharge)), [`Die Kasse erstattet die gezahlte Urlaubsvergütung${surcharge ? ` und ${surcharge} % für Sozialaufwand` : ''}${s.fund === 'bau' ? ' und verrechnet sie mit den Beiträgen' : ''}`]))
+  if (settled) result.push(line(standardWageType('5240'), -settled.paid, ['Die Kasse erstattet die Urlaubsabgeltung vor der Altersteilzeit und verrechnet sie mit den Beiträgen (§ 12 Abs. 1 VTV)']))
 
   const lost = (nr: string) => (short?.nr === nr ? short.hours : 0)
   return {
@@ -180,6 +203,7 @@ export function fundLines(i: LineInput, lines: PayLine[], short: { nr: string; h
       fund: s.fund as Fund, region: s.region, staff: role, wageGroup: e.construction?.wageGroup ?? null, number: e.construction?.number ?? null, severe: isSevere(e, i.month),
       gross: base, levyBase, hours: paidHours(i, lines, holiday.hours, short?.hours ?? 0), rate: hourly(e), days: employmentDays(e, i.days, c.longUnpaid), whole: i.days.whole,
       vacation: given ? { days: given.days, pay: given.pay, fromLast: given.fromLast, payFromLast: given.payFromLast } : { days: i.days.vacation, pay: 0, fromLast: 0, payFromLast: 0 },
+      ...(settled ? { settled } : {}),
       lost: { sick: i.days.states.sickPay?.hours ?? 0, short: lost('6000'), season: lost('6001') },
       ...(s.fund === 'maler' && role === 'worker' ? { entitled: e.construction?.holidayDays ?? 25, away: { sick: i.days.states.sickPay?.weekdays ?? 0, maternity: i.days.states.maternity?.weekdays ?? 0 } } : {}),
     },

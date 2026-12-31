@@ -5,6 +5,7 @@ import { vatRules } from '../../../core/vat/codes.ts'
 import type { Db } from '../../db.ts'
 import { json } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
+import { jsonAt } from '../../rows.ts'
 import { checkFunctions } from './accounts.ts'
 import { type Chart, type ChartRow, forgetChart, getChart, rowAccount, standardChart } from './chart.ts'
 
@@ -29,7 +30,7 @@ export function ownChart(db: Db, id: number): OwnChart {
 
 export function ownCharts(db: Db) {
   return db.all<OwnChart & { accounts: number; open: number; guesses: number; clients: number }>(
-    `SELECT o.*, COUNT(a.nr) AS accounts, COALESCE(SUM(a."like" IS NULL AND json_extract(a.props, '$.kind') IS NULL), 0) AS open, COALESCE(SUM(a.guess), 0) AS guesses,
+    `SELECT o.*, COUNT(a.nr) AS accounts, COALESCE(SUM(a."like" IS NULL AND ${jsonAt('a.props', '$.kind')} IS NULL), 0) AS open, COALESCE(SUM(a.guess), 0) AS guesses,
        (SELECT COUNT(*) FROM clientCharts c WHERE c.chartId = o.id) AS clients
      FROM ownCharts o LEFT JOIN ownChartAccounts a ON a.chartId = o.id GROUP BY o.id ORDER BY o.name`)
 }

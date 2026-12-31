@@ -23,8 +23,8 @@ export const sizeInput = (db: Db, fy: FiscalYear): SizeInput => closingData<Size
 
 /** In training, so not counted (§ 267 Abs. 5 HGB): apprentices, and interns whose course asks for the placement. */
 const trainees = ['102', '105', '121', '122', '144']
-/** Not counted: people in training, and managing directors, who represent the employer. Working students and minijobs count in full. */
-const counts = (e: Pick<Employee, 'kind' | 'personGroup'>) => !['trainee', 'intern', 'director', 'owner'].includes(e.kind) && !trainees.includes(e.personGroup)
+/** Not counted: people in training, managing directors, who represent the employer, and people who are employed for single days only. Working students and minijobs count in full. */
+const counts = (e: Pick<Employee, 'kind' | 'personGroup'>) => !['trainee', 'intern', 'director', 'owner', 'casual'].includes(e.kind) && !trainees.includes(e.personGroup)
 const quarterEnds = (fy: FiscalYear) => [3, 6, 9, 12].map((m) => addDays(addMonths(fy.start, m), -1)).filter((d) => d <= fy.end)
 const countedAt = (db: Db, fy: FiscalYear, date: string) => employees(db, fy.clientId, { date, who: 'employed' }).filter(counts)
 

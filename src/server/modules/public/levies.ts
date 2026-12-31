@@ -4,6 +4,7 @@ import { makeReference, plainReference, references } from '../../../core/public/
 import { json } from '../../db.ts'
 import type { SalesVat } from '../../../core/public/vat.ts'
 import { AppError, zDate, zId } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { body, type Books, requirePartner, requireProduct } from './base.ts'
 import { items } from './items.ts'
 import { personId, zOrder } from './orders.ts'
@@ -16,7 +17,7 @@ export const landLevy: Record<LandType, string> = { a: 'grundsteuer.a', b: 'grun
 export const multipliers: Record<string, string> = { ...Object.fromEntries(Object.entries(landTypes).map(([k, name]) => [landLevy[k as LandType], name])), gewerbesteuer: 'Gewerbesteuer' }
 export const chargeLevies = { hundesteuer: 'Hundesteuer', wasser: 'Wasser', abwasser: 'Abwasser', abfall: 'Abfall', strassenreinigung: 'Straßenreinigung' } as const
 
-interface ObjectData {
+export interface ObjectData {
   type?: LandType
   /** File number of the tax office. */
   file?: string
@@ -71,7 +72,7 @@ export interface Rate {
 }
 
 const row = (o: Omit<LevyObject, 'data'> & { data: string }): LevyObject => ({ ...o, data: json<ObjectData>(o.data, {}) })
-export const objects = (b: Books, reference?: string): LevyObject[] => b.db.all<Omit<LevyObject, 'data'> & { data: string }>('SELECT * FROM publicObjects WHERE clientId = ? AND (? IS NULL OR reference = ?) ORDER BY reference, id', [b.clientId, reference, reference]).map(row)
+export const objects = (b: Books, reference?: string): LevyObject[] => readRows('Abgabenobjekt', b.db.all<Omit<LevyObject, 'data'> & { data: string }>('SELECT * FROM publicObjects WHERE clientId = ? AND (? IS NULL OR reference = ?) ORDER BY reference, id', [b.clientId, reference, reference]), row)
 export const bases = (b: Books): Basis[] => b.db.all<Basis>('SELECT * FROM publicBases WHERE clientId = ? ORDER BY year', [b.clientId])
 export const tariffs = (b: Books): Tariff[] => b.db.all<Tariff>('SELECT * FROM publicTariffs WHERE clientId = ? ORDER BY levy, key', [b.clientId])
 export const rates = (b: Books): Rate[] => b.db.all<Rate>('SELECT * FROM publicRates WHERE clientId = ? ORDER BY key, validFrom DESC', [b.clientId])

@@ -47,7 +47,7 @@ export function painterAccount(year: number, months: HolidayMonth[], carry: Holi
   return {
     year, employmentDays: start.days + total((m) => m.days), gross: start.gross + total((m) => m.gross), minimum, sick: 0,
     earned: { exact: days(pay), days: days(pay), pay }, taken, open: { days: days(lastPay + open) - lastOpen.days, pay: open }, last, lastTaken, lastOpen,
-    settlement: percentOf(open + lastPay, 100 + rule.zusatz),
+    settlement: percentOf(open + lastPay, 100 + rule.zusatz), share: { now: 1 + rule.zusatz / 100, last: 1 + rule.zusatz / 100 },
   }
 }
 /** Rest for the next year. A claim ends two years after the year it was earned in (§ 50 RTV). */

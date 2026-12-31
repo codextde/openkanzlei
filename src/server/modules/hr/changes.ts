@@ -4,6 +4,7 @@ import { today } from '../../../core/dates.ts'
 import { writeAudit } from '../../access.ts'
 import { type Db, json } from '../../db.ts'
 import { AppError, type Client, zDate } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { changeEmployee, type EmployeeRecord } from '../payroll/service.ts'
 import { tellEmployee, tellEmployer } from './absences.ts'
 import { person, type Person } from './people.ts'
@@ -28,9 +29,7 @@ export interface ChangeRequest {
   reason: string | null
 }
 export const listChanges = (db: Db, clientId: number, q: { employeeId?: number; open?: boolean } = {}): ChangeRequest[] =>
-  db
-    .all<Omit<ChangeRequest, 'patch'> & { patch: string }>("SELECT id, employeeId, patch, validFrom, note, status, createdAt, reason FROM hrChanges WHERE clientId = $clientId AND ($employeeId IS NULL OR employeeId = $employeeId) AND ($open = 0 OR status = 'open') ORDER BY id DESC LIMIT 200", { clientId, employeeId: q.employeeId, open: q.open ?? false })
-    .map((r) => ({ ...r, patch: json<OwnChange>(r.patch, {}) }))
+  readRows('Änderungswunsch', db.all<Omit<ChangeRequest, 'patch'> & { patch: string }>("SELECT id, employeeId, patch, validFrom, note, status, createdAt, reason FROM hrChanges WHERE clientId = $clientId AND ($employeeId IS NULL OR employeeId = $employeeId) AND ($open = 0 OR status = 'open') ORDER BY id DESC LIMIT 200", { clientId, employeeId: q.employeeId, open: q.open ?? false }), (r) => ({ ...r, patch: json<OwnChange>(r.patch, {}) }))
 
 export function askChange(db: Db, p: Person, patch: OwnChange, validFrom: string, note: string | null, userId: number): number {
   const changed = Object.fromEntries(Object.entries(patch).filter(([k, v]) => JSON.stringify(v || null) !== JSON.stringify(p.e[k as keyof EmployeeRecord] ?? null))) as OwnChange

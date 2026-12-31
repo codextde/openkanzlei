@@ -5,6 +5,7 @@ import { wornBy } from '../../../core/public/assets.ts'
 import { calculateFee, type FeeInput } from '../../../core/public/feeCalculation.ts'
 import { json } from '../../db.ts'
 import { AppError, zCents, zId } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { centerCosts } from '../costing/service.ts'
 import { post } from '../ledger/service.ts'
 import { assets, grants, grantWear, wearOf } from './assets.ts'
@@ -100,7 +101,7 @@ export function saveCalc(b: Books, i: z.output<z.ZodObject<typeof zCalc>>, id?: 
 }
 
 export const feesApi = {
-  feeCalcs: body('rewe:read', {}, (c) => c.db.all<CalcRow>('SELECT * FROM publicFeeCalcs WHERE clientId = ? ORDER BY "from" DESC, name', [c.clientId]).map((r) => {
+  feeCalcs: body('rewe:read', {}, (c) => readRows('Gebührenkalkulation', c.db.all<CalcRow>('SELECT * FROM publicFeeCalcs WHERE clientId = ? ORDER BY "from" DESC, name', [c.clientId]), (r) => {
     const data = json<FeeInput>(r.data, {} as FeeInput)
     return { ...r, data, result: calculateFee(data) }
   })),

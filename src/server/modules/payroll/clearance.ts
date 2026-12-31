@@ -14,7 +14,7 @@ import { sentRecords } from './svSent.ts'
 
 /** Unbedenklichkeitsbescheinigungen: proof of an insurer that the contributions are paid, once or regularly (§ 108b SGB IV). */
 
-interface Order {
+export interface Order {
   insurer: string
   rhythm: ClearanceRhythm
   start: IsoDate | null

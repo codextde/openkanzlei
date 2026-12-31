@@ -3,6 +3,7 @@ import { formatDate, today } from '../../../core/dates.ts'
 import { formatEuro } from '../../../core/money.ts'
 import { LedgerError } from '../../../core/ledger/types.ts'
 import { AppError, client, zCents, zDate, zId } from '../../module.ts'
+import { jsonAt } from '../../rows.ts'
 import { saveClientSetting } from '../clients/index.ts'
 import { type EntryRow, getEntry } from '../ledger/service.ts'
 import { askClient, finishRequest, peopleOf } from '../portal/service.ts'
@@ -190,6 +191,6 @@ export const counts = client('belege:read', {}, (c) => {
     booked: count("d.status = 'booked'"), questions: c.user.kind === 'staff' ? question('<>') : question('='), asked: c.user.kind === 'staff' ? question('=') : 0,
     oldest: c.db.value<string>(`SELECT MIN(d.createdAt) FROM documents d WHERE ${sightSql(c)} AND d.deletedAt IS NULL AND ${inboxSql}`, p),
     /** Receipts the people of the client still have to look over and hand to the firm. */
-    toCheck: c.user.kind === 'staff' || depthOf(c.client) === 'upload' ? 0 : count(`d.status = 'new' AND NOT (d.source = 'invoicing' AND d.mime = 'application/xml') AND d.readState IS NOT 'waiting' AND json_extract(d.data, '$.handedOver') IS NULL AND json_extract(d.data, '$.touched') IS NULL`),
+    toCheck: c.user.kind === 'staff' || depthOf(c.client) === 'upload' ? 0 : count(`d.status = 'new' AND NOT (d.source = 'invoicing' AND d.mime = 'application/xml') AND d.readState IS NOT 'waiting' AND ${jsonAt('d.data', '$.handedOver')} IS NULL AND ${jsonAt('d.data', '$.touched')} IS NULL`),
   }
 })

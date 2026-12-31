@@ -4,6 +4,7 @@ import { addDays, formatDate, today } from '../../../core/dates.ts'
 import { formatCents, formatEuro } from '../../../core/money.ts'
 import { json } from '../../db.ts'
 import { AppError, zCents, zDate } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { moneyCell, plainTable, reportPdf } from '../../pdf.ts'
 import { saveDocument } from '../files/service.ts'
 import { accountName, begins, body, type Books, liquid, nameOf, requireOfficer } from './base.ts'
@@ -80,7 +81,7 @@ function dayPdf(b: Books, date: string, from: string, accounts: DayAccount[], no
 export const daysApi = {
   day: body('bank:read', { date: zDate }, (c, i) => ({ ...dayPreview(c, i.date), lastClosed: lastClosed(c) })),
   days: body('bank:read', {}, (c) =>
-    c.db.all<{ id: number; date: string; from: string; accounts: string; difference: number; note: string | null; documentId: number; closedBy: number; closedAt: string }>('SELECT * FROM publicDays WHERE clientId = ? ORDER BY date DESC LIMIT 400', [c.clientId]).map((d) => {
+    readRows('Tagesabschluss', c.db.all<{ id: number; date: string; from: string; accounts: string; difference: number; note: string | null; documentId: number; closedBy: number; closedAt: string }>('SELECT * FROM publicDays WHERE clientId = ? ORDER BY date DESC LIMIT 400', [c.clientId]), (d) => {
       const accounts = json<DayAccount[]>(d.accounts, [])
       return { ...d, accounts, closing: accounts.reduce((n, a) => n + a.closing, 0), closedName: nameOf(c.db, d.closedBy) }
     })),

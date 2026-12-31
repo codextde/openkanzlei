@@ -5,6 +5,7 @@ import { type DatevFile, type Header, readDatev } from '../../../core/exchange/d
 import { isTableKind, type Mapping, signature, tableKinds } from '../../../core/exchange/tableWords.ts'
 import { type Db, json } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { readBytes, saveBytes } from '../files/service.ts'
 import type { Described } from './importSet.ts'
 import { type Looked, sheetIn } from './look.ts'
@@ -83,8 +84,8 @@ export function getImport(db: Db, clientId: number, id: number): ImportRow {
   if (!row) throw new AppError('Diesen Import gibt es nicht.', undefined, 404)
   return parse(row)
 }
-export const listImports = (db: Db, clientId: number, limit = 200): ImportRow[] => db.all<Raw>(`SELECT ${columns} FROM exchangeImports WHERE clientId = ? ORDER BY id DESC LIMIT ?`, [clientId, limit]).map(parse)
-export const importsOf = (db: Db, clientId: number, pack: string): ImportRow[] => db.all<Raw>(`SELECT ${columns} FROM exchangeImports WHERE clientId = ? AND package = ? ORDER BY position, id`, [clientId, pack]).map(parse)
+export const listImports = (db: Db, clientId: number, limit = 200): ImportRow[] => readRows('Import', db.all<Raw>(`SELECT ${columns} FROM exchangeImports WHERE clientId = ? ORDER BY id DESC LIMIT ?`, [clientId, limit]), parse)
+export const importsOf = (db: Db, clientId: number, pack: string): ImportRow[] => readRows('Import', db.all<Raw>(`SELECT ${columns} FROM exchangeImports WHERE clientId = ? AND package = ? ORDER BY position, id`, [clientId, pack]), parse)
 
 /** Keeps what was found in an upload; one package holds everything that came together. */
 export function receive(db: Db, client: Client, { found, files }: Looked, userId: number | null): { package: string; ids: number[] } {

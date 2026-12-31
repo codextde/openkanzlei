@@ -15,7 +15,7 @@ import { packSettings, requirePack, savePackSettings } from '../store.ts'
 import { dayIn, supplierYears } from './supplierYear.ts'
 
 const pack = 'construction' as const
-interface Settings {
+export interface Settings {
   /** The client only lets flats free of VAT: higher limit. */
   rentOnly: boolean
 }

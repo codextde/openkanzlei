@@ -3,9 +3,10 @@ import { formatMonth } from '~/core/dates.ts'
 import { formatEuro } from '~/core/money.ts'
 import { api, type Out } from '../../api.ts'
 import { useCan, useClient } from '../../context.tsx'
-import { Button, Card, Empty, Field, Fields, Form, Money, MoneyInput, NumberInput, Output, Select, Spinner, Stat, Stats, Table } from '../../kit/index.ts'
+import { Button, Card, Empty, Field, Fields, Form, Money, MoneyInput, NumberInput, Output, Select, Spinner, Stat, Stats, Table, Toolbar } from '../../kit/index.ts'
 import { FundNotice } from './FundNotice.tsx'
 import { file } from './parts.tsx'
+import { fundLabel } from './PensionFunds.tsx'
 
 /** Yearly work for employers of the public service: Leistungsentgelt and the figures for the pension fund. */
 export function TariffReport({ year }: { year: number }) {
@@ -16,7 +17,7 @@ export function TariffReport({ year }: { year: number }) {
   return (
     <>
       {data.bonus && (pool ? <Bonus key={`${year}:${pool.pool.month}`} year={year} data={pool} /> : <Spinner />)}
-      {data.fund && <><Fund year={year} /><FundNotice year={year} /></>}
+      {data.funds.length > 0 && <Funds key={client.id} year={year} funds={data.funds} />}
     </>
   )
 }
@@ -64,12 +65,26 @@ function Bonus({ year, data }: { year: number; data: Out<'payroll', 'bonusPool'>
   )
 }
 
-function Fund({ year }: { year: number }) {
+type FundItem = Out<'payroll', 'publicPay'>['funds'][number]
+/** With several funds one at a time: each has its own lists and its own notice. */
+function Funds({ year, funds }: { year: number; funds: FundItem[] }) {
+  const [id, setId] = useState(funds[0]!.id)
+  const fund = funds.find((f) => f.id === id) ?? funds[0]!
+  return (
+    <>
+      {funds.length > 1 && <Toolbar><Field label="Zusatzversorgungskasse" className="w-full sm:w-[420px]"><Select value={fund.id} onChange={setId} options={funds.map((f) => ({ value: f.id, label: fundLabel(f) }))} /></Field></Toolbar>}
+      <Fund year={year} fund={fund} />
+      <FundNotice year={year} fund={fund.id} />
+    </>
+  )
+}
+
+function Fund({ year, fund }: { year: number; fund: FundItem }) {
   const client = useClient()
-  const { data } = api.payroll.fundYear.use({ clientId: client.id, year })
+  const { data } = api.payroll.fundYear.use({ clientId: client.id, year, fund: fund.id })
   const money = (key: 'pensionable' | 'levy' | 'levyOwn' | 'capital' | 'capitalOwn' | 'restructuring', label: string, wide = true) => (data?.some((r) => r[key]) ? [{ key, label, type: 'money' as const, width: 130, total: true, wide }] : [])
   return (
-    <Card title={`Zusatzversorgung ${year}`} flush actions={data && data.length > 0 && <Output size="sm" files={[{ label: 'CSV', href: file(client.id, `fund?year=${year}`) }]} />}>
+    <Card title={`Zusatzversorgung ${year}`} flush actions={data && data.length > 0 && <Output size="sm" files={[{ label: 'CSV', href: file(client.id, `fund?year=${year}&fund=${fund.id}`) }]} />}>
       <Table rows={data} rowKey={(r) => r.id} empty={<Empty title="Noch nichts abgerechnet">Hier stehen die Jahreswerte für die Meldung an die Kasse, sobald ein Monat festgeschrieben ist.</Empty>} columns={[
         { key: 'name', label: 'Mitarbeiter' }, { key: 'months', label: 'Monate', type: 'number', width: 80, wide: true },
         ...money('pensionable', 'ZV-Entgelt', false), ...money('levy', 'Umlage AG'), ...money('levyOwn', 'Umlage AN'), ...money('capital', 'Beitrag AG'), ...money('capitalOwn', 'Beitrag AN'), ...money('restructuring', 'Sanierungsgeld'),

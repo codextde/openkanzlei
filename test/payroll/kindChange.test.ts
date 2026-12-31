@@ -1,10 +1,13 @@
 import { beforeAll, describe, expect, test } from 'bun:test'
 import type { RecordInput } from '../../src/core/payroll/record.ts'
+import { slipValues } from '../../src/core/payroll/eubpWages.ts'
 import { certificate } from '../../src/core/payroll/reports.ts'
 import { slipPostings } from '../../src/core/payroll/posting.ts'
 import { type Slip, svParts } from '../../src/core/payroll/slip.ts'
 import type { PayrollSettings } from '../../src/server/modules/payroll/settings.ts'
 import { changeEmployee } from '../../src/server/modules/payroll/service.ts'
+import { slipContent } from '../../src/server/modules/payroll/slipPdf.ts'
+import { certificates } from '../../src/server/modules/payroll/yearEnd.ts'
 import { type World, world } from '../helpers.ts'
 import { person } from './locked.ts'
 
@@ -91,5 +94,56 @@ describe('a change of the kind of employment inside a month makes one line of pa
   test('with thirtieths both periods together have thirty of them', async () => {
     const s = await july({ salary: 6_000_00 }, { kind: 'owner', personGroup: '', contributionGroup: '0000' }, [], { partial: 'thirty' })
     expect(pay(s)).toEqual([['1000', 3_000_00], ['1035', 3_000_00]])
+  })
+})
+
+// § 41b Abs. 6 EStG. Letter of the Ministry of Finance on the certificates, part on the pension insurance: contributions for a Minijob only "wenn die Lohnsteuer nicht pauschal erhoben wurde".
+describe('pension contributions of a Minijob taxed with 20 percent do not go into the certificate', () => {
+  const flat20 = { ...mini, contributionGroup: '6100', taxMode: 'flat20' as const, week: [...mini.week] }
+  const pension = (lines: Record<string, number>) => [lines['3'], lines['22a'], lines['23a']]
+
+  test('half a year of it, then a normal job; the closed months need no new calculation', async () => {
+    const p = person(w.db, { record: { ...flat20, start: '2026-01-01' } })
+    changeEmployee(w.db, p.client.id, p.employeeId, { ...employed, week: [...employed.week] }, { validFrom: '2026-07-01' })
+    for (let m = 1; m <= 7; m++) p.lock(`2026-0${m}`)
+    // July alone: 9.3 percent of 4,000.
+    expect(pension(certificates(w.db, p.client, 2026)[0]!.lines)).toEqual([4_000_00, 372_00, 372_00])
+    expect((await w.call('payroll.recheck', { clientId: p.client.id, from: '2026-01' })).people).toEqual([])
+  })
+  test('a change inside the month, to it and from it', async () => {
+    // 9.3 percent of 1,913.04 and of 2,086.96.
+    expect(pension(certificate([await july({}, flat20)]).lines)).toEqual([1_913_04, 177_91, 177_91])
+    expect(pension(certificate([await july(flat20, { ...employed, week: [...employed.week] })]).lines)).toEqual([2_086_96, 194_09, 194_09])
+  })
+  test('taxed by the tax features they do: 15 and 3.6 percent', async () => {
+    expect(pension(certificate([await july({ ...flat20, taxMode: 'elstam' }, null)]).lines)).toEqual([500_00, 75_00, 18_00])
+  })
+})
+
+describe('a month that ends with a flat tax and began with the tax features', () => {
+  const ends = { ...mini, week: [...mini.week] }
+  test('has a certificate for the days before, also when it is the only one of the year', async () => {
+    const p = person(w.db, { record: { start: '2026-07-01' } })
+    changeEmployee(w.db, p.client.id, p.employeeId, ends, { validFrom: '2026-07-16' })
+    p.lock('2026-07')
+    expect(certificates(w.db, p.client, 2026).map((c) => c.lines['3'])).toEqual([1_913_04])
+  })
+  test('nothing but flat-taxed pay has none', () => {
+    const p = person(w.db, { record: ends })
+    p.lock('2026-07')
+    expect(certificates(w.db, p.client, 2026)).toEqual([])
+  })
+  test('shows the wage tax on the pay slip (§ 108 GewO)', async () => {
+    const slip = await july({}, ends)
+    const text = JSON.stringify(slipContent({ name: 'Muster GmbH' } as never, { slip, before: null, number: 1, corrections: [], year: [] }))
+    expect([text.includes('"Lohnsteuer"'), text.includes('240,75')]).toEqual([true, true])
+  })
+  test('gives the audit each line with its own tax', async () => {
+    const context = { payMonth: '2026-07', correction: false, calculatedAt: '2026-07-31T08:00:00', rates: () => ({ insurer: null, extra: null, u1: null }), saxony: false, absences: [], unpaidDays: 0, away: { sick: 0, leave: 0 }, leave: { taken: 0, unpaid: null, rest: null, last: null }, allowance: 0, credit: 0 }
+    for (const slip of [await july({}, ends), await july(ends, { ...employed, week: [...employed.week] })]) {
+      const lines = slipValues(slip, context as never).flatMap((v) => (v.anla ?? []) as Record<string, unknown>[])
+      expect(lines.filter((l) => /^10/.test(String(l.la))).map((l) => [l.la, l.kennzstpfl, l.kennzpauschsteuer, l.labtrgst])).toEqual([['1000', '1', '', slip.taxable.regular], ['1050', '2', '4', 0]])
+      expect(lines.reduce((n, l) => n + Number(l.labtrgst ?? 0), 0)).toBe(slip.taxable.regular)
+    }
   })
 })

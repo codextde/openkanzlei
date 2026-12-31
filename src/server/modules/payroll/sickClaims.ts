@@ -39,7 +39,7 @@ export function sickClaims(db: Db, client: Client, year: number): SickClaim[] {
       const hours = (nr: RegExp) => slip.lines.reduce((n, l) => (nr.test(l.nr) ? n + (l.quantity ?? 0) : n), 0)
       list.total += amount
       list.people.push({
-        name: nameOf(e), svNumber: slip.person.svNumber, hours: hours(/^600[01]$/), sickHours: hours(/^6002$/), days: own.map((l) => l.text).filter(Boolean).join(', ') || null,
+        name: nameOf(e), svNumber: slip.person.svNumber, hours: hours(/^600[016]$/), sickHours: hours(/^6002$/), days: own.map((l) => l.text).filter(Boolean).join(', ') || null,
         from: sick[0] && sick[0].start > first ? sick[0].start : first, to: sick.at(-1) && sick.at(-1)!.end < last ? sick.at(-1)!.end : last,
         target: own[0]!.shortTime?.target ?? 0, actual: own[0]!.shortTime?.actual ?? 0, amount,
       })

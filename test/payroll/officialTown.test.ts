@@ -8,6 +8,7 @@ import { saveClientSetting } from '../../src/server/modules/clients/index.ts'
 import { effective } from '../../src/server/modules/payroll/effective.ts'
 import { payrollSettings } from '../../src/server/modules/payroll/settings.ts'
 import { type World, world } from '../helpers.ts'
+import { pensionFund } from './locked.ts'
 import { type Town, town } from '../public/town.ts'
 
 const IBAN = 'DE89370400440532013000'
@@ -25,7 +26,7 @@ beforeAll(async () => {
   const s = payrollSettings(getClient(w.db, t.clientId))
   saveClientSetting(w.db, t.clientId, 'payroll', {
     ...s, companyNumber: '99000014', since: '2026-01', insurers: { '15027365': { iban: IBAN, debit: false } }, taxAccount: { iban: IBAN, debit: false },
-    publicPay: { ...s.publicPay, fund: 'vbl-west', fundMember: '410 22 08', fundIban: IBAN }, officials: { fundName: 'Versorgungskasse Musterland', fundMember: '4711', fundIban: 'DE02120300000000202051', rates: [{ from: '2026-01', percent: 40 }] },
+    publicPay: { ...s.publicPay, funds: [pensionFund({ member: '410 22 08', iban: IBAN })] }, officials: { fundName: 'Versorgungskasse Musterland', fundMember: '4711', fundIban: 'DE02120300000000202051', rates: [{ from: '2026-01', percent: 40 }] },
   })
   await w.call('payroll.createPerson', at({ record: { ...common, firstName: 'Eva', lastName: 'Kern', insurer: '15027365', svNumber: makeSvNumber('15', '1988-04-02', 'K', '01'), activityKey: '713022211', hazardClass: '310', iban: 'DE75512108001245126199', tariff: newPlace('tvoed-vka', 'E6', 3, '2025-03-01'), week: [7.8, 7.8, 7.8, 7.8, 7.8, 0, 0] } }))
   await w.call('payroll.createPerson', at({ record: { ...common, firstName: 'Ole', lastName: 'Brink', kind: 'official', personGroup: '', contributionGroup: '0000', iban: 'DE02120300000000202051', taxIdNumber: '43928377114', privateHealth: 600_00, tariff: { ...newPlace('beamte-nw', 'A 10', 6, '2025-03-01'), fund: false }, week: [8.2, 8.2, 8.2, 8.2, 8.2, 0, 0], official: { career: 'g', partner: 'full', region: 3, aid: 280_00 } } }))
@@ -63,3 +64,17 @@ test('certificate: pay and tax, line 24 b for the Beihilfe, nothing in lines 22,
   const other = { ...slip, lines: slip.lines.map((l) => (l.nr === '9035' ? { ...l, lstb: '24a' } : l)) }
   expect(certificate([other]).lines['24a']).toBe(280_00)
 })
+
+test('two accounts at the VBL: each payment takes the products of its own people', async () => {
+  const clientId = t.clientId
+  await w.call('payroll.savePensionFund', at({ fund: { ...pensionFund({ member: '410 22 09', iban: IBAN }), id: null } }))
+  await w.call('payroll.createPerson', at({ record: { ...common, firstName: 'Ina', lastName: 'Lohse', start: '2026-08-01', insurer: '15027365', svNumber: makeSvNumber('15', '1988-04-02', 'L', '02'), activityKey: '713022211', hazardClass: '310', iban: 'DE75512108001245126199', costs: [{ nr: '211', percent: 100 }], tariff: { ...newPlace('tvoed-vka', 'E8', 3, '2026-08-01'), fund: 'k2' }, week: [7.8, 7.8, 7.8, 7.8, 7.8, 0, 0] } }))
+  const { id } = await w.call('payroll.approve', at({ month: '2026-08' }))
+  await w.call('payroll.lock', at({ id }))
+  const funds = (await w.call<any[]>('payroll.payments', at({ runId: id }))).filter((p) => p.text.includes('Zusatzversorgung'))
+  expect(funds.map((p) => p.text.slice(0, 9)).sort()).toEqual(['410 22 08', '410 22 09'])
+  await w.call('payroll.pay', at({ runId: id, refs: funds.map((p) => p.ref) }))
+  const products = (member: string) => w.db.all<{ product: string; amount: number }>("SELECT product, SUM(amount) AS amount FROM publicItems WHERE clientId = ? AND text LIKE ? GROUP BY product", [clientId, `${member} Zusatzversorgung August%`]).map((i) => [i.product, i.amount])
+  const paid = (member: string) => funds.find((p) => p.text.startsWith(member)).amount
+  expect([products('410 22 08'), products('410 22 09')]).toEqual([[['111', paid('410 22 08')]], [['211', paid('410 22 09')]]])
+}, 60_000)

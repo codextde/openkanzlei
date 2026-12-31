@@ -7,7 +7,7 @@ import { type PayLine, type Slip, sumLines } from '../../../core/payroll/slip.ts
 import { amounts, before, monthOf, plain } from './requestAmounts.ts'
 import type { SheetInput } from './requestParts.ts'
 import { payrollSettings } from './settings.ts'
-import { cases } from './shortTime.ts'
+import { caseFor, cases } from './shortTime.ts'
 
 /** Which settled periods the certificates of the EEL procedure name (Verfahrensbeschreibung EEL 3.5.3). */
 export interface Period {
@@ -23,6 +23,8 @@ export interface Period {
   surcharges: Cents
   /** Mark of the short-time work in it, 0 without. */
   mark: number
+  /** Part of the month settled here, when the period ends inside it. */
+  share?: number
   /** The month settled here; null when it was typed in or worked out for a part of a month. */
   month: string | null
 }
@@ -30,8 +32,9 @@ export interface Period {
 /** Surcharges for nights, Sundays and holidays free of tax and contributions: the accident insurance counts them (3.10.4). */
 const surcharges = (l: PayLine) => /^12(00|01|10|20|21)$/.test(l.nr) && l.tax === 'frei' && l.sv === 'frei'
 export const hoursOf = (s: Slip, test: (nr: string) => boolean = () => true): number => s.lines.reduce((n, l) => (l.kind === 'earning' && l.unit === 'hour' && l.percent === 100 && test(l.nr) ? n + (l.quantity ?? 0) : n), 0)
-/** Marks for short-time work in the records: 1 normal, 2 seasonal, 4 Qualifizierungsgeld (3.4.10). */
-const shortTimeMarks: Record<string, number> = { '6000': 1, '6001': 2, '6070': 4 }
+/** Marks for short-time work in the records: 1 normal, 2 seasonal, 3 in a transfer company, 4 Qualifizierungsgeld (3.4.10). */
+const shortTimeMarks: Record<string, number> = { '6000': 1, '6001': 2, '6006': 3, '6070': 4 }
+export const TRANSFER = 3
 export const shortTimeOf = (s: Slip | undefined): number => Math.max(0, ...(s?.lines ?? []).map((l) => (l.shortTime || l.nr === '6070' ? (shortTimeMarks[l.nr] ?? 0) : 0)))
 
 const training = new Set(['102', '105', '141', '144'])
@@ -80,7 +83,7 @@ function firstDays(i: SheetInput, from: IsoDate, day: IsoDate): Period | null {
   const whole = periodOf(i, month, slip, from)
   const part = (n: number) => (n * weight(days)) / weight(paid)
   const to = addDays(day, -1)
-  return { from, to, gross: Math.round(part(whole.gross)), net: Math.round(part(whole.net)), hours: Math.round(part(whole.hours) * 100) / 100, extra: 0, off: diffDays(from, to) + 1 - first, surcharges: Math.round(part(whole.surcharges)), mark: 0, month: null }
+  return { from, to, gross: Math.round(part(whole.gross)), net: Math.round(part(whole.net)), hours: Math.round(part(whole.hours) * 100) / 100, extra: 0, off: diffDays(from, to) + 1 - first, surcharges: Math.round(part(whole.surcharges)), mark: 0, share: part(1), month: null }
 }
 /** Periods from the program used before, as typed in, newest first. */
 export const typedPeriods = (a: Answers): Period[] =>
@@ -111,15 +114,15 @@ export function choosePeriods(i: SheetInput, day: IsoDate, payType: string, offi
   const { from, until } = limits(i, day)
   const [month, start] = [monthOf(day), i.person.recordOn(day).start]
   const known = [...i.person.known].map(([m, k]): [string, Slip] => [m, k.slip]).filter(([m]) => m < month).sort(([a], [b]) => b.localeCompare(a))
-  const paid = known.filter(([m, s]) => s.sv.regular > 0 && m >= monthOf(from) && m <= until)
+  const paid = known.filter(([m, s]) => (s.sv.regular > 0 || shortTimeOf(s) === TRANSFER) && m >= monthOf(from) && m <= until)
   const closed = closedOn(i)
   const base = i.answers.base ? monthOf(String(i.answers.base)) : null
   const inTime = paid.find(([m]) => closed.get(m)! < day)?.[0]
   const list = paid.filter(([m]) => m <= (base ?? inTime ?? month))
   const now = i.person.known.get(month)?.slip
   const during = shortTimeOf(now ?? known[0]?.[1])
-  // Who falls ill in a month with short-time work gets the last month without it; the two before it may have some.
-  const skip = office === 'pension' ? payType === '2' && Boolean(during || shortTimeOf(list[0]?.[1])) : Boolean(during)
+  // Who falls ill in a month with short-time work gets the last month without it; the two before it may have some. In a transfer company the last month counts as it was.
+  const skip = office === 'pension' ? payType === '2' && Boolean(during || shortTimeOf(list[0]?.[1])) : Boolean(during) && during !== TRANSFER
   const at = Math.max(0, skip ? list.findIndex(([, s]) => !shortTimeOf(s)) : 0)
   const own = list.slice(at, at + 3).map(([m, s]) => periodOf(i, m, s, from))
   const typed = typedPeriods(i.answers).filter((p) => p.to < (own.at(-1)?.from ?? day))
@@ -147,8 +150,8 @@ export function shortTimeSpan(i: SheetInput, day: IsoDate): ShortTimeSpan {
   const e = i.person.recordOn(day)
   const mark = shortTimeOf(i.person.known.get(run[0] ?? '')?.slip) || 1
   if (mark === 4) return { mark, start: `${run.at(-1) ?? month}-01`, end: e.qualification?.end ?? endOfMonth(`${run[0]!}-01`) }
-  const valid = cases(i.person.shared.db, i.client.id).filter((c) => c.start <= day && (!c.department || c.department === e.department))
-  const own = valid.find((c) => c.department) ?? valid[0]
+  const own = caseFor(cases(i.person.shared.db, i.client.id).filter((c) => (c.kind === 'transfer') === (mark === TRANSFER) && c.start <= day), e)
   const during = now ? run[0] === month : true
+  if (mark === TRANSFER && !own && e.transfer) return { mark, start: `${run.at(-1) ?? month}-01`, end: e.transfer.end }
   return { mark, start: `${run.at(-1) ?? month}-01`, end: during ? (own ? (own.end ?? endOfMonth(addMonths(own.start, 11))) : null) : endOfMonth(`${run[0]!}-01`) }
 }

@@ -115,30 +115,38 @@ function personItems(db: Db, client: Client, people: Person[], { x, o, account, 
 }
 
 function monthItems(db: Db, client: Client, people: Person[], { x, o, account, since, wrap }: Make): SvItem[] {
-  const sent = Map.groupBy(sentRecords(db, client.id, 'fund').filter((r) => r.about?.what === 'fund' && r.about.month !== undefined), (r) => `${r.about!.number}|${r.about!.month}`)
+  const sent = Map.groupBy(sentRecords(db, client.id, 'fund').filter((r) => r.about?.what === 'fund' && r.about.month !== undefined), (r) => `${r.about!.number}|${r.about!.month}|${r.about!.key?.startsWith(settledMark) ? '22' : ''}`)
   const slips = effective(db, client.id, `${since.slice(0, 4)}-01`, '9999-12')
   return people.flatMap((p): SvItem[] => {
     const own = slips.get(p.e.id) ?? new Map<string, Slip>()
-    return [...own].filter(([month]) => month >= since.slice(0, 7)).flatMap(([month, slip]): SvItem[] => {
-      const before = sent.get(`${p.e.number}|${month}`) ?? []
-      const data = slip.construction?.fund === 'bau' && slip.construction.staff !== 'clerk' ? slip.construction : before.length ? nothing : null
-      if (!data) return []
+    const report = (month: string, data: FundMonth, kind: FundMonthKind): SvItem[] => {
+      const extra = kind === '22' ? '22' : ''
+      const before = sent.get(`${p.e.number}|${month}|${extra}`) ?? []
       const record = recordAt(p.history, [endOfMonth(`${month}-01`), p.ended].filter((d) => d !== null).sort()[0]!)
-      const kind: FundMonthKind = data.staff === 'trainee' ? trainingKind(p, month) : '01'
       const yearDays = [...own].filter(([m, s]) => m.slice(0, 4) === month.slice(0, 4) && m <= month && s.construction?.staff === 'trainee').reduce((n, [, s]) => n + s.construction!.vacation.days, 0)
       const source = { record: { ...record, end: p.e.end }, fundNumber: p.number, number: p.e.number, month, kind, data, yearDays }
       // The number may be another one by now, and a name has a report of its own (0015): the month stays the same for the fund.
       const { '@id': _id, Arbeitnehmernummer: _number, Familienname: _last, Vorname: _first, Korrekturnummer: _count, Abrechner_Kontakt: _contact, ...content } = monthRecord({ ...source, id: '', correction: 0 }, o.sender).URMEL as XmlFields
-      const key = createHash('sha1').update(JSON.stringify(content)).digest('hex').slice(0, 20)
+      const key = (extra && settledMark) + createHash('sha1').update(JSON.stringify(content)).digest('hex').slice(0, 20)
       if (before.at(-1)?.about!.key === key) return []
-      const id = o.uuid(p.e.number, 'fundMonth', month, before.length)
+      const id = o.uuid(p.e.number, 'fundMonth', `${month}${extra}`, before.length)
       return [{
-        ...base, id, who: fullName(p.e), title: `Monatsmeldung ${formatMonth(month)}${before.length ? `, ${before.length}. Berichtigung` : ''}`, about: { what: 'fund', number: p.e.number, month, key },
+        ...base, id, who: fullName(p.e), title: `${extra ? 'Urlaubsabgeltung vor Altersteilzeit' : 'Monatsmeldung'} ${formatMonth(month)}${before.length ? `, ${before.length}. Berichtigung` : ''}`, about: { what: 'fund', number: p.e.number, month, key },
         gaps: [...monthGaps(source), ...numberGaps(p, account), ...(p.number ? [] : ['Geburtsdatum'])], record: wrap(monthRecord({ ...source, id, correction: before.length }, o.sender)),
       }]
+    }
+    return [...own].filter(([month]) => month >= since.slice(0, 7)).flatMap(([month, slip]): SvItem[] => {
+      const c = slip.construction?.fund === 'bau' && slip.construction.staff !== 'clerk' ? slip.construction : null
+      const was = (extra: string) => sent.has(`${p.e.number}|${month}|${extra}`)
+      return [
+        ...(c || was('') ? report(month, c ?? nothing, c?.staff === 'trainee' ? trainingKind(p, month) : '01') : []),
+        ...(c?.settled || was('22') ? report(month, c ?? nothing, '22') : []),
+      ]
     })
   })
 }
+/** Tells a report of leave paid out from the month it stands beside. */
+const settledMark = '22:'
 /** Takes back a month of somebody who does not belong to the fund after all. */
 const nothing: FundMonth = { fund: 'bau', region: 'west', staff: 'worker', wageGroup: null, number: null, severe: false, gross: 0, levyBase: 0, hours: 0, rate: 0, days: 0, whole: true, vacation: { days: 0, pay: 0, fromLast: 0, payFromLast: 0 }, lost: { sick: 0, short: 0, season: 0 } }
 /** The last month of a training: taken on or „Ausbildung beendet“ means passed, any other reason that it was broken off. */

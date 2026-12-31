@@ -2,9 +2,9 @@ import { type ReactNode, Suspense, useContext, useEffect, useRef, useState } fro
 import { ChevronDown, Menu as MenuIcon } from 'lucide-react'
 import { Link, Redirect, Route, Switch, useLocation, useParams } from 'wouter'
 import { formatMonth, monthNames } from '~/core/dates.ts'
-import { api } from '../api.ts'
+import { api, useUnreadable } from '../api.ts'
 import { ClientContext, ClientProvider, useCan, useClient, useMe, usePeriod } from '../context.tsx'
-import { Button, cx, Empty, Menu, Spinner } from '../kit/index.ts'
+import { Button, Callout, cx, Empty, Menu, Spinner } from '../kit/index.ts'
 import { useRememberedClient, useSending } from '../lib/offline.ts'
 import { usePush } from '../lib/push.ts'
 import { HelpButton, HelpPanel, useHelpKey } from '../pages/assistant/HelpPanel.tsx'
@@ -105,6 +105,7 @@ function Area({ scope, base, onSearch, head }: { scope: PageDef['scope']; base: 
           <HelpButton className="md:hidden ml-auto" />
         </div>
         <div className="flex-1 min-h-0 overflow-y-auto">
+          <Unreadable />
           <Suspense fallback={<Spinner />}>
             <Switch>
               {list.map((p) => <Route key={p.path} path={scope === 'firm' && p.path === '' ? '/' : p.path || '/'}>{() => <Guard page={p} />}</Route>)}
@@ -115,6 +116,20 @@ function Area({ scope, base, onSearch, head }: { scope: PageDef['scope']; base: 
         <TabBar pages={list} base={base} onMore={() => setOpen(true)} />
       </div>
       <HelpPanel base={base} />
+    </div>
+  )
+}
+
+/** What the page had to leave out, because the row in the database is broken. */
+function Unreadable() {
+  const entries = useUnreadable()
+  if (!entries.length) return null
+  return (
+    <div className="px-4 md:px-7 pt-5">
+      <Callout tone="warn" title="Nicht lesbar">
+        {entries.map((name) => <div key={name}>{name}</div>)}
+        {entries.length === 1 ? 'Dieser Eintrag fehlt' : 'Diese Einträge fehlen'} auf der Seite und in ihren Summen. Eine ältere Datensicherung kann {entries.length === 1 ? 'ihn' : 'sie'} noch enthalten.
+      </Callout>
     </div>
   )
 }

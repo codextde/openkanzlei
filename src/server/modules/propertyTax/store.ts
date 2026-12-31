@@ -8,6 +8,7 @@ import { FIRST_YEAR, hamburgRate } from '../../../core/tax/property/tables.ts'
 import type { Assessment, Facts } from '../../../core/tax/property/types.ts'
 import { type Db, json } from '../../db.ts'
 import { AppError } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 
 interface PropertyRow {
   id: number
@@ -41,15 +42,15 @@ export function getProperty(db: Db, clientId: number, id: number): Property {
   if (!row) throw new AppError('Dieses Grundstück gibt es nicht.', undefined, 404)
   return read(row)
 }
-export const properties = (db: Db, clientId: number): Property[] => db.all<PropertyRow>('SELECT * FROM landProperties WHERE clientId = ? ORDER BY soldOn IS NOT NULL, name COLLATE NOCASE, id', [clientId]).map(read)
+export const properties = (db: Db, clientId: number): Property[] => readRows('Grundstück', db.all<PropertyRow>('SELECT * FROM landProperties WHERE clientId = ? ORDER BY soldOn IS NOT NULL, name COLLATE NOCASE, id', [clientId]), read)
 
 export const statements = (db: Db, propertyId: number): Statement[] =>
-  db.all<Omit<Statement, 'facts' | 'changes'> & { facts: string; changes: string }>('SELECT * FROM landFacts WHERE propertyId = ? ORDER BY date DESC', [propertyId]).map((r) => ({ ...r, facts: JSON.parse(r.facts) as Facts, changes: json<string[]>(r.changes, []) }))
+  readRows('Feststellungserklärung', db.all<Omit<Statement, 'facts' | 'changes'> & { facts: string; changes: string }>('SELECT * FROM landFacts WHERE propertyId = ? ORDER BY date DESC', [propertyId]), (r) => ({ ...r, facts: JSON.parse(r.facts) as Facts, changes: json<string[]>(r.changes, []) }))
 export const notices = (db: Db, propertyId: number): Notice[] => db.all<Notice>('SELECT * FROM landNotices WHERE propertyId = ? ORDER BY year DESC, date DESC, id DESC', [propertyId])
 export const dues = (db: Db, propertyId: number): Due[] => db.all<Due>('SELECT * FROM landDues WHERE propertyId = ? ORDER BY due', [propertyId])
 export const rates = (db: Db, propertyId: number) => db.all<{ fromYear: number; rate: number }>('SELECT fromYear, rate FROM landRates WHERE propertyId = ? ORDER BY fromYear DESC', [propertyId])
 export const remissions = (db: Db, propertyId: number): Remission[] =>
-  db.all<Omit<Remission, 'input'> & { input: string }>('SELECT * FROM landRemissions WHERE propertyId = ? ORDER BY year DESC', [propertyId]).map((r) => ({ ...r, input: JSON.parse(r.input) as RemissionInput }))
+  readRows('Grundsteuererlass', db.all<Omit<Remission, 'input'> & { input: string }>('SELECT * FROM landRemissions WHERE propertyId = ? ORDER BY year DESC', [propertyId]), (r) => ({ ...r, input: JSON.parse(r.input) as RemissionInput }))
 
 export const deadlineRef = {
   statement: (id: number) => `return:land:${id}`,

@@ -3,6 +3,7 @@ import { isFiled, onFilingSent } from '../elster/service.ts'
 import { finishDeadline } from '../practice/service.ts'
 import { followCashOffice } from './cashOffice.ts'
 import { answersApi } from './answersApi.ts'
+import { casualApi } from './casual.ts'
 import { constructionApi } from './constructionApi.ts'
 import { constructionRoutes } from './constructionFiles.ts'
 import { demo } from './demo.ts'
@@ -40,4 +41,4 @@ onFilingSent((db, filing) => {
 
 followCashOffice()
 
-export default defineModule({ migrations: payrollSchema, api: { ...requestsApi, ...answersApi, ...peopleApi, ...inputApi, ...runApi, ...recheckApi, ...masterDataApi, ...officeApi, ...tariffApi, ...constructionApi, ...shortTimeApi, ...partialRetirementApi, ...timeCreditApi, ...pensionApi, ...formsApi, ...eubpApi, ...svFilesApi, ...clearanceApi, ...transportApi }, routes: { ...routes, ...constructionRoutes, ...shortTimeRoutes, ...sickClaimRoutes, ...tariffRoutes, ...partialRetirementRoutes, ...timeCreditRoutes, ...pensionRoutes, ...formsRoutes, ...requestRoutes, ...eubpRoutes, ...svFileRoutes, ...clearanceRoutes, ...transportRoutes }, ready: applyMasterFile, jobs: [{ name: 'forgetSvAnswers', every: 720, run: forgetUnread }, { name: 'masterFile', every: 1440, run: keepMasterFile }], demo })
+export default defineModule({ migrations: payrollSchema, api: { ...requestsApi, ...answersApi, ...peopleApi, ...inputApi, ...casualApi, ...runApi, ...recheckApi, ...masterDataApi, ...officeApi, ...tariffApi, ...constructionApi, ...shortTimeApi, ...partialRetirementApi, ...timeCreditApi, ...pensionApi, ...formsApi, ...eubpApi, ...svFilesApi, ...clearanceApi, ...transportApi }, routes: { ...routes, ...constructionRoutes, ...shortTimeRoutes, ...sickClaimRoutes, ...tariffRoutes, ...partialRetirementRoutes, ...timeCreditRoutes, ...pensionRoutes, ...formsRoutes, ...requestRoutes, ...eubpRoutes, ...svFileRoutes, ...clearanceRoutes, ...transportRoutes }, ready: applyMasterFile, jobs: [{ name: 'forgetSvAnswers', every: 720, run: forgetUnread }, { name: 'masterFile', every: 1440, run: keepMasterFile }], demo })

@@ -4,6 +4,7 @@ import { formatDate, today, year } from '../../../core/dates.ts'
 import { isChief, loadUser, makeCtx, visibleClients, writeAudit } from '../../access.ts'
 import { type Db, json } from '../../db.ts'
 import { AppError, client, type Ctx, fileResponse, type RouteCtx, self, zId } from '../../module.ts'
+import { jsonAt } from '../../rows.ts'
 import { saveClientSetting } from '../clients/index.ts'
 import { type DocumentKind, documentKinds, eraseDocument, forgetBytes } from '../files/service.ts'
 import { notify } from '../portal/service.ts'
@@ -83,7 +84,7 @@ export const disposalApi = {
          FROM documentDisposals r WHERE r.createdBy = $me OR EXISTS (SELECT 1 FROM documentDisposalItems i WHERE i.disposalId = r.id AND i.clientId IN (${clients})) ORDER BY r.id DESC LIMIT 200`,
         { me: c.user.id },
       ),
-      longVouchers: c.db.all<{ id: number; name: string }>(`SELECT id, name FROM clients WHERE id IN (${clients}) AND json_extract(settings, '$.retention.longVouchers') ORDER BY name`),
+      longVouchers: c.db.all<{ id: number; name: string }>(`SELECT id, name FROM clients WHERE id IN (${clients}) AND ${jsonAt('settings', '$.retention.longVouchers')} ORDER BY name`),
     }
   }),
   disposal: self({ id: zId, clientId: zId.optional(), state: z.enum(['listed', 'kept', 'deleted']).optional(), limit: z.number().int().min(1).max(1000).default(200), offset: z.number().int().min(0).default(0) }, (c, i) => {

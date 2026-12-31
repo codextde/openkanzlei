@@ -26,7 +26,10 @@ export function agencyPay(slip: Slip, without: Slip | null = null): AgencyPay {
   const line = sv.lines.find((l) => l.branch === 'alv')
   if (without) {
     const full = of(without)
-    return { ...real, other: { amount: full.regular + full.once, reason: 2 } }
+    // A public holiday paid at the level of the benefit counts with what was paid (Verfahrensbeschreibung BEA 4.6, FIBGR 2).
+    const [holiday, benefit] = ['1084', '6006'].map((nr) => slip.lines.find((l) => l.nr === nr))
+    const less = holiday?.quantity && benefit?.quantity && benefit.shortTime ? round(((benefit.shortTime.target - benefit.shortTime.actual) * holiday.quantity) / benefit.quantity) - holiday.amount : 0
+    return { ...real, other: { amount: full.regular + full.once - less, reason: 2 } }
   }
   // § 151 Abs. 3 Nr. 2 SGB III: what the work would have earned without the agreement; in the leave the pay of the leave.
   const saved = slip.timeCredit ? slip.timeCredit.saved - slip.timeCredit.used : 0
@@ -114,14 +117,16 @@ export function payPeriods(months: AgencyMonth[], gaps: Gap[], off: Break[] = br
 }
 /** First day of the last so many months. */
 export const monthsBack = (end: IsoDate, months: number): IsoDate => addDays(addMonths(end, -months), 1)
+/** A month of short-time work counts with the pay it would have brought, also when all hours were lost (§ 151 Abs. 3 Nr. 1 SGB III). */
+const hasPay = (p: PayPeriod): boolean => p.regular > 0 || p.once > 0 || (p.other?.amount ?? 0) > 0
 /** Fewer than 150 days with pay in the last twelve months. */
 export const fewDays = (all: PayPeriod[], end: IsoDate): boolean =>
-  all.filter((p) => p.from <= end && p.to >= monthsBack(end, 12) && (p.regular > 0 || p.once > 0)).reduce((n, p) => n + diffDays(p.from, p.to) + 1, 0) < 150
+  all.filter((p) => p.from <= end && p.to >= monthsBack(end, 12) && hasPay(p)).reduce((n, p) => n + diffDays(p.from, p.to) + 1, 0) < 150
 /** Months that are reported: those of the last twelve months, of the last 24 when they hold fewer than 150 days with pay (§ 150 Abs. 3 SGB III). */
 export function reported(all: PayPeriod[], end: IsoDate, long: boolean): PayPeriod[] {
   const first = monthsBack(end, long || fewDays(all, end) ? 24 : 12)
   const list = all.filter((p) => p.to >= first && p.from <= end)
   // Months without pay are left out; a part before unpaid leave of more than a month stays.
-  const result = list.filter((p) => p.regular > 0 || p.once > 0 || p.empty || (p.to !== endOfMonth(p.to) && list.some((q) => q.regular > 0 && q.from > p.to && q.from.slice(0, 7) === p.from.slice(0, 7))))
+  const result = list.filter((p) => hasPay(p) || p.empty || (p.to !== endOfMonth(p.to) && list.some((q) => hasPay(q) && q.from > p.to && q.from.slice(0, 7) === p.from.slice(0, 7))))
   return result.length ? result : all.filter((p) => p.from <= end).slice(-1)
 }

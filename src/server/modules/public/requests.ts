@@ -38,7 +38,7 @@ export function requireRequest(b: Books, id: number, open = false): RequestRecor
 /** Money that came in for the other authority. Our own fees stay with us. */
 const collected = (b: Books, reference: string): number => items(b, { reference, direction: 'in', all: true }).filter(isOthers).reduce((n, i) => n + i.paid, 0)
 
-const zRow = z.object({
+export const zRow = z.object({
   theirNr: z.string().trim().max(60).default(''), name: z.string().trim().min(2, 'Der Schuldner fehlt.').max(120), street: z.string().trim().max(100).default(''), zip: z.string().trim().max(10).default(''), city: z.string().trim().max(80).default(''),
   text: z.string().trim().min(2, 'Der Grund der Forderung fehlt.').max(150), noticeDate: zDate, due: zDate, remindedOn: zDate, amount: zCents.positive('Der Betrag der Forderung fehlt.'), extra: zCents.min(0).default(0),
 })

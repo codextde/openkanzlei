@@ -180,8 +180,8 @@ export const zTariff = z.object({
   hours: z.number().min(1).max(60).nullable().default(null),
   /** Garantiebetrag for a full-time job, until the next step. */
   guarantee: cents.default(0),
-  /** Insured with the pension fund of the client's settings. */
-  fund: z.boolean().default(true),
+  /** Insured with the usual pension fund of the client, with another of its funds (its id), or with none. */
+  fund: z.union([z.boolean(), z.string().min(1).max(12)]).default(true),
   /** Additional levy paid already in December 2001 and January 2002 (§ 82 Abs. 2 VBLS). */
   extraLevy: z.boolean().default(false),
 })
@@ -406,6 +406,8 @@ export const zRecord = z.object({
   fundedTraining: z.boolean().default(false),
   /** Training with Qualifizierungsgeld (§ 82a SGB III). Soll- and Ist-Entgelt and the tax class are those of the month of reference, `hours` the length of the whole training. */
   qualification: z.object({ name: text(120), start: date, end: date, customer: text(20), hours: z.number().min(0).max(9999).nullable().default(null), target: cents, actual: cents, taxClass: z.number().int().min(1).max(6).nullable().default(null) }).nullable().default(null),
+  /** Transfer-Kurzarbeitergeld (§ 111 SGB III): time in the transfer company, day of the registration as looking for work and of the profiling, and what the employer pays for public holidays: the whole pay or the level of the benefit. */
+  transfer: z.object({ start: date, end: date, registered: date.nullable().default(null), profiled: date.nullable().default(null), holidays: z.enum(['full', 'benefit']).default('full') }).nullable().default(null),
   /** Workshops and facilities for people with disabilities (person groups 107 and 111): the institution takes over the surcharge for the childless, a pension insurer pays for the measure, or it is a training. */
   workshop: z.object({ surcharge: z.boolean().default(false), pensionCarrier: z.boolean().default(false), training: z.boolean().default(false) }).nullable().default(null),
   otherJobs: z.boolean().default(false),

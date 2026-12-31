@@ -7,6 +7,7 @@ import { standardWageType } from '../../../core/payroll/wagetypes.ts'
 import { writeAudit } from '../../access.ts'
 import { type Db, json } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { addPayments } from '../bank/service.ts'
 import { fiscalYearAt } from '../clients/index.ts'
 import { saveDocument } from '../files/service.ts'
@@ -84,20 +85,18 @@ interface TripRow extends Omit<Trip, 'days' | 'overnight'> {
 const toTrip = ({ clientId: _, result: __, ...row }: TripRow): Trip => ({ ...row, overnight: Boolean(row.overnight), days: json<TripDay[]>(row.days, []) })
 
 export const listTrips = (db: Db, clientId: number, q: { employeeId?: number; from?: string; to?: string; status?: Trip['status'][] } = {}): Trip[] =>
-  db
-    .all<TripRow>(
+  readRows('Reise', db.all<TripRow>(
       `SELECT * FROM hrTrips WHERE clientId = $clientId AND ($employeeId IS NULL OR employeeId = $employeeId) AND ($from IS NULL OR substr("end", 1, 10) >= $from) AND ($to IS NULL OR substr(start, 1, 10) <= $to)
        AND ($status IS NULL OR status IN (SELECT value FROM json_each($status))) ORDER BY start DESC, id DESC`,
       { clientId, employeeId: q.employeeId, from: q.from, to: q.to, status: q.status ? JSON.stringify(q.status) : null },
-    )
-    .map(toTrip)
+    ), toTrip)
 export function getTrip(db: Db, clientId: number, id: number, employeeId?: number): Trip {
   const row = db.one<TripRow>('SELECT * FROM hrTrips WHERE id = ? AND clientId = ?', [id, clientId])
   if (!row || (employeeId !== undefined && row.employeeId !== employeeId)) throw new AppError('Diese Reise gibt es nicht.', undefined, 404)
   return toTrip(row)
 }
 export const listExpenses = (db: Db, tripId: number): Expense[] =>
-  db.all<Omit<Expense, 'rates' | 'abroad'> & { rates: string; abroad: number }>('SELECT id, kind, day, text, amount, rates, currency, fxAmount, fxRate, abroad, paidBy, documentId, guests, occasion, place, tip FROM hrExpenses WHERE tripId = ? ORDER BY day, id', [tripId]).map((e) => ({ ...e, rates: json(e.rates, []), abroad: Boolean(e.abroad) }))
+  readRows('Reisebeleg', db.all<Omit<Expense, 'rates' | 'abroad'> & { rates: string; abroad: number }>('SELECT id, kind, day, text, amount, rates, currency, fxAmount, fxRate, abroad, paidBy, documentId, guests, occasion, place, tip FROM hrExpenses WHERE tripId = ? ORDER BY day, id', [tripId]), (e) => ({ ...e, rates: json(e.rates, []), abroad: Boolean(e.abroad) }))
 
 export interface TripResult {
   days: AllowanceDay[]

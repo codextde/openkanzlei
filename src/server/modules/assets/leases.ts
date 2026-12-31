@@ -5,6 +5,7 @@ import { addMonths } from '../../../core/dates.ts'
 import { type Cents, round, sum } from '../../../core/money.ts'
 import { type Db, json } from '../../db.ts'
 import { AppError, client, zCents, zDate, zId } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { type FiscalYear, fiscalYear } from '../clients/index.ts'
 import { requireLink } from '../documents/access.ts'
 import { getChart } from '../ledger/chart.ts'
@@ -14,7 +15,7 @@ import { bookedAmounts, type DueContext, type DueItem } from './due.ts'
 import { checkDocument, nextNumber } from './store.ts'
 import { mainBook } from './types.ts'
 
-const zTerms = z.object({
+export const zTerms = z.object({
   object: z.enum(['movable', 'building']).default('movable'),
   coverage: z.enum(['full', 'partial']).default('partial'),
   usefulLife: z.number().int().positive().nullable().default(null),
@@ -53,7 +54,7 @@ export type LeaseInput = z.input<typeof zLease>
 export type Lease = Omit<z.output<typeof zLease>, 'terms'> & { id: number; terms: LeaseTerms; assetId: number | null; loanId: number | null }
 
 export const loadLeases = (db: Db, clientId: number): Lease[] =>
-  db.all<Omit<Lease, 'terms'> & { terms: string }>('SELECT * FROM leases WHERE clientId = ? ORDER BY start DESC, id DESC', [clientId]).map((r) => ({ ...r, terms: zTerms.parse(json(r.terms, {})) }))
+  readRows('Leasingvertrag', db.all<Omit<Lease, 'terms'> & { terms: string }>('SELECT * FROM leases WHERE clientId = ? ORDER BY start DESC, id DESC', [clientId]), (r) => ({ ...r, terms: zTerms.parse(json(r.terms, {})) }))
 function getLease(db: Db, clientId: number, id: number): Lease {
   const found = loadLeases(db, clientId).find((l) => l.id === id)
   if (!found) throw new AppError('Diesen Leasingvertrag gibt es nicht.', undefined, 404)

@@ -73,7 +73,7 @@ export const personGaps = (e: EmployeeRecord): string[] =>
   [!fundGroup(e) && (e.kind === 'trainee' ? 'Art der Ausbildung' : 'Gewerblich oder angestellt'), !e.birthDate && 'Geburtsdatum', !(e.street && e.zip && e.city) && 'Anschrift', !/^\d{9}$/.test(e.activityKey ?? '') && 'Tätigkeitsschlüssel'].filter((g) => typeof g === 'string')
 
 /** Kind of the monthly report (Anlage 3). The end of a training says how it came about. */
-export type FundMonthKind = '01' | '50' | '51' | '52'
+export type FundMonthKind = '01' | '22' | '50' | '51' | '52'
 export interface FundMonthSource extends FundPerson {
   month: string
   kind: FundMonthKind
@@ -83,15 +83,24 @@ export interface FundMonthSource extends FundPerson {
   /** Reports of this month before; each takes the place of the one before. */
   correction: number
 }
+/** Days of leave and holiday pay a report names. */
+function leaveOf(m: Pick<FundMonthSource, 'kind' | 'data' | 'yearDays'>): { days: number; pay: Cents } {
+  if (m.kind === '01') return m.data.vacation
+  if (m.kind === '22') return { days: m.data.settled?.days ?? 0, pay: m.data.settled?.paid ?? 0 }
+  return { days: m.kind === '50' ? 0 : m.yearDays, pay: 0 }
+}
 /** What a month says, in the order of the record. */
 export function monthRecord(m: FundMonthSource, sender: SvSender): XmlFields {
   const { data: d, record: e } = m
   const worker = m.kind === '01'
+  // Leave paid out goes beside the month and names nothing but itself.
+  const extra = m.kind === '22'
+  const leave = leaveOf(m)
   const lost = (kind: keyof FundMonth['lost']) => minimumPay({ severe: d.severe, rate: d.rate, lost: { sick: 0, short: 0, season: 0, [kind]: d.lost[kind] } }, d.fund)
   const part = (hour: string, pay: string, kind: keyof FundMonth['lost']): XmlFields => (worker && d.lost[kind] ? { [hour]: hours(d.lost[kind]), [pay]: euros(lost(kind)) } : {})
   return { URMEL: {
     '@id': m.id, '@version': fundVersion, Korrekturnummer: m.correction, Arbeitnehmernummer: m.fundNumber, Personalnummer: String(m.number), Waehrung: 'EUR', Meldeart: m.kind, Abrechnungsmonat: m.month.slice(5), Abrechnungsjahr: m.month.slice(0, 4),
-    Beschaeftigungstage: worker ? d.days : 0, Bruttolohn: euros(d.gross), Urlaubstage_Gewaehrt: worker ? d.vacation.days : m.kind === '50' ? 0 : m.yearDays, Urlaubsverguetung_Gewaehrt: euros(worker ? d.vacation.pay : 0), Stunden_Gezahlt: hours(d.hours), Bruttostundenlohn: euros(worker ? d.rate : 0),
+    Beschaeftigungstage: worker ? d.days : 0, Bruttolohn: euros(extra ? 0 : d.gross), Urlaubstage_Gewaehrt: leave.days, Urlaubsverguetung_Gewaehrt: euros(leave.pay), Stunden_Gezahlt: hours(extra ? 0 : d.hours), Bruttostundenlohn: euros(worker ? d.rate : 0),
     ...names(e), Meldezeitraum_Beginn: e.start.startsWith(m.month) ? e.start : null, Meldezeitraum_Ende: e.end?.startsWith(m.month) ? e.end : null,
     ...part('Ausfallstunden_Krank', 'MUV_Krank', 'sick'), ...part('Ausfallstunden_SKUG', 'MUV_SKUG', 'season'), ...part('Ausfallstunden_KUG', 'MUV_KUG', 'short'), Abrechner_Kontakt: contactOf(sender),
   } }
@@ -99,7 +108,7 @@ export function monthRecord(m: FundMonthSource, sender: SvSender): XmlFields {
 /** What keeps the fund from taking a month. */
 export function monthGaps(m: Pick<FundMonthSource, 'month' | 'kind' | 'data' | 'yearDays'>): string[] {
   const winter = ['12', '01', '02', '03'].includes(m.month.slice(5))
-  const days = m.kind === '01' ? m.data.vacation.days : m.kind === '50' ? 0 : m.yearDays
+  const days = leaveOf(m).days
   return [
     !Number.isInteger(days) && 'Ganze Urlaubstage, halbe nimmt die Kasse nicht an',
     m.kind === '01' && winter && m.data.lost.short > 0 && 'Kurzarbeit im Winter als Saison-Kurzarbeit (Lohnart 6001)', m.kind === '01' && !winter && m.data.lost.season > 0 && 'Kurzarbeit von April bis November ohne Saison (Lohnart 6000)',

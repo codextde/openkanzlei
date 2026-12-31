@@ -10,7 +10,7 @@ import { closeReturn } from './filed.ts'
 import { type PeriodState, saveReturn } from './returns.ts'
 import { type OssPosting, ossPostings, type ReturnRow, returnsOf } from './service.ts'
 
-interface OssFigures {
+export interface OssFigures {
   lines: OssLine[]
   corrections: OssCorrection[]
 }

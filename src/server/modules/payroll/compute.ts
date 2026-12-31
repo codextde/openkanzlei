@@ -2,6 +2,7 @@ import { addDays, addMonths, endOfMonth, formatMonth } from '../../../core/dates
 import type { Claim } from '../../../core/payroll/attach.ts'
 import { unlevied } from '../../../core/payroll/aag.ts'
 import { calculate, type Loan } from '../../../core/payroll/calculate.ts'
+import { casualDays, type CasualDays, casualFindings, casualParts, isCasual, joinJobs, type Span } from '../../../core/payroll/casual.ts'
 import { commuterProblems } from '../../../core/payroll/commuter.ts'
 import { inboundProblems } from '../../../core/payroll/inbound.ts'
 import { minijobHints } from '../../../core/payroll/jobChecks.ts'
@@ -19,15 +20,18 @@ import { type EmployeeRecord, weekHours } from '../../../core/payroll/record.ts'
 import type { LastYear } from '../../../core/payroll/security.ts'
 import { chargedTo, emptyYear, isConversion, type PayLine, type Slip, slipTax, svParts, taxOf, type YearState, yearState } from '../../../core/payroll/slip.ts'
 import type { Tariff } from '../../../core/payroll/tariff.ts'
+import { transferLoss } from '../../../core/payroll/transfer.ts'
 import { baseWageType, calculated, counted, forWork, type WageType } from '../../../core/payroll/wagetypes.ts'
 import { type Cents, formatEuro, round } from '../../../core/money.ts'
 import { averageHints } from '../../../core/payroll/averages.ts'
 import { exemptPay, noExempt } from '../../../core/payroll/abroad.ts'
 import { lastMonthOf, monthBasis } from '../../../core/payroll/abroadDays.ts'
 import { tradeMinimum } from '../../../core/payroll/constructionRates.ts'
+import type { State } from '../../../core/tax/est.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
 import { abroadFacts, abroadWarnings, exemptYear, foreignCover, insuredHere, specialTax, uninsured } from './abroad.ts'
+import { placeOf } from '../practice/place.ts'
 import { constructionOf } from './construction.ts'
 import { compensationOf } from './infectionPay.ts'
 import { maternitySubsidy } from './maternity.ts'
@@ -99,9 +103,14 @@ export interface Fiction {
   bare?: boolean
   /** Without the entries for short-time work and what an employer adds to replacement benefits. */
   full?: boolean
+  /** Regular pay on top, as for the allowances that belong to a Soll-Entgelt. */
+  extra?: Cents
 }
 const payFields = ['salary', 'payKind', 'week', 'tariff'] as const satisfies (keyof EmployeeRecord)[]
-const replaced = new Set(['6000', '6001', '6002', '6071', '6010', '6030', '6031', '6032', '6033'])
+const replaced = new Set(['6000', '6001', '6002', '6006', '6071', '6010', '6030', '6031', '6032', '6033'])
+
+/** Days and hours of a job of less than a week. */
+export const casualRow = (m: Pick<Movement, 'day' | 'until' | 'quantity'>): CasualDays => ({ from: m.day!, to: m.until ?? m.day!, hours: m.quantity ?? 0 })
 
 /** Everything that decides about the pay of one person, loaded once. */
 export class Case {
@@ -151,6 +160,10 @@ export class Case {
   /** Settled months of the earlier jobs. */
   get earlier(): [string, Slip][] {
     return this.#jobs.flatMap((c) => [...c.known].map(([m, k]): [string, Slip] => [m, k.slip]))
+  }
+  /** Jobs of less than a week, those entered by the day; days in a row are one. */
+  get casualJobs(): Span[] {
+    return joinJobs(this.#movements.filter((m) => m.day).map(casualRow))
   }
   record(month: string): EmployeeRecord {
     return this.recordOn(endOfMonth(`${month}-01`))
@@ -231,12 +244,13 @@ export class Case {
     const settings = settingsAt(this.shared.settings, month)
     const types = this.shared.types(month)
     const record = other.level ? this.#recordAs(month, other.level) : this.record(month)
-    const e = other.full && record.qualification ? { ...record, qualification: null } : record
+    const e = other.full && (record.qualification || record.transfer) ? { ...record, qualification: null, transfer: null } : record
     const history = other.level ? [{ ...this.history[0]!, patch: e }] : this.history
     const last = endOfMonth(`${month}-01`)
     const year = Number(month.slice(0, 4))
     const absent = other.paid ? this.#absences.filter((a) => !other.paid!(a)) : this.#absences
-    const days = monthDays(e, month, absent, insuredHere(e), other.full ? 0 : this.#movements.reduce((n, m) => (m.month === month && m.nr === '6002' ? n + (m.quantity ?? 0) : n), 0))
+    const jobs = isCasual(e) ? this.#movements.filter((m) => m.month === month && m.day).map(casualRow) : null
+    const days = jobs ? casualDays(e, month, jobs) : monthDays(e, month, absent, insuredHere(e), other.full ? 0 : this.#movements.reduce((n, m) => (m.month === month && m.nr === '6002' ? n + (m.quantity ?? 0) : n), 0))
     const foreign = foreignCover(e, days)
     const stays = abroadFacts(e, { record: (m) => this.record(m), state: client.state, absences: absent })
     const segments = segmentsOf(history, month, days, e)
@@ -248,11 +262,13 @@ export class Case {
     const common = { month, employee: e, pensionAt: (m: string) => (other.level ? e : this.record(m)).pension, partial: tariff?.calendar || retirementPhase(e, month) === 'leave' ? 'calendar' : settings.partial, plans, canteen: settings.canteen, year: state, wageType: (nr: string) => types.get(nr) } satisfies Partial<LineInput>
     const fixed = days.calendar ? recurring.filter(inMonth) : []
     const dropped = days.unpaidDays === days.calendar ? fixed.flatMap((r) => [types.get(r.nr)].filter((t) => t && forWork(t)).map((t) => ({ r, name: t!.name }))) : []
-    const entries: Entry[] = [...fixed.filter((r) => !dropped.some((d) => d.r === r)), ...(other.agreed ? [] : this.#movements.filter((m) => m.month === month && !(other.full && replaced.has(m.nr)) && !(other.level && e.payKind === 'salary' && m.nr === '1010')).map((m) => (e.partialRetirement && !this.#isRegular(m.nr, month, recurring) ? { ...m, irregular: true } : m)))]
+    const entries: Entry[] = [...fixed.filter((r) => !dropped.some((d) => d.r === r)), ...(other.agreed ? [] : this.#movements.filter((m) => m.month === month && !(other.full && replaced.has(m.nr)) && !(other.level && e.payKind === 'salary' && m.nr === '1010')).map((m) => (e.partialRetirement && !this.#isRegular(m.nr, month, recurring) ? { ...m, irregular: true } : m))), ...(other.extra ? [{ nr: '1420', quantity: null, rate: null, amount: other.extra, cost: null, text: null }] : [])]
     const own = recurring.filter((r) => r.nr === '6031' && inMonth(r) && days.calendar)
     const topUpEntries = other.full || other.agreed ? [] : own.length > 1 ? own : entries.filter((m) => m.nr === '6031').slice(0, 1)
     const top = topUpEntries.length > 0 && sickPayTopUp({ person: this, e, month, days, absences: absent, entries: topUpEntries, table: this.shared.tariffs.find((t) => t.id === e.tariff?.table) })
-    const built = buildLines({ ...common, days, segments, entries, sickTopUp: top ? top.topUp : null, maternity: this.#subsidy(month, days), construction: constructionOf(this, e, month), tariff })
+    const { lost, warnings: hints } = other.agreed ? { lost: null, warnings: [] } : transferLoss(e, month, days, absent, (e.workState as State | null) ?? placeOf(this.shared.db, client.id), entries)
+    if (lost?.hours) entries.push({ nr: '6006', quantity: lost.hours, rate: null, amount: null, cost: null, text: null })
+    const built = buildLines({ ...common, days, segments, entries, transfer: lost, sickTopUp: top ? top.topUp : null, maternity: this.#subsidy(month, days), construction: constructionOf(this, e, month), tariff })
 
     // A normal month: no absences, no movements, one-time pay spread over the year.
     const usualOf = (r: EmployeeRecord) => {
@@ -280,7 +296,7 @@ export class Case {
     }
     const u1 = (r: EmployeeRecord) => (unlevied(r, 'u1') || (r.limitedUntil !== null && r.limitedUntil <= addDays(r.start, 27)) ? null : levyFund?.u1 || (levyRates(settings, levyOffice(settings, r, month))?.satz ?? null))
     const insurer = ratesOf(e)
-    const warnings = [...built.warnings, ...dropped.map((d) => `Die feste Zahlung „${d.name}“ entfällt: Kein Tag dieses Monats wird bezahlt.`), ...(replacement?.note ? [replacement.note] : []), ...(top ? top.warnings : []), ...averageHints(days, month, this.#movements), ...commuterProblems(e.commuter, e, month), ...inboundProblems(e.inbound, month), ...abroadWarnings(e, days, built.lines.some((l) => l.sv === 'einmal' && l.amount > 0))]
+    const warnings = [...built.warnings, ...hints, ...dropped.map((d) => `Die feste Zahlung „${d.name}“ entfällt: Kein Tag dieses Monats wird bezahlt.`), ...(replacement?.note ? [replacement.note] : []), ...(top ? top.warnings : []), ...averageHints(days, month, this.#movements), ...commuterProblems(e.commuter, e, month), ...inboundProblems(e.inbound, month), ...abroadWarnings(e, days, built.lines.some((l) => l.sv === 'einmal' && l.amount > 0))]
     if (e.personGroup && !insurer && (!foreign || foreign.insured)) warnings.push('Die Krankenkasse fehlt. Gerechnet ist mit dem durchschnittlichen Zusatzbeitrag.')
     // One-time pay is taxed with the pay of the whole year (§ 39b Abs. 3 EStG).
     const first = [...this.known.keys(), month].filter((m) => m.startsWith(`${year}-`)).sort()[0]!
@@ -290,20 +306,23 @@ export class Case {
       warnings.push(`Für die Steuer auf die Einmalzahlung zählt auch der Lohn aus früheren Arbeitsverhältnissen in diesem Jahr (§ 39b Abs. 3 EStG). Gab es welche, tragen Sie ihn beim Mitarbeiter unter „Mehr“ im Vortrag als „Steuerbrutto laufend“ ein: laut Lohnsteuerbescheinigung, ohne sie ${formatEuro(usual.taxable)} für jeden Monat dort.`)
     }
     const lastMonth = e.end && e.end < `${year}-12-31` ? Number(e.end.slice(5, 7)) : 12
-    const periods = foreign || stays ? { parts: null, warnings: [] } : monthParts({
+    const periods = jobs && !foreign ? { parts: casualParts({ month, rows: jobs, lines: built.lines, record: (day) => recordAt(history, day), answer: this.#answers.get(month) ?? null, ratesOf, u1 }), warnings: [] } : foreign || stays ? { parts: null, warnings: [] } : monthParts({
       month, days, changes: [...history.slice(1).map((c) => c.validFrom), ...banChanges(absent)], record: (day) => duringBan(recordAt(history, day), absent, day), segments, partial: common.partial, answer: this.#answers.get(month) ?? null, ratesOf, u1, usualPay: (r) => usualOf(r).pay,
     })
     warnings.push(...periods.warnings)
-    const openedOn = this.shared.settings.events.find((x) => x.kind === 'insolvency' && x.day.startsWith(month))?.day ?? null
+    const casual = jobs && casualFindings(e, month, this.casualJobs.filter((j) => j.to >= `${month}-01` && j.from <= last), built.lines.flatMap((l) => (l.period ? [{ ...l.period, hours: l.quantity ?? 0, pay: l.amount }] : [])), this.#movements.some((m) => m.month === month && m.nr === '1010' && !m.day))
+    if (casual) warnings.push(...casual.warnings)
+    // The levy ends with the opening, whatever the settings say (§ 358 SGB III).
+    const opened = this.shared.settings.events.find((x) => x.kind === 'insolvency')?.day ?? '9999-12-31'
     const monthsLeft = Math.max(0, (e.end && e.end.slice(0, 4) < String(year) ? 0 : lastMonth) - Number(month.slice(5)))
     const slip = calculate({
       offHours: built.offHours, tradeMinimum: tradeMinimum(settings.construction.trade, e.minWageGroup, month),
       abroad: stays && monthBasis(stays, month, this.through > month ? this.through : month), foreign, special: specialTax(e, month),
       month, employee: foreign && !foreign.insured ? uninsured(e) : e, days, lines: other.lines ? built.lines.filter(other.lines) : built.lines, fictive: built.fictive, ...(built.beside === undefined ? {} : { beside: built.beside }), compensation: compensation?.pay ?? null, ordinary: other.ordinary ?? false, state: e.workState ?? client.state, insurer,
-      u1: u1(e), parts: periods.parts, insolvency: (openedOn ? settingsAt(this.shared.settings, addMonths(`${month}-01`, -1).slice(0, 7)) : settings).insolvency && !settings.releasedOnly && !e.noLevies?.includes('insolvency'), openedOn, levyFund, jobs: otherJobs(e.jobs, month, days, this.#answers.get(month) ?? null), lastPeriod: e.end && e.end < `${month}-01` ? this.#lastPeriod(month) : null,
+      u1: u1(e), parts: periods.parts, insolvency: settings.insolvency && month <= opened.slice(0, 7) && !settings.releasedOnly && !e.noLevies?.includes('insolvency'), openedOn: opened.startsWith(month) ? opened : null, levyFund, jobs: otherJobs(e.jobs, month, days, this.#answers.get(month) ?? null), lastPeriod: e.end && e.end < `${month}-01` ? this.#lastPeriod(month) : null,
       year: state, lastYear: (month.slice(5) <= '03' || (!days.svDays && !state.svDays && entries.some((x) => x.nr === '1120'))) && e.start < `${year}-01-01` ? this.#lastYear(year - 1, month, e.start) : null,
       usualTaxable: Math.max(0, hasRhythm(e.pension) ? pensionRest(e, month, common.pensionAt) / Math.max(1, monthsLeft) : usual.taxable), usualPay: usual.pay, monthsLeft,
-      problems: [...(insurer?.farm && !insurer.levies && !(levyFund?.u1 && levyFund.u2) && !(unlevied(e, 'u1') && unlevied(e, 'u2')) ? [`${insurer.name} nimmt keine Umlagen an. Bitte unter „Lohn-Einstellungen“ die Krankenkasse für U1 und U2 wählen.`] : []), ...built.problems, ...(entries.some((m) => /^604[01]$/.test(m.nr)) && !days.compensated.length ? ['Eine Entschädigung nach dem Infektionsschutzgesetz ist erfasst, aber keine Quarantäne und kein Tätigkeitsverbot. Bitte die Tage unter „Personal“, „Abwesenheiten“ eintragen: Das Programm rechnet dann den Lohn, die Entschädigung und die Beiträge aus, die das Land trägt.'] : []), ...shortTimeCase(this.shared.db, client.id, month, built.lines)],
+      problems: [...(insurer?.farm && !insurer.levies && !(levyFund?.u1 && levyFund.u2) && !(unlevied(e, 'u1') && unlevied(e, 'u2')) ? [`${insurer.name} nimmt keine Umlagen an. Bitte unter „Lohn-Einstellungen“ die Krankenkasse für U1 und U2 wählen.`] : []), ...built.problems, ...(casual ? casual.problems : []), ...(entries.some((m) => /^604[01]$/.test(m.nr)) && !days.compensated.length ? ['Eine Entschädigung nach dem Infektionsschutzgesetz ist erfasst, aber keine Quarantäne und kein Tätigkeitsverbot. Bitte die Tage unter „Personal“, „Abwesenheiten“ eintragen: Das Programm rechnet dann den Lohn, die Entschädigung und die Beiträge aus, die das Land trägt.'] : []), ...shortTimeCase(this.shared.db, client.id, month, built.lines)],
       retirementBefore: [...this.known].flatMap(([m, { slip: s }]) => (m < month && s.partialRetirement ? [{ month: m, pay: s.partialRetirement }] : [])),
       ...(e.sea ? { seaBefore: [...this.known].flatMap(([m, { slip: s }]) => (m < month && m >= e.start.slice(0, 7) && s.sea?.pay ? [{ month: m, pay: s.sea.pay, days: s.sea.days }] : [])).sort((a, b) => a.month.localeCompare(b.month)) } : {}),
       creditBefore: [...this.known].flatMap(([m, { slip: s }]) => (m < month && s.timeCredit ? [{ month: m, pay: s.timeCredit }] : [])),
@@ -424,8 +443,8 @@ function shortTimeCase(db: Db, clientId: number, month: string, lines: PayLine[]
 }
 
 const bare = (values: unknown[]) => JSON.stringify(values, (key, v) => (key === 'alone' ? undefined : v))
-/** `alone` says in the slip what its figures showed before; 3070 was the only wage type for benefits taxed at 30 percent, whether they came once or every month. */
-const figures = (s: Slip) => bare([s.gross, s.taxable, s.tax.regular, s.tax.once, s.tax.churches, s.tax.flat, s.tax.settled, s.sv.lines, s.net, s.payout, s.cost, s.lines.map((l) => [l.nr === '3070' ? '3071' : l.nr, l.amount, l.cost, l.payee, l.vatValue, l.vat7]), s.person.costs, s.days.sv, s.construction, s.abroad])
+/** `alone` says in the slip what its figures showed before; 3070 was the only wage type for benefits taxed at 30 percent, whether they came once or every month; which fund of the client a payee is stands in no earlier slip. */
+const figures = (s: Slip) => bare([s.gross, s.taxable, s.tax.regular, s.tax.once, s.tax.churches, s.tax.flat, s.tax.settled, s.sv.lines, s.net, s.payout, s.cost, s.lines.map((l) => [l.nr === '3070' ? '3071' : l.nr, l.amount, l.cost, l.payee && { ...l.payee, fund: undefined }, l.vatValue, l.vat7]), s.person.costs, s.days.sv, s.construction, s.abroad])
 const isEmpty = (s: Slip) => s.lines.every((l) => !l.amount)
 export const sameFigures = (a: Slip | undefined, b: Slip): boolean => (a ? figures(a) === figures(b) : isEmpty(b))
 

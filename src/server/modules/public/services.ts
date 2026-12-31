@@ -15,7 +15,7 @@ import { sender } from './dunning.ts'
 import { p } from './seizureLetters.ts'
 import { seizureServed } from './seizures.ts'
 
-const zReceiver = z.object({ name: z.string().trim().min(2, 'Bitte nennen Sie, wem Sie zustellen.').max(120), street: z.string().trim().max(100).default(''), zip: z.string().trim().max(10).default(''), city: z.string().trim().max(80).default('') })
+export const zReceiver = z.object({ name: z.string().trim().min(2, 'Bitte nennen Sie, wem Sie zustellen.').max(120), street: z.string().trim().max(100).default(''), zip: z.string().trim().max(10).default(''), city: z.string().trim().max(80).default('') })
 export interface Service {
   id: number
   /** The document that is served. */

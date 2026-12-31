@@ -4,6 +4,7 @@ import { addDays } from '../../../core/dates.ts'
 import { type Cents, round, sum } from '../../../core/money.ts'
 import { type Db, json } from '../../db.ts'
 import { AppError, client, type Client, zCents, zDate, zId } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { getChart } from '../ledger/chart.ts'
 import { post } from '../ledger/service.ts'
 import { standardAccount } from './accounts.ts'
@@ -72,7 +73,7 @@ export const grantsApi = {
   grants: client('rewe:read', {}, (c) => {
     const names = new Map(c.db.all<{ id: number; number: string; name: string }>('SELECT id, number, name FROM assets WHERE clientId = ?', [c.clientId]).map((a) => [a.id, a]))
     const booked = new Map(c.db.all<{ refId: number; amount: number }>("SELECT refId, SUM(amount) AS amount FROM assetBookings b WHERE clientId = ? AND source = 'grant' AND NOT EXISTS (SELECT 1 FROM entries r WHERE r.reversalOf = b.entryId) GROUP BY refId", [c.clientId]).map((r) => [r.refId, r.amount]))
-    return rows(c.db, c.clientId).map(({ entryIds, ...g }) => ({ ...g, number: names.get(g.assetId)!.number, asset: names.get(g.assetId)!.name, dissolved: booked.get(g.id) ?? 0, booked: json<number[]>(entryIds, []).length > 0 }))
+    return readRows('Zuschuss', rows(c.db, c.clientId), ({ entryIds, ...g }) => ({ ...g, number: names.get(g.assetId)!.number, asset: names.get(g.assetId)!.name, dissolved: booked.get(g.id) ?? 0, booked: json<number[]>(entryIds, []).length > 0 }))
   }),
   saveGrant: client('rewe:write', { assetId: zId, date: zDate, amount: zCents.positive(), method: z.enum(['reduce', 'special']), giver: z.string().trim().max(80).nullable().default(null), note: z.string().trim().max(400).nullable().default(null), contra: z.string().regex(/^\d{4,9}$/).nullable().default(null) }, (c, i) => {
     const id = saveGrant(c.db, c.client, i, c.user.id)

@@ -199,6 +199,26 @@ Bildet sich ein Mitarbeiter in einem Betrieb im Strukturwandel weiter, zahlt die
 
 Die Abrechnung kürzt den Lohn um die Stunden und zahlt das Geld mit Lohnart 6070. Eine Aufstockung des Betriebs erfassen Sie mit 6071, Lohn aus einer anderen Beschäftigung während der Weiterbildung mit 6074. Beiträge und Lohnsteuer laufen wie bei Kurzarbeit: Den Teil auf den ausgefallenen Lohn trägt der Betrieb. Antrag und Erstattung regeln Sie mit der Agentur.
 
+## Transfergesellschaft abrechnen
+
+Verlieren Mitarbeiter durch eine Betriebsänderung ihre Stelle, können sie für höchstens zwölf Monate in eine Transfergesellschaft wechseln. Die Agentur für Arbeit zahlt dort Transfer-Kurzarbeitergeld (§ 111 SGB III). Meist fallen alle Stunden aus.
+
+1. Öffnen Sie unter [Meldungen](/m/:id/lohn-meldungen) den Reiter „Kurzarbeit“, klicken Sie auf „Kurzarbeit“ und wählen Sie als „Art“ „Transfer-Kurzarbeitergeld“.
+2. Tragen Sie Namen, Beginn, Ende und „TK-Nummer“ ein, dazu die Tage von Beratung, Einigung und Anzeige und die Zulassung des Trägers. Die Karte „Voraussetzungen“ zeigt danach, was noch fehlt.
+3. Öffnen Sie bei jedem [Mitarbeiter](/m/:id/mitarbeiter) den Reiter „Vertrag“ und klicken Sie auf „Transfergesellschaft“. Tragen Sie Beginn, Ende, „Arbeitsuchend gemeldet am“ und „Profiling am“ ein.
+4. Rechnen Sie den Monat ab. Danach steht im Reiter „Kurzarbeit“ der Antrag mit der Abrechnungsliste. Er geht denselben Weg wie bei der Kurzarbeit, auch die Frist von drei Monaten ist gleich.
+
+### Was das Programm dabei tut
+
+- Es nimmt alle Arbeitsstunden des Monats als ausgefallen und zahlt dafür das Geld mit Lohnart 6006. Urlaub und Feiertage zahlt der Betrieb. Wird einmal gearbeitet, erfassen Sie die Ausfallstunden selbst mit 6006.
+- **Feiertage:** Nach dem Gesetz steht nur Lohn in Höhe des Kurzarbeitergelds zu (§ 2 Abs. 2 EFZG). Sagt der Vertrag nicht mehr zu, stellen Sie „Lohn an Feiertagen“ um. Das Programm rechnet auf diesen Lohn die üblichen Beiträge, auch den Teil des Mitarbeiters. Liegt so ein Feiertag in einer Krankheit, holt es ihn nicht aus der Umlage U1 zurück.
+- **Beiträge** auf 80 % des ausgefallenen Lohns trägt der Betrieb allein. Eine Aufstockung erfassen Sie mit 6010. Sie ist steuerpflichtig und bleibt beitragsfrei, solange sie mit dem Kurzarbeitergeld 80 % des ausgefallenen Lohns nicht übersteigt.
+- **Krankheit:** Wer in der Transfergesellschaft krank wird, bekommt das Geld weiter, solange auch der Lohn weiterliefe. Wer schon davor krank war, bekommt Krankengeld mit Lohnart 6002. Das Programm nennt Ihnen die Stunden.
+- **Bescheinigung für die Krankenkasse:** Sie enthält Soll-Entgelt, Ist-Entgelt, Transfer-Kurzarbeitergeld und Zuschuss des letzten abgerechneten Monats. Wählen Sie „Festes Monatsentgelt“, wenn alle Stunden ausfallen.
+- **Später dazu, früher weg:** Der Antrag nennt den Tag, wenn jemand nach dem Beginn kommt oder vor dem Ende geht. Bei mehreren Transfergesellschaften steht ihr Name beim Mitarbeiter als „Abteilung“.
+
+Zuschüsse zu Transfermaßnahmen (§ 110 SGB III), die Berichte an die Agentur und die Listen zur Arbeitsuchendmeldung erstellt das Programm nicht.
+
 ## Nach Tarif bezahlen
 
 Mitgeliefert sind die Tabellen des öffentlichen Dienstes: TVöD und TV-L, auch für Pflege, Sozial- und Erziehungsdienst. Dazu kommen Auszubildende nach TVAöD und TVA-L und Ärzte an kommunalen Krankenhäusern. Für den Sozial- und Erziehungsdienst gilt die Tabelle der Kommunen, der Bund hat keine eigene. Jeden anderen Tarif legen Sie als eigene Tabelle an.
@@ -224,9 +244,23 @@ Diese Angaben stehen in den [Lohn-Einstellungen](/m/:id/lohn-einstellungen) im R
 
 - **Jahressonderzahlung:** Schalten Sie „Jahressonderzahlung im November berechnen“ ein. Einen anderen Betrag erfassen Sie mit Lohnart 1450. Für Auszubildende gelten eigene Regeln, auch wenn sie im Jahr übernommen werden.
 - **Krankengeldzuschuss:** Zahlt die Krankenkasse, tragen Sie beim Mitarbeiter unter „Feste Bezüge“ Lohnart 6031 ein. Als „Krankengeld am Tag, brutto“ nehmen Sie den Betrag der Kasse. Tage und Ende des Anspruchs kommen aus den Fehlzeiten.
-- **Zusatzversorgung:** Wählen Sie die Kasse. Für eine kommunale Kasse nehmen Sie „Andere Kasse (ZVK)“ und tragen deren Sätze ein.
+- **Zusatzversorgung:** Klicken Sie im selben Reiter unter „Zusatzversorgung“ auf „Kasse hinzufügen“. Für eine kommunale Kasse nehmen Sie „Andere Kasse (ZVK)“ und tragen deren Sätze ein.
 - **Hohe Entgelte:** Über dem Grenzwert der VBL kommen beim Bund und nach TV-L 8 % für die freiwillige Versicherung dazu (§ 82 VBL-Satzung). Wer schon vor 2002 eine zusätzliche Umlage hatte, bekommt beim Mitarbeiter den Schalter „Zusätzliche Umlage seit 2001“. Dann sind es 9 %, mit Lohnart 5142. Den steuerfreien, den pauschal und den voll versteuerten Teil trennt das Programm.
 - **Leistungsentgelt:** Öffnen Sie in den [Lohnauswertungen](/m/:id/lohn-auswertungen) den Reiter „Öffentlicher Dienst“. Tragen Sie die Bewertung je Person ein und klicken Sie auf „Auszahlen“. Der Betrag steht dann als Lohnart 1440 in den Bewegungsdaten. Solange der Monat offen ist, holen Sie ihn mit „Auszahlung zurücknehmen“ zurück. Danach geht nur eine Korrektur in den Bewegungsdaten.
+
+### Mehrere Zusatzversorgungskassen
+
+Ein Krankenhaus oder eine Stadt kann Mitarbeiter in zwei Kassen haben oder zwei Konten mit verschiedenen Sätzen.
+
+1. Legen Sie in den [Lohn-Einstellungen](/m/:id/lohn-einstellungen) im Reiter „Tarif“ jede Kasse und jedes Konto mit „Kasse hinzufügen“ an. Jede hat eigene Sätze, eine eigene Mitglieds- oder Kontonummer und IBAN. „Gilt ab“ und „Gilt bis“ tragen Sie ein, wenn der Mandant später dazukommt oder ausscheidet.
+2. Wählen Sie beim [Mitarbeiter](/m/:id/mitarbeiter) im Reiter „Vertrag“ unter „Zusatzversorgung“ die Kasse. Wer keine andere hat, ist bei der ersten der Liste versichert.
+3. Für einen Wechsel ändern Sie die Auswahl und speichern sie ab dem Tag des Wechsels. Wechseln alle, klicken Sie in der Liste der Kassen auf den Pfeil und wählen unter „Mitarbeiter umstellen“ die neue Kasse und den Tag.
+
+- **Wechsel mitten im Monat:** Das laufende Entgelt teilt das Programm nach den bezahlten Tagen und dem Gehalt dieser Tage. Eine Einmalzahlung gehört zur neuen Kasse. Die Abrechnung nennt bei jeder Zeile die Kasse.
+- **Steuer und Beiträge:** Der steuerfreie Betrag (§ 3 Nr. 56 und Nr. 63 EStG), die Pauschalsteuer und der Freibetrag der Sozialversicherung gelten für alle Kassen zusammen einmal.
+- **Zahlung und Listen:** Jede Kasse bekommt eine eigene Zahlung. In den Lohnauswertungen wählen Sie die Kasse über den Listen aus.
+- **Jahresmeldung:** Jede Kasse bekommt eine eigene Datei mit den Zeiten bei ihr. Der Wechsel steht dort als Abmeldung.
+- **Eine Kasse lässt sich nicht löschen:** Mit ihr sind schon Monate festgeschrieben, oder ein Mitarbeiter war dort versichert. Tragen Sie unter „Gilt bis“ den letzten Tag ein.
 
 ### Jahresmeldung an die Zusatzversorgungskasse
 
@@ -293,7 +327,9 @@ Bei SOKA-BAU ersetzen ab Januar 2027 [Dateien](lohn.md#an-soka-bau-melden) die l
 
 Den Beitrag zahlen Sie mit den übrigen Lohnzahlungen. Die Winterumlage ist eine eigene Überweisung. Für SOKA-BAU, Gerüstbau und Maler führt das Programm auch die „Urlaubskonten“ nach den Regeln der jeweiligen Kasse. Tragen Sie dort zu Beginn den Vortrag ein: Klicken Sie auf die Zeile des Mitarbeiters.
 
-- **Auszubildende:** Wählen Sie beim Mitarbeiter die „Art der Ausbildung“. Im Reiter „Sozialkasse“ steht dann unter „Ausbildung“, was die Kasse von der Vergütung erstattet: SOKA-BAU, die Sozialkasse des Berliner Baugewerbes, SOKA-DACH oder SOKA Gerüstbau. Fahrtkosten und überbetriebliche Ausbildung beantragen Sie dort gesondert.
+- **Auszubildende:** Wählen Sie beim Mitarbeiter die „Art der Ausbildung“. Im Reiter „Sozialkasse“ steht dann unter „Ausbildung“, was die Kasse von der Vergütung erstattet: SOKA-BAU, die Sozialkasse des Berliner Baugewerbes, SOKA-DACH oder SOKA Gerüstbau.
+- **Fahrtkosten der Auszubildenden:** Bei SOKA-BAU betreffen sie nur die überbetriebliche Ausbildung. Die Ausbildungsstätte zahlt sie aus und rechnet sie in Ihrem Auftrag mit der Kasse ab (§ 28 BBTV). In Lohn und Meldung kommen sie nicht vor. Bei den anderen Kassen fragen Sie dort nach.
+- **Urlaub vor Altersteilzeit:** Kann ein gewerblicher Mitarbeiter ihn nicht mehr nehmen, zahlt ihn der Betrieb aus (§ 8 Nr. 12.1 BRTV). Erfassen Sie in den [Bewegungsdaten](/m/:id/bewegungsdaten) die Lohnart 1502 mit den Urlaubstagen: im ersten Monat der Altersteilzeit oder im letzten davor. Vorher muss die [Altersteilzeit](lohn.md#altersteilzeit-abrechnen) eingetragen sein. Den Betrag nimmt das Programm aus dem Urlaubskonto. Beiträge zur Sozialkasse fallen nicht an, SOKA-BAU erstattet ihn. In der Freistellungsphase gilt Urlaub mit der Auszahlung als genommen (§ 8 Nr. 12.2 BRTV). Das rechnet das Programm noch nicht.
 - **Maler:** Das Urlaubskonto führt nur Geld, die Tage folgen daraus. Tragen Sie beim Mitarbeiter die Urlaubstage laut Malerkasse ein. Zuschläge für Kurzarbeit, Schlechtwetter oder Ehrenamt gehören in den Vortrag.
 - **Gerüstbau:** Lohnausgleich im Winter und Ausfallgeld im Sommer erfassen Sie als eigene Lohnarten.
 - **Steinmetze, Garten- und Landschaftsbau:** Diese Kassen nennen ihre Sätze nur im Bescheid. Tragen Sie sie in den Einstellungen ein. Ein Urlaubskonto gibt es dort nicht.
@@ -323,7 +359,8 @@ Ab Januar 2027 gehen die Meldungen an SOKA-BAU als Datei (§ 110 SGB IV). Das gi
 - **Ende der Ausbildung:** „Ausbildung beendet“ als Austrittsgrund und die Übernahme als Arbeitnehmer melden eine bestandene Ausbildung. Jeder andere Grund meldet einen Abbruch.
 - **Resturlaub ins neue Jahr:** Nach dem Ende der Ausbildung oder dem Jahr des 18. Geburtstags melden Sie ihn unter „Bescheinigungen“ mit „Resturlaub an SOKA-BAU“.
 - **Softwarenummer:** Senden kann das Programm erst mit der Zulassung und der Nummer, die SOKA-BAU dafür vergibt. Ein Administrator trägt sie unter „Senden“ ein.
-- **Weiter von Hand:** Monate vor der ersten Datei und ihre Korrekturen, die Sozialkasse in Berlin, die anderen Kassen, eine verlängerte Ausbildung, Fahrtkosten der Auszubildenden und die Abgeltung von Urlaub.
+- **Weiter von Hand:** Monate vor der ersten Datei und ihre Korrekturen, die Sozialkasse in Berlin, die anderen Kassen und eine verlängerte Ausbildung.
+- **Verlängerte Ausbildung:** SOKA-BAU kennt dafür zwei Meldungen, eine für kurze (53) und eine für lange Zeit (54). Wo die Grenze liegt, beschreibt sie nicht öffentlich. Das Programm schreibt sie deshalb nicht. Teilen Sie der Kasse die Verlängerung bis zum 15. des nächsten Monats selbst mit (§ 10 VTV). Die Vergütung meldet das Programm weiter jeden Monat.
 
 ### Häufige Fehler
 
@@ -352,6 +389,35 @@ Mitarbeiter können Lohn ansparen und sich später bezahlt freistellen lassen (�
 4. Prüfen Sie den Stand in den [Lohnauswertungen](/m/:id/lohn-auswertungen) im Reiter „Wertguthaben“. Dort steht auch, wann der Mitarbeiter seinen Stand in Textform bekommt und ob eine Sicherung gegen Insolvenz fehlt.
 
 Endet die Beschäftigung vorher, wählen Sie dort die Auszahlung. Auch mehrere Teile in verschiedenen Monaten sind möglich. Das Programm rechnet die Beiträge dann nach der SV-Luft der angesparten Monate. Erträge aus einer Geldanlage erfasst es nicht.
+
+## Unständig Beschäftigte abrechnen
+
+Unständig beschäftigt ist, wer für einzelne Tage kommt: Jeder Einsatz dauert weniger als eine Woche, weil die Arbeit nicht länger geht oder weil es vorher so vereinbart ist (§ 27 Abs. 3 Nr. 1 SGB III). Wer immer wieder nach einem Rahmenvertrag arbeitet, gehört nicht dazu.
+
+1. Legen Sie die Person unter [Mitarbeiter](/m/:id/mitarbeiter) mit der Beschäftigung „Unständig beschäftigt (einzelne Einsätze)“ an. Zahlen Sie nach Stunden, tragen Sie auch den „Stundenlohn, wenn es einen festen gibt“ ein.
+2. Wählen Sie im Reiter „Sozialversicherung“ die Personengruppe. 118 (berufsmäßig) gilt, wenn alle kurzen Einsätze zusammen in dem Monat deutlich mehr Lohn und Zeit ausmachen als die übrige Arbeit der Person. Als Richtwert nehmen die Krankenkassen 20 Prozent mehr. Sonst gilt 117. Prüfen Sie das jeden Kalendermonat.
+3. Tragen Sie in den [Bewegungsdaten](/m/:id/bewegungsdaten) unter „Einsätze“ die Tage, die Stunden und den Lohn ein. Bleibt „Letzter Tag“ leer, ist es ein Tag. Bleibt „Lohn“ leer, zählt der Stundenlohn.
+4. Geben Sie den Monat frei wie sonst. Ohne Einsatz entsteht für die Person keine Abrechnung.
+
+Tage hintereinander zählen als ein Einsatz. Geht er über das Monatsende, teilt das Programm Stunden und Lohn nach Tagen auf.
+
+### Was das Programm dabei tut
+
+- **Beiträge:** Bei 118 gelten in Kranken-, Pflege- und Rentenversicherung die Grenzen des ganzen Monats, gleich wie viele Tage es waren. Beiträge zur Arbeitslosenversicherung fallen nicht an. Bei 117 gilt die Monatsgrenze nur in der Rentenversicherung, sonst zählen die Tage.
+- **Krankengeld:** Ohne eigene Erklärung haben beide keinen Anspruch, deshalb beginnt die Beitragsgruppe mit 3. Hat die Person bei ihrer Kasse Krankengeld gewählt, tragen Sie vorn die 1 ein.
+- **Mehrere Betriebe in einem Monat:** Tragen Sie die anderen unter „Weitere Beschäftigungen“ mit Beginn und Ende ein. Liegt alles zusammen über der Grenze, zählt jeder Teil im Verhältnis. Nennt die Krankenkasse das Entgelt aller Beschäftigungen, gilt ihre Zahl.
+- **Umlagen:** U2 und Insolvenzgeldumlage, keine U1.
+- **Lohnsteuer:** Jeder Einsatz wird für seine Kalendertage nach der Tagestabelle versteuert. Bei einem hohen Tageslohn ist das viel. Der Ausgleich kommt mit der Steuererklärung.
+- **Pauschal mit 25 Prozent:** Wählen Sie im Reiter „Steuer“ „Kurzfristig, 25 % pauschal“. Über 19 € in der Stunde hält das Programm die Abrechnung an, über 150 € am Tag warnt es (§ 40a EStG).
+- **Meldungen:** Bei 118 fasst eine Abmeldung alle Einsätze zusammen, zwischen denen höchstens drei Wochen liegen. Sie entsteht deshalb erst nach drei Wochen. Bei 117 bekommt jeder Einsatz seine eigene Meldung. Ist die Sofortmeldung Pflicht, steht sie je Einsatz bereit.
+- **Hinweis für die Person:** Wer berufsmäßig so arbeitet, muss Beginn und Ende dieser Arbeit selbst der Krankenkasse melden. Darauf muss der Betrieb hinweisen (§ 199 Abs. 1 SGB V). Der Satz steht auf der Abrechnung.
+
+### Häufige Fehler
+
+- **Der Monatslohn liegt nicht über der Minijob-Grenze.** Dann ist die Beschäftigung kurzfristig und frei von Beiträgen. Das Programm weist darauf hin. Stellen Sie die Person für diesen Monat auf Personengruppe 110 um. Die 70 Arbeitstage im Jahr zählen Sie selbst.
+- **Der Einsatz dauert sieben Tage oder länger.** Das hält die Abrechnung an. Legen Sie die Person mit einer anderen Beschäftigung neu an. Bei einer ganzen Arbeitswoche von Montag bis Freitag kommt eine Warnung.
+- **Freiwillig oder privat versichert:** Setzen Sie die Beitragsgruppe der Krankenversicherung auf 0 und wählen Sie bei „Krankenversichert“ das Passende. Den Zuschuss rechnet das Programm im Verhältnis zum Lohn aller Beschäftigungen des Monats.
+- **Versorgungswerk:** Tragen Sie den Beitrag für den ganzen Monat ein. Für den Zuschuss gilt dasselbe Verhältnis.
 
 ## Seeleute abrechnen
 
@@ -576,7 +642,7 @@ Wer den Antrag bekommt, weiß das Programm: bei gesetzlich Versicherten die Kran
 - **Landwirtschaftliche Krankenkasse:** Für ihre Mitglieder gelten die Beitragsgruppen 4 und 5. Umlagen nimmt sie nicht an. Wählen Sie dafür in den Einstellungen die „Krankenkasse für U1 und U2“.
 - **Zweiter Minijob neben einer freiwilligen Versicherung:** Mit Personengruppe 101 und Beitragsgruppe 6100 geht die Pauschale an die Minijob-Zentrale, der Rest an die Krankenkasse. Beide bekommen ihre eigene Meldung.
 - **Werkstatt für behinderte Menschen, Einrichtung der Jugendhilfe:** Die Personengruppen 107, 111 und 127 rechnen mit festen Mindestwerten. Wer die Beiträge trägt, bestimmen die Schalter im selben Reiter. Der Lohn darf hier 0 sein.
-- **Unständig Beschäftigte** (Personengruppen 117 und 118) und **Betriebe des Bergbaus** rechnet das Programm nicht ab. Es hält die Abrechnung an und sagt das.
+- **Betriebe des Bergbaus** rechnet das Programm nicht ab. Es hält die Abrechnung an und sagt das.
 - **Mehrere Beschäftigungen:** Nennt die Krankenkasse das Entgelt aller Beschäftigungen, tragen Sie es unter [Meldungen](/m/:id/lohn-meldungen) im Reiter „Bescheinigungen“ bei „Mehrere Beschäftigungen“ ein, dazu die „SV-Tage aller Beschäftigungen“.
 
 ## Rentner beschäftigen
@@ -602,7 +668,8 @@ Ab Januar 2027 stehen unter [Meldungen](/m/:id/lohn-meldungen) im Reiter „Date
 - **Die Mitgliedsnummer ist noch nicht da:** Anmeldung und Monatsmeldung gehen ohne sie. Abmeldung und Jahresmeldung warten darauf.
 - **Falsches Versorgungswerk gewählt:** Berichtigen Sie es ab dem Beginn. Das erste bekommt den Monat dann mit null zurück.
 - **Wechsel des Versorgungswerks:** Ändern Sie es mit „Gilt ab“. Das Programm meldet beim alten ab und beim neuen an.
-- **Altersteilzeit und Kurzarbeit:** Diese Monate melden Sie dem Versorgungswerk bitte selbst. Das steht dann unter „Es fehlt noch etwas“.
+- **Altersteilzeit und Kurzarbeit:** Das Versorgungswerk bekommt Lohn und angenommenes Entgelt in einer Summe: bei Kurzarbeit 80 % des ausgefallenen Lohns, bei Altersteilzeit den Unterschiedsbetrag (§ 163 Abs. 5 und 6 SGB VI). Den Beitrag darauf trägt der Betrieb allein. Er steckt im „Zuschuss Versorgungswerk“ auf der Abrechnung.
+- **Von Hand melden** Sie einen Störfall der Altersteilzeit. Monate mit Kurzarbeit oder Altersteilzeit, die vor diesem Programmstand festgeschrieben sind, rechnen Sie neu ab oder melden sie selbst. Das steht dann unter „Es fehlt noch etwas“.
 - Einige Versorgungswerke nehmen keine Dateien an. Das steht unter dem Feld.
 
 ## Dateien für die Sozialversicherung prüfen

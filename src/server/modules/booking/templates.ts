@@ -1,5 +1,6 @@
 import type { Db } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
+import { readRows } from '../../rows.ts'
 import { getChart } from '../ledger/chart.ts'
 import type { LineTemplate } from './recurring.ts'
 
@@ -18,9 +19,7 @@ const ownChart = (db: Db, client: Client): number | null => getChart(db, client)
 
 /** Templates of the client, then those of the firm for the same chart. */
 export const templates = (db: Db, client: Client): Template[] =>
-  db
-    .all<Omit<Template, 'entry'> & { entry: string }>('SELECT id, name, code, clientId, entry FROM bookingTemplates WHERE clientId = ? OR (clientId IS NULL AND chart = ? AND ownChart IS ?) ORDER BY clientId IS NULL, name', [client.id, client.chart, ownChart(db, client)])
-    .map((t) => ({ ...t, entry: JSON.parse(t.entry) }))
+  readRows('Buchungsvorlage', db.all<Omit<Template, 'entry'> & { entry: string }>('SELECT id, name, code, clientId, entry FROM bookingTemplates WHERE clientId = ? OR (clientId IS NULL AND chart = ? AND ownChart IS ?) ORDER BY clientId IS NULL, name', [client.id, client.chart, ownChart(db, client)]), (t) => ({ ...t, entry: JSON.parse(t.entry) }))
 
 export function saveTemplate(db: Db, client: Client, input: { id?: number; name: string; code?: string | null; firmWide: boolean; entry: Partial<LineTemplate> }, userId: number | null = null): number {
   if (input.id) getTemplate(db, client, input.id)

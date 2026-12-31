@@ -11,7 +11,7 @@ import { employee } from './service.ts'
 const zKind = z.enum([...(Object.keys(requestKinds) as RequestKindName[]), 'pension'])
 const zAnswer = z.union([z.string().trim().max(1000), z.number(), z.boolean(), z.null()])
 /** Lists in lists: the places of work of each employer. */
-const zAnswers: z.ZodType<Answers> = z.lazy(() => z.record(z.string().max(30), z.union([zAnswer, z.array(zAnswers).max(60)])).refine((a) => Object.keys(a).length <= 60))
+export const zAnswers: z.ZodType<Answers> = z.lazy(() => z.record(z.string().max(30), z.union([zAnswer, z.array(zAnswers).max(60)])).refine((a) => Object.keys(a).length <= 60))
 
 const changesOf = (db: Db, clientId: number, id: number) => {
   const { changed } = listRequests(db, getClient(db, clientId)).find((r) => r.id === id) ?? {}
