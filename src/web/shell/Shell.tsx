@@ -9,6 +9,7 @@ import { useRememberedClient, useSending } from '../lib/offline.ts'
 import { usePush } from '../lib/push.ts'
 import { HelpButton, HelpPanel, useHelpKey } from '../pages/assistant/HelpPanel.tsx'
 import { type Bar, cards, type PageDef, pages } from '../registry.ts'
+import { Boundary } from './Boundary.tsx'
 import { fits, pageAt, suits, tabsFor } from './menu.ts'
 import { Palette } from './Palette.tsx'
 import { ClientHead, SideBar, TabBar } from './SideBar.tsx'
@@ -106,12 +107,12 @@ function Area({ scope, base, onSearch, head }: { scope: PageDef['scope']; base: 
         </div>
         <div className="flex-1 min-h-0 overflow-y-auto">
           <Unreadable />
-          <Suspense fallback={<Spinner />}>
+          <Boundary at={location}><Suspense fallback={<Spinner />}>
             <Switch>
               {list.map((p) => <Route key={p.path} path={scope === 'firm' && p.path === '' ? '/' : p.path || '/'}>{() => <Guard page={p} />}</Route>)}
               <Route>{() => <Empty title="Diese Seite gibt es nicht." action={<Button href="/">Zur Übersicht</Button>} />}</Route>
             </Switch>
-          </Suspense>
+          </Suspense></Boundary>
         </div>
         <TabBar pages={list} base={base} onMore={() => setOpen(true)} />
       </div>
@@ -182,5 +183,5 @@ export function Cards({ scope }: { scope: 'client' | 'firm' }) {
 function CardGuard({ card }: { card: (typeof cards)[number] }) {
   const may = useCan(card.permission ?? 'stammdaten:read')
   if (card.permission && !may) return null
-  return <div className={cx('min-w-0 empty:hidden', card.span === 2 && 'lg:col-span-2')}><Suspense fallback={null}><card.component /></Suspense></div>
+  return <div className={cx('min-w-0 empty:hidden', card.span === 2 && 'lg:col-span-2')}><Boundary at="" fallback={null}><Suspense fallback={null}><card.component /></Suspense></Boundary></div>
 }

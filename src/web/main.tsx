@@ -9,6 +9,7 @@ import { Toasts } from './kit/toast.tsx'
 import './lib/install.ts'
 import { forget } from './lib/offline.ts'
 import { startWorker } from './lib/push.ts'
+import { Boundary } from './shell/Boundary.tsx'
 import { Shell } from './shell/Shell.tsx'
 import { SignIn } from './shell/SignIn.tsx'
 import { applyTheme } from './shell/theme.ts'
@@ -38,9 +39,11 @@ function App() {
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <Suspense fallback={<Spinner />}>
-        {Guest ? <Guest /> : <App />}
-      </Suspense>
+      <Boundary at="">
+        <Suspense fallback={<Spinner />}>
+          {Guest ? <Guest /> : <App />}
+        </Suspense>
+      </Boundary>
       <Toasts />
     </QueryClientProvider>
   </StrictMode>,

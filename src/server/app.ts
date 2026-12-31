@@ -162,6 +162,8 @@ export function createApp({ db, modules, webDir, secure = () => false }: AppOpti
     if (path !== '/' && !path.includes('..') && (await file.exists())) {
       return new Response(file, { headers: { 'cache-control': path.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache' } })
     }
+    // A part of an older version: a page in its place would be kept as a script for a year.
+    if (path.startsWith('/assets/')) return new Response(null, { status: 404 })
     const index = Bun.file(join(webDir, 'index.html'))
     const head = /^[\w/-]+$/.test(url.pathname) ? heads.map((h) => ({ params: h.match(url.pathname), run: h.run })).find((h) => h.params) : undefined
     const extra = head?.run({ db, params: head.params! })
