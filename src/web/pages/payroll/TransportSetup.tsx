@@ -34,7 +34,7 @@ export function TransportSetup({ s, onClose }: { s: State; onClose: () => void }
         {s.ofFirm && <Part title="Freigabe dieses Mandanten"><Release s={s} /></Part>}
         <Part title="Liste der Annahmestellen">
           <p className="text-muted">Jede Datei wird für ihre Annahmestelle verschlüsselt. Die Zertifikate dafür veröffentlicht das Trust Center in einer Liste, meist einmal im Jahr neu. <External href={s.links.receivers}>annahme-rsa4096.agv laden</External></p>
-          {s.offices && <p>{`${s.offices.count} Annahmestellen, eingelesen am ${formatDate(s.offices.at.slice(0, 10))}, gültig bis ${formatDate(s.offices.until)}.`}</p>}
+          {s.offices && <p>{`${s.offices.count} Annahmestellen, eingelesen am ${formatDate(s.offices.at)}, gültig bis ${formatDate(s.offices.until)}.`}</p>}
           {s.admin && <DropZone compact multiple={false} busy={busy} onFiles={(f) => void take('sv-offices', f, 'Die Liste ist eingelesen.')}>Liste hierher ziehen oder auswählen</DropZone>}
         </Part>
         <Part title="Sperrliste">

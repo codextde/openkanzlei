@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { localDay } from '../../../core/dates.ts'
 import { quoteOf } from '../../../core/legal/library/place.ts'
 import { changesBetween, compareText } from '../../../core/legal/library/versions.ts'
 import { AppError, type Ctx, firm, type RouteCtx, zDate, zId } from '../../module.ts'
@@ -103,7 +104,7 @@ export const papersApi = {
     c.db.all<WatchRow & Pick<LawRow, 'slug' | 'abbr' | 'kind' | 'title'>>('SELECT w.*, l.slug, l.abbr, l.kind, l.title FROM lawWatches w JOIN laws l ON l.id = w.lawId WHERE w.userId = ? ORDER BY l.abbr COLLATE NOCASE, w.id', [c.user.id]).map(({ userId: _, ...w }) => {
       const norm = w.path ? c.db.one<Pick<NormRow, 'key' | 'title'>>('SELECT key, title FROM lawNorms WHERE lawId = ? AND path = ? ORDER BY versionId DESC', [w.lawId, w.path]) : null
       const change = changedVersions(c.db, w.lawId, w.path).findLast((v) => v.loadedAt > w.createdAt)
-      return { ...w, label: quoteOf(w, norm?.key ?? null), title: norm?.title || w.title, change: change ? { version: change.id, seen: change.loadedAt.slice(0, 10) } : null }
+      return { ...w, label: quoteOf(w, norm?.key ?? null), title: norm?.title || w.title, change: change ? { version: change.id, seen: localDay(change.loadedAt) } : null }
     })),
   watchLaw: staff({ slug: zSlug, path: z.string().max(200).default(''), on: z.boolean() }, (c, i) => {
     const law = lawOf(c, i.slug)

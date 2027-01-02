@@ -1,4 +1,4 @@
-import { formatMonth, today } from '../../../core/dates.ts'
+import { formatMonth, localDay, today } from '../../../core/dates.ts'
 import { ibanProblem } from '../../../core/bank/iban.ts'
 import { insurerOf, statementName } from '../../../core/payroll/pension.ts'
 import { payrollAccounts } from '../../../core/payroll/posting.ts'
@@ -44,7 +44,7 @@ type Plan = Omit<PlannedPayment, 'done' | 'paidOn' | 'cash'>
 /** Civil servants are paid in advance (§ 3 Abs. 4 BBesG and the laws of the states): on the last bank day before the month, or at once when the run comes later. */
 function inAdvance(run: RunRow): string {
   const early = payDate(nextMonth(run.month, -1), 0)
-  const done = run.lockedAt?.slice(0, 10) ?? today()
+  const done = localDay(run.lockedAt) ?? today()
   return early >= done ? early : done < run.payDate ? done : run.payDate
 }
 /** Net pay and everything kept back for others, corrections included. */

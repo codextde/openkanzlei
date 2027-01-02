@@ -38,7 +38,7 @@ export function SavedText({ value, onSave, ...rest }: { value: string; onSave: (
 }
 
 /** "MA, 14.03.2026": who did it and when. */
-export const Mark = ({ name, at }: { name: string | null; at: string | null }) => (name ? <span className="text-muted whitespace-nowrap">{name}{at ? `, ${formatDate(at.slice(0, 10))}` : ''}</span> : null)
+export const Mark = ({ name, at }: { name: string | null; at: string | null }) => (name ? <span className="text-muted whitespace-nowrap">{name}{at ? `, ${formatDate(at)}` : ''}</span> : null)
 
 export const Hint = ({ children }: { children: ReactNode }) => <p className="text-sm text-muted max-w-[80ch]">{children}</p>
 export const Law = ({ children }: { children: ReactNode }) => <span className="text-sm text-faint">{children}</span>

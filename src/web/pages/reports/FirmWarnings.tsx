@@ -27,7 +27,7 @@ export function FirmWarnings() {
     { key: 'name', label: 'Mandant', render: (r) => <span className="font-medium">{r.name}</span> },
     { key: 'month', label: 'Geprüft', wide: true, value: (r) => r.check?.month ?? '', render: (r) => (r.check ? <span className="whitespace-nowrap">{formatMonth(r.check.month)}</span> : <span className="text-faint">{r.active ? 'noch nicht' : 'ausgeschaltet'}</span>) },
     { key: 'findings', label: 'Auffällig', value: (r) => r.check?.findings.length ?? 0, render: (r) => r.check && <Kinds findings={r.check.findings} /> },
-    { key: 'client', label: 'Mandant informiert', wide: true, value: (r) => r.check?.clientAt ?? '', render: (r) => r.check?.clientAt && formatDate(r.check.clientAt.slice(0, 10)) },
+    { key: 'client', label: 'Mandant informiert', wide: true, value: (r) => r.check?.clientAt ?? '', render: (r) => r.check?.clientAt && formatDate(r.check.clientAt) },
     { key: 'state', label: 'Stand', wide: true, value: (r) => (isOpen(r) ? 0 : 1), render: (r) => (isOpen(r) ? <Badge tone="warn">offen</Badge> : r.check?.doneAt && r.check.findings.length ? <Badge tone="good">erledigt</Badge> : null) },
   ]
   return (

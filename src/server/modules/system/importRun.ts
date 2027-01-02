@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import pkg from '../../../../package.json'
-import { formatDate, today } from '../../../core/dates.ts'
+import { formatDate, localDay, today } from '../../../core/dates.ts'
 import { writeAudit } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import { AppError } from '../../module.ts'
@@ -271,7 +271,7 @@ export async function readClient(db: Db, archive: Archive, o: { number: number; 
     const sha = createHash('sha256').update(bytes).digest('hex')
     if (!existsSync(storedPath(db, sha))) written.push(sha)
     const id = saveDocument(db, {
-      clientId, name: `Aenderungsprotokoll-${manifest.client.number}-bis-${manifest.createdAt.slice(0, 10)}.csv`, mime: 'text/csv', bytes, kind: 'report', status: 'filed', folder: 'Übernahme',
+      clientId, name: `Aenderungsprotokoll-${manifest.client.number}-bis-${localDay(manifest.createdAt)}.csv`, mime: 'text/csv', bytes, kind: 'report', status: 'filed', folder: 'Übernahme',
       title: `Änderungsprotokoll von ${manifest.firm || 'der bisherigen Kanzlei'}`, date: today(), source: 'import', userId: o.userId,
     })
     db.run('UPDATE documents SET internal = 1 WHERE id = ?', [id])

@@ -1,5 +1,6 @@
 import { z } from 'zod'
-import { addDays, today } from '../../../core/dates.ts'
+import { addDays, localDay, today } from '../../../core/dates.ts'
+import { endOfDay } from '../../../core/practice/ics.ts'
 import { cleanName, sniff } from '../../../core/fileKind.ts'
 import { type Db, json } from '../../db.ts'
 import { mailReady, sendMail } from '../../mail.ts'
@@ -48,7 +49,7 @@ interface FileRow {
 }
 const validDays = 30
 const maxFile = 10 * 1024 * 1024
-const until = () => `${addDays(today(), validDays)}T23:59:59.000Z`
+const until = () => endOfDay(addDays(today(), validDays))
 const now = () => new Date().toISOString()
 
 const filesOf = (db: Db, id: number) => db.all<FileRow>('SELECT id, kind, name, mime, size FROM intakeFiles WHERE intakeId = ? ORDER BY id', [id])
@@ -153,7 +154,7 @@ export const intakeApi = {
         c.db.update('clients', i.clientId, change)
         c.audit('update', 'client', i.clientId, { before: Object.fromEntries(Object.keys(change).map((k) => [k, before[k as IntakeField]])), after: change })
       }
-      const file = { clientId: i.clientId, kind: 'contract', status: 'filed', source: 'intake', date: row.submittedAt!.slice(0, 10), userId: c.user.id } as const
+      const file = { clientId: i.clientId, kind: 'contract', status: 'filed', source: 'intake', date: localDay(row.submittedAt!), userId: c.user.id } as const
       saveDocument(c.db, { ...file, name: 'Aufnahmebogen.pdf', title: 'Aufnahmebogen', mime: 'application/pdf', bytes: pdf, data: { confidential: true } })
       for (const f of filesOf(c.db, row.id)) if (i.files.includes(f.id)) saveDocument(c.db, { ...file, name: f.name, title: fileKinds[f.kind], mime: f.mime, bytes: bytesOf(c.db, f.id), data: f.kind === 'id' ? { confidential: true } : {} })
       const known = new Set(c.db.all<{ name: string }>('SELECT name FROM clientContacts WHERE clientId = ?', [i.clientId]).map((k) => k.name.toLowerCase()))

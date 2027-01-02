@@ -1,5 +1,6 @@
 import { checkSignatures, readTse, type SignatureState, type TseArchive } from '../../../core/cash/tse/archive.ts'
 import { itemsOf, rateSlot, readProcessData } from '../../../core/cash/tse/check.ts'
+import { signedDay } from '../../../core/cash/tse/der.ts'
 import { type ReceiptTax, localTime } from '../../../core/cash/export.ts'
 import { trustOf } from '../../../core/cash/tse/trust.ts'
 import { certificationWords, listed, logWords, type Remark, revocationWords, signatureWords, trustWords } from '../../../core/cash/tse/words.ts'
@@ -31,7 +32,7 @@ function keepFindings(db: Db, clientId: number, fileId: number, { transactions, 
   // Transactions of files nobody has read here give way to those of an original.
   if (db.value("SELECT 1 FROM tillFiles WHERE clientId = ? AND format = 'tse' AND device IS NULL AND id <> ?", [clientId, fileId]))
     db.run('DELETE FROM tillTransactions WHERE unitId = ? AND number IN (SELECT value FROM json_each(?)) AND fileId IN (SELECT id FROM tillFiles WHERE device IS NULL)', [unit, JSON.stringify(transactions.map((t) => t.number))])
-  db.update('tillFiles', fileId, { start: device.log.from?.slice(0, 10), end: device.log.to?.slice(0, 10), receipts: device.log.messages, unitId: unit, fingerprint: device.fingerprint, device: JSON.stringify(device), signatures: JSON.stringify(signatures), pending: 1 })
+  db.update('tillFiles', fileId, { start: signedDay(device.log.from), end: signedDay(device.log.to), receipts: device.log.messages, unitId: unit, fingerprint: device.fingerprint, device: JSON.stringify(device), signatures: JSON.stringify(signatures), pending: 1 })
   const insert = db.raw.prepare(`INSERT INTO tillTransactions VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (unitId, number) DO UPDATE SET start = COALESCE(start, excluded.start), startCounter = COALESCE(startCounter, excluded.startCounter),
     "end" = COALESCE("end", excluded."end"), endCounter = COALESCE(endCounter, excluded.endCounter), processType = CASE WHEN "end" IS NULL THEN excluded.processType ELSE processType END, data = CASE WHEN "end" IS NULL THEN excluded.data ELSE data END`)
   for (const t of transactions) insert.run(unit, t.number, fileId, t.clientId, t.start, t.end, t.startCounter, t.endCounter, t.processType, t.processData)

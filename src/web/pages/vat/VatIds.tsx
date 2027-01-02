@@ -1,6 +1,6 @@
 import { Download, MoreHorizontal, ShieldCheck } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { formatDate, today } from '~/core/dates.ts'
+import { formatDate, localDay, today } from '~/core/dates.ts'
 import type { VatIdState } from '~/server/modules/vat/vatidRun.ts'
 import { api, fileUrl, type Out } from '../../api.ts'
 import { useCan, useClient, useMe } from '../../context.tsx'
@@ -59,11 +59,11 @@ export function VatIds() {
     { key: 'name', label: 'Kunde', width: 230, value: (r) => r.name, render: (r) => <span className="max-md:block max-md:py-1.5">{r.name ?? <span className="text-muted">Nur in Buchungen</span>}<span className="md:hidden block text-muted tabular-nums">{r.vatId}</span></span> },
     { key: 'vatId', label: 'USt-IdNr.', width: 150, wide: true, render: (r) => <span className="tabular-nums">{r.vatId}</span> },
     { key: 'state', label: 'Stand', width: 170, render: (r) => <VatIdBadge row={r} /> },
-    { key: 'checked', label: 'Zuletzt geprüft', type: 'date', width: 120, wide: true, value: (r) => r.check?.at.slice(0, 10) ?? null, render: (r) => (r.check ? formatDate(r.check.at.slice(0, 10)) : null) },
+    { key: 'checked', label: 'Zuletzt geprüft', type: 'date', width: 120, wide: true, value: (r) => localDay(r.check?.at) ?? null, render: (r) => (r.check ? formatDate(r.check.at) : null) },
     { key: 'note', label: 'Hinweis', wide: true, sortable: false, render: (r) => <span className="text-muted whitespace-normal">{vatIdNote(r)}</span> },
     { key: 'lastAt', label: 'Letzte Buchung', type: 'date', width: 120, wide: true },
   ]
-  const csv = () => downloadCsv(`USt-IdNrn ${client.number} ${today()}.csv`, ['USt-IdNr.', 'Kunde', 'Ort', 'Stand', 'Geprüft am', 'Nummer der Anfrage', 'Hinweis'], rows.map((r) => [r.vatId, r.name, r.city, vatIdStates[r.state], r.check ? formatDate(r.check.at.slice(0, 10)) : null, r.check?.requestId, vatIdNote(r)]))
+  const csv = () => downloadCsv(`USt-IdNrn ${client.number} ${today()}.csv`, ['USt-IdNr.', 'Kunde', 'Ort', 'Stand', 'Geprüft am', 'Nummer der Anfrage', 'Hinweis'], rows.map((r) => [r.vatId, r.name, r.city, vatIdStates[r.state], r.check ? formatDate(r.check.at) : null, r.check?.requestId, vatIdNote(r)]))
   const year = today().slice(0, 4)
   return (
     <>

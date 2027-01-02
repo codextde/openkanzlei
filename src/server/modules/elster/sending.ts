@@ -80,7 +80,7 @@ export function figuresPdf(db: Db, filing: Filing): Promise<Uint8Array> {
   const cell = (text: string, more: Record<string, unknown> = {}) => ({ text, ...more })
   return reportPdf(db, client, {
     title: filing.title,
-    subtitle: isFiled(filing.status) ? `Übermittelt am ${formatDate((filing.sentAt ?? '').slice(0, 10))}${filing.ticket ? `, Transferticket ${filing.ticket}` : ''}` : 'Entwurf zur Freigabe, noch nicht übermittelt',
+    subtitle: isFiled(filing.status) ? `Übermittelt am ${formatDate(filing.sentAt)}${filing.ticket ? `, Transferticket ${filing.ticket}` : ''}` : 'Entwurf zur Freigabe, noch nicht übermittelt',
     content: [
       { table: { widths: ['*', 'auto'], body: filing.summary.map(([label, value]) => [cell(label, { style: 'muted' }), cell(value, { alignment: 'right', bold: true })]) }, layout: 'noBorders', margin: [0, 0, 0, 14] },
       {

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { version as program } from '../../../../package.json'
-import { today } from '../../../core/dates.ts'
+import { localDay, today } from '../../../core/dates.ts'
 import { filingFaults, filingLimits, filingName } from '../../../core/legal/filing.ts'
 import { personOf } from '../../../core/legal/forms/fields.ts'
 import type { MatterArea } from '../../../core/legal/labels.ts'
@@ -67,7 +67,7 @@ function recordOf(db: Db, matter: MatterRow, row: MessageRow, record: StoredReco
   const of = (role: string) => parties.filter((p) => p.role === role)
   const side = (list: PartyRow[]) => list.map((p) => partyOf(p, record.personIds.includes(p.id)))
   return filingRecord({
-    version: standardOn((row.sentAt ?? new Date().toISOString()).slice(0, 10)), id: record.id, at: row.sentAt ?? new Date().toISOString(), sender: own.name, ownRef: matter.number,
+    version: standardOn(row.sentAt ? localDay(row.sentAt) : today()), id: record.id, at: row.sentAt ?? new Date().toISOString(), sender: own.name, ownRef: matter.number,
     court: record.court, reference: record.reference === 'number' ? { number: row.reference! } : record.reference, area: record.area, title: record.title, subject: matter.title, urgent: record.urgent, roles: record.roles, answering: record.answering,
     lawyer: { ...partyOf(own, false), person: db.value<string>('SELECT name FROM users WHERE id = ?', [row.createdBy]) ?? '' },
     clients: [partyOf(getClient(db, matter.clientId), record.clientIsPerson), ...side(of('coClient'))], opponents: side(of('opponent')), opponentLawyers: of('opponentLawyer').map((p) => partyOf(p, false)), others: side(of('other')),
@@ -82,7 +82,7 @@ async function messageZip(c: RouteCtx): Promise<Response> {
   if (!row) throw new AppError('Diese Nachricht gibt es nicht.', undefined, 404)
   const documents = (readRow('Nachricht an das Gericht', row, (r) => JSON.parse(r.documents) as number[])).map((id) => linked(c.db, matter.id, id) ?? missing(id))
   for (const d of documents) requireOpen(c, d)
-  const date = row.sentAt?.slice(0, 10) ?? today()
+  const date = localDay(row.sentAt) ?? today()
   const main = await renderLetter(c.db, { to: { name: row.recipient }, date, subject: [row.subject, row.reference && `Aktenzeichen ${row.reference}`].filter(Boolean).join(', '), facts: [['Unser Zeichen', matter.number]], body: `${row.body}\n\n${c.db.value<string>('SELECT name FROM users WHERE id = ?', [row.createdBy]) ?? c.user.name}` })
   const titleOf = (d: DocumentRow) => d.title ?? d.name.replace(/\.\w+$/, '')
   const files = [

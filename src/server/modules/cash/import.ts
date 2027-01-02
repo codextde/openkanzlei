@@ -1,5 +1,6 @@
 import { closingKey, type TillExport, Unsorted } from '../../../core/cash/export.ts'
 import { cashLimit, receiptOver } from '../../../core/cash/limit.ts'
+import { signedDay } from '../../../core/cash/tse/der.ts'
 import { sum } from '../../../core/money.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
@@ -46,7 +47,7 @@ export function previewUpload(db: Db, client: Client, book: Book | null, upload:
   const devices = upload.devices.map((d) => {
     const { name, archive } = readDevice(d)
     const { serial, log } = archive
-    return { name, serial, messages: log.messages, from: log.from?.slice(0, 10) ?? null, to: log.to?.slice(0, 10) ?? null, known: knowsDevice(db, client.id, archive) }
+    return { name, serial, messages: log.messages, from: signedDay(log.from), to: signedDay(log.to), known: knowsDevice(db, client.id, archive) }
   })
   return {
     ...shown, formats: [...new Set(upload.exports.map((e) => formats[e.format]))], devices,
@@ -64,7 +65,7 @@ export function runImport(db: Db, client: Client, book: Book | null, upload: Upl
   const name = files.length === 1 ? files[0]!.name : `${files.length} Dateien`
   const closings = closingsOf(upload)
   const devices = upload.devices.map(readDevice)
-  const last = closings.at(-1)?.date ?? devices.map((d) => d.archive.log.to!.slice(0, 10)).sort().at(-1)!
+  const last = closings.at(-1)?.date ?? devices.map((d) => signedDay(d.archive.log.to)!).sort().at(-1)!
   const attempt = (hold: boolean) => db.tx(() => {
     const what = [...new Set(upload.exports.map((e) => formats[e.format])), ...(devices.length ? ['TSE-Export'] : [])]
     const documentId = saveDocument(db, { clientId: client.id, name: original.name, mime: original.mime, bytes: original.bytes, kind: 'cash', status: 'booked', title: `Kassendaten (${what.join(', ')}) bis ${last}`, date: last, source: 'cash', userId })

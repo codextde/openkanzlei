@@ -20,7 +20,7 @@ export function Watches() {
         columns={[
           { key: 'label', label: 'Stelle', render: (r) => <span className="block min-w-0 py-1"><span className="font-medium">{r.label}</span><span className="block text-sm text-muted">{r.title}</span></span> },
           { key: 'change', label: 'Letzte Änderung', width: 190, value: (r) => r.change?.seen ?? '', render: (r) => (r.change ? <Badge tone="warn">gesehen am {formatDate(r.change.seen)}</Badge> : <span className="text-muted">keine</span>) },
-          { key: 'createdAt', label: 'Beobachtet seit', width: 130, wide: true, render: (r) => formatDate(r.createdAt.slice(0, 10)) },
+          { key: 'createdAt', label: 'Beobachtet seit', width: 130, wide: true, render: (r) => formatDate(r.createdAt) },
           { key: 'actions', label: '', sortable: false, width: 50, render: (r) => <span className="flex justify-end" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}><Button size="sm" look="quiet" icon={Trash2} aria-label={`${r.label} nicht mehr beobachten`} onClick={() => stop.mutate({ slug: r.slug, path: r.path, on: false })} /></span> },
         ]}
       />

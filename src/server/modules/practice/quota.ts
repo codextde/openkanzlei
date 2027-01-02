@@ -6,6 +6,7 @@ import { getClient } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import { json } from '../../db.ts'
 import { AppError, type Ctx, firm, zDate, zId } from '../../module.ts'
+import { berlinDay } from '../../rows.ts'
 import { grantExtension, rejectExtension } from './deadlines.ts'
 import { extensionTemplate, planOptions, zDelivery } from './plan.ts'
 import { placeOf } from './place.ts'
@@ -48,7 +49,7 @@ export const quotaApi = {
     const demands = new Map(c.db.all<DemandRow>('SELECT * FROM returnDemands WHERE taxYear = ? AND removedAt IS NULL', [i.taxYear]).map((d) => [d.clientId, d]))
     const returns = c.db
       .all<{ id: number; clientId: number; title: string; due: string; status: DeadlineRow['status']; filed: string | null; extensionState: DeadlineRow['extensionState']; extensionUntil: string | null; clientName: string; clientNumber: number; userName: string | null }>(
-        `SELECT d.id, d.clientId, d.title, d.due, d.status, CASE WHEN d.status IN ('done','check') THEN substr(d.doneAt, 1, 10) END AS filed, d.extensionState, d.extensionUntil, c.name AS clientName, c.number AS clientNumber, u.name AS userName
+        `SELECT d.id, d.clientId, d.title, d.due, d.status, CASE WHEN d.status IN ('done','check') THEN ${berlinDay('d.doneAt')} END AS filed, d.extensionState, d.extensionUntil, c.name AS clientName, c.number AS clientNumber, u.name AS userName
          FROM deadlines d JOIN clients c ON c.id = d.clientId LEFT JOIN users u ON u.id = d.userId WHERE ${inSight('d.clientId')} AND d.status <> 'void' AND ${returnRefs} ORDER BY d.status IN ('done','check'), d.due, c.number, d.id`,
         { seen: seen(c), year: String(i.taxYear) },
       )

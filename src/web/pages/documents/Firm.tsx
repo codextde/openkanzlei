@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { FileSearch } from 'lucide-react'
 import { Link } from 'wouter'
-import { formatDate, today, year } from '~/core/dates.ts'
+import { formatDate, localDay, today, year } from '~/core/dates.ts'
 import type { DocumentKind } from '~/server/modules/files/service.ts'
 import { api, type Out } from '../../api.ts'
 import { useCan } from '../../context.tsx'
@@ -69,7 +69,7 @@ function HitRow({ hit: d, text }: { hit: Hit; text: string }) {
       <Link href={`/m/${d.clientId}/dokumente?dokument=${d.id}`} className="flex items-start gap-4 px-4 py-2.5 hover:bg-hover">
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2 min-w-0"><span className="font-medium truncate">{d.title ?? titleOf(d)}</span><Badge>{kinds[d.kind]}</Badge></span>
-          <span className="block text-sm text-muted truncate">{[d.clientName, formatDate(d.date ?? d.createdAt.slice(0, 10)), d.number].filter(Boolean).join(', ')}</span>
+          <span className="block text-sm text-muted truncate">{[d.clientName, formatDate(d.date ?? localDay(d.createdAt)), d.number].filter(Boolean).join(', ')}</span>
           {d.snippet && <span className="block text-sm text-muted line-clamp-2">… <Marked text={d.snippet} words={text} /> …</span>}
         </span>
         <span className="tabular-nums whitespace-nowrap max-sm:hidden">{amountOf(d)}</span>

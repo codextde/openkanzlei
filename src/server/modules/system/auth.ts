@@ -1,4 +1,5 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
+import { today } from '../../../core/dates.ts'
 import type { Db } from '../../db.ts'
 
 export const hashToken = (token: string) => createHash('sha256').update(token).digest('hex')
@@ -24,8 +25,8 @@ export function findSession(db: Db, token: string): { id: number; userId: number
 export function tokenUser(db: Db, token: string): number | null {
   const row = db.one<{ id: number; userId: number; lastUsed: string | null }>('SELECT id, userId, lastUsed FROM apiTokens WHERE tokenHash = ?', [hashToken(token)])
   if (!row) return null
-  const today = new Date().toISOString().slice(0, 10)
-  if (row.lastUsed !== today) db.update('apiTokens', row.id, { lastUsed: today })
+  const now = today()
+  if (row.lastUsed !== now) db.update('apiTokens', row.id, { lastUsed: now })
   return row.userId
 }
 

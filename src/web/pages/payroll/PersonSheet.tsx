@@ -133,7 +133,7 @@ function Files({ person: p, mayWrite }: { person: Person; mayWrite: boolean }) {
         </div>
       )}
       <Table rows={p.documents} rowKey={(d) => d.id} onRow={(d) => window.open(file(client.id, `document/${p.id}/${d.id}`), '_blank', 'noopener')} empty={<Empty title="Keine Dokumente">Verträge, Bescheinigungen und Nachweise liegen hier getrennt von den Belegen der Buchführung.</Empty>}
-        columns={[{ key: 'name', label: 'Dokument' }, { key: 'folder', label: 'Ordner', width: 160 }, { key: 'createdAt', label: 'Abgelegt', width: 120, render: (d) => formatDate(d.createdAt.slice(0, 10)) }, { key: 'expires', label: 'Gültig bis', type: 'date', width: 120 }]} />
+        columns={[{ key: 'name', label: 'Dokument' }, { key: 'folder', label: 'Ordner', width: 160 }, { key: 'createdAt', label: 'Abgelegt', width: 120, render: (d) => formatDate(d.createdAt) }, { key: 'expires', label: 'Gültig bis', type: 'date', width: 120 }]} />
     </div>
   )
 }
@@ -168,7 +168,7 @@ function History({ person: p, mayWrite }: { person: Person; mayWrite: boolean })
       <Table rows={p.changes} rowKey={(ch) => (ch.derived ? ch.validFrom : ch.id)} columns={[
         { key: 'validFrom', label: 'Gilt ab', type: 'date', width: 110, sortable: false },
         { key: 'patch', label: 'Änderung', sortable: false, render: (ch) => <><div>{ch.first ? `Angelegt, ${plural(Object.values(ch.patch).filter((v) => v !== null && v !== '').length, 'Angabe', 'Angaben')}` : Object.entries(ch.patch).map(([k, v]) => `${labels[k as keyof EmployeeRecord] ?? k}: ${shown(k, v)}`).join('; ')}</div>{ch.note && !ch.first && <div className="text-sm text-muted">{ch.note}</div>}</> },
-        { key: 'createdAt', label: 'Erfasst', width: 170, sortable: false, wide: true, render: (ch) => <span className="text-muted">{ch.derived ? (ch.note?.startsWith('Altersteilzeit') ? 'aus der Vereinbarung' : 'aus der Tariftabelle') : [formatDate(ch.createdAt.slice(0, 10)), ch.by].filter(Boolean).join(', ')}</span> },
+        { key: 'createdAt', label: 'Erfasst', width: 170, sortable: false, wide: true, render: (ch) => <span className="text-muted">{ch.derived ? (ch.note?.startsWith('Altersteilzeit') ? 'aus der Vereinbarung' : 'aus der Tariftabelle') : [formatDate(ch.createdAt), ch.by].filter(Boolean).join(', ')}</span> },
         { key: 'x', label: '', width: 44, render: (ch) => mayWrite && !ch.first && !ch.derived && <Button size="sm" look="quiet" icon={Trash2} aria-label="Änderung löschen" onClick={() => void confirm({ title: 'Änderung löschen', text: `Ab ${formatDate(ch.validFrom)} gelten dann wieder die Werte davor.`, action: 'Löschen', danger: true }).then((ok) => ok && remove.mutate({ clientId: client.id, id: p.id, changeId: ch.id }))} /> },
       ]} />
       <p className="text-sm text-muted">Stand heute: <Money cents={p.record.salary} euro />{p.record.payKind === 'hourly' ? ' je Stunde' : ' im Monat'}</p>

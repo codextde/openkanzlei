@@ -20,7 +20,7 @@ export function CourtFileSheet({ scope: { clientId, info }, may, d, onClose }: {
           <Callout title={data.court ?? 'Zentrales Vollstreckungsgericht Ihres Landes'}>Das Programm schreibt die Datei nach XJustiz, das Vermögensverzeichnis kommt als PDF dazu. Senden müssen Sie sie selbst mit dem besonderen Behördenpostfach oder EGVP. Dafür registriert sich {info.config.enforcement || 'die Gemeinde'} einmal bei diesem Gericht.</Callout>
           {data.files.map((f) => (
             <div key={f.id} className="flex flex-wrap items-center gap-2 border-b border-line pb-3">
-              <span className="flex-1 basis-56 min-w-0">{f.change ? `${changes[f.change].split(',')[0]}: ` : ''}{fileKinds[f.kind]}<span className="block text-sm text-muted">{[`Vom ${formatDate(f.at.slice(0, 10))}`, f.number, f.answer].filter(Boolean).join(', ')}</span></span>
+              <span className="flex-1 basis-56 min-w-0">{f.change ? `${changes[f.change].split(',')[0]}: ` : ''}{fileKinds[f.kind]}<span className="block text-sm text-muted">{[`Vom ${formatDate(f.at)}`, f.number, f.answer].filter(Boolean).join(', ')}</span></span>
               {states[f.state]}
               {may && f.state !== 'dropped' && <Button size="sm" href={fileUrl(`public/${clientId}/court/${f.id}`)}>Herunterladen</Button>}
               {may && (f.state === 'ready' || f.state === 'held') && <Button size="sm" look="quiet" busy={drop.isPending} onClick={async () => { if (await confirm({ title: 'Datei verwerfen?', text: 'Nur, wenn das Gericht sie nicht hat. Sonst steht die Person nach der nächsten Datei zweimal im Verzeichnis.', action: 'Verwerfen', danger: true })) drop.mutate({ clientId, id: f.id }) }}>Verwerfen</Button>}

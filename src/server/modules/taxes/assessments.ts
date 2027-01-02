@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { addMonths, formatDate, makeDate, today, year as yearOf } from '../../../core/dates.ts'
+import { addMonths, formatDate, localDay, makeDate, today, year as yearOf } from '../../../core/dates.ts'
 import { formatEuro, sum } from '../../../core/money.ts'
 import { assessmentInterest, nextWorkday, objectionDeadline } from '../../../core/tax/deadlines.ts'
 import { tariffTax } from '../../../core/tax/est.ts'
@@ -225,7 +225,7 @@ function view(c: ClientCtx, row: AssessmentRow) {
     total, payable: total - row.credited, ours, differences: found, difference: ours === null || lossKind[row.kind] || row.kind === 'gewstm' || row.kind === 'fest' ? null : total - ours,
     expectedInterest: expected, arithmetic,
     /** §§ 169, 170 AO: four years after the year of filing, at most three years after the year in which the tax arose. */
-    changeableUntil: makeDate((filedAt ? yearOf(filedAt.slice(0, 10)) : row.year + 3) + 4, 12, 31),
+    changeableUntil: makeDate((filedAt ? yearOf(localDay(filedAt)) : row.year + 3) + 4, 12, 31),
     document: document && { ...document, name: namesFor(c, c.clientId)(document.id, document.name) },
   }
 }

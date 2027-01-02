@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { addMonths, formatDate, today } from '../../../core/dates.ts'
+import { addMonths, formatDate, localDay, today } from '../../../core/dates.ts'
 import { euCountries } from '../../../core/einvoice/ids.ts'
 import { holdUntil, keepUntil, overallRisk, riskAreas, type RiskFact, type RiskFactor, riskFactors, riskFacts, type RiskLevel, riskLevel, safeguards } from '../../../core/practice/gwg.ts'
 import { atSite, writeAudit } from '../../access.ts'
@@ -108,10 +108,10 @@ const write = (db: Db, id: number, content: CaseContent, status?: CaseRow['statu
 
 export function addCase(db: Db, i: { clientId: number | null; facts: string; by: { id: number; name: string } | null }): number {
   const at = new Date().toISOString()
-  const year = at.slice(0, 4)
+  const year = localDay(at).slice(0, 4)
   const number = `${year}-${(db.value<number>('SELECT COUNT(*) FROM amlCases WHERE number LIKE ?', [`${year}-%`]) ?? 0) + 1}`
   const content: CaseContent = { clientId: i.clientId, facts: i.facts, log: [{ at, by: i.by?.name ?? 'Ohne Namen', text: 'Hinweis eingegangen' }] }
-  const id = db.insert('amlCases', { number, sealed: seal(db, JSON.stringify(content)), keepUntil: keepUntil(at.slice(0, 10)), createdAt: at, createdBy: i.by?.id ?? null })
+  const id = db.insert('amlCases', { number, sealed: seal(db, JSON.stringify(content)), keepUntil: keepUntil(localDay(at)), createdAt: at, createdBy: i.by?.id ?? null })
   writeAudit(db, i.by?.id ?? null, null, 'create', 'amlCase', id)
   const people = inCharge(db)
   if (people.length) for (const userId of people) notify(db, { userId, title: 'Neuer Hinweis im Geldwäsche-Register', href: '/mandanten?ansicht=geldwaesche', except: i.by?.id })
@@ -227,7 +227,7 @@ export const gwgApi = {
     mustBeInCharge(c)
     const row = load(c.db, i.id)
     if (i.decision === 'reported' && !i.reportedAt) throw new AppError('Wann ging die Meldung an die FIU?', 'reportedAt')
-    if (i.reportedAt && (i.reportedAt > today() || i.reportedAt < row.createdAt.slice(0, 10))) throw new AppError('Die Meldung muss zwischen dem Hinweis und heute liegen.', 'reportedAt')
+    if (i.reportedAt && (i.reportedAt > today() || i.reportedAt < localDay(row.createdAt))) throw new AppError('Die Meldung muss zwischen dem Hinweis und heute liegen.', 'reportedAt')
     const hold = i.decision === 'reported' ? holdUntil(i.reportedAt!, placeOf(c.db, null)) : undefined
     const text = i.decision === 'reported' ? `An die FIU gemeldet am ${formatDate(i.reportedAt!)}` : 'Keine Meldung'
     write(c.db, i.id, { ...row, reason: i.reason, reportedAt: i.decision === 'reported' ? i.reportedAt : row.reportedAt, reference: i.reference || row.reference, holdUntil: hold ?? row.holdUntil, log: [...row.log, { at: new Date().toISOString(), by: c.user.name, text: `${text}. ${i.reason}` }] }, i.decision)
@@ -256,7 +256,7 @@ async function analysisPdf(c: RouteCtx): Promise<Response> {
   const by = a.approvedBy ? c.db.value<string>('SELECT name FROM users WHERE id = ?', [a.approvedBy]) : null
   const words = ['', 'gering', 'mittel', 'hoch']
   const pdf = await firmReport(c.db, {
-    title: 'Risikoanalyse nach § 5 GwG', landscape: true, subtitle: `${own.name}  ·  Fassung ${a.version}  ·  ${by ? `freigegeben am ${formatDate(a.approvedAt!.slice(0, 10))} von ${by}, zu überprüfen bis ${formatDate(a.reviewAt)}` : 'Entwurf, nicht freigegeben'}`,
+    title: 'Risikoanalyse nach § 5 GwG', landscape: true, subtitle: `${own.name}  ·  Fassung ${a.version}  ·  ${by ? `freigegeben am ${formatDate(a.approvedAt!)} von ${by}, zu überprüfen bis ${formatDate(a.reviewAt)}` : 'Entwurf, nicht freigegeben'}`,
     before: [
       { text: a.summary || 'Das Ergebnis ist noch nicht festgehalten.', margin: [0, 0, 0, 8] },
       { text: `Gesamtrisiko der Kanzlei: ${risks[a.risk].toLowerCase()}. ${row.status === 'approved' ? 'Heutiger Bestand' : 'Bestand'}: ${f.clients} Mandanten, davon ${f.high} mit erhöhtem Risiko, ${f.companies} Gesellschaften, ${f.cash} mit Kassenbuch, ${f.pep} politisch exponierte Personen, ${f.abroad} außerhalb der EU.${a.national ? ' Die Nationale Risikoanalyse ist berücksichtigt.' : ''}`, style: 'muted', margin: [0, 0, 0, 10] },

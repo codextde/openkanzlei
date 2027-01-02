@@ -1,4 +1,4 @@
-import { addDays, formatDate } from '../../../core/dates.ts'
+import { addDays, formatDate, localDay } from '../../../core/dates.ts'
 import { certificateDue } from '../../../core/hr/sick.ts'
 import { MINIJOB_CENTER, receivingOffice } from '../../../core/payroll/params.ts'
 import { fullName } from '../../../core/payroll/record.ts'
@@ -38,7 +38,7 @@ const notes = (db: Db, clientId: number): Map<string, Note> =>
 
 /** When a request that went out may be repeated; the user does that, never the program by itself. */
 export function repeatFrom(db: Db, clientId: number, record: string, sentAt: string): string | null {
-  return askAgainFrom(sentAt.slice(0, 10), lastMarks(db, clientId).get(record))
+  return askAgainFrom(localDay(sentAt), lastMarks(db, clientId).get(record))
 }
 
 /** Requests about illnesses that are gone or began on another day, as long as the last word is not spoken (3.1.3). */

@@ -1,3 +1,4 @@
+import { localDay } from '../../dates.ts'
 import { elements, inner, linesOf, plain } from './markup.ts'
 
 export interface Ruling {
@@ -45,6 +46,6 @@ export function readBfhFeed(xml: string): (Ruling & { published: string })[] {
     const [docNo, fileNumber, url] = [field('guid'), field('title'), field('link')]
     const published = new Date(field('pubDate'))
     if (!/^[A-Z]{4}\d{6,12}$/.test(docNo) || !fileNumber || !url.startsWith('https://www.bundesfinanzhof.de/')) return []
-    return [{ docNo, fileNumber: fileNumber.slice(0, 60), court: 'BFH', panel: '', date: null, kind: '', ecli: '', norms: '', title: field('description').slice(0, 1000), headnote: '', text: '', url, published: Number.isNaN(published.getTime()) ? '' : published.toISOString().slice(0, 10) }]
+    return [{ docNo, fileNumber: fileNumber.slice(0, 60), court: 'BFH', panel: '', date: null, kind: '', ecli: '', norms: '', title: field('description').slice(0, 1000), headnote: '', text: '', url, published: Number.isNaN(published.getTime()) ? '' : localDay(published.toISOString()) }]
   })
 }

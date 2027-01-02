@@ -3,6 +3,7 @@ import { formatEuro } from '../../../core/money.ts'
 import { type Db, json } from '../../db.ts'
 import type { Client } from '../../module.ts'
 import { moneyCell, plainTable, reportPdf } from '../../pdf.ts'
+import { berlinDay } from '../../rows.ts'
 import type { AnnualView } from './annual.ts'
 import type { VatIdCheck } from './vatids.ts'
 
@@ -36,7 +37,7 @@ const when = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', dateS
 
 /** Every confirmation of a year with day, time and number of the request (Abschnitt 18e.1 UStAE). */
 export function confirmationsPdf(db: Db, client: Client, year: number): Promise<Uint8Array> {
-  const rows = db.all<Pick<VatIdCheck, 'vatId' | 'service' | 'at' | 'message' | 'requestId' | 'name' | 'city'> & { matches: string }>('SELECT vatId, service, at, message, requestId, name, city, matches FROM vatIdChecks WHERE clientId = ? AND substr(at, 1, 4) = ? ORDER BY id', [client.id, String(year)])
+  const rows = db.all<Pick<VatIdCheck, 'vatId' | 'service' | 'at' | 'message' | 'requestId' | 'name' | 'city'> & { matches: string }>(`SELECT vatId, service, at, message, requestId, name, city, matches FROM vatIdChecks WHERE clientId = ? AND substr(${berlinDay('at')}, 1, 4) = ? ORDER BY id`, [client.id, String(year)])
   return reportPdf(db, client, {
     title: `Bestätigungen von USt-IdNrn. ${year}`,
     subtitle: `Eigene USt-IdNr. ${client.vatId ?? 'fehlt'}, ${rows.length === 1 ? 'eine Abfrage' : `${rows.length} Abfragen`}`,

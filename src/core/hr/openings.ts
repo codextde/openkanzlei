@@ -1,4 +1,4 @@
-import type { IsoDate } from '../dates.ts'
+import { type IsoDate, localDay } from '../dates.ts'
 import { el, escapeXml, xml } from '../xml.ts'
 
 export const employments = { full: 'Vollzeit', part: 'Teilzeit', fullOrPart: 'Vollzeit oder Teilzeit', minijob: 'Minijob', temporary: 'Befristet', apprentice: 'Ausbildung', intern: 'Praktikum oder Werkstudium' } as const
@@ -51,7 +51,7 @@ const kinds: Record<Employment, string | string[]> = { full: 'FULL_TIME', part: 
 export function jobPosting(o: Opening, url: string | null): Record<string, unknown> {
   const pay = o.salaryFrom ?? o.salaryTo
   return {
-    '@context': 'https://schema.org', '@type': 'JobPosting', title: o.title, description: toHtml(o.text), datePosted: o.publishedAt.slice(0, 10), ...(o.until && { validThrough: `${o.until}T23:59:59` }), employmentType: kinds[o.employment],
+    '@context': 'https://schema.org', '@type': 'JobPosting', title: o.title, description: toHtml(o.text), datePosted: localDay(o.publishedAt), ...(o.until && { validThrough: `${o.until}T23:59:59` }), employmentType: kinds[o.employment],
     hiringOrganization: { '@type': 'Organization', name: o.employer }, identifier: { '@type': 'PropertyValue', name: o.employer, value: String(o.id) },
     ...(o.remote ? { jobLocationType: 'TELECOMMUTE', applicantLocationRequirements: { '@type': 'Country', name: 'DE' } }
       : { jobLocation: { '@type': 'Place', address: { '@type': 'PostalAddress', ...(o.street && { streetAddress: o.street }), ...(o.zip && { postalCode: o.zip }), ...(o.city && { addressLocality: o.city }), addressCountry: 'DE' } } }),

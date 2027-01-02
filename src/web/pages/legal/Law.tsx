@@ -57,7 +57,7 @@ interface Shared {
   onDay: (day: string | null) => void
   onCompare: (version: number) => void
 }
-const stateOf = (law: LawData) => [law.version?.state, law.version && `Kopie vom ${formatDate(law.version.loadedAt.slice(0, 10))}`].filter(Boolean).join('. ')
+const stateOf = (law: LawData) => [law.version?.state, law.version && `Kopie vom ${formatDate(law.version.loadedAt)}`].filter(Boolean).join('. ')
 const origin = { federal: 'Texte von gesetze-im-internet.de; verbindlich ist die Fassung im Bundesgesetzblatt.', state: 'Verbindlich ist die Fassung im Gesetz- und Verordnungsblatt des Landes.', decree: 'Verwaltungsanweisungen binden die Finanzämter, nicht die Gerichte.', letter: 'Verwaltungsanweisungen binden die Finanzämter, nicht die Gerichte.' }
 function Notes({ law }: { law: LawData }) {
   return (

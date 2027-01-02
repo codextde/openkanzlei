@@ -3,6 +3,7 @@ import { addDays, formatDate, today } from '../../../core/dates.ts'
 import { type Db, json } from '../../db.ts'
 import { writeAudit } from '../../access.ts'
 import { AppError, client, type Client, type Ctx, type RouteCtx, self, zDate, zId, fileResponse } from '../../module.ts'
+import { berlinDay } from '../../rows.ts'
 import { fiscalYears } from '../clients/index.ts'
 import { type DocumentRow, documentKinds, readDocument } from '../files/service.ts'
 import { getChart } from '../ledger/chart.ts'
@@ -120,7 +121,7 @@ export const auditorApi = {
   room: self({ id: zId }, (c, i) => {
     const { room, client: m } = enter(c, i.id)
     const day = today()
-    if (!c.db.value("SELECT 1 FROM auditLog WHERE clientId = ? AND entity = 'auditor' AND entityId = ? AND action = 'auditorVisit' AND substr(at, 1, 10) = ?", [m.id, String(room.id), day])) writeAudit(c.db, c.user.id, m.id, 'auditorVisit', 'auditor', room.id)
+    if (!c.db.value(`SELECT 1 FROM auditLog WHERE clientId = ? AND entity = 'auditor' AND entityId = ? AND action = 'auditorVisit' AND ${berlinDay('at')} = ?`, [m.id, String(room.id), day])) writeAudit(c.db, c.user.id, m.id, 'auditorVisit', 'auditor', room.id)
     return {
       id: room.id, start: room.start, end: room.end, validUntil: room.validUntil, documents: Boolean(room.documents), office: room.office,
       client: { name: m.name, number: m.number, taxNumber: m.taxNumber, vatId: m.vatId, street: m.street, zip: m.zip, city: m.city, chart: m.chart, profitMethod: m.profitMethod },

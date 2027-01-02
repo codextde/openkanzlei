@@ -1,4 +1,4 @@
-import { formatDate, localTime } from '../../../../core/dates.ts'
+import { formatDate, localDay, localTime } from '../../../../core/dates.ts'
 import { eubpReceiver } from '../../../../core/payroll/eubpFormat.ts'
 import type { AuditProcedure } from '../../../../core/payroll/transport/procedures.ts'
 import type { Db } from '../../../db.ts'
@@ -68,7 +68,7 @@ export function shipmentOf(db: Db, client: Client, procedure: AuditProcedure): S
   }
   const [first] = files
   // It names the first file of the shipment.
-  if (first && gone.some((g) => g.file === first.number && g.created >= first.createdAt.slice(0, 10))) [standing, files] = ['free', []]
+  if (first && gone.some((g) => g.file === first.number && g.created >= localDay(first.createdAt))) [standing, files] = ['free', []]
 
   const last = sent.at(-1)
   const named = namedNumber(db, chainOf(sender, procedure, eubpReceiver, client.id))
@@ -99,7 +99,7 @@ const settled = (s: Shipment) => {
   if (s.unclear) throw new AppError(`Datei Nummer ${s.unclear.number} ist noch ungeklärt. Bitte zuerst klären, ob sie angekommen ist.`)
 }
 const lies = (s: Shipment): string | null =>
-  s.standing === 'whole' ? `Bei der Rentenversicherung liegt schon eine vollständige Sendung vom ${formatDate(s.files.at(-1)!.createdAt.slice(0, 10))}. Eine neue nimmt sie erst nach einer Stornierung oder nach dem Ende der Prüfung.`
+  s.standing === 'whole' ? `Bei der Rentenversicherung liegt schon eine vollständige Sendung vom ${formatDate(s.files.at(-1)!.createdAt)}. Eine neue nimmt sie erst nach einer Stornierung oder nach dem Ende der Prüfung.`
     : s.standing === 'broken' ? 'Eine Datei der letzten Sendung ist abgewiesen. Bitte die Sendung zuerst stornieren.'
       : s.standing === 'part' ? 'Die letzte Sendung ist erst zum Teil hinausgegangen. Bitte die übrigen Dateien senden oder die Sendung stornieren.' : null
 /** Writes a new shipment. */

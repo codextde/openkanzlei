@@ -61,7 +61,7 @@ export function IncomingSheet({ item, onClose }: { item?: Item; onClose: () => v
   const known = ['date', 'clientId', 'partner', 'subject', 'noticeDate']
   return (
     <>
-      <Sheet open size={url ? 'xl' : 'md'} onClose={onClose} title={item ? item.subject : 'Eingang eintragen'} hint={item && [item.clientName, item.doneAt && `erledigt am ${formatDate(item.doneAt.slice(0, 10))}`].filter(Boolean).join(', ')}
+      <Sheet open size={url ? 'xl' : 'md'} onClose={onClose} title={item ? item.subject : 'Eingang eintragen'} hint={item && [item.clientName, item.doneAt && `erledigt am ${formatDate(item.doneAt)}`].filter(Boolean).join(', ')}
         footer={mayWrite && <Actions>
           {item && <Menu trigger={(p) => <Button {...p}>Weitere Schritte</Button>} items={[!item.deadlineId && !assessment && { label: 'Frist dazu eintragen', onSelect: () => setDialog('deadline') }, item.deadlineId !== null && { label: 'Frist ansehen', onSelect: () => navigate(`/fristen?id=${item.deadlineId}`) }, item.clientId !== null && { label: 'Antwort schreiben', onSelect: () => setDialog('letter') }, item.status === 'done' && { label: 'Wieder öffnen', onSelect: () => finish.mutate({ ids: [item.id], done: false }) }]} />}
           {item && item.status !== 'done' && <Button busy={finish.isPending} onClick={async () => (!item.deadlineDue || item.deadlineStatus !== 'open' || (await confirm({ title: 'Schreiben als erledigt ablegen?', text: `Die Frist bis ${formatDate(item.deadlineDue)} bleibt im Fristenbuch offen.`, action: 'Ablegen' }))) && finish.mutate({ ids: [item.id] })}>Erledigt</Button>}

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { formatDate } from '~/core/dates.ts'
+import { formatDate, localDay } from '~/core/dates.ts'
 import { type HearingKind, hearingKinds } from '~/core/legal/labels.ts'
 import { computePeriod, periodEnd, periodRule } from '~/core/legal/periods.ts'
 import { nextWorkday } from '~/core/tax/deadlines.ts'
@@ -20,7 +20,7 @@ export function TakeProposal({ matter, proposal: p, onClose, onDone }: { matter:
   const [strict, setStrict] = useState(true)
   const [userId, setUserId] = useState<number | null>(matter.userId ?? me.id)
   const [kind, setKind] = useState<HearingKind>(p.kind ?? 'hearing')
-  const [day, setDay] = useState<string | null>(p.at?.slice(0, 10) ?? null)
+  const [day, setDay] = useState<string | null>(localDay(p.at) ?? null)
   const [clock, setClock] = useState(p.at?.slice(11) ?? '')
   const [place, setPlace] = useState(matter.court ?? '')
   const [error, setError] = useState('')

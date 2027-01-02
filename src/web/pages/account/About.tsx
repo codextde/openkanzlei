@@ -10,7 +10,7 @@ export function About() {
   if (!data) return <Spinner />
   const mail = data.contact && /^\S+@\S+\.\S+$/.test(data.contact)
   const facts = [
-    ['Daten zuletzt geprüft', data.checked && `${formatDate(data.checked.at.slice(0, 10))}, ${data.checked.ok ? 'alles in Ordnung' : 'mit Fehlern, die Kanzlei weiß Bescheid'}`],
+    ['Daten zuletzt geprüft', data.checked && `${formatDate(data.checked.at)}, ${data.checked.ok ? 'alles in Ordnung' : 'mit Fehlern, die Kanzlei weiß Bescheid'}`],
     ['Kontakt', data.contact && (mail ? <a href={`mailto:${data.contact}`} className="text-accent hover:underline">{data.contact}</a> : data.contact)],
     ['Fehler melden', data.tracker && link(data.tracker)],
     ['Quellcode', data.source && link(data.source)],

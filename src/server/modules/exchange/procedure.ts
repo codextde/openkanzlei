@@ -1,7 +1,7 @@
 import type { Content } from 'pdfmake/interfaces'
 import { z } from 'zod'
 import pack from '../../../../package.json' with { type: 'json' }
-import { addMonths, diffDays, endOfMonth, formatDate, today } from '../../../core/dates.ts'
+import { addMonths, diffDays, endOfMonth, formatDate, localDay, today } from '../../../core/dates.ts'
 import { type Answers, asked, buildDocument, changesBetween, type Facts, missing, type Section, versionLine } from '../../../core/exchange/procedureDoc.ts'
 import { isChief, levelsAt, loadUser, writeAudit } from '../../access.ts'
 import { type Db, json } from '../../db.ts'
@@ -37,7 +37,7 @@ export function gatherFacts(db: Db, c: Client): Facts {
     }),
     ...db.all<{ name: string; perms: string }>("SELECT u.name, a.perms FROM clientAccess a JOIN users u ON u.id = a.userId WHERE a.clientId = ? AND u.kind = 'client' AND u.active = 1 ORDER BY u.name", [c.id]).map((u) => ({ name: u.name, side: 'client' as const, rights: rights(json<Permissions>(u.perms, {})) })),
   ]
-  const lags = db.all<{ month: string; at: string }>("SELECT substr(\"end\", 1, 7) AS month, MAX(committedAt) AS at FROM batches WHERE clientId = ? AND status = 'committed' AND committedAt IS NOT NULL GROUP BY month ORDER BY month DESC LIMIT 12", [c.id]).map((b) => Math.max(0, diffDays(endOfMonth(`${b.month}-01`), b.at.slice(0, 10)))).sort((a, b) => a - b)
+  const lags = db.all<{ month: string; at: string }>("SELECT substr(\"end\", 1, 7) AS month, MAX(committedAt) AS at FROM batches WHERE clientId = ? AND status = 'committed' AND committedAt IS NOT NULL GROUP BY month ORDER BY month DESC LIMIT 12", [c.id]).map((b) => Math.max(0, diffDays(endOfMonth(`${b.month}-01`), localDay(b.at)))).sort((a, b) => a - b)
   const usedSales = db.value('SELECT 1 FROM salesDocs WHERE clientId = ? LIMIT 1', [c.id]) !== null
   const sales = settingsOf(c)
   const backup = getSetting<BackupSettings | null>(db, 'backup', null)

@@ -1,5 +1,5 @@
 import { Plus, Trash2 } from 'lucide-react'
-import { addMonths, formatDate } from '~/core/dates.ts'
+import { addMonths, formatDate, today } from '~/core/dates.ts'
 import { churches, employmentKinds, endReasons, kindKeys, netPays, sexes, taxModes, weekHours, newCar, newBike } from '~/core/payroll/kinds.ts'
 import { newPension } from '~/core/payroll/pensionKinds.ts'
 import { newOfficial } from '~/core/payroll/official.ts'
@@ -228,7 +228,7 @@ export function SocialFields(p: FormProps) {
   const official = r.kind === 'official'
   const insured = r.personGroup !== '' && !official
   const more = r.hazardShares ?? []
-  const under25 = r.children.filter((c) => addMonths(c.birthDate, 300) > new Date().toISOString().slice(0, 10)).length
+  const under25 = r.children.filter((c) => addMonths(c.birthDate, 300) > today()).length
   return (
     <div className="flex flex-col gap-5">
       {official ? <OfficialSocial {...p} /> : <Fields columns={3}>
@@ -252,7 +252,7 @@ export function SocialFields(p: FormProps) {
         </div>
       )}
       {insured && !retired && <PlaceFields {...p} />}
-      {insured && !retired && (r.oldAge || ['119', '120'].includes(r.personGroup) || (r.birthDate !== null && addMonths(r.birthDate, 12 * 55) <= new Date().toISOString().slice(0, 10))) && <OldAgeFields {...p} />}
+      {insured && !retired && (r.oldAge || ['119', '120'].includes(r.personGroup) || (r.birthDate !== null && addMonths(r.birthDate, 12 * 55) <= today())) && <OldAgeFields {...p} />}
       <HealthFields {...p} />
       {(insured || retired || (official && r.official?.health === 'voluntary')) && (
         <div className="max-w-[640px]">

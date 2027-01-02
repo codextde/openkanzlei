@@ -8,7 +8,7 @@ import { paidSince } from '../../../core/payroll/pensionRhythm.ts'
 import type { Slip } from '../../../core/payroll/slip.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
-import { readRow, readRows } from '../../rows.ts'
+import { berlinDay, readRow, readRows } from '../../rows.ts'
 import { type DocumentRow, getDocument, type NewDocument, openTo, saveDocument } from '../files/service.ts'
 import { datedFields, datedFrom } from './abroad.ts'
 import { payrollSettings } from './settings.ts'
@@ -200,7 +200,7 @@ function store(db: Db, clientId: number, id: number, input: Partial<EmployeeReco
     const validFrom = o.validFrom < first || 'start' in patch || Object.keys(patch).some(isDated) ? (next.start < first ? next.start : first) : o.validFrom
     // The record begins with the job: what held from its first day moves with it.
     if (validFrom < first) db.run('UPDATE employeeChanges SET validFrom = ? WHERE employeeId = ? AND validFrom = ?', [validFrom, id, first])
-    const same = db.one<{ id: number; patch: string }>('SELECT id, patch FROM employeeChanges WHERE employeeId = ? AND validFrom = ? AND substr(createdAt, 1, 10) = ? ORDER BY id DESC LIMIT 1', [id, validFrom, new Date().toISOString().slice(0, 10)])
+    const same = db.one<{ id: number; patch: string }>(`SELECT id, patch FROM employeeChanges WHERE employeeId = ? AND validFrom = ? AND ${berlinDay('createdAt')} = ? ORDER BY id DESC LIMIT 1`, [id, validFrom, today()])
     if (same) db.update('employeeChanges', same.id, { patch: JSON.stringify({ ...JSON.parse(same.patch), ...patch }), note: o.note ?? undefined })
     else db.insert('employeeChanges', { employeeId: id, clientId, validFrom, patch: JSON.stringify(patch), note: o.note, createdAt: new Date().toISOString(), createdBy: o.userId })
     refresh(db, id)

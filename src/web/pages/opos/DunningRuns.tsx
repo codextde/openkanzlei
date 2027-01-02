@@ -51,7 +51,7 @@ function RunSheet({ id, onClose }: { id: number; onClose: () => void }) {
         <Table rows={run.list} rowKey={(l) => l.id} columns={[
           { key: 'name', label: 'Kunde' }, { key: 'level', label: 'Stufe', width: 130, render: (l) => levelNames[l.level] },
           { key: 'total', label: 'Zu zahlen', type: 'money', width: 116, value: (l) => l.open + l.interest + l.fee + l.flatFee, total: true },
-          { key: 'sentAt', label: 'Versand', wide: true, render: (l) => (l.sentAt ? <span title={l.sentTo ?? ''}>E-Mail {formatDate(l.sentAt.slice(0, 10))}</span> : <span className="text-muted">{l.email ? 'offen' : 'keine E-Mail-Adresse'}</span>) },
+          { key: 'sentAt', label: 'Versand', wide: true, render: (l) => (l.sentAt ? <span title={l.sentTo ?? ''}>E-Mail {formatDate(l.sentAt)}</span> : <span className="text-muted">{l.email ? 'offen' : 'keine E-Mail-Adresse'}</span>) },
           { key: 'file', label: '', width: 90, sortable: false, render: (l) => l.documentId && <Button size="sm" look="quiet" icon={FileText} href={documentUrl(client.id, l.documentId)}>Brief</Button> },
         ]} />
       </div>

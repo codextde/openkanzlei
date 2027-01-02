@@ -42,7 +42,7 @@ async function bookPdf(c: RouteCtx): Promise<Response> {
     title: 'Fristenkontrollbuch', subtitle: `${formatDate(from)} bis ${formatDate(to)}`, landscape: true, head: ['Frist', 'Vorfrist', 'Mandant', 'Art', 'Wofür', 'Zuständig', 'Stand', 'Verlauf'], widths: [50, 50, 120, 80, '*', 70, 55, 190],
     rows: rows.map((r) => [
       formatDate(r.due), formatDate(r.notice), r.clientName ?? 'Kanzlei', deadlineKinds[r.kind], r.title, r.userName ?? '', states[r.status],
-      { fontSize: 7.5, stack: (log.get(r.id) ?? []).map((l) => `${formatDate(l.at.slice(0, 10))} ${logNames[l.action] ?? l.action}${l.name ? `, ${l.name}` : ''}${l.reason ? `: ${l.reason}` : ''}`) },
+      { fontSize: 7.5, stack: (log.get(r.id) ?? []).map((l) => `${formatDate(l.at)} ${logNames[l.action] ?? l.action}${l.name ? `, ${l.name}` : ''}${l.reason ? `: ${l.reason}` : ''}`) },
     ]),
   })
   return fileResponse(pdf, `Fristenbuch ${from} bis ${to}.pdf`, 'application/pdf', true)

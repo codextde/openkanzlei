@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { today } from '../../../core/dates.ts'
+import { localDay, today } from '../../../core/dates.ts'
 import { formatEuro } from '../../../core/money.ts'
 import { type FirmForm, firmForms, liabilityLimits } from '../../../core/practice/offer.ts'
 import { writeAudit } from '../../access.ts'
@@ -87,7 +87,7 @@ onApprovalAnswered((db: Db, a: Approval) => {
   if (!p || p.status !== 'sent' || !['approved', 'rejected'].includes(a.status)) return
   const signed = a.status === 'approved'
   const note = [p.note, `${signed ? 'Im Portal bestätigt' : 'Im Portal abgelehnt'} von ${a.answeredBy ?? 'unbekannt'}${a.comment ? `: ${a.comment}` : ''}`].filter(Boolean).join('\n')
-  db.update('clientPapers', id, signed ? { status: 'signed', signedAt: (a.answeredAt ?? today()).slice(0, 10), note } : { note })
+  db.update('clientPapers', id, signed ? { status: 'signed', signedAt: localDay(a.answeredAt) ?? today(), note } : { note })
   writeAudit(db, null, a.clientId, signed ? 'sign' : 'refuse', 'paper', id, { by: a.answeredBy })
   if (p.createdBy) notify(db, { userId: p.createdBy, clientId: a.clientId, title: `${p.title}: ${signed ? 'bestätigt' : 'abgelehnt'}`, href: `/mandanten?id=${a.clientId}` })
 })

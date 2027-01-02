@@ -1,6 +1,6 @@
 import { beforeAll, expect, test } from 'bun:test'
 import { strToU8, zipSync } from 'fflate'
-import { today } from '../../../src/core/dates.ts'
+import { localDay, today } from '../../../src/core/dates.ts'
 import { loadLetters, loadPaper, refreshPapers } from '../../../src/server/modules/legal/papers.ts'
 import { readOwnLetters } from '../../../src/server/modules/legal/quoting.ts'
 import { getDocument, type Reply, TooSoon } from '../../../src/server/modules/system/outside.ts'
@@ -115,7 +115,7 @@ test('new letters of the ministry as notices, once a day when switched on; the t
   await refreshPapers(w.db, site.read)
   expect(site.asked).toEqual(['https://www.bundesfinanzministerium.de/robots.txt', list])
   const { papers, letters } = await w.call('legal.library')
-  expect(letters).toMatchObject({ bmf: true, error: null, checkedAt: expect.stringContaining(today().slice(0, 4)) })
+  expect({ ...letters, checkedAt: localDay(letters.checkedAt) }).toMatchObject({ bmf: true, error: null, checkedAt: today() })
   const notice = papers.find((p: { issued: string }) => p.issued === '2026-12-22')
   expect(notice).toMatchObject({ abbr: 'BMF v. 22.12.2026', loadedAt: null, versions: 0 })
   expect((await w.call('legal.librarySearch', { text: 'Reisekosten' })).laws).toMatchObject([{ slug: notice.slug, path: null, snippet: expect.stringContaining('nur der Hinweis'.slice(4)) }])

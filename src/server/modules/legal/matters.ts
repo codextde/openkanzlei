@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { diffDays, makeDate, today, year } from '../../../core/dates.ts'
+import { diffDays, localDay, makeDate, today, year } from '../../../core/dates.ts'
 import { claimStatement } from '../../../core/legal/claim.ts'
 import { covers, matterAreas, type NoteKind, noteKinds, partyRoles, type PartyRole, sides } from '../../../core/legal/labels.ts'
 import { moneyState } from '../../../core/legal/money.ts'
@@ -156,7 +156,7 @@ export const matterApi = {
   /** Own notes of the last day; older ones are part of the file. */
   removeNote: desk('write', { id: zId }, (c, i) => {
     const row = partOf<{ id: number; matterId: number; userId: number | null; at: string }>(c, 'legalNotes', i.id, 'Diesen Vermerk')
-    if (row.userId !== c.user.id || diffDays(row.at.slice(0, 10), today()) > 1) throw new AppError('Löschen lassen sich nur eigene Vermerke von heute und gestern.')
+    if (row.userId !== c.user.id || diffDays(localDay(row.at), today()) > 1) throw new AppError('Löschen lassen sich nur eigene Vermerke von heute und gestern.')
     c.db.remove('legalNotes', row.id)
     c.audit('removeNote', 'legalMatter', row.matterId)
     return true

@@ -60,8 +60,8 @@ export function Warnings() {
           <Table rows={data.checks} rowKey={(c) => c.id} current={shown?.id} onRow={(c) => setPicked(c.id)} columns={[
             { key: 'month', label: 'Monat', render: (c) => <span className="font-medium whitespace-nowrap">{formatMonth(c.month)}</span> },
             { key: 'findings', label: 'Auffällig', sortable: false, render: (c) => <Kinds findings={c.findings} /> },
-            { key: 'clientAt', label: 'Mandant informiert', wide: true, render: (c) => c.clientAt && formatDate(c.clientAt.slice(0, 10)) },
-            { key: 'doneAt', label: 'Erledigt', wide: true, render: (c) => c.doneAt && formatDate(c.doneAt.slice(0, 10)) },
+            { key: 'clientAt', label: 'Mandant informiert', wide: true, render: (c) => c.clientAt && formatDate(c.clientAt) },
+            { key: 'doneAt', label: 'Erledigt', wide: true, render: (c) => c.doneAt && formatDate(c.doneAt) },
           ]} />
         </Card>
       )}
@@ -88,7 +88,7 @@ function State({ check, staff }: { check: Check; staff: boolean }) {
       </ul>
       {staff && (
         <p className="text-sm text-muted">
-          {[!check.locked && 'Der Monat ist noch nicht festgeschrieben, die Zahlen können sich ändern.', check.clientAt && `Der Mandant wurde am ${formatDate(check.clientAt.slice(0, 10))} informiert.`, check.doneAt && `Erledigt am ${formatDate(check.doneAt.slice(0, 10))}${check.note ? `: ${check.note}` : '.'}`].filter(Boolean).join(' ')}
+          {[!check.locked && 'Der Monat ist noch nicht festgeschrieben, die Zahlen können sich ändern.', check.clientAt && `Der Mandant wurde am ${formatDate(check.clientAt)} informiert.`, check.doneAt && `Erledigt am ${formatDate(check.doneAt)}${check.note ? `: ${check.note}` : '.'}`].filter(Boolean).join(' ')}
         </p>
       )}
     </div>

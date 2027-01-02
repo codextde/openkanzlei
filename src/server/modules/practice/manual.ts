@@ -150,7 +150,7 @@ async function manualPdf(c: RouteCtx): Promise<Response> {
   const names = new Map(procedures(c.db).map((p) => [p.key, p]))
   const content = rows.flatMap((r, n): Content[] => [
     { text: `${n + 1}. ${r.title}`, fontSize: 12, bold: true, margin: [0, n ? 14 : 0, 0, 2], headlineLevel: 1 },
-    { text: [`Fassung ${r.version}, freigegeben am ${formatDate(r.approvedAt!.slice(0, 10))}${r.by ? ` von ${r.by}` : ''}`, r.law].filter(Boolean).join('. '), style: 'muted', fontSize: 8, margin: [0, 0, 0, 5] },
+    { text: [`Fassung ${r.version}, freigegeben am ${formatDate(r.approvedAt!)}${r.by ? ` von ${r.by}` : ''}`, r.law].filter(Boolean).join('. '), style: 'muted', fontSize: 8, margin: [0, 0, 0, 5] },
     ...r.text.split(/\n{2,}/).map((text): Content => ({ text, margin: [0, 0, 0, 6] })),
     ...json<string[]>(r.procedures, []).flatMap((key): Content[] => {
       const p = names.get(key)

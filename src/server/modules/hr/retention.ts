@@ -5,6 +5,7 @@ import personal from '../../../data/personal.json' with { type: 'json' }
 import type { Db } from '../../db.ts'
 import { AppError, type Client, client, type User, zDate, zId } from '../../module.ts'
 import { plainTable, reportPdf } from '../../pdf.ts'
+import { berlinDay } from '../../rows.ts'
 import { clientSetting, saveClientSetting } from '../clients/index.ts'
 import { eraseDocument, forgetBytes } from '../files/service.ts'
 import { employees } from '../payroll/service.ts'
@@ -60,7 +61,7 @@ export function papers(db: Db, c: Client, userId: number): Paper[] {
   const people = new Map(employees(db, c.id, { who: 'all' }).map((e) => [e.id, e]))
   return db
     .all<PaperRow>(
-      `SELECT d.id, e.employeeId, e.folder, COALESCE(d.title, d.name) AS title, COALESCE(d.date, substr(d.createdAt, 1, 10)) AS date, d.deletedAt, s.proposedAt, s.proposedBy, s.proposedName, s.holdUntil, s.holdReason, d.hold AS lock
+      `SELECT d.id, e.employeeId, e.folder, COALESCE(d.title, d.name) AS title, COALESCE(d.date, ${berlinDay('d.createdAt')}) AS date, d.deletedAt, s.proposedAt, s.proposedBy, s.proposedName, s.holdUntil, s.holdReason, d.hold AS lock
        FROM employeeDocuments e JOIN documents d ON d.id = e.documentId LEFT JOIN hrPaperStates s ON s.documentId = d.id WHERE e.clientId = ?`,
       [c.id],
     )
@@ -151,7 +152,7 @@ export function deletionsPdf(db: Db, c: Client): Promise<Uint8Array> {
   return reportPdf(db, c, {
     title: 'Löschprotokoll Personal', subtitle: 'Gelöschte Unterlagen, ohne Namen und Inhalte',
     content: [
-      { layout: plainTable, table: { headerRows: 1, widths: [52, '*', 40, 52, 52, 84, 84], body: [[th('Gelöscht am'), th('Unterlage'), th('Pers.-Nr.'), th('Datum'), th('Frist bis'), th('Vorgeschlagen'), th('Freigegeben')], ...deletions(db, c.id).map((d) => [formatDate(d.at.slice(0, 10)), { stack: [d.folder, { text: d.basis, style: 'muted', fontSize: 7.5 }] }, d.number ? String(d.number) : '', formatDate(d.date), formatDate(d.until), d.proposedName ?? '', d.approvedName])] } },
+      { layout: plainTable, table: { headerRows: 1, widths: [52, '*', 40, 52, 52, 84, 84], body: [[th('Gelöscht am'), th('Unterlage'), th('Pers.-Nr.'), th('Datum'), th('Frist bis'), th('Vorgeschlagen'), th('Freigegeben')], ...deletions(db, c.id).map((d) => [formatDate(d.at), { stack: [d.folder, { text: d.basis, style: 'muted', fontSize: 7.5 }] }, d.number ? String(d.number) : '', formatDate(d.date), formatDate(d.until), d.proposedName ?? '', d.approvedName])] } },
       { text: 'Die Dateien sind aus dem Archiv entfernt. In älteren Sicherungen stehen sie, bis diese nach Plan gelöscht werden.', style: 'muted', margin: [0, 12, 0, 0] },
     ],
   })

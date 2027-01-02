@@ -1,4 +1,5 @@
 import { countOf, type LogFindings, type Range } from './check.ts'
+import { signedDay } from './der.ts'
 import type { SignatureState, TseArchive } from './archive.ts'
 import type { Finding } from './revocation.ts'
 import { certificationsIn, certifiedOn, products, type Trust } from './trust.ts'
@@ -83,7 +84,7 @@ export function revocationWords(results: Finding[] | null): Remark[] {
 /** The certificate of the BSI for this kind of device (§ 5 KassenSichV). The number stands in an unsigned file of the export, so it proves something only beside certificates of a known authority. */
 export function certificationWords(a: Pick<TseArchive, 'components' | 'certificate'> & { log: Pick<LogFindings, 'to'> }, genuine: boolean): Remark[] {
   const ids = certificationsIn([a.certificate?.certification ?? null, ...a.components.map((c) => c.certification)])
-  const last = a.log.to?.slice(0, 10) ?? ''
+  const last = signedDay(a.log.to) ?? ''
   return ids.map((id): Remark => {
     const p = products.find((x) => x.id === id)
     if (!p) return { tone: 'plain', text: `Die Zertifizierung ${id} steht nicht in der Liste des BSI vom ${daysOf(certifiedOn)}.` }

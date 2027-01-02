@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Pencil, Plus, Route, Trash2 } from 'lucide-react'
 import { useLocation } from 'wouter'
-import { formatDate, today } from '~/core/dates.ts'
+import { formatDate, localDay, today } from '~/core/dates.ts'
 import { api, type Out } from '../../api.ts'
 import { useCan } from '../../context.tsx'
 import { Badge, Button, Card, confirm, cx, Empty, Segmented, Spacer, Table, Toolbar } from '../../kit/index.ts'
@@ -46,7 +46,7 @@ function Runs({ view, onSetUp }: { view: 'mine' | 'open' | 'finished'; onSetUp?:
           { key: 'name', label: 'Ablauf', wide: true, width: 220 },
           view === 'finished' ? { key: 'status', label: 'Ergebnis', width: 130, render: (r) => <Badge tone={runWords[r.status][0]}>{runWords[r.status][1]}</Badge> } : { key: 'stepName', label: 'Stufe', wide: true, width: 170, render: (r) => <span className="flex items-center gap-2 whitespace-nowrap">{r.stepName}{r.mode === 'sign' && <Badge>abzeichnen</Badge>}</span> },
           view === 'finished' ? { key: 'finishedAt', label: 'Fertig am', width: 150, wide: true, render: (r) => r.finishedAt && atTime(r.finishedAt) } : { key: 'people', label: 'Wartet auf', wide: true, value: (r) => r.people.join(', '), render: (r) => <span className="block truncate max-w-[220px]">{r.people.join(', ')}</span> },
-          view === 'finished' ? { key: 'startedAt', label: 'Gestartet', width: 120, wide: true, type: 'date', value: (r) => r.startedAt.slice(0, 10) } : { key: 'due', label: 'Frist', width: 120, render: (r) => <span className={cx(r.due && r.due < today() && 'text-bad')}>{formatDate(r.due)}</span> },
+          view === 'finished' ? { key: 'startedAt', label: 'Gestartet', width: 120, wide: true, type: 'date', value: (r) => localDay(r.startedAt) } : { key: 'due', label: 'Frist', width: 120, render: (r) => <span className={cx(r.due && r.due < today() && 'text-bad')}>{formatDate(r.due)}</span> },
         ]} />
     </Card>
   )

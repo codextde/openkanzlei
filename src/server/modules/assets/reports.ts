@@ -1,5 +1,5 @@
 import type { Content, TableCell } from 'pdfmake/interfaces'
-import { formatDate } from '../../../core/dates.ts'
+import { formatDate, localDay } from '../../../core/dates.ts'
 import { type Cents, sum } from '../../../core/money.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Client } from '../../module.ts'
@@ -256,7 +256,7 @@ export function countReport(db: Db, client: Client, id: number): Report {
   const place = (i: (typeof items)[number]) => (i.location && i.expected && i.location !== i.expected ? `${i.location} (bisher ${i.expected})` : (i.location ?? i.expected))
   return {
     title: `Inventurprotokoll ${count.name}`, subtitle: `Stichtag ${formatDate(count.date)} · ${count.status === 'closed' ? 'abgeschlossen' : 'noch offen'}`, columns,
-    rows: items.map((i) => ({ cells: [i.number, i.name, i.result === 'found' ? 'vorhanden' : i.result === 'missing' ? 'nicht gefunden' : 'offen', place(i), i.condition, i.note, i.at?.slice(0, 10) ?? null, i.by] })),
+    rows: items.map((i) => ({ cells: [i.number, i.name, i.result === 'found' ? 'vorhanden' : i.result === 'missing' ? 'nicht gefunden' : 'offen', place(i), i.condition, i.note, localDay(i.at) ?? null, i.by] })),
     notes: [`${items.length} Anlagen, davon ${items.filter((i) => i.result === 'found').length} vorhanden und ${items.filter((i) => i.result === 'missing').length} nicht gefunden.`],
   }
 }

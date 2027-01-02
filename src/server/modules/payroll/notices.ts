@@ -1,4 +1,4 @@
-import { addDays, formatMonth, today } from '../../../core/dates.ts'
+import { addDays, formatMonth, localDay, today } from '../../../core/dates.ts'
 import { releasedOn } from '../../../core/payroll/accident.ts'
 import { isCasual } from '../../../core/payroll/casual.ts'
 import { casualNotices } from '../../../core/payroll/casualNotices.ts'
@@ -140,7 +140,7 @@ export function refreshNotices(db: Db, client: Client): void {
       ...(jobSpans ? { jobs: jobSpans } : {}),
       place, record: (day) => duringBan(recordAt(history, day), away, day), changes: [...new Set([...history.map((c) => c.validFrom), ...banChanges(away)])].sort(), absences: away, slips, undivided: undivided(history, person.known),
       accident: { accounts, cap: (year, n) => accidentCap(all.settings, year, accounts[n]!.office), hours }, insolvency, closed, since, until, today: today(), instant: all.settings.instantReport, insurer: payTo, foreign: foreignTimes(e), asked: mine,
-      monthly: [...new Map(monthly.filter((r) => r.employeeId === e.id).flatMap((r) => monthlyPay(person, r.start, r.end, r.asked ?? r.createdAt.slice(0, 10))).map((m) => [m.from, m])).values()],
+      monthly: [...new Map(monthly.filter((r) => r.employeeId === e.id).flatMap((r) => monthlyPay(person, r.start, r.end, r.asked ?? localDay(r.createdAt))).map((m) => [m.from, m])).values()],
       sent: new Set(rows.filter((r) => r.state === 'submitted').map((r) => r.key)), carried: (year) => carry.get(year)?.report ?? null, accidentBefore,
       others: jobs.map((o) => ({ record: (day) => recordAt(o.person.history, day), slips: [...o.slips.values()], hours: o.hours, released: releasedOn(o.away), last: o.e.start > e.start || (o.e.start === e.start && o.e.id > e.id) })),
     })
@@ -329,7 +329,7 @@ export function noticeRows(db: Db, client: Client, onlyOpen = false): { row: Row
     const said = record && (row.state !== 'open' || row.cancels !== null) ? { ...e, ...(JSON.parse(record) as Reported) } : e
     // A new address goes along with the next notice (GemRS, Anlage 3, Hinweis 3).
     const before = last.get(now.id)
-    const known = before && (before.record ? (JSON.parse(before.record) as Reported) : recordAt(history, before.submittedAt.slice(0, 10)))
+    const known = before && (before.record ? (JSON.parse(before.record) as Reported) : recordAt(history, localDay(before.submittedAt)))
     const address = row.state === 'open' && row.cancels === null && known !== undefined && (['street', 'zip', 'city', 'country'] as const).some((k) => known[k] !== e[k])
     return { row, draft: { ...d, ...(address ? { address } : {}) }, record: said, name: fullName(e), number: now.number, gaps: gapsOf(client, said, d, since, row.state === 'open' && row.cancels === null && d.pay !== null ? (own.waiting ??= own.person.waiting()) : []) }
   })

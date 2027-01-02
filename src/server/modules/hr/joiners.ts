@@ -2,6 +2,7 @@ import { z } from 'zod'
 import type { Content, TableCell } from 'pdfmake/interfaces'
 import { isIban } from '../../../core/checks.ts'
 import { addDays, addMonths, formatDate, isDate, localDay, today } from '../../../core/dates.ts'
+import { endOfDay } from '../../../core/practice/ics.ts'
 import { cleanName, sniff } from '../../../core/fileKind.ts'
 import { ageOn } from '../../../core/hr/worktime.ts'
 import { isSvNumber, isTaxId, svBirthday } from '../../../core/hr/numbers.ts'
@@ -117,7 +118,7 @@ const minijobLimit = (day: string): number => yearParams(Math.min(Number(day.sli
 /** Makes a link that works once. Only its hash is stored. */
 export function inviteJoiner(db: Db, client: Client, i: { name: string; email: string | null; offer: Offer }, userId: number | null): { id: number; token: string } {
   const token = newToken()
-  const id = db.insert('hrJoiners', { clientId: client.id, tokenHash: hashToken(token), name: i.name, email: i.email, offer: JSON.stringify(i.offer), expiresAt: `${addDays(today(), validDays)}T23:59:59.000Z`, createdAt: new Date().toISOString(), createdBy: userId })
+  const id = db.insert('hrJoiners', { clientId: client.id, tokenHash: hashToken(token), name: i.name, email: i.email, offer: JSON.stringify(i.offer), expiresAt: endOfDay(addDays(today(), validDays)), createdAt: new Date().toISOString(), createdBy: userId })
   writeAudit(db, userId, client.id, 'invite', 'joiner', id, { name: i.name })
   return { id, token }
 }
@@ -126,7 +127,7 @@ export function renewJoiner(db: Db, clientId: number, id: number): { token: stri
   const row = getJoiner(db, clientId, id)
   if (row.status !== 'open' && row.status !== 'revoked') throw new AppError('Der Fragebogen ist schon da.')
   const token = newToken()
-  db.update('hrJoiners', id, { tokenHash: hashToken(token), status: 'open', openedAt: null, expiresAt: `${addDays(today(), validDays)}T23:59:59.000Z` })
+  db.update('hrJoiners', id, { tokenHash: hashToken(token), status: 'open', openedAt: null, expiresAt: endOfDay(addDays(today(), validDays)) })
   return { token }
 }
 export function revokeJoiner(db: Db, clientId: number, id: number): void {
@@ -276,7 +277,7 @@ export function joinerPdf(client: Client, id: number, db: Db): Promise<Uint8Arra
     const filled = rows.filter(([, v]) => v)
     return filled.length ? [{ text: title, style: 'h2' }, { table: { widths: [170, '*'], body: filled.map(([k, v]): TableCell[] => [{ text: k, style: 'muted' }, v!]) }, layout: plainTable }] : []
   }
-  const signed = (label: string): Content => ({ stack: [{ image: signature, fit: [180, 60] }, { canvas: [{ type: 'line', x1: 0, y1: 0, x2: 220, y2: 0, lineWidth: 0.6, lineColor: ink.muted }] }, { text: `${formatDate(localDay(submittedAt))}, ${f.firstName} ${f.lastName}. ${label}`, style: 'muted', fontSize: 8, margin: [0, 3, 0, 0] }], margin: [0, 16, 0, 0], unbreakable: true })
+  const signed = (label: string): Content => ({ stack: [{ image: signature, fit: [180, 60] }, { canvas: [{ type: 'line', x1: 0, y1: 0, x2: 220, y2: 0, lineWidth: 0.6, lineColor: ink.muted }] }, { text: `${formatDate(submittedAt)}, ${f.firstName} ${f.lastName}. ${label}`, style: 'muted', fontSize: 8, margin: [0, 3, 0, 0] }], margin: [0, 16, 0, 0], unbreakable: true })
   const day = (d: string | null) => (d ? formatDate(d) : null)
   return renderPdf({
     info: { title: `Personalfragebogen ${f.lastName}` },
@@ -300,7 +301,7 @@ export function joinerPdf(client: Client, id: number, db: Db): Promise<Uint8Arra
                   { text: 'Ich beantrage die Befreiung von der Versicherungspflicht in der Rentenversicherung für meine geringfügig entlohnte Beschäftigung und verzichte damit auf den Erwerb von Pflichtbeitragszeiten. Die Hinweise zu den Folgen der Befreiung habe ich gelesen. Mir ist bekannt, dass der Antrag für alle Minijobs gilt, die ich gleichzeitig ausübe, und dass ich weitere Arbeitgeber darüber informieren muss.' } as Content,
                   signed('Antrag auf Befreiung.'),
                   { text: 'Vom Arbeitgeber auszufüllen', style: 'h2', margin: [0, 24, 0, 4] } as Content,
-                  { text: `Eingang des Antrags am ${formatDate(localDay(submittedAt))}. Die Befreiung wirkt ab dem 1. dieses Monats, frühestens ab Beginn der Beschäftigung, wenn sie der Minijob-Zentrale mit der nächsten Abrechnung, spätestens sechs Wochen nach Eingang, gemeldet wird (§ 6 Abs. 4 SGB VI).` } as Content,
+                  { text: `Eingang des Antrags am ${formatDate(submittedAt)}. Die Befreiung wirkt ab dem 1. dieses Monats, frühestens ab Beginn der Beschäftigung, wenn sie der Minijob-Zentrale mit der nächsten Abrechnung, spätestens sechs Wochen nach Eingang, gemeldet wird (§ 6 Abs. 4 SGB VI).` } as Content,
                 ]
               : [{ text: 'Es wurde keine Befreiung beantragt. Die Beschäftigung ist rentenversicherungspflichtig, der Arbeitnehmer trägt seinen Eigenanteil.' } as Content]),
           ]

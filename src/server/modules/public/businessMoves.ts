@@ -1,4 +1,4 @@
-import { addMonths } from '../../../core/dates.ts'
+import { addMonths, localDay } from '../../../core/dates.ts'
 import type { Cents } from '../../../core/money.ts'
 import { isA, under } from '../../../core/public/accounts.ts'
 import { taxInPayment } from '../../../core/public/vat.ts'
@@ -89,7 +89,7 @@ function taxPaid(b: Books, a: Activity, fy: FiscalYear): Move[] {
   })
   const annual = [year - 2, year - 1, year].flatMap((y) => {
     const row = filedReturn(b.db, b.clientId, 'ust', String(y))
-    return row?.filedAt ? move(row.filedAt.slice(0, 7), taxOf(b, a, `${y}-01-01`, `${y}-12-31`, true)) : []
+    return row?.filedAt ? move(localDay(row.filedAt).slice(0, 7), taxOf(b, a, `${y}-01-01`, `${y}-12-31`, true)) : []
   })
   return [...advance, ...annual]
 }

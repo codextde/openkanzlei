@@ -11,7 +11,7 @@ import { commentHref, lawHref } from './lawPlace.ts'
 type Comment = Out<'legal', 'comment'>
 type Remark = Omit<Comment, 'history'>
 type Row = Out<'legal', 'comments'>[number]
-const day = (at: string) => formatDate(at.slice(0, 10))
+const day = (at: string) => formatDate(at)
 const signed = (n: Pick<Remark, 'author' | 'at'>) => `${n.author ?? 'aus der Kanzlei'}, ${day(n.at)}`
 /** Where the place is written, when the firm has it. */
 const placeHref = (n: Pick<Remark, 'slug' | 'path' | 'rulingId'>) => (n.rulingId ? `/urteile/${n.rulingId}` : n.slug ? lawHref(n.slug, n.path || null) : null)

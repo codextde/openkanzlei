@@ -22,7 +22,7 @@ export function Procedures({ open, onOpen: setOpen, onStart }: { open: string | 
     <>
       <Card flush title="Abläufe" actions={me.chief && <Button size="sm" icon={Plus} onClick={() => setAdding(true)}>Eigener Ablauf</Button>}>
         <Table rows={data} rowKey={(p) => p.key} onRow={(p) => setOpen(p.key)} rowClass={(p) => (p.archived ? 'opacity-50' : undefined)}
-          columns={[{ key: 'name', label: 'Ablauf' }, { key: 'area', label: 'Bereich', value: (p) => areas[p.area] ?? p.area, wide: true }, { key: 'steps', label: 'Schritte', type: 'number', value: (p) => p.steps.length, width: 90 }, { key: 'version', label: 'Version', type: 'number', width: 90, wide: true }, { key: 'changedAt', label: 'Stand', wide: true, width: 200, value: (p) => (p.archived ? 'Stillgelegt' : p.own ? `Angepasst am ${formatDate(p.changedAt?.slice(0, 10))}` : 'Vorlage') }]} />
+          columns={[{ key: 'name', label: 'Ablauf' }, { key: 'area', label: 'Bereich', value: (p) => areas[p.area] ?? p.area, wide: true }, { key: 'steps', label: 'Schritte', type: 'number', value: (p) => p.steps.length, width: 90 }, { key: 'version', label: 'Version', type: 'number', width: 90, wide: true }, { key: 'changedAt', label: 'Stand', wide: true, width: 200, value: (p) => (p.archived ? 'Stillgelegt' : p.own ? `Angepasst am ${formatDate(p.changedAt)}` : 'Vorlage') }]} />
       </Card>
       {current && <ProcedureSheet key={current.key} procedure={current} onClose={() => setOpen(null)} onStart={onStart} />}
       {adding && <ProcedureEditor onClose={() => setAdding(false)} />}

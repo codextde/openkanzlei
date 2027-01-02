@@ -1,6 +1,15 @@
 // Loaded before every test: no test talks to anybody outside this computer.
+import { afterAll } from 'bun:test'
 import dns from 'node:dns'
+import { readdirSync, rmSync } from 'node:fs'
 import net from 'node:net'
+import { join } from 'node:path'
+
+// A database in memory still keeps its files in a folder named after this process, see src/server/db.ts.
+afterAll(() => {
+  const temp = process.env.TMPDIR ?? '/tmp'
+  for (const name of readdirSync(temp)) if (name.startsWith(`openkanzlei-${process.pid}-`)) rmSync(join(temp, name), { recursive: true, force: true })
+})
 
 const near = (host: string) => /^(localhost|127\.|\[?::1\]?$|0\.0\.0\.0)/.test(host) || host === ''
 const refuse = (host: string): Error => Object.assign(new Error(`Im Test ist ${host} nicht erreichbar.`), { code: 'ENOTFOUND' })

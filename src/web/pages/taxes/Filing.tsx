@@ -54,7 +54,7 @@ export function Filing({ data, dialog, setDialog }: { data: ReturnData; dialog: 
           {!other && !letter && (
             <>
               <Step n={2} title="Freigabe durch den Mandanten" done={approved} action={mayWrite && !done && !approved && <Button size="sm" onClick={() => setDialog('approval')}>{approval?.status === 'open' ? 'Neu senden' : 'Zur Freigabe senden'}</Button>}>
-                {approved ? `Freigegeben von ${approval.answeredBy} am ${formatDate(approval.answeredAt?.slice(0, 10))}.` : approval?.status === 'open' ? 'Liegt beim Mandanten im Portal.' : approval?.status === 'rejected' ? `Abgelehnt von ${approval.answeredBy}${approval.comment ? `: ${approval.comment}` : '.'}` : 'Der Mandant bekommt die ganze Erklärung als PDF ins Portal und gibt sie dort frei.'}
+                {approved ? `Freigegeben von ${approval.answeredBy} am ${formatDate(approval.answeredAt)}.` : approval?.status === 'open' ? 'Liegt beim Mandanten im Portal.' : approval?.status === 'rejected' ? `Abgelehnt von ${approval.answeredBy}${approval.comment ? `: ${approval.comment}` : '.'}` : 'Der Mandant bekommt die ganze Erklärung als PDF ins Portal und gibt sie dort frei.'}
               </Step>
               <Step n={3} title={request?.way === 'paper' ? 'Eingabehilfe für den Vordruck' : 'Eingabehilfe für Mein ELSTER'} done={done} action={<div className="flex gap-2"><Button size="sm" icon={FileDown} href={file('entry-aid.pdf')}>PDF</Button><Button size="sm" icon={Table2} href={file('entry-aid.csv')}>CSV</Button></div>}>
                 {request ? request.how : data.kind === 'est' ? 'Alle Werte in der Reihenfolge der Vordrucke, mit Zeile und Kennzahl, soweit bekannt.' : 'Alle Werte vom Hauptvordruck bis zur letzten Anlage, mit der Zeile in Mein ELSTER. Fehlt eine, steht das dabei.'}
@@ -62,7 +62,7 @@ export function Filing({ data, dialog, setDialog }: { data: ReturnData; dialog: 
             </>
           )}
           <Step n={other ? 1 : letter ? 3 : 4} title="Abgabe eintragen" done={done} action={mayFile && !done && <Button size="sm" onClick={() => setDialog('filed')}>Als abgegeben eintragen</Button>}>
-            {done ? `Abgegeben am ${formatDate(data.filedAt?.slice(0, 10))}.` : letter ? 'Mit dem Tag, an dem der Brief hinausging. Danach bleibt der Antrag so stehen.' : 'Mit Datum und Transferticket. Danach bleibt die Erklärung so stehen, wie sie abgegeben wurde, und die Frist ist erledigt.'}
+            {done ? `Abgegeben am ${formatDate(data.filedAt)}.` : letter ? 'Mit dem Tag, an dem der Brief hinausging. Danach bleibt der Antrag so stehen.' : 'Mit Datum und Transferticket. Danach bleibt die Erklärung so stehen, wie sie abgegeben wurde, und die Frist ist erledigt.'}
           </Step>
         </ol>
         {!other && !request && !done && (

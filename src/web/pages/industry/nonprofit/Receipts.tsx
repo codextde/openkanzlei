@@ -76,7 +76,7 @@ export function ReceiptSheet({ receipt: r, kind, onClose }: { receipt: Receipt; 
       footer={<>{mayWrite && !r.cancelledAt && <Button look="danger" className="mr-auto" onClick={() => setCancelling(true)}>Zurückziehen</Button>}{r.documentId && <Button icon={FileText} href={documentUrl(clientId, r.documentId)}>PDF öffnen</Button>}</>}
     >
       <div className="flex flex-col gap-4 h-full">
-        {r.cancelledAt && <Callout tone="warn" title={`Zurückgezogen am ${formatDate(r.cancelledAt.slice(0, 10))}`}>{r.reason}</Callout>}
+        {r.cancelledAt && <Callout tone="warn" title={`Zurückgezogen am ${formatDate(r.cancelledAt)}`}>{r.reason}</Callout>}
         <Facts columns={2} items={[['Art', kind], ['Betrag', formatEuro(r.amount)], ['Ausgestellt am', formatDate(r.date)]]} />
         {r.documentId ? <Preview url={documentUrl(clientId, r.documentId)} mime="application/pdf" name={`Zuwendungsbestätigung ${r.nr}`} className="flex-1" /> : <p className="text-muted">Das PDF wurde aus den Dokumenten entfernt.</p>}
       </div>

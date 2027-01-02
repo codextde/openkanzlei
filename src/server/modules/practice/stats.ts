@@ -7,6 +7,7 @@ import { isWorkday } from '../../../core/tax/deadlines.ts'
 import { atSite, getClient, visibleClients } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import { firm } from '../../module.ts'
+import { berlinDay } from '../../rows.ts'
 import { type EngagementRow, engagementSql, type EngagementView } from './engagements.ts'
 import { autoValue, orderedOf, servicesOf, wipSql } from './feeData.ts'
 import { openSql } from './fees.ts'
@@ -94,8 +95,8 @@ export const statsApi = {
     const within = (a: number, b: number) => sum(open.filter((r) => r.due < addDays(now, -a) && r.due >= addDays(now, -b)).map((r) => r.open))
     // What was entered after its day says nothing about how well the book is kept.
     const deadlines = db.one<{ met: number; late: number; missed: number }>(
-      `SELECT COALESCE(SUM(status IN ('done','check') AND substr(doneAt, 1, 10) <= due), 0) AS met, COALESCE(SUM(status IN ('done','check') AND substr(doneAt, 1, 10) > due), 0) AS late, COALESCE(SUM(status = 'open' AND due < $now), 0) AS missed
-       FROM deadlines WHERE ${inSight('clientId', 'userId, createdBy')} AND due >= $from AND due <= $end AND substr(createdAt, 1, 10) <= due`, { from, end, now, seen: seen(c) })!
+      `SELECT COALESCE(SUM(status IN ('done','check') AND ${berlinDay('doneAt')} <= due), 0) AS met, COALESCE(SUM(status IN ('done','check') AND ${berlinDay('doneAt')} > due), 0) AS late, COALESCE(SUM(status = 'open' AND due < $now), 0) AS missed
+       FROM deadlines WHERE ${inSight('clientId', 'userId, createdBy')} AND due >= $from AND due <= $end AND ${berlinDay('createdAt')} <= due`, { from, end, now, seen: seen(c) })!
 
     const engagements = db.all<EngagementView>(`${engagementSql} WHERE e.year = ?`, [i.year]).filter((e) => visible.has(e.clientId))
     const expected = engagements.map((e) => ({ kind: e.kind, expected: expectedFee(db, e), billed: e.billed }))

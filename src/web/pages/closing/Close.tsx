@@ -40,7 +40,7 @@ export default function Close() {
       {data.events.length > 0 && (
         <Card title="Verlauf" flush>
           <ul>{data.events.map((e) => (
-            <li key={e.id} className="px-4 py-2 border-t border-line flex flex-wrap gap-x-3"><span className="text-muted w-24 shrink-0">{formatDate(e.at.slice(0, 10))}</span><span className="flex-1 min-w-40">{actions[e.action] ?? e.action}{e.reason && <span className="text-muted">, {e.reason}</span>}</span><span className="text-muted">{e.userName}</span></li>
+            <li key={e.id} className="px-4 py-2 border-t border-line flex flex-wrap gap-x-3"><span className="text-muted w-24 shrink-0">{formatDate(e.at)}</span><span className="flex-1 min-w-40">{actions[e.action] ?? e.action}{e.reason && <span className="text-muted">, {e.reason}</span>}</span><span className="text-muted">{e.userName}</span></li>
           ))}</ul>
         </Card>
       )}

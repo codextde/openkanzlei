@@ -131,7 +131,7 @@ export function planReport(db: Db, c: Client, plan: PlanRow): Report {
     { text: scenarioText, style: 'muted', margin: [0, 4, 0, 0] },
     ...monthly.map((x) => sheetContent(x, { heading: true, wholeEuros: true, breakBefore: true })),
     ...cash.map((x) => sheetContent(x, { heading: true, wholeEuros: true, breakBefore: true })),
-    { text: `Die Planung beruht auf den Annahmen des Unternehmens, Stand ${formatDate(plan.updatedAt.slice(0, 10))}. Kapitaldienstdeckung: Ergebnis, Abschreibungen und Zinsen geteilt durch Zinsen und Tilgung; ab 1,0 sind die Raten aus dem laufenden Geschäft gedeckt.`, style: 'muted', margin: [0, 12, 0, 0] },
+    { text: `Die Planung beruht auf den Annahmen des Unternehmens, Stand ${formatDate(plan.updatedAt)}. Kapitaldienstdeckung: Ergebnis, Abschreibungen und Zinsen geteilt durch Zinsen und Tilgung; ab 1,0 sind die Raten aus dem laufenden Geschäft gedeckt.`, style: 'muted', margin: [0, 12, 0, 0] },
   ]
   return { file: `Planung_${plan.name}`, title: 'Unternehmensplanung', subtitle: `${plan.name}, Szenario „${scenarioNames[plan.scenario]}“`, landscape: true, content, sheets: [result, balance, ...monthly, ...cash, ...singles, scenarios, assumptions] }
 }

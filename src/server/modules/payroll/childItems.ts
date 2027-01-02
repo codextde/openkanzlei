@@ -1,4 +1,4 @@
-import { addDays, formatDate, type IsoDate } from '../../../core/dates.ts'
+import { addDays, formatDate, type IsoDate, localDay } from '../../../core/dates.ts'
 import { careDuty, childDifference, childHistoryRange, childQueriesSince, type ChildReport } from '../../../core/payroll/childCount.ts'
 import { childCancellation, childFacts, type ChildQuery, childQuery, childReceiver, factsIn } from '../../../core/payroll/childRecord.ts'
 import { isTaxId } from '../../../core/payroll/checks.ts'
@@ -58,7 +58,7 @@ export function childItems(db: Db, client: Client, x: SvFrame, o: { payer: strin
     }
     // Between an end and a new beginning lies a day (Grundsätze 2.7).
     const end = last && cancelled.get(last.id)
-    if (!due || (end ? end.sentAt.slice(0, 10) >= today : last && same)) return []
+    if (!due || (end ? localDay(end.sentAt) >= today : last && same)) return []
     const from = [dutySince(changes(db, e.id), today), childQueriesSince, childHistoryRange(today).from].sort().at(-1)!
     return [{ ...base(e), id: query.id, about: { what: 'children', number: e.number, key: 'subscribe', start: from }, title: `Kinderzahl abfragen, ab ${formatDate(from)}`, gaps: gapsOf(query), record: childQuery(x, { ...query, from, to: null }) }]
   })

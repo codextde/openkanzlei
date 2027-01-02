@@ -1,4 +1,4 @@
-import { today } from '../../../core/dates.ts'
+import { localDay, today } from '../../../core/dates.ts'
 import { openZip, type ZipBudget, zipBudget, ZipError } from '../../../core/zip.ts'
 import { writeAudit } from '../../access.ts'
 import { type Db, json } from '../../db.ts'
@@ -130,14 +130,14 @@ export function takeIn(db: Db, clientId: number, file: Incoming, budget = upload
     const taken = useful.flatMap((a) => takeIn(db, clientId, { ...file, name: a.name, bytes: a.bytes, mail: about }, budget, depth + 1))
     if (odd.length > 0) taken.push(keepMail(db, clientId, file, about, `${odd.length === 1 ? 'Dieser Anhang' : 'Diese Anhänge'} der E-Mail ${odd.length === 1 ? 'ließ' : 'ließen'} sich nicht übernehmen: ${odd.map((a) => a.name).join(', ')}.`))
     if (taken.length > 0) return taken
-    return [store(db, clientId, { ...file, mail: about }, mime, { text: mail.text, title: mail.subject || file.name, date: mail.date.slice(0, 10) || null, kind: 'letter' })]
+    return [store(db, clientId, { ...file, mail: about }, mime, { text: mail.text, title: mail.subject || file.name, date: localDay(mail.date) ?? null, kind: 'letter' })]
   }
   return [store(db, clientId, file, mime)]
 }
 
 /** A mail that cannot be taken apart is kept as it came, with the reason. */
 export function keepMail(db: Db, clientId: number, file: Incoming, mail: { from: string; subject: string; date: string }, reason: string): Taken {
-  const taken = store(db, clientId, { ...file, kind: 'letter', mail }, typeOf(file.name, file.bytes), { title: mail.subject || 'E-Mail ohne Betreff', date: mail.date.slice(0, 10) || null })
+  const taken = store(db, clientId, { ...file, kind: 'letter', mail }, typeOf(file.name, file.bytes), { title: mail.subject || 'E-Mail ohne Betreff', date: localDay(mail.date) ?? null })
   if (!taken.known) db.update('documents', taken.id, { readState: 'failed', data: JSON.stringify({ mail, error: reason } satisfies DocData) })
   return taken
 }

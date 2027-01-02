@@ -3,6 +3,7 @@ import { today } from '../../../core/dates.ts'
 import type { Db } from '../../db.ts'
 import { mailReady, sendMail } from '../../mail.ts'
 import { self } from '../../module.ts'
+import { berlinDay } from '../../rows.ts'
 import type { MailLanguage } from '../system/invites.ts'
 import { type FirmProfile, getSetting } from '../system/settings.ts'
 
@@ -59,7 +60,7 @@ export async function mailNotices(db: Db, send: Send = sendMail): Promise<number
   const people = db.all<{ id: number; name: string; email: string; mailLanguage: MailLanguage; count: number; last: number }>(
     `SELECT u.id, u.name, u.email, u.mailLanguage, COUNT(*) AS count, MAX(n.id) AS last FROM notices n JOIN users u ON u.id = n.userId
      WHERE n.readAt IS NULL AND n.mailedAt IS NULL AND n.createdAt < $quiet AND u.active = 1 AND u.passwordHash IS NOT NULL AND u.mailNotices <> 'never'
-       AND (u.mailNotices = 'soon' OR NOT EXISTS (SELECT 1 FROM notices m WHERE m.userId = u.id AND m.mailedAt >= $today))
+       AND (u.mailNotices = 'soon' OR NOT EXISTS (SELECT 1 FROM notices m WHERE m.userId = u.id AND ${berlinDay('m.mailedAt')} >= $today))
      GROUP BY u.id`,
     { quiet, today: today() },
   )

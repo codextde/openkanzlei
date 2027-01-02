@@ -69,7 +69,7 @@ export function View({ detail }: { detail: Detail }) {
             <Facts items={[
               ['Datum', formatDate(doc.date)], ['Leistung', doc.periodStart ? `${formatDate(doc.periodStart)} – ${formatDate(doc.periodEnd)}` : formatDate(doc.deliveryDate)], [doc.kind === 'quote' ? 'Gültig bis' : 'Zahlbar bis', formatDate(doc.kind === 'quote' ? doc.validUntil : doc.dueDate)],
               ['Netto', doc.tax ? <Money key="n" cents={doc.net} /> : null], ['Umsatzsteuer', doc.tax ? <Money key="t" cents={doc.tax} /> : null], ['Abschläge', doc.prepaid ? <Money key="p" cents={-doc.prepaid} /> : null],
-              ['Bestellung', doc.orderNumber], ['Referenz', doc.buyerReference], ['Versendet', doc.sentAt ? `${formatDate(doc.sentAt.slice(0, 10))}${doc.sentTo ? ` an ${doc.sentTo}` : ''}` : isBill(doc.kind) && doc.kind !== 'cancel' ? 'noch nicht' : null],
+              ['Bestellung', doc.orderNumber], ['Referenz', doc.buyerReference], ['Versendet', doc.sentAt ? `${formatDate(doc.sentAt)}${doc.sentTo ? ` an ${doc.sentTo}` : ''}` : isBill(doc.kind) && doc.kind !== 'cancel' ? 'noch nicht' : null],
             ]} />
           </Card>
           {payment?.state === 'overdue' && <Callout tone="warn" title="Die Zahlung ist überfällig" actions={<Button size="sm" href="/mahnungen">Mahnen</Button>} />}

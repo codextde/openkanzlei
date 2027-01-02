@@ -81,7 +81,7 @@ export function Results({ text, mayChange, onLoad }: { text: string; mayChange: 
       {day && data.without.length > 0 && <Callout tone="warn" title={`Nicht alles gibt es zum ${formatDate(day)}`}>Ohne Fassung für diesen Tag: {data.without.slice(0, 8).join(', ')}{data.without.length > 8 && ` und ${data.without.length - 8} weitere`}. Gesucht wird dort in der nächsten vorhandenen.</Callout>}
       {comments.length > 0 && (only === 'all' || only === 'comments') && (
         <Card title="Kanzleikommentar" flush>
-          <ul>{comments.map((n) => <Hit key={n.id} href={commentHref(n.id)} title={<>{n.place} <span className="font-normal">{n.title}</span></>} aside={[n.author, formatDate(n.at.slice(0, 10))].filter(Boolean).join(', ')}><Marked text={n.snippet} words={text} /></Hit>)}</ul>
+          <ul>{comments.map((n) => <Hit key={n.id} href={commentHref(n.id)} title={<>{n.place} <span className="font-normal">{n.title}</span></>} aside={[n.author, formatDate(n.at)].filter(Boolean).join(', ')}><Marked text={n.snippet} words={text} /></Hit>)}</ul>
         </Card>
       )}
       {groups.map((g) => g.hits.length > 0 && (only === 'all' || only === g.id) && (

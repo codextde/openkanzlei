@@ -3,6 +3,7 @@ import { today } from '../../../core/dates.ts'
 import type { Db } from '../../db.ts'
 import { AppError, firm, zDate, zId } from '../../module.ts'
 import { isChief } from '../../access.ts'
+import { berlinDay } from '../../rows.ts'
 import { noteKinds } from './kinds.ts'
 import { mailsOf } from './mails.ts'
 import { inSight, mustBeStaff, mustSee, rowOf, seen } from './rights.ts'
@@ -52,7 +53,7 @@ export interface Contact {
 }
 const history = `
   SELECT 'post' AS source, id, date, subject AS title, CASE direction WHEN 'in' THEN 'Eingang: ' ELSE 'Ausgang: ' END || partner AS detail, '/post?id=' || id AS href FROM postItems WHERE clientId = $id AND status <> 'draft'
-  UNION ALL SELECT 'mailing', r.id, substr(r.sentAt, 1, 10), m.subject, 'Rundschreiben an ' || r.email, '/mandanten?ansicht=rundschreiben&rundschreiben=' || m.id FROM mailingRecipients r JOIN mailings m ON m.id = r.mailingId WHERE r.clientId = $id AND r.state = 'sent'
+  UNION ALL SELECT 'mailing', r.id, ${berlinDay('r.sentAt')}, m.subject, 'Rundschreiben an ' || r.email, '/mandanten?ansicht=rundschreiben&rundschreiben=' || m.id FROM mailingRecipients r JOIN mailings m ON m.id = r.mailingId WHERE r.clientId = $id AND r.state = 'sent'
   UNION ALL SELECT 'invoice', id, date, CASE kind WHEN 'credit' THEN 'Storno ' WHEN 'advance' THEN 'Vorschuss ' ELSE 'Rechnung ' END || number, NULLIF(title, 'Rechnung'), '/honorare?id=' || id FROM feeInvoices WHERE clientId = $id AND status = 'issued'`
 
 export const noteApi = {

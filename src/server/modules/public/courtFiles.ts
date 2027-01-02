@@ -1,7 +1,7 @@
 import type { Content } from 'pdfmake/interfaces'
 import { z } from 'zod'
 import { version as program } from '../../../../package.json'
-import { addMonths, formatDate, today } from '../../../core/dates.ts'
+import { addMonths, formatDate, localDay, today } from '../../../core/dates.ts'
 import { zipFiles } from '../../../core/exchange/zip.ts'
 import { personOf } from '../../../core/legal/forms/fields.ts'
 import { recordName, standardOn } from '../../../core/legal/xjustiz.ts'
@@ -72,14 +72,14 @@ export function makeCourtFile(b: Books, i: z.output<z.ZodObject<typeof zMake>>):
   if (!i.change && known) throw new AppError(`Das Gericht führt das schon unter ${known}. Schicken Sie eine Korrektur oder eine Löschung.`, 'change')
   // Two new files would enter the debtor twice.
   const waiting = files.find((f) => f.kind === i.kind && !f.change && (f.state === 'ready' || f.state === 'held'))
-  if (!i.change && waiting) throw new AppError(waiting.state === 'held' ? `Das Gericht hat die Datei vom ${formatDate(waiting.at.slice(0, 10))} zurückgestellt und entscheidet noch darüber.` : `Zur Datei vom ${formatDate(waiting.at.slice(0, 10))} fehlt noch die Antwort des Gerichts. Bitte lesen Sie sie ein. Haben Sie die Datei nicht gesendet, dann verwerfen Sie sie zuerst.`, 'change')
+  if (!i.change && waiting) throw new AppError(waiting.state === 'held' ? `Das Gericht hat die Datei vom ${formatDate(waiting.at)} zurückgestellt und entscheidet noch darüber.` : `Zur Datei vom ${formatDate(waiting.at)} fehlt noch die Antwort des Gerichts. Bitte lesen Sie sie ein. Haben Sie die Datei nicht gesendet, dann verwerfen Sie sie zuerst.`, 'change')
   const number = i.change ? i.number.toUpperCase().replace(/\s/g, '') || known : null
   if (i.change && !validNumber(number ?? '')) throw new AppError('Zu einer Korrektur oder Löschung gehört die Verfahrensnummer des Gerichts, zum Beispiel R2602R und 11 Ziffern.', 'number')
   const problems = identityProblems(i.identity)
   if (problems.length) throw new AppError(`Das Gericht weist die Datei sonst zurück. Es fehlen: ${problems.join(', ')}.`, 'identity')
   const [key, at] = [crypto.randomUUID(), now()]
   const xml = courtFile({
-    kind: i.kind, version: standardOn(at.slice(0, 10)), id: key, at, court, sender: { name: b.client.name, place: b.client.city ?? '' }, ref: `${formatReference(d.reference)}/${d.nr}`, number, change: i.change, day: i.kind === 'assets' ? d.heldOn! : d.entryOn!, reason: d.entryReason,
+    kind: i.kind, version: standardOn(localDay(at)), id: key, at, court, sender: { name: b.client.name, place: b.client.city ?? '' }, ref: `${formatReference(d.reference)}/${d.nr}`, number, change: i.change, day: i.kind === 'assets' ? d.heldOn! : d.entryOn!, reason: d.entryReason,
     paper: paperName, again: d.again !== null, debtor: i.identity, program: { name: 'OpenKanzlei', version: program },
   })
   return b.db.tx(() => {
@@ -113,7 +113,7 @@ export async function courtZip(b: Books, id: number): Promise<{ name: string; by
   if (!f) throw new AppError('Diese Datei gibt es nicht.', undefined, 404)
   const d = requireDisclosure(b, f.disclosureId)
   if (f.kind === 'assets' && f.state === 'entered' && today() > addMonths(f.answeredOn!, 3)) throw new AppError(`Das Verzeichnis ist seit dem ${formatDate(f.answeredOn!)} hinterlegt. Drei Monate danach darf es bei Ihnen nicht mehr als Datei liegen (§ 5 Abs. 2 der Vermögensverzeichnisverordnung).`)
-  return { name: `${fileKinds[f.kind].split(' ')[0]} ${d.nr} ${f.at.slice(0, 10)}.zip`, bytes: zipFiles({ [recordName]: new TextEncoder().encode(f.xml), ...(f.kind === 'assets' && { [paperName]: await assetsPdf(b, d) }) }) }
+  return { name: `${fileKinds[f.kind].split(' ')[0]} ${d.nr} ${localDay(f.at)}.zip`, bytes: zipFiles({ [recordName]: new TextEncoder().encode(f.xml), ...(f.kind === 'assets' && { [paperName]: await assetsPdf(b, d) }) }) }
 }
 
 export const courtFilesApi = {
@@ -154,7 +154,7 @@ export const courtFilesApi = {
       c.db.update('publicCourtFiles', f.id, { state: a.state, number: a.number || f.number, answer: [a.code, a.text].filter(Boolean).join(' '), answeredOn: day })
       if (a.state !== 'entered' || f.change) return
       if (f.kind === 'assets') c.db.run('UPDATE publicDisclosures SET depositedOn = ? WHERE id = ? AND depositedOn IS NULL', [day, f.disclosureId])
-      else c.db.run('UPDATE publicDisclosures SET entrySentOn = ? WHERE id = ? AND entrySentOn IS NULL', [f.at.slice(0, 10), f.disclosureId])
+      else c.db.run('UPDATE publicDisclosures SET entrySentOn = ? WHERE id = ? AND entrySentOn IS NULL', [localDay(f.at), f.disclosureId])
     })
     c.audit('answer', 'publicCourtFile', f.id, { state: a.state, code: a.code })
     return { state: a.state, number: a.number, text: a.text, kind: f.kind }

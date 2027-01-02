@@ -160,7 +160,7 @@ export function sheetPdf(db: Db, p: Person, m: TimeMonth & { sheet: Sheet | null
     content: [
       { columns: [fact('Vereinbart', m.planned), fact('Gearbeitet', m.worked), fact('Urlaub, Krankheit u. a.', m.credit), fact('Konto vorher', m.before), fact('Konto nachher', m.balance)], margin: [0, 0, 0, 12] },
       { table: { headerRows: 1, widths: [44, 52, 52, 40, 48, 48, '*'], body: [head(['Tag', 'Beginn', 'Ende', 'Pause', 'Arbeit', 'Soll', 'Bemerkung'], [3, 4, 5]), ...rows] }, layout: plainTable, fontSize: 8 },
-      { text: [sheet?.signedAt ? `Bestätigt von ${sheet.signedName} am ${formatDate(localDay(sheet.signedAt))}. ` : 'Vom Mitarbeiter nicht bestätigt. ', sheet?.approvedAt ? `Abgeschlossen vom Arbeitgeber am ${formatDate(localDay(sheet.approvedAt))}. ` : '', sheet ? `Prüfsumme ${sheet.hash.slice(0, 16)}` : ''], margin: [0, 10, 0, 0], style: 'muted', fontSize: 8 },
+      { text: [sheet?.signedAt ? `Bestätigt von ${sheet.signedName} am ${formatDate(sheet.signedAt)}. ` : 'Vom Mitarbeiter nicht bestätigt. ', sheet?.approvedAt ? `Abgeschlossen vom Arbeitgeber am ${formatDate(sheet.approvedAt)}. ` : '', sheet ? `Prüfsumme ${sheet.hash.slice(0, 16)}` : ''], margin: [0, 10, 0, 0], style: 'muted', fontSize: 8 },
     ],
   })
 }

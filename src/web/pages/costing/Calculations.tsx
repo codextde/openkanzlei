@@ -6,6 +6,7 @@ import { api, type Out } from '../../api.ts'
 import { useCan } from '../../context.tsx'
 import { Button, Card, confirm, cx, Empty, Field, Fields, MoneyInput, NumberInput, Sheet, Table, TextInput } from '../../kit/index.ts'
 import { ExportMenu, percent, useRange } from './shared.tsx'
+import { localDay } from '~/core/dates.ts'
 
 type Row = Out<'costing', 'calculations'>[number]
 
@@ -21,7 +22,7 @@ export function Calculations() {
         <Table<Row>
           rows={data} rowKey={(r) => r.id} onRow={setEditing}
           empty={<Empty icon={Calculator} title="Noch keine Kalkulation" action={add}>Vom Material und den Stunden über die Zuschlagssätze zum Preis.</Empty>}
-          columns={[{ key: 'name', label: 'Produkt' }, { key: 'fullCost', label: 'Selbstkosten', type: 'money' }, { key: 'listPrice', label: 'Listenpreis netto', type: 'money' }, { key: 'updatedAt', label: 'Geändert', type: 'date', wide: true, value: (r) => r.updatedAt.slice(0, 10) }]}
+          columns={[{ key: 'name', label: 'Produkt' }, { key: 'fullCost', label: 'Selbstkosten', type: 'money' }, { key: 'listPrice', label: 'Listenpreis netto', type: 'money' }, { key: 'updatedAt', label: 'Geändert', type: 'date', wide: true, value: (r) => localDay(r.updatedAt) }]}
         />
       </Card>
       {editing && <Editor row={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />}

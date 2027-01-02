@@ -21,7 +21,7 @@ export function Postings({ view }: { view: { month: string; runId: number | null
           ]} />
         </Card>
       ) : <p className="text-muted">{data.bookedAt === null && 'So wird gebucht, sobald der Monat festgeschrieben ist.'}</p>}
-      <Card title={data.bookedAt ? `Gebucht am ${formatDate(data.bookedAt.slice(0, 10))}` : 'Buchungsvorschau'} flush>
+      <Card title={data.bookedAt ? `Gebucht am ${formatDate(data.bookedAt)}` : 'Buchungsvorschau'} flush>
         <Table rows={data.items.map((p, i) => ({ ...p, i }))} rowKey={(p) => p.i} columns={[
           { key: 'debit', label: 'Soll', render: (p) => <>{p.debit} <span className="text-muted">{p.debitName}</span></> },
           { key: 'credit', label: 'Haben', render: (p) => <>{p.credit} <span className="text-muted">{p.creditName}</span></> },

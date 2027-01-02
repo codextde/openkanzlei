@@ -1,4 +1,5 @@
 import type { z } from 'zod'
+import { localDay } from '../../../core/dates.ts'
 import type { Cents } from '../../../core/money.ts'
 import type { FieldValues } from '../../../core/payroll/recordFormat.ts'
 import { checkSvFile } from '../../../core/payroll/svRecords.ts'
@@ -69,10 +70,10 @@ export function takenIds(db: Db, clientId: number): { out: Set<string>; freed: S
 const textOf = (db: Db, fileId: number) => db.value<string>('SELECT text FROM payFiles WHERE id = ?', [fileId]) ?? ''
 
 /** A record as it went out, read back from its file. */
-export const sentValues = (db: Db, r: SentRecord): FieldValues | null => checkSvFile(textOf(db, r.fileId), r.sentAt.slice(0, 10)).records.find((x) => [x.values['ds-id'], x.values['datensatz-id']].includes(r.id))?.values ?? null
+export const sentValues = (db: Db, r: SentRecord): FieldValues | null => checkSvFile(textOf(db, r.fileId), localDay(r.sentAt)).records.find((x) => [x.values['ds-id'], x.values['datensatz-id']].includes(r.id))?.values ?? null
 /** The amount of every refund claim, by its id; every file is read once. */
 export const claimedAmounts = (db: Db, list: SentRecord[]): Map<string, Cents> =>
-  new Map([...Map.groupBy(list, (r) => r.fileId)].flatMap(([id, rows]) => checkSvFile(textOf(db, id), rows[0]!.sentAt.slice(0, 10)).records.flatMap(({ values: v }): [string, Cents][] => {
+  new Map([...Map.groupBy(list, (r) => r.fileId)].flatMap(([id, rows]) => checkSvFile(textOf(db, id), localDay(rows[0]!.sentAt)).records.flatMap(({ values: v }): [string, Cents][] => {
     const [block] = [v.DBAU, v.DBBT, v.DBZU].flatMap((b) => (Array.isArray(b) ? (b as FieldValues[]) : []))
     return block ? [[String(v['ds-id']), Number(block['eb-u'] ?? block.zumug)]] : []
   })))

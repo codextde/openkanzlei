@@ -136,6 +136,8 @@ export default defineModule({
        id INTEGER PRIMARY KEY AUTOINCREMENT, clientId INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE, name TEXT NOT NULL, perms TEXT NOT NULL, approve INTEGER NOT NULL DEFAULT 0, createdAt TEXT NOT NULL, createdBy INTEGER);
      CREATE UNIQUE INDEX peopleGroupsByName ON peopleGroups(clientId, name);
      ALTER TABLE clientAccess ADD COLUMN groupId INTEGER REFERENCES peopleGroups(id) ON DELETE SET NULL;`,
+    // The last day of a link ended in UTC, one or two hours into the next one.
+    "UPDATE intakes SET expiresAt = substr(expiresAt, 1, 10) || 'T21:59:59.000Z' WHERE expiresAt LIKE '%T23:59:59.000Z'",
   ],
   api: {
     ...groupApi,

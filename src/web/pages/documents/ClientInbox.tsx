@@ -54,7 +54,7 @@ function List({ rows, answer, helps }: { rows: Item[]; answer?: boolean; helps: 
           <button type="button" onClick={() => go(`/belege/${d.id}`)} className="w-full flex items-center gap-3 px-4 py-2.5 text-left hover:bg-hover">
             <span className="min-w-0 flex-1">
               <span className="block truncate font-medium">{titleOf(d)}</span>
-              <span className="block text-sm text-muted truncate">{[d.date && formatDate(d.date), d.number].filter(Boolean).join(', ') || `Hochgeladen am ${formatDate(d.createdAt.slice(0, 10))}`}</span>
+              <span className="block text-sm text-muted truncate">{[d.date && formatDate(d.date), d.number].filter(Boolean).join(', ') || `Hochgeladen am ${formatDate(d.createdAt)}`}</span>
             </span>
             <span className="tabular-nums whitespace-nowrap">{amountOf(d)}</span>
             <span className="w-[122px] text-right max-sm:hidden">{d.readState === 'waiting' ? <Badge>wird gelesen</Badge> : helps && isOpen(d) ? <Badge tone="warn">bitte prüfen</Badge> : <StatusBadge status={d.status} />}</span>

@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { addDays, formatDate, localDay, today } from '~/core/dates.ts'
+import { addDays, formatDate, today } from '~/core/dates.ts'
 import { api, type Out } from '../../api.ts'
 import { useCan, useMe } from '../../context.tsx'
 import { Badge, Button, Callout, Card, confirm, DateInput, Dialog, Field, Fields, Form, NumberInput, Switch, TextArea, TextInput } from '../../kit/index.ts'
@@ -18,7 +18,7 @@ function Connected() {
   if (isPending) return null
   return (
     <Card title="E-Mails im Verlauf der Mandanten" actions={data && <Badge tone={data.active ? 'good' : 'plain'}>{data.active ? 'an' : 'aus'}</Badge>}>
-      <p className="text-muted">{data ? `${data.user}, bisher ${data.found} E-Mails${data.lastRun ? `, zuletzt gelesen am ${formatDate(localDay(data.lastRun))}` : ''}.` : 'Verbinden Sie Ihr Postfach. E-Mails von und an Mandanten und ihre Ansprechpartner stehen dann im Verlauf, alles andere bleibt im Postfach.'}</p>
+      <p className="text-muted">{data ? `${data.user}, bisher ${data.found} E-Mails${data.lastRun ? `, zuletzt gelesen am ${formatDate(data.lastRun)}` : ''}.` : 'Verbinden Sie Ihr Postfach. E-Mails von und an Mandanten und ihre Ansprechpartner stehen dann im Verlauf, alles andere bleibt im Postfach.'}</p>
       {data?.lastError && <div className="mt-3"><Callout tone="warn">{data.lastError}</Callout></div>}
       <div className="mt-3 flex flex-wrap gap-2">
         <Button onClick={() => setOpen(true)}>{data ? 'Einstellungen' : 'Postfach verbinden'}</Button>

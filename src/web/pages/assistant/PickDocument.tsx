@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { formatDate } from '~/core/dates.ts'
+import { formatDate, localDay } from '~/core/dates.ts'
 import { api } from '../../api.ts'
 import { useClient } from '../../context.tsx'
 import { Button, Dialog, Empty, SearchInput, Table } from '../../kit/index.ts'
@@ -14,7 +14,7 @@ export function PickDocument({ onPick, onClose }: { onPick: (id: number) => void
     <Dialog open size="lg" onClose={onClose} title="Dokument wählen" footer={<Button onClick={onClose}>Abbrechen</Button>}>
       <SearchInput className="max-w-none! mb-3" value={search} onChange={setSearch} placeholder="Suche im ganzen Text" />
       <Table<Item> height={360} rows={data?.rows} rowKey={(d) => d.id} onRow={(d) => onPick(d.id)} empty={<Empty title="Nichts gefunden" />} columns={[
-        { key: 'date', label: 'Datum', width: 104, render: (d) => formatDate(d.date ?? d.createdAt.slice(0, 10)) },
+        { key: 'date', label: 'Datum', width: 104, render: (d) => formatDate(d.date ?? localDay(d.createdAt)) },
         { key: 'name', label: 'Dokument', value: titleOf, render: (d) => <span className="block truncate max-w-[340px]">{d.title ?? titleOf(d)}</span> },
         { key: 'kind', label: 'Art', width: 150, render: (d) => kinds[d.kind] },
         { key: 'number', label: 'Nummer', width: 130, wide: true, className: 'whitespace-nowrap' },

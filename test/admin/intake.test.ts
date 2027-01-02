@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test'
+import { addDays, localDay, today } from '../../src/core/dates.ts'
 import type { Client } from '../../src/server/module.ts'
 import { type Actor, actor, pdf, person } from './actors.ts'
 import { testClient, type World, world } from '../helpers.ts'
@@ -34,6 +35,7 @@ describe('the link', () => {
     const { id, token } = await invite({ note: 'Bitte bis Freitag' })
     const seen = await open(token)
     expect(seen).toMatchObject({ name: 'Lea Nordwind', note: 'Bitte bis Freitag', files: [], known: null })
+    expect(localDay(seen.expiresAt)).toBe(addDays(today(), 30))
     expect(JSON.stringify(w.db.one('SELECT * FROM intakes WHERE id = ?', [id]))).not.toContain(token)
   })
   test('works until it is handed in, withdrawn or 30 days old', async () => {

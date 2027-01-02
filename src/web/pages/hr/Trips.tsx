@@ -87,7 +87,7 @@ function TripSheet({ id, write, onClose }: { id: number; write: boolean; onClose
       {!data ? <Spinner /> : (
         <div className="grid grid-cols-1 gap-5">
           <TripBody {...data} port={port} />
-          {status === 'approved' && <p className="text-muted">Genehmigt am {formatDate(data.trip.decidedAt!.slice(0, 10))}, Auszahlung {data.trip.payout === 'bank' ? 'als Überweisung' : `mit dem Lohn ${formatMonth(data.trip.payMonth!)}`}.</p>}
+          {status === 'approved' && <p className="text-muted">Genehmigt am {formatDate(data.trip.decidedAt!)}, Auszahlung {data.trip.payout === 'bank' ? 'als Überweisung' : `mit dem Lohn ${formatMonth(data.trip.payMonth!)}`}.</p>}
         </div>
       )}
       {mode === 'approve' && data && <Approve data={data} id={id} onClose={(done) => (setMode(null), done && onClose())} />}

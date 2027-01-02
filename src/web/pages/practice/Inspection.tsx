@@ -32,7 +32,7 @@ export function Inspections() {
           empty={<Empty icon={ClipboardCheck} title="Noch keine Nachschau" action={me.chief && <Button look="primary" onClick={() => setStarting(true)}>Erste Nachschau beginnen</Button>}>Einmal im Jahr sieht sich eine unbeteiligte Person an, ob die Kanzlei nach dem Handbuch arbeitet: mit Prüfpunkten, einer gezogenen Stichprobe, Feststellungen und Maßnahmen.</Empty>}
           columns={[
             { key: 'year', label: 'Jahr', width: 80 }, { key: 'inspector', label: 'Wer', className: 'whitespace-nowrap' }, { key: 'audit', label: 'Umfang', wide: true, className: 'text-muted', value: (r) => (r.audit ? 'Kanzlei und Abschlussprüfungen' : 'Kanzlei') },
-            { key: 'findings', label: 'Feststellungen', type: 'number', wide: true, width: 130 }, { key: 'status', label: 'Stand', width: 230, render: (r) => (r.status === 'done' ? <span className="text-muted whitespace-nowrap">abgeschlossen am {formatDate(r.finishedAt?.slice(0, 10))}</span> : <span className="flex items-center gap-2"><span className="w-20"><Progress value={r.answered / Math.max(1, r.checks)} /></span><span className="text-sm text-muted">{r.answered} von {r.checks}</span></span>) },
+            { key: 'findings', label: 'Feststellungen', type: 'number', wide: true, width: 130 }, { key: 'status', label: 'Stand', width: 230, render: (r) => (r.status === 'done' ? <span className="text-muted whitespace-nowrap">abgeschlossen am {formatDate(r.finishedAt)}</span> : <span className="flex items-center gap-2"><span className="w-20"><Progress value={r.answered / Math.max(1, r.checks)} /></span><span className="text-sm text-muted">{r.answered} von {r.checks}</span></span>) },
           ]} />
       </Card>
       {data.measures.length > 0 && (
@@ -88,7 +88,7 @@ function InspectionSheet({ id, onClose }: { id: number; onClose: () => void }) {
   const answer = (k: Check, result: Check['result']) => (result === 'finding' && !data.findings.some((f) => f.checkId === k.id) ? setFinding({ check: k }) : check.mutate({ id: k.id, result, note: k.note }))
   return (
     <>
-      <Sheet open size="lg" onClose={onClose} title={`Nachschau ${data.year}`} hint={`${data.inspector}, ${done ? `abgeschlossen am ${formatDate(data.finishedAt?.slice(0, 10))}` : `${data.checks.filter((k) => k.result).length} von ${data.checks.length} Punkten geprüft`}`} footer={<Actions>
+      <Sheet open size="lg" onClose={onClose} title={`Nachschau ${data.year}`} hint={`${data.inspector}, ${done ? `abgeschlossen am ${formatDate(data.finishedAt)}` : `${data.checks.filter((k) => k.result).length} von ${data.checks.length} Punkten geprüft`}`} footer={<Actions>
         {!done && me.chief && <Button look="quiet" icon={Trash2} aria-label="Nachschau löschen" onClick={async () => (await confirm({ title: 'Nachschau löschen?', text: 'Ergebnisse und Maßnahmen gehen verloren.', action: 'Löschen', danger: true })) && remove.mutate({ id })} />}
         <Button icon={FileText} href={fileUrl(`/practice/inspections/${id}`)}>Bericht</Button>
         {!done && <Button look="primary" onClick={() => setClosing(true)}>Abschließen</Button>}

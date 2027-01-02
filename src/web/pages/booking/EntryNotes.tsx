@@ -7,7 +7,7 @@ import { Badge, Button, Callout, DateInput, Field, Form, Segmented, TextArea } f
 
 type Question = Out<'booking', 'entryNotes'>['questions'][number]
 type Kind = 'note' | 'todo' | 'question'
-const day = (iso: string) => formatDate(iso.slice(0, 10))
+const day = (iso: string) => formatDate(iso)
 export const questionState = { open: <Badge tone="warn">Wartet auf Antwort</Badge>, answered: <Badge tone="accent">Beantwortet</Badge>, done: <Badge tone="good">Erledigt</Badge> }
 
 /** What the firm noted on a posting, and what it asked the client. */

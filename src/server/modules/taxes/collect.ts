@@ -248,7 +248,7 @@ export async function uploadReceipts(c: RouteCtx): Promise<Response> {
     const list = read.map(({ name, bytes, mime, found }) => {
       const documentId = saveDocument(c.db, { clientId: owner.id, name, mime, bytes, kind: 'tax', status: 'filed', title: found.note ?? line.title, date: found.date ?? today(), amount: found.amount, source: 'portal', data: { taxReturn: row.id, year: row.year }, userId: c.user.id })
       const before = c.db.one<{ createdAt: string }>('SELECT r.createdAt FROM taxReceipts r JOIN documents d ON d.id = r.documentId WHERE r.returnId = ? AND d.sha = (SELECT sha FROM documents WHERE id = ?)', [row.id, documentId])
-      if (before) throw new AppError(`„${name}“ haben Sie schon am ${formatDate(before.createdAt.slice(0, 10))} geschickt.`)
+      if (before) throw new AppError(`„${name}“ haben Sie schon am ${formatDate(before.createdAt)} geschickt.`)
       c.db.insert('taxFieldDocuments', { returnId: row.id, path: `paper:${line.key}`, documentId })
       return c.db.insert('taxReceipts', { returnId: row.id, key: line.key, documentId, ...found, createdAt: new Date().toISOString(), createdBy: c.user.id })
     })

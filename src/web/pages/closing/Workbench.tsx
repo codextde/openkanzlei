@@ -64,7 +64,7 @@ function Changes() {
   const { data } = api.closing.changes.use(key)
   if (!data) return <Spinner />
   return (
-    <Card flush title={data.since ? <>Konten seit der Fassung {data.since.version} <Badge>{formatDate(data.since.at.slice(0, 10))}</Badge></> : undefined}>
+    <Card flush title={data.since ? <>Konten seit der Fassung {data.since.version} <Badge>{formatDate(data.since.at)}</Badge></> : undefined}>
       <Table rows={data.rows} rowKey={(r) => r.nr + r.position} empty={<Empty title="Nichts hat sich geändert">Die letzte Fassung entspricht den Büchern.</Empty>} columns={[
         { key: 'nr', label: 'Konto', width: 80 }, { key: 'name', label: 'Bezeichnung' }, { key: 'label', label: 'Posten', wide: true },
         { key: 'before', label: 'Fassung', type: 'money', width: 130 }, { key: 'now', label: 'Jetzt', type: 'money', width: 130 }, { key: 'difference', label: 'Änderung', type: 'money', width: 130, value: (r) => r.now - r.before },

@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import type { Value } from '../../db.ts'
 import { type ClientCtx, type Ctx, self, zId } from '../../module.ts'
-import { jsonAt } from '../../rows.ts'
+import { berlinDay, jsonAt } from '../../rows.ts'
 import type { DocumentKind } from '../files/service.ts'
 import { sightAllSql, sightSql } from './access.ts'
 import { short, zKind } from './shapes.ts'
@@ -82,7 +82,7 @@ export function searchDocuments(c: ClientCtx, q: DocQuery): { rows: DocItem[]; c
   const params: Record<string, Value> = { clientId: c.clientId, folder: q.folder, tag: q.tag, year: q.year === undefined ? null : String(q.year), partnerId: q.partnerId, typeId: q.typeId, engagementId: q.engagementId, field: q.field, from: q.from || null, to: q.to || null }
   const where = `${sightSql(c)} AND d.deletedAt IS ${q.tab === 'bin' ? 'NOT NULL' : 'NULL'} AND ${tabSql[q.tab ?? 'all']} AND ${searchSql(q.search ?? '', params)}
     ${q.kinds?.length ? `AND d.kind IN (${quoted(q.kinds)})` : ''} AND ($folder IS NULL OR COALESCE(d.folder, '') = $folder) AND ($tag IS NULL OR EXISTS (SELECT 1 FROM documentTags t WHERE t.documentId = d.id AND t.tag = $tag))
-    AND ($year IS NULL OR substr(COALESCE(d.date, d.createdAt), 1, 4) = $year) AND ($partnerId IS NULL OR d.partnerId = $partnerId) AND ($typeId IS NULL OR d.typeId = $typeId) AND ($engagementId IS NULL OR d.engagementId = $engagementId)
+    AND ($year IS NULL OR substr(COALESCE(d.date, ${berlinDay('d.createdAt')}), 1, 4) = $year) AND ($partnerId IS NULL OR d.partnerId = $partnerId) AND ($typeId IS NULL OR d.typeId = $typeId) AND ($engagementId IS NULL OR d.engagementId = $engagementId)
     AND ($field IS NULL OR EXISTS (SELECT 1 FROM documentValues v WHERE v.documentId = d.id AND v.field = $field AND ${between}))`
   const sums = c.db.one<{ count: number; total: number }>(`SELECT COUNT(*) AS count, COALESCE(SUM(CASE d.kind WHEN 'invoice_in' THEN d.amount WHEN 'receipt' THEN d.amount ELSE 0 END), 0) AS total FROM documents d WHERE ${where}`, params)!
   const order = q.tab === 'bin' ? 'd.deletedAt DESC' : q.tab === 'inbox' ? 'd.createdAt DESC, d.id DESC' : 'COALESCE(d.date, substr(d.createdAt, 1, 10)) DESC, d.id DESC'
@@ -112,7 +112,7 @@ export function shelf(c: ClientCtx): Shelf {
   return {
     kinds: c.db.all(`SELECT d.kind, COUNT(*) AS count FROM documents d WHERE ${sight} GROUP BY d.kind`, p),
     folders: c.db.all(`SELECT d.folder, COUNT(*) AS count FROM documents d WHERE ${sight} AND d.folder IS NOT NULL AND d.folder <> '' GROUP BY d.folder ORDER BY d.folder`, p),
-    years: c.db.all(`SELECT substr(COALESCE(d.date, d.createdAt), 1, 4) AS year, COUNT(*) AS count FROM documents d WHERE ${sight} GROUP BY year ORDER BY year DESC`, p),
+    years: c.db.all(`SELECT substr(COALESCE(d.date, ${berlinDay('d.createdAt')}), 1, 4) AS year, COUNT(*) AS count FROM documents d WHERE ${sight} GROUP BY year ORDER BY year DESC`, p),
     types: c.db.all(`SELECT t.id, t.name, COUNT(*) AS count FROM documents d JOIN documentTypes t ON t.id = d.typeId WHERE ${sight} GROUP BY t.id ORDER BY t.name COLLATE NOCASE`, p),
     tags: c.db.all(`SELECT t.tag, COUNT(*) AS count FROM documentTags t JOIN documents d ON d.id = t.documentId WHERE ${sight} GROUP BY t.tag ORDER BY t.tag`, p),
     bin: c.db.value<number>(`SELECT COUNT(*) FROM documents d WHERE ${sightSql(c)} AND d.deletedAt IS NOT NULL`, p) ?? 0,
@@ -126,7 +126,7 @@ function searchAll(c: Ctx, q: { search: string; kinds?: DocumentKind[]; year?: n
   if (!sight) return { rows: [], count: 0, clients: [] }
   const words = q.search.trim().split(/\s+/)
   const params: Record<string, Value> = { year: q.year === undefined ? null : String(q.year), only: q.clientId }
-  const where = `${sight} AND d.deletedAt IS NULL AND ${searchSql(q.search, params)} ${q.kinds?.length ? `AND d.kind IN (${quoted(q.kinds)})` : ''} AND ($year IS NULL OR substr(COALESCE(d.date, d.createdAt), 1, 4) = $year)`
+  const where = `${sight} AND d.deletedAt IS NULL AND ${searchSql(q.search, params)} ${q.kinds?.length ? `AND d.kind IN (${quoted(q.kinds)})` : ''} AND ($year IS NULL OR substr(COALESCE(d.date, ${berlinDay('d.createdAt')}), 1, 4) = $year)`
   const { only, ...rest } = params
   const clients = c.db.all<{ id: number; name: string; count: number }>(`SELECT m.id, m.name, COUNT(*) AS count FROM documents d JOIN clients m ON m.id = d.clientId WHERE ${where} GROUP BY m.id ORDER BY m.name COLLATE NOCASE`, rest)
   const longest = words.reduce((a, b) => (b.length > a.length ? b : a))

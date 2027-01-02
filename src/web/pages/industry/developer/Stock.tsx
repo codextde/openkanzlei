@@ -29,7 +29,7 @@ export default function Stock() {
           <Stat label={`Bestand am ${formatDate(year.end)}`} value={<Money cents={data.value} euro />} delta={data.writeDown > 0 ? `nach ${formatEuro(data.writeDown)} Abschlag` : 'zu Herstellungskosten'} />
           <Stat label="Mit der Übergabe abgegangen" value={<Money cents={data.released} euro />} />
           <Stat label="Rückstellung für Verluste" value={<Money cents={data.provision} euro />} delta="nur Handelsbilanz" />
-          <Stat label="Gebucht" value={data.booked ? <Money cents={data.booked.value} euro /> : 'Noch nicht'} delta={data.booked ? (stale ? 'Zahlen haben sich geändert' : `am ${formatDate(data.booked.at.slice(0, 10))}`) : undefined} tone={stale ? 'warn' : 'plain'} />
+          <Stat label="Gebucht" value={data.booked ? <Money cents={data.booked.value} euro /> : 'Noch nicht'} delta={data.booked ? (stale ? 'Zahlen haben sich geändert' : `am ${formatDate(data.booked.at)}`) : undefined} tone={stale ? 'warn' : 'plain'} />
         </Stats>
       )}
       <Card

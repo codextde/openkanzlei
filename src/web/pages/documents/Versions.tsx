@@ -45,8 +45,8 @@ export function Versions({ doc, mayWrite }: { doc: Detail; mayWrite: boolean }) 
       {doc.versions.length > 0 && <h3 className="font-semibold">Frühere Fassungen</h3>}
       {doc.versions.map((v) => (
         <a key={v.version} className="block hover:text-accent" href={`/api/documents/${client.id}/${doc.id}/version/${v.version}`} target="_blank" rel="noreferrer">
-          <span className="flex justify-between gap-3"><span className="truncate min-w-0">{v.version}. {v.name}</span><span className="text-sm text-muted whitespace-nowrap">bis {formatDate(v.createdAt.slice(0, 10))}</span></span>
-          {(v.note || v.finalAt) && <span className="block text-sm text-muted">{[v.note && `Danach: ${v.note}`, v.finalAt && `Festgeschrieben am ${formatDate(v.finalAt.slice(0, 10))}${v.finalBy ? ` von ${v.finalBy}` : ''}`].filter(Boolean).join('. ')}</span>}
+          <span className="flex justify-between gap-3"><span className="truncate min-w-0">{v.version}. {v.name}</span><span className="text-sm text-muted whitespace-nowrap">bis {formatDate(v.createdAt)}</span></span>
+          {(v.note || v.finalAt) && <span className="block text-sm text-muted">{[v.note && `Danach: ${v.note}`, v.finalAt && `Festgeschrieben am ${formatDate(v.finalAt)}${v.finalBy ? ` von ${v.finalBy}` : ''}`].filter(Boolean).join('. ')}</span>}
         </a>
       ))}
       {open && <NewVersion doc={doc} />}

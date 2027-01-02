@@ -115,7 +115,7 @@ function Reader({ id, part }: { id: number | null; part: number | null }) {
   return (
     <>
       <Card title={data.title} actions={<Button size="sm" href="/gesetze?ansicht=werke">Alle Werke</Button>}>
-        <p className="text-muted">{[data.authors, data.publisher, data.edition].filter(Boolean).join(', ')}. Hochgeladen am {formatDate(data.loadedAt.slice(0, 10))}. Nur für die Kanzlei.</p>
+        <p className="text-muted">{[data.authors, data.publisher, data.edition].filter(Boolean).join(', ')}. Hochgeladen am {formatDate(data.loadedAt)}. Nur für die Kanzlei.</p>
         {data.note && <p className="text-sm text-muted mt-1">{data.note}</p>}
         <div className="grid gap-3 sm:grid-cols-2 mt-4 no-print">
           <SearchInput value={search} onChange={setSearch} placeholder="In diesem Werk suchen" />

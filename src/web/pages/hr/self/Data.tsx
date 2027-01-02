@@ -20,7 +20,7 @@ export default function MyData() {
   const hours = d.week.reduce((n, h) => n + h, 0)
   return (
     <SelfPage jobs={jobs} title="Meine Daten" hint={d.employer}>
-      {d.requests.filter((r) => r.status === 'open').map((r) => <Callout key={r.id} tone="accent" title={`Geschickt am ${formatDate(r.createdAt.slice(0, 10))}`}>Ihr Arbeitgeber prüft die Änderung ab {formatDate(r.validFrom)}.</Callout>)}
+      {d.requests.filter((r) => r.status === 'open').map((r) => <Callout key={r.id} tone="accent" title={`Geschickt am ${formatDate(r.createdAt)}`}>Ihr Arbeitgeber prüft die Änderung ab {formatDate(r.validFrom)}.</Callout>)}
       <Card title={<span className="flex items-center gap-2"><House size={16} className="text-muted" />Name und Anschrift</span>} actions={pencil('person')}><Facts items={[['Name', `${d.firstName} ${d.lastName}`], ['Geboren', d.birthDate && formatDate(d.birthDate)], ['Anschrift', [d.street, [d.zip, d.city].filter(Boolean).join(' ')].filter(Boolean).join(', ')], ['Telefon', d.phone], ['E-Mail', d.email]]} /></Card>
       <Card title={<span className="flex items-center gap-2"><Landmark size={16} className="text-muted" />Bankverbindung</span>} actions={pencil('bank')}><Facts items={[['IBAN', d.iban?.replace(/(.{4})/g, '$1 ').trim()], ['BIC', d.bic], ['Kontoinhaber', d.accountHolder]]} /></Card>
       <Card title={<span className="flex items-center gap-2"><Baby size={16} className="text-muted" />Kinder</span>} actions={pencil('children')}>{d.children.length ? <Facts items={d.children.map((c) => [c.name || 'Kind', formatDate(c.birthDate)])} /> : <p className="text-muted">Keine eingetragen. Kinder unter 25 senken den Beitrag zur Pflegeversicherung.</p>}</Card>

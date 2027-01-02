@@ -1,3 +1,4 @@
+import { today, year } from '../../../core/dates.ts'
 import { defineModule, fileResponse, type RouteCtx } from '../../module.ts'
 import { FIRST_YEAR } from '../../../core/tax/property/tables.ts'
 import { demo } from './demo.ts'
@@ -13,7 +14,7 @@ const open = (c: RouteCtx) => {
   const owner = c.requireClient(Number(c.params.clientId), 'steuern:read')
   return { owner, property: () => getProperty(c.db, owner.id, Number(c.params.id)) }
 }
-const yearIn = (c: RouteCtx) => Math.max(FIRST_YEAR, Number(c.url.searchParams.get('year')) || new Date().getFullYear())
+const yearIn = (c: RouteCtx) => Math.max(FIRST_YEAR, Number(c.url.searchParams.get('year')) || year(today()))
 const pdf = (bytes: Uint8Array, name: string) => fileResponse(bytes, `${name}.pdf`, 'application/pdf', true)
 const csvFile = (text: string, name: string) => fileResponse(text, `${name}.csv`, 'text/csv; charset=utf-8')
 

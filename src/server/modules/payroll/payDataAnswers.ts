@@ -1,4 +1,4 @@
-import { endOfMonth, formatDate, formatMonth, type IsoDate, today } from '../../../core/dates.ts'
+import { endOfMonth, formatDate, formatMonth, type IsoDate, localDay, today } from '../../../core/dates.ts'
 import { hindrances, hindrancesOf, payDataDue, type PayDataRequest, requestKindOf, useNames } from '../../../core/payroll/payDataRequest.ts'
 import { fullName } from '../../../core/payroll/record.ts'
 import { pensionReceiver, type SvFrame } from '../../../core/payroll/svBuild.ts'
@@ -33,7 +33,7 @@ const idIn = (key: string) => key.replace(/^payData:|#.*$/g, '')
 function wantedIn(client: Client, row: Row): Wanted | null {
   const d = readStored(zAnswer, row.data)
   if (d?.kind !== 'payData') return null
-  return { ...d, id: idIn(row.key), employeeId: row.employeeId, svNumber: d.person.svNumber, number: d.person.number, ...payDataDue(d.use, row.createdAt.slice(0, 10), client.state as State) }
+  return { ...d, id: idIn(row.key), employeeId: row.employeeId, svNumber: d.person.svNumber, number: d.person.number, ...payDataDue(d.use, localDay(row.createdAt), client.state as State) }
 }
 /** The request with this id that such a certificate answers, as it was read. Some offices use an id twice. */
 export const wantedOf = (db: Db, client: Client, id: string, kind: string): Wanted | null =>
@@ -82,7 +82,7 @@ export function prepareAnswer(db: Db, client: Client, key: string, d: PayDataReq
   if (!anyhow && d.months.at(-1)! > today().slice(0, 7)) return false
   const row = { clientId: client.id, employeeId: e.id, createdAt: new Date().toISOString(), createdBy: userId }
   if (d.use === 'GML57') {
-    const requested = db.value<string>('SELECT createdAt FROM payAnswers WHERE clientId = ? AND key = ?', [client.id, key])!.slice(0, 10)
+    const requested = localDay(db.value<string>('SELECT createdAt FROM payAnswers WHERE clientId = ? AND key = ?', [client.id, key])!)
     if (!worksAt(e, ends(d)) || asked57(db, e.id, ends(d)) || (!anyhow && against57(db, client, e, ends(d), requested))) return false
     db.insert('payRequests', { ...row, kind: 'pension', start: ends(d), end: ends(d), data: '{}' })
     return true
@@ -102,10 +102,10 @@ export function closeRequest(db: Db, clientId: number, kind: string, data: strin
 
 export function payDataView({ db, client, row, employee: e, userId }: AnswerContext, d: Of<'payData'>): View {
   const notice = d.use === 'GML57'
-  const { due, until } = payDataDue(d.use, row.createdAt.slice(0, 10), client.state as State)
+  const { due, until } = payDataDue(d.use, localDay(row.createdAt), client.state as State)
   const here = e !== null && worksAt(e, ends(d))
   const allowed = hindrancesOf(d.use)
-  const requested = row.createdAt.slice(0, 10)
+  const requested = localDay(row.createdAt)
   const reason = reasonOf(db, client, d, e, requested)
   const codes = (notice ? (!e ? ['11', '52', '99'] : here ? ['13', '15', '16', '18', '99'] : ['14', '16', '18', '99']) : e ? [] : ['11', '52', '99'].filter((c) => c in allowed)).filter((c) => c !== reason)
   const prepared = e && (notice ? asked57(db, e.id, ends(d)) : answering(db, client.id, idIn(row.key), d.use))
@@ -136,7 +136,7 @@ export function refusedItems(db: Db, client: Client, x: SvFrame, id: (...parts: 
   return rows.flatMap((row): SvItem[] => {
     const w = wantedIn(client, row)
     const e = staff.get(w?.employeeId ?? -1)
-    const reason = w && reasonOf(db, client, w, e ?? null, row.createdAt.slice(0, 10))
+    const reason = w && reasonOf(db, client, w, e ?? null, localDay(row.createdAt))
     if (!reason) return []
     const own = id('payData', w.id)
     const late = lateFor(w, x.created.slice(0, 10))

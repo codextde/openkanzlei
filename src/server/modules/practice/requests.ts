@@ -45,7 +45,7 @@ const missing = (db: Db, id: number) => itemsOf(db, id).filter((r) => !r.receive
 /** Text and list of what is still missing, for e-mail and letter. */
 function textOf(db: Db, r: RequestRow, userName: string) {
   const values = {
-    ...letterValues(db, getClient(db, r.clientId), userName), betreff: r.title, frist: formatDate(r.due > today() ? r.due : addDays(today(), 7)), anfrage: formatDate((r.sentAt ?? r.createdAt).slice(0, 10)),
+    ...letterValues(db, getClient(db, r.clientId), userName), betreff: r.title, frist: formatDate(r.due > today() ? r.due : addDays(today(), 7)), anfrage: formatDate(r.sentAt ?? r.createdAt),
     unterlagen: missing(db, r.id).map((i) => `- ${i.title}`).join('\n'),
   }
   return { key: r.sentAt ? 'erinnerung' : 'unterlagen', values }

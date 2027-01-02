@@ -185,6 +185,6 @@ export function orderFacts(b: Books, id: number): [string, string][] {
     ...(o.direction === 'out' ? [['IBAN', p.iban ?? 'nicht hinterlegt'] as [string, string]] : []), ['Betrag', formatEuro(o.amount)], ...vatFacts(o), ['Fällig am', formatDate(o.due)], ['Grund', o.text], ...(o.invoice ? [['Rechnung', o.invoice] as [string, string]] : []),
     ['Haushaltsjahr', String(year(o.date))], ['Produkt', `${o.product} ${requireProduct(b, o.product).name}`], ['Konto', `${o.account} ${o.accountName}`], ...(o.measure ? [['Maßnahme', o.measure] as [string, string]] : []),
     ...(f && f.status === 'draft' ? [['Hinweis', `Vorläufige Haushaltsführung, ${b.profile.texts.provisional}`] as [string, string]] : []),
-    ['Sachlich und rechnerisch richtig', o.determinedBy ? `${o.determinedName}, ${formatDate(o.determinedAt!.slice(0, 10))}` : 'noch offen'], ['Angeordnet', o.approvedBy ? `${o.approvedName}, ${formatDate(o.approvedAt!.slice(0, 10))}` : 'noch offen'],
+    ['Sachlich und rechnerisch richtig', o.determinedBy ? `${o.determinedName}, ${formatDate(o.determinedAt!)}` : 'noch offen'], ['Angeordnet', o.approvedBy ? `${o.approvedName}, ${formatDate(o.approvedAt!)}` : 'noch offen'],
   ]
 }

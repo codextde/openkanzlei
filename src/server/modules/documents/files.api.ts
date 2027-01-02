@@ -1,6 +1,6 @@
 import { zipSync } from 'fflate'
 import { z } from 'zod'
-import { formatDate, year } from '../../../core/dates.ts'
+import { formatDate, localDay, year } from '../../../core/dates.ts'
 import type { Cents } from '../../../core/money.ts'
 import type { Db } from '../../db.ts'
 import { json } from '../../db.ts'
@@ -294,7 +294,7 @@ export const fileRoutes = {
     const files: Record<string, Uint8Array> = {}
     const lines: Cell[][] = []
     for (const r of rows) {
-      const name = `${year(r.date ?? r.createdAt)}/${documentKinds[r.kind]}/${r.id}_${r.name.replace(/[/\\:*?"<>|]+/g, '_')}`
+      const name = `${year(r.date ?? localDay(r.createdAt))}/${documentKinds[r.kind]}/${r.id}_${r.name.replace(/[/\\:*?"<>|]+/g, '_')}`
       files[name] = readDocument(c.db, r)
       lines.push([name, documentKinds[r.kind], formatDate(r.date), r.partnerName ?? r.title, r.number, money(r.amount), foreign(r.currency) ? r.currency : '', money(r.fxAmount), r.sha])
     }

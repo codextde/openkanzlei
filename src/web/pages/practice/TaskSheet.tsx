@@ -36,7 +36,7 @@ export function TaskSheet({ id, onClose }: { id: number; onClose: () => void }) 
         </>}>
         <div className="grid gap-4">
           {open && mayWrite && <div><Segmented label="Stand" value={t.status} onChange={(status) => move.mutate({ id, status })} items={(['open', 'doing', 'waiting'] as const).map((value) => ({ value, label: taskStates[value] }))} /></div>}
-          <Facts columns={2} items={[['Bis', <Due key="d" date={t.due} done={!open} />], ['Zuständig', t.userName ?? 'niemand'], ['Wiederholung', t.repeat && repeats[t.repeat]], ['Erledigt', t.doneAt && formatDate(t.doneAt.slice(0, 10))], ['Ablauf', t.procedureKey && `Version ${t.procedureVersion}`]]} />
+          <Facts columns={2} items={[['Bis', <Due key="d" date={t.due} done={!open} />], ['Zuständig', t.userName ?? 'niemand'], ['Wiederholung', t.repeat && repeats[t.repeat]], ['Erledigt', t.doneAt && formatDate(t.doneAt)], ['Ablauf', t.procedureKey && `Version ${t.procedureVersion}`]]} />
           {t.text && <p className="whitespace-pre-wrap">{t.text}</p>}
           {t.link && <div><Button size="sm" href={`~${t.link}`} icon={ArrowUpRight}>Seite öffnen</Button></div>}
         </div>

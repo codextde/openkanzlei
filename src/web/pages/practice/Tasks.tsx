@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { ListChecks, MessageSquare, Play, Plus, Repeat, Star } from 'lucide-react'
-import { addDays, today, weekday } from '~/core/dates.ts'
+import { addDays, localDay, today, weekday } from '~/core/dates.ts'
 import { taskStates } from '~/server/modules/practice/kinds.ts'
 import { api, type Out } from '../../api.ts'
 import { useCan } from '../../context.tsx'
@@ -51,7 +51,7 @@ export default function Tasks() {
                   { key: 'clientNumber', label: 'Mandant', wide: true, render: (t) => <span className="block max-w-[28ch] truncate"><ClientName name={t.clientName} number={t.clientNumber} /></span> },
                   { key: 'steps', label: 'Schritte', wide: true, width: 130, value: (t) => (t.steps ? t.stepsDone / t.steps : 0), render: (t) => <Steps task={t} /> },
                   { key: 'userName', label: 'Wer', wide: true, className: 'whitespace-nowrap' },
-                  ...(done ? [{ key: 'doneAt', label: 'Erledigt', type: 'date' as const, width: 110, value: (t: Task) => t.doneAt?.slice(0, 10) }] : [
+                  ...(done ? [{ key: 'doneAt', label: 'Erledigt', type: 'date' as const, width: 110, value: (t: Task) => localDay(t.doneAt) }] : [
                     { key: 'due', label: 'Bis', width: 110, value: (t: Task) => t.due ?? '9999', render: (t: Task) => <Due date={t.due} /> },
                     { key: 'status', label: 'Stand', width: 100, wide: true, render: (t: Task) => (t.status === 'open' ? null : <Badge tone={t.status === 'waiting' ? 'warn' : 'accent'}>{taskStates[t.status]}</Badge>) },
                   ]),

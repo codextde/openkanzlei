@@ -45,7 +45,7 @@ export default function Returns() {
             columns={[
               { key: 'title', label: 'Erklärung', render: (r) => <span className="font-medium">{r.title}{r.corrected && <span className="ml-2 font-normal text-muted">berichtigt</span>}</span> },
               { key: 'status', label: 'Stand', render: (r) => <StatusBadge status={r.status} approval={r.approval} /> },
-              { key: 'due', label: 'Abgabe', type: 'date', render: (r) => (r.filedAt ? <span className="text-muted">abgegeben {formatDate(r.filedAt.slice(0, 10))}</span> : formatDate(r.due)) },
+              { key: 'due', label: 'Abgabe', type: 'date', render: (r) => (r.filedAt ? <span className="text-muted">abgegeben {formatDate(r.filedAt)}</span> : formatDate(r.due)) },
               { key: 'userName', label: 'Zuständig', wide: true },
               { key: 'total', label: 'Steuer', type: 'money', wide: true },
               { key: 'payable', label: 'Ergebnis', type: 'number', render: (r) => <Balance cents={r.payable} /> },

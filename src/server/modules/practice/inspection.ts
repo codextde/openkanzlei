@@ -234,7 +234,7 @@ async function reportPdf(c: RouteCtx): Promise<Response> {
   const words = { ok: 'erfüllt', finding: 'Feststellung', na: 'entfällt' } as const
   const table = (titles_: string[], widths: (number | '*')[], rows: Content[][]): Content => ({ table: { headerRows: 1, widths, dontBreakRows: true, body: [titles_.map((text) => ({ text, style: 'th' })), ...rows] as never }, layout: plainTable })
   const pdf = await firmPaper(c.db, {
-    title: `Bericht über die Nachschau ${row.year}`, subtitle: `${row.audit ? 'Kanzlei und Abschlussprüfungen (§ 55b Abs. 3 WPO)' : 'Kanzlei'}  ·  durchgeführt von ${name(row.inspectorId)}  ·  ${row.finishedAt ? `abgeschlossen am ${formatDate(row.finishedAt.slice(0, 10))}` : 'Entwurf'}`,
+    title: `Bericht über die Nachschau ${row.year}`, subtitle: `${row.audit ? 'Kanzlei und Abschlussprüfungen (§ 55b Abs. 3 WPO)' : 'Kanzlei'}  ·  durchgeführt von ${name(row.inspectorId)}  ·  ${row.finishedAt ? `abgeschlossen am ${formatDate(row.finishedAt)}` : 'Entwurf'}`,
     content: [
       head('Ergebnis'), { text: row.summary || 'Noch nicht festgehalten.' },
       head('Feststellungen und Maßnahmen'),

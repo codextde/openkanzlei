@@ -13,7 +13,7 @@ import { NewMatter } from './NewMatter.tsx'
 import { ReceiveMessages } from './ReceiveMessages.tsx'
 
 type Row = Out<'legal', 'matters'>[number]
-export const time = (at: string) => `${formatDate(at.slice(0, 10))}, ${at.slice(11, 16)} Uhr`
+export const time = (at: string) => `${formatDate(at)}, ${at.slice(11, 16)} Uhr`
 
 export default function Matters() {
   const mayWrite = useCan('kanzlei:write')

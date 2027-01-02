@@ -98,8 +98,8 @@ export function Runs() {
         empty={<Empty title="Noch keine Berichte">{me.kind === 'staff' ? 'Ein Bericht fasst die Auswertungen eines Monats in einem PDF zusammen.' : 'Sobald Ihre Kanzlei einen Bericht bereitstellt, steht er hier.'}</Empty>}
         columns={[
           { key: 'month', label: 'Monat', render: (r) => <span className="font-medium">{formatMonth(r.month)}</span> },
-          { key: 'createdAt', label: 'Erstellt', wide: true, render: (r) => formatDate(r.createdAt.slice(0, 10)) },
-          { key: 'state', label: 'Stand', sortable: false, render: (r) => <span className="flex flex-wrap gap-1.5">{r.publishedAt && <Badge tone="good">im Portal</Badge>}{r.sentAt && <Badge tone="good">gesendet {formatDate(r.sentAt.slice(0, 10))}</Badge>}{!r.publishedAt && !r.sentAt && <Badge>abgelegt</Badge>}</span> },
+          { key: 'createdAt', label: 'Erstellt', wide: true, render: (r) => formatDate(r.createdAt) },
+          { key: 'state', label: 'Stand', sortable: false, render: (r) => <span className="flex flex-wrap gap-1.5">{r.publishedAt && <Badge tone="good">im Portal</Badge>}{r.sentAt && <Badge tone="good">gesendet {formatDate(r.sentAt)}</Badge>}{!r.publishedAt && !r.sentAt && <Badge>abgelegt</Badge>}</span> },
           { key: 'actions', label: '', width: 48, render: (r) => (
             <Menu trigger={(p) => <Button look="quiet" size="sm" icon={MoreHorizontal} aria-label="Aktionen" {...p} />} items={[
               { label: 'Herunterladen', icon: FileDown, href: documentUrl(client.id, r.documentId, true) },

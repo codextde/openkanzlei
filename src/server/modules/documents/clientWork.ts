@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { addMonths, today } from '../../../core/dates.ts'
 import type { Db } from '../../db.ts'
 import { AppError, client, type Client, type ClientCtx, zId } from '../../module.ts'
 import { clientSetting, saveClientSetting } from '../clients/index.ts'
@@ -41,7 +42,7 @@ const taxWords = (l: ProposedLine): string => (l.category === 'AE' || l.category
 /** Accounts in plain words: what this client used lately and the usual ones for documents. Never bank, tax or personal accounts. */
 function choices(db: Db, c: Client, out: boolean, proposed: string[]): { nr: string; name: string }[] {
   const chart = getChart(db, c)
-  const used = db.all<{ account: string }>("SELECT DISTINCT account FROM postings WHERE clientId = ? AND date >= date('now', '-24 months')", [c.id]).map((r) => r.account)
+  const used = db.all<{ account: string }>('SELECT DISTINCT account FROM postings WHERE clientId = ? AND date >= ?', [c.id, addMonths(today(), -24)]).map((r) => r.account)
   const wanted = new Set([...used, ...(out ? [] : accountsFor(c.chart).map(chart.std)), ...proposed])
   return chart.all().filter((a) => wanted.has(a.nr) && !a.partnerId && (a.kind === (out ? 'revenue' : 'expense') || (!out && a.asset))).map((a) => ({ nr: a.nr, name: a.name }))
 }

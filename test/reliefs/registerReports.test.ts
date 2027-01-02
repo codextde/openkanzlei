@@ -1,5 +1,6 @@
 import { beforeAll, expect, test } from 'bun:test'
 import { Database } from 'bun:sqlite'
+import { today, year as yearOf } from '../../src/core/dates.ts'
 import { sellerHead } from '../../src/core/tax/reliefs/platform.ts'
 import type { Client } from '../../src/server/module.ts'
 import { saveShareholder } from '../../src/server/modules/closing/shareholders.ts'
@@ -48,7 +49,7 @@ test('PStTG: Liste einlesen, Datei erstellen, Ergänzung und Berichtigung nachei
   expect(sheet.headers.get('content-type')).toContain('pdf')
 })
 test('PStTG: vor Ablauf des Jahres gibt es keine Datei, eine falsche Liste ändert nichts', async () => {
-  const year = new Date().getFullYear() + 1
+  const year = yearOf(today()) + 1
   await read(list(mia), String(year))
   const r = await report(year)
   await w.call('reliefs.saveDutyReport', { ...c(), kind: 'platform', year, id: r.id, version: r.version, data: { ...r.data, operator: { ...r.data.operator, names: ['nord.example'] } } })

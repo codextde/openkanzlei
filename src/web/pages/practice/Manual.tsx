@@ -41,7 +41,7 @@ export function Manual({ onProcedure }: { onProcedure: (key: string) => void }) 
         <Table rows={chapters} rowKey={(c) => c.key} onRow={(c) => setOpen(c.key)} columns={[
           { key: 'title', label: 'Kapitel', sortable: false, render: (c) => <span className="block truncate max-w-[min(56ch,50vw)]">{(c.current ?? c.draft)!.title}</span> },
           ...(data.settings.audit ? [{ key: 'part', label: 'Teil', wide: true, width: 160, className: 'text-muted', value: (c: Chapter) => parts[c.part] }] : []),
-          { key: 'version', label: 'Fassung', wide: true, width: 190, sortable: false, className: 'text-muted', render: (c) => c.current && `${c.current.version} vom ${formatDate(c.current.approvedAt?.slice(0, 10))}` },
+          { key: 'version', label: 'Fassung', wide: true, width: 190, sortable: false, className: 'text-muted', render: (c) => c.current && `${c.current.version} vom ${formatDate(c.current.approvedAt)}` },
           { key: 'read', label: 'Gelesen', wide: true, width: 110, value: (c) => (c.current ? data.people - c.unread.length : -1), render: (c) => c.current && <span title={c.unread.length ? `Fehlt: ${c.unread.join(', ')}` : undefined} className={c.unread.length ? 'text-warn' : 'text-muted'}>{data.people - c.unread.length} von {data.people}</span> },
           { key: 'state', label: 'Stand', width: 140, sortable: false, render: (c) => (c.draft ? <Badge tone={c.draft.blanks.length ? 'warn' : 'accent'}>{c.draft.blanks.length ? 'Auszufüllen' : c.current ? 'Neuer Entwurf' : 'Entwurf'}</Badge> : c.mine ? <Badge tone="warn">Bitte lesen</Badge> : <Badge tone="good">Gilt</Badge>) },
         ]} />
@@ -82,7 +82,7 @@ function ChapterSheet({ chapter: c, procedures, next, onNext, onProcedure }: { c
   const shown = c.draft ?? c.current!
   return (
     <>
-      <Sheet open size="lg" onClose={() => onNext(null)} title={shown.title} hint={c.draft ? `Fassung ${c.draft.version}, Entwurf` : `Fassung ${c.current!.version}, freigegeben am ${formatDate(c.current!.approvedAt?.slice(0, 10))}${c.current!.by ? ` von ${c.current!.by}` : ''}`} footer={<Actions>
+      <Sheet open size="lg" onClose={() => onNext(null)} title={shown.title} hint={c.draft ? `Fassung ${c.draft.version}, Entwurf` : `Fassung ${c.current!.version}, freigegeben am ${formatDate(c.current!.approvedAt)}${c.current!.by ? ` von ${c.current!.by}` : ''}`} footer={<Actions>
         {me.chief && <Button look="quiet" icon={Trash2} aria-label={c.draft ? 'Entwurf löschen' : 'Kapitel stilllegen'} onClick={async () => (await confirm(c.draft ? { title: 'Entwurf löschen?', action: 'Löschen', danger: true } : { title: 'Kapitel stilllegen?', text: 'Es gilt dann nicht mehr, frühere Fassungen bleiben erhalten.', action: 'Stilllegen', danger: true })) && remove.mutate({ id: shown.id })} />}
         {me.chief && <Button onClick={() => setEditing(true)}>{c.draft ? 'Bearbeiten' : 'Neue Fassung'}</Button>}
         {c.draft && <Button look="primary" busy={approve.isPending} disabled={c.draft.blanks.length > 0} onClick={() => approve.mutate({ ids: [c.draft!.id] })}>Freigeben</Button>}
@@ -91,10 +91,10 @@ function ChapterSheet({ chapter: c, procedures, next, onNext, onProcedure }: { c
         {c.draft && c.draft.blanks.length > 0 && <div className="mb-4"><Callout tone="warn">Noch auszufüllen: {c.draft.blanks.join(', ')}</Callout></div>}
         <Text of={shown} onProcedure={onProcedure} />
         {c.current && c.unread.length > 0 && <p className="text-sm text-muted mt-4">Noch nicht gelesen: {c.unread.join(', ')}</p>}
-        {c.older.length > 0 && <><Heading>Frühere Fassungen</Heading><ul>{c.older.map((o) => <li key={o.id}><button type="button" className="text-accent py-1" onClick={() => setOld(o)}>{o.version} vom {formatDate(o.approvedAt?.slice(0, 10))}</button>{o.reason && <span className="text-muted">, {o.reason}</span>}</li>)}</ul></>}
+        {c.older.length > 0 && <><Heading>Frühere Fassungen</Heading><ul>{c.older.map((o) => <li key={o.id}><button type="button" className="text-accent py-1" onClick={() => setOld(o)}>{o.version} vom {formatDate(o.approvedAt)}</button>{o.reason && <span className="text-muted">, {o.reason}</span>}</li>)}</ul></>}
       </Sheet>
       {editing && <Editor chapter={shown} procedures={procedures} onClose={() => setEditing(false)} />}
-      {old && <Dialog open size="lg" onClose={() => setOld(null)} title={old.title} hint={`Fassung ${old.version}, freigegeben am ${formatDate(old.approvedAt?.slice(0, 10))}${old.by ? ` von ${old.by}` : ''}. Gilt nicht mehr.`} footer={<Button onClick={() => setOld(null)}>Schließen</Button>}><Text of={{ text: old.text, law: '', procedures: [] }} onProcedure={onProcedure} /></Dialog>}
+      {old && <Dialog open size="lg" onClose={() => setOld(null)} title={old.title} hint={`Fassung ${old.version}, freigegeben am ${formatDate(old.approvedAt)}${old.by ? ` von ${old.by}` : ''}. Gilt nicht mehr.`} footer={<Button onClick={() => setOld(null)}>Schließen</Button>}><Text of={{ text: old.text, law: '', procedures: [] }} onProcedure={onProcedure} /></Dialog>}
     </>
   )
 }

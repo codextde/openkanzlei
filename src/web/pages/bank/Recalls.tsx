@@ -68,7 +68,7 @@ export function RecallList({ list }: { list: Recall[] }) {
             {mayCommit && r.state === 'open' && !r.sentAt && banks?.filter((b) => b.state === 'ready').map((b) => <Button key={b.id} size="sm" icon={Send} busy={send.isPending} onClick={() => void transmit(r, b)}>An {b.bankName} senden</Button>)}
             {mayCommit && r.state === 'open' && <><Button size="sm" icon={Check} onClick={() => void answer(r, true)}>Ausgeführt</Button><Button size="sm" icon={X} onClick={() => void answer(r, false)}>Nicht ausgeführt</Button></>}
           </>}>
-          {r.count === 1 ? 'Eine Lastschrift' : `${r.count} Lastschriften`}, Grund: {r.reasonText}, {formatDate(r.createdAt.slice(0, 10))}, {r.messageId}{r.state === 'waiting' && r.mine && '. Freigeben muss es eine zweite Person.'}
+          {r.count === 1 ? 'Eine Lastschrift' : `${r.count} Lastschriften`}, Grund: {r.reasonText}, {formatDate(r.createdAt)}, {r.messageId}{r.state === 'waiting' && r.mine && '. Freigeben muss es eine zweite Person.'}
         </Callout>
       ))}
     </section>

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { isDate, makeDate, year } from '../../../core/dates.ts'
+import { isDate, localDay, makeDate, year } from '../../../core/dates.ts'
 import { type Db, json } from '../../db.ts'
 import { AppError, client, type Ctx, firm, self, zId } from '../../module.ts'
 import { readRows } from '../../rows.ts'
@@ -38,7 +38,7 @@ export const valuesOf = (db: Db, documentId: number): Record<string, string> => 
 const legalYears = (kind: DocumentKind) => year(keepUntil(kind, '2000-06-01')) - 2000
 /** The period of the law, or the longer one of the own type. */
 export function retentionFor(db: Db, d: Pick<Doc, 'clientId' | 'kind' | 'typeId' | 'date' | 'createdAt'>): string {
-  const day = d.date ?? d.createdAt.slice(0, 10)
+  const day = d.date ?? localDay(d.createdAt)
   const legal = keepUntil(d.kind, day, longVouchers(db, d.clientId))
   const years = typeOfDoc(db, d.typeId)?.keepYears
   const own = years ? makeDate(year(day) + years, 12, 31) : ''

@@ -68,7 +68,7 @@ function Editor({ start, state, saved }: { start: Start; state: Out<'assistant',
     <Page title="Briefe" hint="Auf Ihrem Briefbogen, mit Ablage in der Akte." actions={(
       <>
         {saved && <Button look="quiet" icon={Trash2} aria-label="Entwurf löschen" onClick={drop} />}
-        {others.length > 0 && <Menu trigger={(p) => <Button {...p} look="quiet">{others.length === 1 ? '1 Entwurf' : `${others.length} Entwürfe`}</Button>} items={others.map((d) => ({ label: `${d.subject || 'Ohne Betreff'}, ${d.author}, ${formatDate(d.updatedAt.slice(0, 10))}`, onSelect: () => go(`/briefe?entwurf=${d.id}`) }))} />}
+        {others.length > 0 && <Menu trigger={(p) => <Button {...p} look="quiet">{others.length === 1 ? '1 Entwurf' : `${others.length} Entwürfe`}</Button>} items={others.map((d) => ({ label: `${d.subject || 'Ohne Betreff'}, ${d.author}, ${formatDate(d.updatedAt)}`, onSelect: () => go(`/briefe?entwurf=${d.id}`) }))} />}
         <Button busy={keep.isPending} disabled={untouched} onClick={() => keep.mutate({ clientId: client.id, id: saved?.id, office, to: to ?? {}, subject, body })}>Entwurf speichern</Button>
         <Button look="primary" busy={save.isPending} onClick={() => (setError(undefined), save.mutate({ clientId: client.id, to, office, subject, body, share, draftId: saved?.id }))}>In die Akte legen</Button>
       </>

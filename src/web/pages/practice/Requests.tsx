@@ -61,9 +61,9 @@ function RequestSheet({ row, mailReady, onClose }: { row: Row; mailReady: boolea
           <Button busy={letter.isPending} onClick={() => letter.mutate({ id: row.id })}>{row.sentAt ? 'Erinnerung als Brief' : 'Als Brief'}</Button>
           <Button look="primary" onClick={() => setDialog('mail')}>{row.sentAt ? 'Per E-Mail erinnern' : 'Per E-Mail anfordern'}</Button>
         </Actions>}>
-        <Facts items={[['Bis', formatDate(row.due)], ['Zuständig', row.userName ?? 'niemand'], ['Angefordert', row.sentAt ? formatDate(row.sentAt.slice(0, 10)) : 'noch nicht'], ['Erinnert', row.reminders ? `${row.reminders}-mal, zuletzt ${formatDate(row.remindedAt?.slice(0, 10))}` : null], ['Nächste Erinnerung', open && row.sentAt && row.reminders < 3 ? formatDate(row.nextAt) : null]]} />
+        <Facts items={[['Bis', formatDate(row.due)], ['Zuständig', row.userName ?? 'niemand'], ['Angefordert', row.sentAt ? formatDate(row.sentAt) : 'noch nicht'], ['Erinnert', row.reminders ? `${row.reminders}-mal, zuletzt ${formatDate(row.remindedAt)}` : null], ['Nächste Erinnerung', open && row.sentAt && row.reminders < 3 ? formatDate(row.nextAt) : null]]} />
         <Heading>Unterlagen</Heading>
-        <ul>{row.items.map((i) => <li key={i.id} className="border-b border-line last:border-0 py-0.5 flex items-center justify-between gap-3"><Checkbox label={i.title} disabled={!mayWrite || row.status === 'void'} checked={Boolean(i.receivedAt)} onChange={(received) => receive.mutate({ id: i.id, received })} />{i.receivedAt && <span className="text-sm text-muted whitespace-nowrap">{formatDate(i.receivedAt.slice(0, 10))}</span>}</li>)}</ul>
+        <ul>{row.items.map((i) => <li key={i.id} className="border-b border-line last:border-0 py-0.5 flex items-center justify-between gap-3"><Checkbox label={i.title} disabled={!mayWrite || row.status === 'void'} checked={Boolean(i.receivedAt)} onChange={(received) => receive.mutate({ id: i.id, received })} />{i.receivedAt && <span className="text-sm text-muted whitespace-nowrap">{formatDate(i.receivedAt)}</span>}</li>)}</ul>
       </Sheet>
       {dialog === 'edit' && <RequestForm row={row} onClose={() => setDialog(null)} />}
       {dialog === 'mail' && <MailRequest row={row} ready={mailReady} onClose={() => setDialog(null)} />}

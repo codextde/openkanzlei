@@ -69,7 +69,7 @@ function Return({ data }: { data: EurData }) {
         <Stat label="Prüfung" value={errors ? `${errors} Fehler` : findings.length ? `${findings.length} ${findings.length === 1 ? 'Hinweis' : 'Hinweise'}` : 'ohne Befund'} tone={errors ? 'bad' : 'plain'} delta={approval ? { open: 'liegt beim Mandanten', approved: `freigegeben von ${approval.answeredBy}`, rejected: `nicht freigegeben${approval.comment ? `: ${approval.comment}` : ''}`, withdrawn: undefined }[approval.status] : filed && !filing.changed && findings.length ? 'bei der Abgabe bestätigt' : undefined} />
       </Stats>
       {filed ? (
-        <Callout tone={filing.changed ? 'warn' : 'good'} title={`Von Hand abgegeben am ${formatDate(filing.sentAt?.slice(0, 10))}`}>
+        <Callout tone={filing.changed ? 'warn' : 'good'} title={`Von Hand abgegeben am ${formatDate(filing.sentAt)}`}>
           {filing.ticket && <>Transferticket {filing.ticket}. </>}{filing.changed ? 'Danach haben sich Zahlen geändert. Bitte prüfen Sie, ob eine Berichtigung nötig ist (§ 153 AO).' : 'Die Zahlen sind noch so, wie sie abgegeben wurden.'}
         </Callout>
       ) : (

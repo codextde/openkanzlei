@@ -1,4 +1,4 @@
-import { addDays, addMonths, diffDays, endOfMonth, formatDate, type IsoDate, weekday } from '../../../core/dates.ts'
+import { addDays, addMonths, diffDays, endOfMonth, formatDate, type IsoDate, localDay, weekday } from '../../../core/dates.ts'
 import type { Cents } from '../../../core/money.ts'
 import { monthDays } from '../../../core/payroll/month.ts'
 import { weekHours } from '../../../core/payroll/record.ts'
@@ -60,7 +60,7 @@ function limits(i: SheetInput, day: IsoDate): { from: IsoDate; until: string } {
 
 /** First day on which a month was closed. */
 export const closedOn = (i: SheetInput): Map<string, IsoDate> =>
-  new Map(i.person.shared.db.all<{ month: string; day: string | null }>("SELECT month, MIN(lockedAt) AS day FROM payRuns WHERE clientId = ? AND status = 'locked' GROUP BY month", [i.client.id]).map((r) => [r.month, r.day?.slice(0, 10) ?? '9999-12-31']))
+  new Map(i.person.shared.db.all<{ month: string; day: string | null }>("SELECT month, MIN(lockedAt) AS day FROM payRuns WHERE clientId = ? AND status = 'locked' GROUP BY month", [i.client.id]).map((r) => [r.month, localDay(r.day) ?? '9999-12-31']))
 
 function periodOf(i: SheetInput, month: string, slip: Slip, since: IsoDate): Period {
   const from = since > slip.days.from ? since : slip.days.from

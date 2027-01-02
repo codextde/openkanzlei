@@ -133,7 +133,7 @@ const mimeOf = (name: string) => (/\.xml$/i.test(name) ? 'application/xml' : /\.
 function refuseTwice(db: Db, client: Client, file: Seen, o: ImportOptions): boolean {
   const before = db.value<string>('SELECT createdAt FROM bankStatements WHERE clientId = ? AND sha = ? LIMIT 1', [client.id, file.sha])
   // The bank sends files again as long as one of them could not be stored.
-  if (before && !(o.source === 'ebics' || o.archiveBefore)) throw new AppError(`Diese Datei ist am ${formatDate(before.slice(0, 10))} schon eingelesen worden.`)
+  if (before && !(o.source === 'ebics' || o.archiveBefore)) throw new AppError(`Diese Datei ist am ${formatDate(before)} schon eingelesen worden.`)
   return before !== null
 }
 

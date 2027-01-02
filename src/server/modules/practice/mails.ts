@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { addMonths, today } from '../../../core/dates.ts'
+import { addMonths, localDay, today } from '../../../core/dates.ts'
 import { allowed, loadUser, visibleClients, writeAudit } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Ctx, firm, self, type User, zDate, zId } from '../../module.ts'
@@ -191,7 +191,7 @@ function broughtByMail(c: Ctx, clientId: number): Contact[] {
   for (const d of c.db.all<Pick<DocumentRow, 'id' | 'data'>>(`SELECT d.id, d.data FROM documents d WHERE ${sightSql(c, clientId)} AND d.deletedAt IS NULL AND d.data LIKE '%"mail":{%' AND NOT EXISTS (SELECT 1 FROM clientMails m WHERE m.documentId = d.id) ORDER BY d.id DESC LIMIT 1000`, { clientId })) {
     const { mail } = dataOf(d)
     if (!mail?.date || !addressesIn(mail.from).some((a) => own.has(a))) continue
-    once.set(`${mail.date} ${mail.subject}`, { source: 'mail', id: -d.id, date: mail.date.slice(0, 10), title: mail.subject || 'Ohne Betreff', detail: `Eingang: ${mail.from}`, href: `/m/${clientId}/belege/${d.id}` })
+    once.set(`${mail.date} ${mail.subject}`, { source: 'mail', id: -d.id, date: localDay(mail.date), title: mail.subject || 'Ohne Betreff', detail: `Eingang: ${mail.from}`, href: `/m/${clientId}/belege/${d.id}` })
   }
   return [...once.values()]
 }

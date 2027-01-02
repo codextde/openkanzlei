@@ -112,7 +112,7 @@ function PeriodView({ period, mayWrite, onFiling, onProof, onMany }: { period: s
             { key: 'vatId', label: 'USt-IdNr.', width: 150, render: (r) => <span className="tabular-nums">{r.vatId}</span> },
             { key: 'partner', label: 'Kunde', wide: true },
             { key: 'kind', label: 'Art', width: 150, wide: true, render: (r) => zmKinds[r.kind] },
-            { key: 'check', label: 'Bestätigt', width: 130, sortable: false, render: (r) => (r.check ? <Badge tone={r.check.result === 'valid' ? 'good' : 'bad'}>{r.check.result === 'valid' ? formatDate(r.check.at.slice(0, 10)) : 'ungültig'}</Badge> : <span className="text-faint">noch nicht</span>) },
+            { key: 'check', label: 'Bestätigt', width: 130, sortable: false, render: (r) => (r.check ? <Badge tone={r.check.result === 'valid' ? 'good' : 'bad'}>{r.check.result === 'valid' ? formatDate(r.check.at) : 'ungültig'}</Badge> : <span className="text-faint">noch nicht</span>) },
             { key: 'amount', label: 'Betrag', type: 'number', width: 110, className: 'tabular-nums', value: (r) => r.amount, render: (r) => formatWhole(r.amount) },
           ]} />
         </Card>

@@ -83,7 +83,7 @@ export default function AccountPage() {
       {data.letters.length > 0 && (
         <Card title="Mahnungen" flush className="overflow-hidden">
           <Table rows={data.letters} rowKey={(l) => l.id} columns={[
-            { key: 'date', label: 'Datum', type: 'date', width: 110 }, { key: 'level', label: 'Stufe', render: (l) => levelNames[l.level] }, { key: 'sentAt', label: 'Versand', wide: true, render: (l) => (l.sentAt ? `per E-Mail am ${formatDate(l.sentAt.slice(0, 10))}` : 'als Brief') },
+            { key: 'date', label: 'Datum', type: 'date', width: 110 }, { key: 'level', label: 'Stufe', render: (l) => levelNames[l.level] }, { key: 'sentAt', label: 'Versand', wide: true, render: (l) => (l.sentAt ? `per E-Mail am ${formatDate(l.sentAt)}` : 'als Brief') },
             { key: 'open', label: 'Angemahnt', type: 'money', width: 130 }, { key: 'documentId', label: '', width: 90, render: (l) => l.documentId && <Button size="sm" look="quiet" icon={FileText} href={documentUrl(client.id, l.documentId)}>Brief</Button> },
           ]} />
         </Card>

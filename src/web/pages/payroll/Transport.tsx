@@ -51,7 +51,7 @@ export function TransportCard({ s }: { s: State }) {
 }
 
 const SendingBadge = ({ s }: { s: Sending }) =>
-  s.state === 'accepted' ? <Badge tone={s.test ? 'plain' : 'good'}>{s.test ? 'Test angenommen' : `${s.server === 'other' ? 'anders übermittelt' : 'gesendet'} am ${formatDate(s.createdAt.slice(0, 10))}`}</Badge> : s.state === 'refused' ? <Badge tone="bad">nicht angenommen</Badge> : <Badge tone="warn">ungeklärt</Badge>
+  s.state === 'accepted' ? <Badge tone={s.test ? 'plain' : 'good'}>{s.test ? 'Test angenommen' : `${s.server === 'other' ? 'anders übermittelt' : 'gesendet'} am ${formatDate(s.createdAt)}`}</Badge> : s.state === 'refused' ? <Badge tone="bad">nicht angenommen</Badge> : <Badge tone="warn">ungeklärt</Badge>
 
 export interface WrittenFile {
   id: number
@@ -83,7 +83,7 @@ export function StoredFiles({ files, s, actions }: { files: WrittenFile[]; s: St
     if (await confirm({ title: 'Als übermittelt vermerken?', text: `${f.title}, ${f.text}. Für Dateien, die ein anderes Programm oder ein Dienstleister schon gesendet hat. OpenKanzlei sendet dabei nichts, die Vorgänge gelten danach als abgegeben.`, action: 'Vermerken' })) elsewhere.mutate({ clientId: client.id, id: f.id })
   }
   const clear = async (x: Sending, arrived: boolean) => {
-    const text = `Bitte vorher bei der Annahmestelle nachfragen: Datei ${x.name} vom ${formatDate(x.createdAt.slice(0, 10))}, Absender ${s.sender}. ${arrived ? 'Die Vorgänge gelten danach als abgegeben.' : 'Danach lässt sich die Datei noch einmal senden. War sie doch angekommen, ist alles doppelt gemeldet.'}`
+    const text = `Bitte vorher bei der Annahmestelle nachfragen: Datei ${x.name} vom ${formatDate(x.createdAt)}, Absender ${s.sender}. ${arrived ? 'Die Vorgänge gelten danach als abgegeben.' : 'Danach lässt sich die Datei noch einmal senden. War sie doch angekommen, ist alles doppelt gemeldet.'}`
     if (await confirm({ title: arrived ? 'Als angekommen vermerken?' : 'Als nicht angekommen vermerken?', text, action: 'Vermerken', danger: !arrived })) settle.mutate({ clientId: client.id, id: x.id, arrived })
   }
   return (
@@ -93,7 +93,7 @@ export function StoredFiles({ files, s, actions }: { files: WrittenFile[]; s: St
           const x = last.get(f.id)
           return <><div>{f.title}</div><div className="text-sm text-muted">{f.text}</div>{(x || f.badge || !f.reached) && <div className="flex flex-wrap items-center gap-2 mt-1">{x && <SendingBadge s={x} />}{f.badge}{x && x.state !== 'accepted' && <span className="text-sm text-muted">{x.text ?? 'Die Übertragung ist abgebrochen.'}</span>}{!f.reached && !x && <span className="text-sm text-muted">Nicht zu senden, das Trust Center führt kein Zertifikat dieser Stelle.</span>}</div>}</>
         } },
-        { key: 'createdAt', label: 'Erstellt', width: 110, wide: true, render: (f) => formatDate(f.createdAt.slice(0, 10)) },
+        { key: 'createdAt', label: 'Erstellt', width: 110, wide: true, render: (f) => formatDate(f.createdAt) },
         { key: 'x', label: '', width: 170, sortable: false, render: (f) => {
           const x = last.get(f.id)
           const open = mayCommit && (!x || !!x.test || x.state === 'refused')
@@ -130,7 +130,7 @@ function AskAgain({ sending: x, onClose }: { sending: Sending; onClose: () => vo
   const [chosen, setChosen] = useState<number[]>([])
   const ask = api.payroll.askSvAgain.useMutation({ success: 'Die Vorgänge sind wieder offen.', onSuccess: onClose })
   return (
-    <Dialog open onClose={onClose} title="Erneut anfragen" hint={`Datei ${x.name} vom ${formatDate(x.createdAt.slice(0, 10))}`} footer={<><Button onClick={onClose}>Abbrechen</Button><Button look="primary" disabled={!chosen.length} busy={ask.isPending} onClick={() => ask.mutate({ clientId: client.id, id: x.id, records: chosen })}>Wieder öffnen</Button></>}>
+    <Dialog open onClose={onClose} title="Erneut anfragen" hint={`Datei ${x.name} vom ${formatDate(x.createdAt)}`} footer={<><Button onClick={onClose}>Abbrechen</Button><Button look="primary" disabled={!chosen.length} busy={ask.isPending} onClick={() => ask.mutate({ clientId: client.id, id: x.id, records: chosen })}>Wieder öffnen</Button></>}>
       <div className="flex flex-col gap-4">
         <p className="text-muted">Für Vorgänge, auf die keine Antwort kommt oder die eine Stelle noch einmal haben will. Sie stehen danach wieder unter „Bereit“ und gehen als neue Datensätze hinaus. Meldungen, Beitragsnachweise und Bescheinigungen öffnen Sie dort wieder, wo sie als abgegeben stehen.</p>
         {!data ? <Spinner /> : data.length === 0 ? <p>In dieser Datei steht nichts, was sich erneut anfragen lässt.</p> : data.map((r) => <Checkbox key={r.id} checked={chosen.includes(r.id)} onChange={(on) => setChosen(on ? [...chosen, r.id] : chosen.filter((id) => id !== r.id))} label={`${r.who}, ${r.title}`} />)}
@@ -148,7 +148,7 @@ export function UnreadFiles({ s }: { s: State }) {
     <Card flush title="Abgeholt, aber nicht zugeordnet">
       <p className="px-4 pb-3 text-sm text-muted">{`Diese Dateien passen zu keinem Mandanten sicher oder ließen sich nicht öffnen. Bitte ansehen und dann auf „Erledigt“ klicken. Ihr Inhalt wird nach ${s.keptFor} Tagen gelöscht.`}</p>
       <Table rows={s.unread} rowKey={(u) => u.id} columns={[
-        { key: 'name', label: 'Datei', render: (u) => <><div>{u.name || 'ohne Namen'}</div><div className="text-sm text-muted">{`von ${u.receiver}, abgeholt am ${formatDate(u.fetchedAt.slice(0, 10))}`}</div>{u.text && <div className="text-sm text-muted">{u.text}</div>}</> },
+        { key: 'name', label: 'Datei', render: (u) => <><div>{u.name || 'ohne Namen'}</div><div className="text-sm text-muted">{`von ${u.receiver}, abgeholt am ${formatDate(u.fetchedAt)}`}</div>{u.text && <div className="text-sm text-muted">{u.text}</div>}</> },
         { key: 'x', label: '', width: 200, sortable: false, render: (u) => <div className="flex justify-end gap-2"><Button size="sm" icon={Download} href={file(client.id, `sv-answer/${u.id}`)}>Öffnen</Button><Button size="sm" busy={done.isPending} onClick={() => done.mutate({ clientId: client.id, id: u.id })}>Erledigt</Button></div> },
       ]} />
     </Card>

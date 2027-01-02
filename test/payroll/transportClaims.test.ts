@@ -1,5 +1,6 @@
 /** Claims for Kurzarbeitergeld that go out by themselves (§ 323 SGB III, procedure KEA): when they count as handed in, and when not. */
 import { beforeAll, expect, test } from 'bun:test'
+import { localDay } from '../../src/core/dates.ts'
 import type { CaseInput } from '../../src/server/modules/payroll/shortTime.ts'
 import { saveCase } from '../../src/server/modules/payroll/shortTime.ts'
 import { addMovement } from '../../src/server/modules/payroll/service.ts'
@@ -29,7 +30,7 @@ test('angenommen: beantragt mit Tag und Nummer, rückgängig wie bisher', async 
   expect(await p.call('sendSvFile', { id })).toMatchObject({ state: 'accepted' })
   expect(server.received[0]).toMatchObject({ code: 'KUG', receiver: agency })
   const [{ trackingId, createdAt }] = (await p.call('svTransport')).sendings
-  expect(await p.claim()).toMatchObject({ state: 'submitted', submittedAt: createdAt.slice(0, 10), ticket: trackingId, corrected: 0, claimed: null })
+  expect(await p.claim()).toMatchObject({ state: 'submitted', submittedAt: localDay(createdAt), ticket: trackingId, corrected: 0, claimed: null })
   await p.call('reopenShortTime', { caseId: p.cases[0], month: '2026-02' })
   expect(await p.claim()).toMatchObject({ state: 'open', ticket: null })
   // It has arrived all the same: once more it goes out only when somebody asks for that.

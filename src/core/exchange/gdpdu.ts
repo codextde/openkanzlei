@@ -41,7 +41,7 @@ function write(value: Cell, c: Column<never>): string {
     case 'money': return decimal(Number(value) / 100, 2)
     case 'number': return String(value)
     case 'decimal': return decimal(Number(value), c.digits ?? 2)
-    case 'date': return formatDate(String(value).slice(0, 10))
+    case 'date': return formatDate(String(value))
     default: return `"${clean(String(value).slice(0, c.max ?? 255))}"`
   }
 }

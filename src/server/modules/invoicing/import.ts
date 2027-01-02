@@ -1,3 +1,4 @@
+import { today } from '../../../core/dates.ts'
 import { unitFromText } from '../../../core/einvoice/units.ts'
 import { parseCents } from '../../../core/money.ts'
 import type { Db } from '../../db.ts'
@@ -100,7 +101,7 @@ export function runImport(db: Db, client: Client, kind: ImportKind, rows: Record
           const stock = r.stock ? Number(r.stock.replace(/\./g, '').replace(',', '.')) : null
           const minStock = r.minStock ? Number(r.minStock.replace(/\./g, '').replace(',', '.')) : null
           const articleId = saveArticle(db, client, zArticle.parse({ number: r.number ?? '', name: r.name, details: r.details || null, category: r.category || null, unit: unitFromText(r.unit ?? ''), price: price ?? 0, cost: cents(r.cost), rate: rate > 0 && rate < 1 ? rate * 100 : rate, stock: stock !== null || minStock !== null, minStock: Number.isFinite(minStock) ? minStock : null }), id ?? undefined)
-          if (!id && stock && Number.isFinite(stock)) db.insert('stockMoves', { clientId: client.id, articleId, date: new Date().toISOString().slice(0, 10), kind: 'opening', quantity: stock, cost: cents(r.cost), text: 'Import', createdAt: new Date().toISOString(), createdBy: userId })
+          if (!id && stock && Number.isFinite(stock)) db.insert('stockMoves', { clientId: client.id, articleId, date: today(), kind: 'opening', quantity: stock, cost: cents(r.cost), text: 'Import', createdAt: new Date().toISOString(), createdBy: userId })
           result[id ? 'updated' : 'created']++
         }
       })

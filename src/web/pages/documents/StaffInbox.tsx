@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Archive, Check, Ellipsis, Inbox as InboxIcon, Mail, MessageCircleQuestion, RotateCw, Trash2, Undo2, UserCheck, Users } from 'lucide-react'
 import { useLocation, useSearch } from 'wouter'
-import { formatDate } from '~/core/dates.ts'
+import { formatDate, localDay } from '~/core/dates.ts'
 import { api } from '../../api.ts'
 import { useCan, useClient } from '../../context.tsx'
 import { Badge, Button, Callout, Card, type Column, Empty, Menu, Page, SearchInput, Spacer, Table, Tabs, toast, Toolbar } from '../../kit/index.ts'
@@ -57,7 +57,7 @@ export function StaffInbox() {
 
   const columns: Column<Item>[] = [
     { key: 'light', label: 'Stand', width: 104, value: (d) => (d.status === 'booked' || d.status === 'approval' || d.status === 'filed' ? d.status : (hints?.[d.id]?.light ?? 'z')), render: (d) => <State item={d} light={hints?.[d.id]?.light} /> },
-    { key: 'date', label: 'Datum', type: 'date', wide: true, width: 104, value: (d) => d.date ?? d.createdAt.slice(0, 10) },
+    { key: 'date', label: 'Datum', type: 'date', wide: true, width: 104, value: (d) => d.date ?? localDay(d.createdAt) },
     { key: 'partnerName', label: 'Von oder an', value: titleOf, render: (d) => (
       <span className="flex items-center gap-2 min-w-0">
         <span className="min-w-0 max-w-[min(280px,36vw)] max-md:py-1" title={d.name}>

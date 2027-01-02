@@ -1,5 +1,5 @@
 import { cashLimit, limitLaw } from '../cash/limit.ts'
-import { diffDays, formatDate, formatMonth, weekday } from '../dates.ts'
+import { diffDays, formatDate, formatMonth, localDay, weekday } from '../dates.ts'
 import type { AccountKind } from '../ledger/types.ts'
 import { formatEuro } from '../money.ts'
 
@@ -194,8 +194,8 @@ export function yearEndEntries(b: Book): Finding[] {
 }
 /** GoBD paragraphs 45 to 52: cash the same day, everything else within the period of the next return. */
 export function lateEntries(b: Book, days = 60): Finding[] {
-  const typed = live(b).filter((e) => e.origin === 'manual' && !inBulk(b).has(e.id) && diffDays(e.date, e.createdAt.slice(0, 10)) > days)
-  return [...group(typed, (e) => e.date.slice(0, 7))].map(([month, rows]) => ({ check: 'late', key: month, severity: 'low', title: `${formatMonth(month)}: ${many(rows.length, 'Buchung', 'Buchungen')} erst später erfasst`, reason: `Zwischen Buchungsdatum und Erfassung liegen mehr als ${days} Tage, im längsten Fall ${Math.max(...rows.map((e) => diffDays(e.date, e.createdAt.slice(0, 10))))}. Zeitnah ist nach den GoBD die Erfassung bis zum Ablauf des Folgemonats.`, entryIds: rows.map((e) => e.id), amount: total(rows) }))
+  const typed = live(b).filter((e) => e.origin === 'manual' && !inBulk(b).has(e.id) && diffDays(e.date, localDay(e.createdAt)) > days)
+  return [...group(typed, (e) => e.date.slice(0, 7))].map(([month, rows]) => ({ check: 'late', key: month, severity: 'low', title: `${formatMonth(month)}: ${many(rows.length, 'Buchung', 'Buchungen')} erst später erfasst`, reason: `Zwischen Buchungsdatum und Erfassung liegen mehr als ${days} Tage, im längsten Fall ${Math.max(...rows.map((e) => diffDays(e.date, localDay(e.createdAt))))}. Zeitnah ist nach den GoBD die Erfassung bis zum Ablauf des Folgemonats.`, entryIds: rows.map((e) => e.id), amount: total(rows) }))
 }
 
 const berlin = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin', dateStyle: 'short', timeStyle: 'short' })
@@ -231,7 +231,7 @@ export function rareUsers(b: Book, inactive: Set<number>): Finding[] {
   const typed = b.entries.filter((e) => e.createdBy !== null && ['manual', 'bank', 'documents', 'cash', 'closing'].includes(e.origin))
   const people = group(typed, (e) => e.createdBy!)
   return [...people].flatMap(([user, rows]): Finding[] => {
-    if (inactive.has(user)) return [{ check: 'user', key: String(user), severity: 'medium', title: `${b.userName(user)}: Zugang inzwischen gesperrt`, reason: `${many(rows.length, 'Buchung', 'Buchungen')} von einer Person, die keinen Zugang mehr hat, zuletzt am ${formatDate(rows.map((e) => e.createdAt.slice(0, 10)).sort().at(-1)!)}.`, entryIds: rows.map((e) => e.id), amount: total(rows) }]
+    if (inactive.has(user)) return [{ check: 'user', key: String(user), severity: 'medium', title: `${b.userName(user)}: Zugang inzwischen gesperrt`, reason: `${many(rows.length, 'Buchung', 'Buchungen')} von einer Person, die keinen Zugang mehr hat, zuletzt am ${formatDate(rows.map((e) => localDay(e.createdAt)).sort().at(-1)!)}.`, entryIds: rows.map((e) => e.id), amount: total(rows) }]
     if (people.size > 1 && rows.length <= Math.max(3, typed.length * 0.01)) return [{ check: 'user', key: String(user), severity: 'low', title: `${b.userName(user)} bucht hier sonst nicht`, reason: `Nur ${rows.length} von ${typed.length.toLocaleString('de-DE')} Buchungen stammen von dieser Person.`, entryIds: rows.map((e) => e.id), amount: total(rows) }]
     return []
   })

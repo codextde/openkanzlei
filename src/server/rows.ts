@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
-import { formatDate, formatMonth, localDay } from '../core/dates.ts'
+import { formatDate, formatMonth } from '../core/dates.ts'
 import type { Db } from './db.ts'
 import { AppError } from './module.ts'
 
@@ -8,7 +8,7 @@ export const unreadable = new AsyncLocalStorage<Set<string>>()
 
 const dated = (value: unknown): string | null => {
   if (typeof value !== 'string' || !/^\d{4}-\d\d(-\d\d(T[\d:.]+Z)?)?$/.test(value) || Number.isNaN(Date.parse(value))) return null
-  return value.length === 7 ? ` von ${formatMonth(value)}` : ` vom ${formatDate(value.length > 10 ? localDay(value) : value)}`
+  return value.length === 7 ? ` von ${formatMonth(value)}` : ` vom ${formatDate(value)}`
 }
 
 const nameOf = (what: string, row: object) => `${what}${Object.values(row).map(dated).find(Boolean) ?? ''}${'id' in row ? `, Nummer ${row.id}` : ''}`
@@ -65,3 +65,11 @@ export function checkJson(db: Pick<Db, 'all'>, what: string, table: string, colu
 export const jsonAt = (column: string, path: string, broken = 'NULL'): string => `CASE WHEN json_valid(${column}) THEN json_extract(${column}, '${path}') ELSE ${broken} END`
 /** The same for json_each() and json_tree(): a broken column is empty there. */
 export const jsonText = (column: string, broken = '{}'): string => `CASE WHEN json_valid(${column}) THEN ${column} ELSE '${broken}' END`
+
+/** SQL for the day a stored moment falls on in Germany, the same as localDay(). */
+export const berlinDay = (column: string): string => {
+  const hour = `substr(${column}, 1, 13)`
+  const sunday = (month: string) => `date(substr(${column}, 1, 4) || '-${month}-25', 'weekday 0') || 'T01'`
+  return `CASE WHEN ${column} LIKE '%Z' AND substr(${column}, 12, 2) >= '22'
+    THEN date(substr(${column}, 1, 19), CASE WHEN ${hour} >= ${sunday('03')} AND ${hour} < ${sunday('10')} THEN '+2 hours' ELSE '+1 hour' END) ELSE substr(${column}, 1, 10) END`
+}

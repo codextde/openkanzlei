@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test'
 import { rmSync } from 'node:fs'
+import { today, year } from '../../src/core/dates.ts'
 import { allowed, loadUser, visibleClients } from '../../src/server/access.ts'
 import { createApp } from '../../src/server/app.ts'
 import { Db } from '../../src/server/db.ts'
@@ -113,7 +114,7 @@ describe('nobody of one site meets the other', () => {
     expect(await staff(arno)).toContain('Johanna Sommer')
     expect((await call<{ name: string; author: string }[]>(kolja, 'assistant.recipes')).find((r) => r.name === 'Gemeinsame Vorlage')!.author).toBe('Kanzlei')
     expect((await call<{ slots: { advisor: string }[] }>(chief, 'portal.offers')).slots.map((s) => s.advisor)).toContain('Frida Falke')
-    expect((await call<{ deadlines: object }>(kolja, 'practice.firmStats', { year: new Date().getFullYear() })).deadlines).toEqual({ met: 0, late: 0, missed: 0 })
+    expect((await call<{ deadlines: object }>(kolja, 'practice.firmStats', { year: year(today()) })).deadlines).toEqual({ met: 0, late: 0, missed: 0 })
   })
   test('the sweep has really asked the lists of the modules', () => {
     for (const proc of [

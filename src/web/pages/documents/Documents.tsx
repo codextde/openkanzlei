@@ -1,7 +1,7 @@
 import { type ReactNode, useState } from 'react'
 import { Archive, Briefcase, Ellipsis, FileArchive, FileLock2, FolderInput, Pencil, RotateCcw, Route, ShieldAlert, Stamp, Trash2, Upload, X } from 'lucide-react'
 import { useLocation } from 'wouter'
-import { formatDate, today } from '~/core/dates.ts'
+import { formatDate, localDay, today } from '~/core/dates.ts'
 import type { TypeField } from '~/server/modules/documents/types.ts'
 import type { DocumentKind } from '~/server/modules/files/service.ts'
 import { api } from '../../api.ts'
@@ -117,7 +117,7 @@ export default function Documents() {
             <Table<Item> rows={data?.rows} all={() => allPages((offset) => api.documents.list.call({ ...query, limit: 500, offset }))} rowKey={(d) => d.id} onRow={(d) => setShown(String(d.id))} current={open} selection={{ selected, onChange: setSelected }} height="calc(100dvh - 200px)"
               empty={<Empty icon={Archive} title={filter.bin ? 'Der Papierkorb ist leer' : search || !plain ? 'Nichts gefunden' : 'Noch keine Dokumente'}>{filter.bin ? 'Gelöschte Dokumente bleiben hier, bis ihre Aufbewahrungsfrist abgelaufen ist.' : search || !plain ? 'Gesucht wird in Namen, Nummern, Beträgen und im Text der Dokumente.' : 'Verträge, Bescheide und Schriftverkehr liegen hier geordnet und durchsuchbar, mit Aufbewahrungsfrist.'}</Empty>}
               columns={[
-                { key: 'date', label: 'Datum', type: 'date', width: 104, value: (d) => d.date ?? d.createdAt.slice(0, 10) },
+                { key: 'date', label: 'Datum', type: 'date', width: 104, value: (d) => d.date ?? localDay(d.createdAt) },
                 { key: 'title', label: 'Dokument', className: 'w-full max-w-0', value: (d) => d.title ?? titleOf(d), render: (d) => <span className="flex items-center gap-2 min-w-0"><span className="truncate min-w-0">{d.title ?? titleOf(d)}</span>{d.version > 1 && <Badge>{d.version}. Fassung</Badge>}<Signs doc={d} /><span className="max-2xl:hidden flex gap-1">{d.tags?.split('|').map((t) => <Badge key={t} tone="accent">{t}</Badge>)}</span></span> },
                 ...(type ? own : [
                   { key: 'kind', label: 'Art', wide: true, width: 140, value: (d) => d.typeName ?? kinds[d.kind] },

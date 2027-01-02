@@ -16,6 +16,6 @@ export const logNames: Record<string, string> = {
   prepared: 'Vorbereitet', replaced: 'Mit neuen Zahlen ersetzt', checked: 'Geprüft', failedCheck: 'Prüfung mit Fehlern', asked: 'Freigabe beim Mandanten angefragt', approved: 'Freigegeben', rejected: 'Vom Mandanten abgelehnt', tested: 'Als Testfall gesendet', accepted: 'Angenommen', manual: 'Von Hand übermittelt', failed: 'Nicht angenommen', unclear: 'Keine eindeutige Antwort',
 }
 export const stamp = (at: string) => `${formatDate(new Date(at).toLocaleDateString('sv-SE'))}, ${new Date(at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}`
-export const day = (at: string | null) => (at ? formatDate(at.slice(0, 10)) : '')
+export const day = (at: string | null) => (at ? formatDate(at) : '')
 
 export const fileByHand = (target: { clientId: number; id: number }, input: { date: string; ticket: string; file: File | null }) => upload(`/elster/${target.clientId}/${target.id}/manual`, input.file ? [input.file] : [], { date: input.date, ticket: input.ticket })

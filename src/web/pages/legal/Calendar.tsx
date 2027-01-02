@@ -1,14 +1,14 @@
 import { useMemo, useState } from 'react'
 import { CalendarSync, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Link } from 'wouter'
-import { addDays, addMonths, endOfMonth, formatDate, formatMonth, startOfMonth, today, weekday } from '~/core/dates.ts'
+import { addDays, addMonths, endOfMonth, formatDate, formatMonth, localDay, startOfMonth, today, weekday } from '~/core/dates.ts'
 import { api, type Out } from '../../api.ts'
 import { Badge, Button, Card, cx, Empty, Page, Segmented, Spacer, Spinner, Toolbar } from '../../kit/index.ts'
 import { CalendarDialog } from '../practice/CalendarDialog.tsx'
 import { relative, weekdays } from '../practice/parts.tsx'
 
 type Entry = Out<'legal', 'calendar'>[number]
-const dayOf = (e: Entry) => e.at.slice(0, 10)
+const dayOf = (e: Entry) => localDay(e.at)
 const hour = (e: Entry) => (e.type === 'hearing' ? e.at.slice(11, 16) : '')
 
 export default function Calendar() {

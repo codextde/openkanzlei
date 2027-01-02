@@ -1,5 +1,5 @@
 import spec from '../../data/lohn/dls-fahrtenbuch.json' with { type: 'json' }
-import { type IsoDate, isDate } from '../dates.ts'
+import { isDate, type IsoDate, localDay, localTime } from '../dates.ts'
 import type { Cell, Column, Table } from '../exchange/gdpdu.ts'
 import type { Cents } from '../money.ts'
 import type { DriveKind } from './logbook.ts'
@@ -92,8 +92,8 @@ export function logbookTables(year: number, firm: DlsFirm, books: DlsBook[], ver
       const first = d.before.at(-1)?.createdAt ?? d.createdAt
       return {
         ...who(b), FB_Fahrt_ID: String(d.id), ...day, FB_Start_Ort: d.origin, FB_End_Ort: d.destination, FB_Art_Fahrt: kinds[d.kind], FB_Start_km: d.startKm, FB_Ziel_km: d.endKm, FB_Fahrt_km: d.endKm - d.startKm,
-        FB_Anlass_Fahrt: d.purpose, FB_GeschP: d.partner, FB_GeschP_Ort: d.partner ? d.destination : null, FB_Erf_Dat: first.slice(0, 10), FB_Festschr_Dat: d.createdAt.slice(0, 10), FB_Bermerkung: d.detour,
-        ...(d.before.length ? { FB_Aend_Dat: d.createdAt.slice(0, 10), FB_Aend_Zeit: d.createdAt.slice(11, 19) } : {}),
+        FB_Anlass_Fahrt: d.purpose, FB_GeschP: d.partner, FB_GeschP_Ort: d.partner ? d.destination : null, FB_Erf_Dat: localDay(first), FB_Festschr_Dat: localDay(d.createdAt), FB_Bermerkung: d.detour,
+        ...(d.before.length ? { FB_Aend_Dat: localDay(d.createdAt), FB_Aend_Zeit: localTime(d.createdAt).slice(11, 19) } : {}),
       }
     })),
   }

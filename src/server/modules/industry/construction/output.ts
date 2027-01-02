@@ -1,4 +1,4 @@
-import { formatDate, formatMonth } from '../../../../core/dates.ts'
+import { formatDate, formatMonth, today } from '../../../../core/dates.ts'
 import { formatEuro, sum } from '../../../../core/money.ts'
 import { AppError, fileResponse, type RouteCtx } from '../../../module.ts'
 import { letterPdf, moneyCell, plainTable } from '../../../pdf.ts'
@@ -27,7 +27,7 @@ const reports = {
   projects(c: RouteCtx, client: ReturnType<typeof open>): Report {
     const list = projectSheets(c.db, client)
     return {
-      file: 'Projekte', title: 'Projekte', subtitle: `Stand ${formatDate(new Date().toISOString().slice(0, 10))}`, landscape: true,
+      file: 'Projekte', title: 'Projekte', subtitle: `Stand ${formatDate(today())}`, landscape: true,
       sheets: [{
         name: 'Projekte', columns: [{ label: 'Projekt', width: 30 }, { label: 'Kunde', width: 24 }, money('Auftragssumme'), money('Kosten bisher'), money('Geplante Kosten'), { label: 'Fertig' }, money('Berechnet'), money('Noch nicht berechnet'), money('Erwartetes Ergebnis')],
         rows: list.map((p) => [`${p.nr} ${p.name}`, p.partner, p.orderValue, p.costTotal, p.estimate, percent(p.completion), p.billedNet, p.unbilled, p.result]),
@@ -43,7 +43,7 @@ const reports = {
         rows: [...rows.map((r) => [r.partner, r.doc1, r.project, r.date, r.dueDate, r.kind === 'warranty' ? 'Gewährleistung' : 'Vertragserfüllung', r.amount]), ...(rows.length ? [['Summe', '', '', '', '', '', sum(rows.map((r) => r.amount))]] : [])], bold: rows.length ? [rows.length] : [],
       }
     }
-    return { file: 'Einbehalte', title: 'Offene Sicherheitseinbehalte', subtitle: `Stand ${formatDate(new Date().toISOString().slice(0, 10))}`, sheets: [sheet('Von Kunden einbehalten', 'customer'), sheet('Bei Nachunternehmern einbehalten', 'supplier')] }
+    return { file: 'Einbehalte', title: 'Offene Sicherheitseinbehalte', subtitle: `Stand ${formatDate(today())}`, sheets: [sheet('Von Kunden einbehalten', 'customer'), sheet('Bei Nachunternehmern einbehalten', 'supplier')] }
   },
 }
 

@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test'
-import { addDays, addMonths } from '../../src/core/dates.ts'
+import { addDays, addMonths, today } from '../../src/core/dates.ts'
 import type { Client } from '../../src/server/module.ts'
 import { margins, notifyWarnings, usualWatch, type Warning, warnings } from '../../src/server/modules/practice/watch.ts'
 import { type Actor, person } from '../admin/actors.ts'
@@ -106,7 +106,7 @@ test('put aside with a reason, for the management only; what is new is told once
   const { items } = await w.call('practice.watch')
   const late = items.find((x: Warning) => x.level === 'bad' && x.kind === 'deadline')
   await expect(w.call('practice.muteWarning', { key: late.key, until: '2020-01-01', reason: 'Ist geklärt' })).rejects.toThrow('zwölf Monaten')
-  const until = addDays(new Date().toISOString().slice(0, 10), 10)
+  const until = addDays(today(), 10)
   await w.call('practice.muteWarning', { key: late.key, until, reason: 'Ist geklärt' })
   const after = await w.call('practice.watch')
   expect(after.items.some((x: Warning) => x.key === late.key)).toBe(false)

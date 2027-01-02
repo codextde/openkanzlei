@@ -46,7 +46,7 @@ export function ClientDocument({ id }: { id: number }) {
             </div>
           )}
           <Card title="Stand" actions={doc.readState === 'waiting' ? <Badge>wird gelesen</Badge> : <StatusBadge status={doc.status} />}>
-            <Facts items={edits ? [['Eingegangen', atTime(doc.createdAt)], ['Von', doc.by], ['Übergeben', doc.handedOver && atTime(doc.handedOver)]] : [['Art', kinds[doc.kind]], ['Betrag', amountOf(doc)], ['Nummer', doc.number], ['Belegdatum', formatDate(doc.date)], ['Fällig', formatDate(doc.dueDate)], ['Eingegangen', atTime(doc.createdAt)], ['Von', doc.by], ['Gebucht am', doc.bookedAt && formatDate(doc.bookedAt.slice(0, 10))]]} />
+            <Facts items={edits ? [['Eingegangen', atTime(doc.createdAt)], ['Von', doc.by], ['Übergeben', doc.handedOver && atTime(doc.handedOver)]] : [['Art', kinds[doc.kind]], ['Betrag', amountOf(doc)], ['Nummer', doc.number], ['Belegdatum', formatDate(doc.date)], ['Fällig', formatDate(doc.dueDate)], ['Eingegangen', atTime(doc.createdAt)], ['Von', doc.by], ['Gebucht am', doc.bookedAt && formatDate(doc.bookedAt)]]} />
           </Card>
           {doc.steps.length > 0 && <Card title="Freigabe"><div className="flex flex-col gap-3"><Steps steps={doc.steps} />{doc.status === 'approval' && <VoteBox doc={doc} />}</div></Card>}
           {mayWrite && <Card title="Fragen und Antworten"><Thread doc={doc} /></Card>}

@@ -35,7 +35,7 @@ export function VatIdSheet({ vatId, onClose }: { vatId: string | null; onClose: 
         <div className="-mx-5">
           {!data ? <Spinner /> : (
             <Table rows={data} rowKey={(c) => c.id} empty={<p className="px-5 text-muted">Noch keine Abfrage.</p>} columns={[
-              { key: 'at', label: 'Datum', width: 100, value: (c) => c.at, render: (c) => formatDate(c.at.slice(0, 10)) },
+              { key: 'at', label: 'Datum', width: 100, value: (c) => c.at, render: (c) => formatDate(c.at) },
               ...(vatId ? [] : [{ key: 'vatId', label: 'USt-IdNr.', width: 140 }]),
               { key: 'result', label: 'Ergebnis', width: 96, render: (c) => <Badge tone={c.result === 'valid' ? 'good' : 'bad'}>{c.result === 'valid' ? 'gültig' : 'ungültig'}</Badge> },
               { key: 'message', label: 'Antwort', sortable: false, render: (c) => <Answer check={c} /> },

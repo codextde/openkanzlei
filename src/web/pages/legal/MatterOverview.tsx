@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { PenLine, Plus, Trash2 } from 'lucide-react'
-import { diffDays, formatDate, today } from '~/core/dates.ts'
+import { diffDays, formatDate, localDay, today } from '~/core/dates.ts'
 import { covers, matterAreas, type NoteKind, noteKinds, partyRoles, sides } from '~/core/legal/labels.ts'
 import { formatEuro } from '~/core/money.ts'
 import { api } from '../../api.ts'
@@ -73,9 +73,9 @@ function Notes({ matter, mayWrite }: TabProps) {
       <ol className="grid gap-3.5">
         {matter.notes.map((n) => (
           <li key={n.id} className="grid sm:grid-cols-[130px_minmax(0,1fr)_28px] gap-x-3">
-            <span className="text-sm text-muted">{n.at.endsWith('T12:00:00.000Z') ? formatDate(n.at.slice(0, 10)) : when(n.at)}</span>
+            <span className="text-sm text-muted">{n.at.endsWith('T12:00:00.000Z') ? formatDate(n.at) : when(n.at)}</span>
             <span className="min-w-0"><span className="font-medium">{noteKinds[n.kind]}</span><span className="text-muted">{n.userName && `, ${n.userName}`}</span><span className="block whitespace-pre-line break-words">{n.text}</span></span>
-            {mayWrite && n.userId === me.id && diffDays(n.at.slice(0, 10), today()) <= 1 && <Button size="sm" look="quiet" icon={Trash2} aria-label="Vermerk löschen" onClick={() => remove.mutate({ id: n.id })} />}
+            {mayWrite && n.userId === me.id && diffDays(localDay(n.at), today()) <= 1 && <Button size="sm" look="quiet" icon={Trash2} aria-label="Vermerk löschen" onClick={() => remove.mutate({ id: n.id })} />}
           </li>
         ))}
       </ol>

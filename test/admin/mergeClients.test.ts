@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, describe, expect, setDefaultTimeout, test } from 'bun:test'
 import { existsSync, rmSync } from 'node:fs'
+import { today, year as yearOf } from '../../src/core/dates.ts'
 import { getClient } from '../../src/server/access.ts'
 import type { Client } from '../../src/server/module.ts'
 import { addFiscalYear } from '../../src/server/modules/clients/index.ts'
@@ -242,7 +243,7 @@ describe('goods with the tax in the margin (§ 25a UStG)', () => {
   })
   test('both with the total margin: one sum afterwards, filed months stay, nothing taxed twice', async () => {
     // What a filed month gets wrong is posted today.
-    for (const c of [keep, twin]) for (let y = 2027; y <= new Date().getFullYear(); y++) addFiscalYear(w.db, c.id, `${y}-01-01`)
+    for (const c of [keep, twin]) for (let y = 2027; y <= yearOf(today()); y++) addFiscalYear(w.db, c.id, `${y}-01-01`)
     await at(keep).total()
     await at(twin).total()
     await at(keep).sell(await at(keep).buy(), '2026-02-05', 169_000)

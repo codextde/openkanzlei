@@ -73,7 +73,7 @@ function Running({ count, scanned, onScanned }: { count: Count; scanned: string 
   return (
     <>
       {scanned && !find(scanned) && <Callout tone="warn" title={`Die Nummer ${numberOf(scanned)} gehört nicht zu dieser Inventur.`}>Vielleicht ist die Anlage schon abgegangen oder erst nach dem Stichtag gekommen.</Callout>}
-      <Card title={`${count.name}, Stichtag ${formatDate(count.date)}`} actions={count.status === 'closed' && <Badge tone="good">abgeschlossen am {formatDate(count.closedAt?.slice(0, 10))}</Badge>}>
+      <Card title={`${count.name}, Stichtag ${formatDate(count.date)}`} actions={count.status === 'closed' && <Badge tone="good">abgeschlossen am {formatDate(count.closedAt)}</Badge>}>
         <div className="grid grid-cols-1 gap-4">
           <div>
             <div className="flex justify-between mb-1.5"><span className="font-medium">{done} von {count.items.length} geprüft</span>{missing.length > 0 && <span className="text-bad">{missing.length} nicht gefunden</span>}</div>
@@ -106,7 +106,7 @@ function Running({ count, scanned, onScanned }: { count: Count; scanned: string 
                     <span className="block font-medium truncate">{i.name}</span>
                     <span className="block text-sm text-muted">{i.result === 'found' ? <>{i.location ?? 'ohne Standort'}{i.expected !== i.location && <span className="text-warn"> statt {i.expected ?? 'ohne Standort'}</span>}{i.condition && `, ${i.condition}`}</> : i.expected ?? 'ohne Standort'}{i.note && ` · ${i.note}`}</span>
                   </span>
-                  {i.at && <span className="hidden sm:block text-sm text-faint">{formatDate(i.at.slice(0, 10))} {i.by}</span>}
+                  {i.at && <span className="hidden sm:block text-sm text-faint">{formatDate(i.at)} {i.by}</span>}
                 </button>
               </li>
             ))}

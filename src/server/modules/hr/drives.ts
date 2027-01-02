@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import type { TableCell } from 'pdfmake/interfaces'
-import { formatDate, type IsoDate, localDay, today } from '../../../core/dates.ts'
+import { formatDate, type IsoDate, today } from '../../../core/dates.ts'
 import { startsFormula } from '../../../core/csv.ts'
 import { type DriveKind, driveKinds, enteredLate, logbookGaps, logbookSum } from '../../../core/hr/logbook.ts'
 import { readPapers, type VehiclePapers } from '../../../core/hr/logbookDls.ts'
@@ -155,7 +155,7 @@ export function logbookPdf(db: Db, client: Client, vehicleId: number, from: IsoD
       text(formatDate(d.day)), text(String(d.startKm), { alignment: 'right' }), text(String(d.endKm), { alignment: 'right' }), text(String(d.endKm - d.startKm), { alignment: 'right' }), text(driveKinds[d.kind]),
       { stack: [text([d.origin, d.destination].filter(Boolean).join(' – ')), ...(d.detour ? [text(`Umweg: ${d.detour}`)] : [])] },
       { stack: [text([d.purpose, d.partner].filter(Boolean).join(', ')), ...(d.reason ? [{ text: `Berichtigt: ${d.reason}`, italics: true }] : [])] },
-      { text: `${formatDate(localDay(d.createdAt))} ${d.createdName}`, color: '#62646b' },
+      { text: `${formatDate(d.createdAt)} ${d.createdName}`, color: '#62646b' },
     ]
   }
   const head = ['Tag', 'km Beginn', 'km Ende', 'Strecke', 'Art', 'Von – Ziel', 'Zweck, Geschäftspartner', 'Eingetragen'].map((text, i): TableCell => ({ text, style: 'th', alignment: i > 0 && i < 4 ? 'right' : 'left' }))

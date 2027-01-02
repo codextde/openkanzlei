@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { type IsoDate, today } from '../../../core/dates.ts'
+import { type IsoDate, localDay, today } from '../../../core/dates.ts'
 import { fullName } from '../../../core/payroll/record.ts'
 import type { AnswerData, AnswerFile, SvAnswer } from '../../../core/payroll/svAnswers.ts'
 import { writeAudit } from '../../access.ts'
@@ -173,7 +173,7 @@ export function answerViews(db: Db, client: Client): AnswerView[] {
   return rows.map((row) => {
     const context = contextOf(db, client, row, staff, sent, null)
     const { employee, sent: about } = context
-    if (!isRead(row)) return { id: row.id, state: row.state, employeeId: row.employeeId, who: employee ? fullName(employee) : (about?.who ?? client.name), personal: false, title: 'Rückmeldung nicht lesbar', day: row.createdAt.slice(0, 10), facts: [], hint: 'Der Inhalt ist beschädigt. Bitte die Datei der Annahmestelle noch einmal einlesen.', options: [] }
+    if (!isRead(row)) return { id: row.id, state: row.state, employeeId: row.employeeId, who: employee ? fullName(employee) : (about?.who ?? client.name), personal: false, title: 'Rückmeldung nicht lesbar', day: localDay(row.createdAt), facts: [], hint: 'Der Inhalt ist beschädigt. Bitte die Datei der Annahmestelle noch einmal einlesen.', options: [] }
     const view = viewOf({ ...context, row })
     const { firstName, lastName } = row.data.person
     return {

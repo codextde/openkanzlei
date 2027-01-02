@@ -82,7 +82,7 @@ export const svFilesApi = {
       companyNumber, payer: payerNumber !== '', settings: svFileSettings(c.client), contact: eubpSettings(c.db, c.client).contact, sender: eubpSettings(c.db, c.client).sender, offices: accidentOffices, sources: [...svSources, ...xmlSources], firmLast: companyNumber ? lastOf(lastFirm(c.db, c.client, companyNumber)) : null, firmDue: created >= firmSince, forms: firmForms.map((f) => ({ value: f.key, label: f.name })),
       groups: groups.map(({ text, findings, held: _, items: list, ...g }) => {
         const last = list.map((i) => written.get(i.id)).filter((f) => f !== undefined).sort((a, b) => b.id - a.id)[0]
-        return { ...g, reached: reached(g.receiver), size: text.length, items: list, findings: findings.slice(0, 100).map(label), written: last && list.every((i) => written.has(i.id)) ? { number: last.number, on: formatDate(last.createdAt.slice(0, 10)) } : null }
+        return { ...g, reached: reached(g.receiver), size: text.length, items: list, findings: findings.slice(0, 100).map(label), written: last && list.every((i) => written.has(i.id)) ? { number: last.number, on: formatDate(last.createdAt) } : null }
       }),
       waiting: [
         ...items.filter((i) => i.gaps.length).map((i) => waits(i, i.gaps)),

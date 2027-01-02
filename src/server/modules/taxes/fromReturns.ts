@@ -1,4 +1,4 @@
-import { addDays, addMonths, diffDays, today, year as yearOf } from '../../../core/dates.ts'
+import { addDays, addMonths, diffDays, localDay, today, year as yearOf } from '../../../core/dates.ts'
 import type { Cents } from '../../../core/money.ts'
 import { nextWorkday, wageTaxReturn } from '../../../core/tax/deadlines.ts'
 import { parsePeriod } from '../../../core/vat/periods.ts'
@@ -32,12 +32,12 @@ function filedReturns(db: Db, owner: Client): Taken[] {
   const place = placeOf(db, owner.id)
   const vat = (['ustva', 'sva', 'ust'] as const).flatMap((kind) =>
     differences(db.all<Filed>("SELECT id, period, payable AS amount, filedAt, NULL AS note FROM vatReturns WHERE clientId = ? AND kind = ? AND status = 'filed' ORDER BY id", [owner.id, kind])).map((r): Taken => {
-      const day = r.filedAt.slice(0, 10)
+      const day = localDay(r.filedAt)
       const due = r.amount < 0 ? day : kind === 'ust' ? nextWorkday(addMonths(day, 1), place) : kind === 'sva' ? nextWorkday(`${r.period}-02-10`, place) : vatDue(owner, r.period)
       return { tax: 'ust', year: Number(r.period.slice(0, 4)), period: kind === 'ust' ? null : kind === 'sva' ? `${r.period}-S` : r.period, due, main: r.amount, note: r.note, vatReturnId: r.id, filingId: null }
     }))
   const wages = differences(db.all<Filed>("SELECT id, period, COALESCE(amount, 0) AS amount, COALESCE(sentAt, createdAt) AS filedAt, NULL AS note FROM filings WHERE clientId = ? AND type = 'LStA' AND status IN ('accepted','manual') ORDER BY id", [owner.id]))
-    .map((r): Taken => ({ tax: 'lsta', year: Number(r.period.slice(0, 4)), period: r.period.length === 4 ? null : r.period, due: r.amount < 0 ? r.filedAt.slice(0, 10) : wageTaxReturn(parsePeriod(r.period), place).due, main: r.amount, note: r.note, vatReturnId: null, filingId: r.id }))
+    .map((r): Taken => ({ tax: 'lsta', year: Number(r.period.slice(0, 4)), period: r.period.length === 4 ? null : r.period, due: r.amount < 0 ? localDay(r.filedAt) : wageTaxReturn(parsePeriod(r.period), place).due, main: r.amount, note: r.note, vatReturnId: null, filingId: r.id }))
   return [...vat, ...wages].filter((r) => r.main !== 0)
 }
 

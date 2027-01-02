@@ -1,4 +1,4 @@
-import { addDays, addMonths, endOfMonth, type IsoDate, today } from '../../../core/dates.ts'
+import { addDays, addMonths, endOfMonth, type IsoDate, localDay, today } from '../../../core/dates.ts'
 import type { Cents } from '../../../core/money.ts'
 import { inAccidentInsurance } from '../../../core/payroll/accident.ts'
 import { dueBy } from '../../../core/payroll/due.ts'
@@ -112,7 +112,7 @@ function syncSent(db: Db, clientId: number): void {
      WHERE r.clientId = ? AND r.freedAt IS NULL AND s.test = 0 AND s.state = 'accepted' AND json_extract(r.about, '$.what') = 'accident'`, [clientId])
   for (const row of open) {
     const hit = sent.find((s) => s.key === row.key && s.year === String(row.year))
-    if (hit) db.update('payAccidentProofs', row.id, { state: 'submitted', submittedAt: hit.createdAt.slice(0, 10), ticket: hit.trackingId })
+    if (hit) db.update('payAccidentProofs', row.id, { state: 'submitted', submittedAt: localDay(hit.createdAt), ticket: hit.trackingId })
   }
 }
 function add(db: Db, clientId: number, row: Pick<StoredProof, 'kind' | 'year' | 'office' | 'firm' | 'due' | 'data'> & Partial<StoredProof>): void {

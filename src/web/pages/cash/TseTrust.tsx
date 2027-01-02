@@ -30,7 +30,7 @@ export function TseTrust({ file }: { file: TillFile & { device: NonNullable<Till
         </div>
       )}
       <p className="mt-2 text-sm text-muted">
-        {revocation ? `Zuletzt geprüft am ${formatDate(revocation.checkedAt.slice(0, 10))}${revocation.how === 'file' ? ' mit einer Datei' : ''}. ` : 'Für die Prüfung lädt Ihr Server die Sperrlisten der Herausgeber. Angaben über den Mandanten gehen nicht hinaus. '}
+        {revocation ? `Zuletzt geprüft am ${formatDate(revocation.checkedAt)}${revocation.how === 'file' ? ' mit einer Datei' : ''}. ` : 'Für die Prüfung lädt Ihr Server die Sperrlisten der Herausgeber. Angaben über den Mandanten gehen nicht hinaus. '}
         <button type="button" className="text-accent hover:underline" onClick={() => setOpen('roots')}>Bekannte Herausgeber</button>
       </p>
       {root.ask && !admin && <p className="mt-1 text-sm text-muted">Ein Wurzelzertifikat hinterlegt die Administration.</p>}

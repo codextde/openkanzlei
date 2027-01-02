@@ -1,4 +1,4 @@
-import { diffDays, type IsoDate } from '../dates.ts'
+import { diffDays, type IsoDate, localDay } from '../dates.ts'
 
 export const driveKinds = { business: 'Dienstlich', commute: 'Wohnung und Arbeit', private: 'Privat' } as const
 export type DriveKind = keyof typeof driveKinds
@@ -45,4 +45,4 @@ export function logbookGaps(startKm: number, drives: Drive[]): LogbookGap[] {
   return out
 }
 /** Tax offices accept entries made soon after the drive; a week is the usual limit. */
-export const enteredLate = (d: Pick<Drive, 'date' | 'createdAt'>): boolean => diffDays(d.date, d.createdAt.slice(0, 10)) > 7
+export const enteredLate = (d: Pick<Drive, 'date' | 'createdAt'>): boolean => diffDays(d.date, localDay(d.createdAt)) > 7

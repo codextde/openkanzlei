@@ -39,7 +39,7 @@ function Blocked({ state }: { state: State }) {
   )
 }
 
-const day = (p: Proposal) => (p.at ? `${formatDate(p.at.slice(0, 10))}, ${p.at.slice(11)} Uhr` : p.due ? formatDate(p.due) : 'Beginn eintragen')
+const day = (p: Proposal) => (p.at ? `${formatDate(p.at)}, ${p.at.slice(11)} Uhr` : p.due ? formatDate(p.due) : 'Beginn eintragen')
 
 function Deadlines({ matter, mayWrite, state }: TabProps & { state: State }) {
   const find = api.assistant.matterDeadlines.useMutation()

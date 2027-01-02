@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { FileText, Plus, ShieldAlert, Trash2 } from 'lucide-react'
-import { formatDate, today } from '~/core/dates.ts'
+import { formatDate, localDay, today } from '~/core/dates.ts'
 import { type RiskArea, riskAreas, type RiskFactor, riskFacts, riskLevel, type RiskLevel } from '~/core/practice/gwg.ts'
 import { risks } from '~/server/modules/practice/kinds.ts'
 import { api, fileUrl, type Out } from '../../api.ts'
@@ -53,13 +53,13 @@ export function Gwg() {
         {!current && !draft ? <p className="text-muted">Jede Kanzlei bewertet ihre eigenen Risiken, schreibt sie auf und prüft sie regelmäßig (§ 5 GwG). Die Analyse beginnt mit zehn Risiken aus dem Gesetz, die Sie bewerten und ergänzen.</p> : (
           <>
             {draft && <div className="mb-3"><Callout title={`Fassung ${draft.version} ist in Arbeit`}>Sie gilt, sobald {data.mayApprove ? 'Sie sie freigeben' : 'das verantwortliche Mitglied der Leitung sie freigibt'}.</Callout></div>}
-            {current && <><p>{current.summary}</p><p className="text-sm text-muted mt-1.5">Freigegeben am {formatDate(current.approvedAt?.slice(0, 10))}{current.by && ` von ${current.by}`}.</p></>}
+            {current && <><p>{current.summary}</p><p className="text-sm text-muted mt-1.5">Freigegeben am {formatDate(current.approvedAt)}{current.by && ` von ${current.by}`}.</p></>}
             <ul className="mt-3">
               {(current ?? draft)!.factors.filter((f) => riskLevel(f) !== 'low').map((f) => (
                 <li key={f.key} className="flex gap-3 py-2 border-t border-line"><span className="w-20 shrink-0"><RiskBadge risk={riskLevel(f)} /></span><span className="min-w-0">{f.title}{f.measures && <span className="block text-sm text-muted">{f.measures}</span>}</span></li>
               ))}
             </ul>
-            {data.older.length > 0 && <p className="text-sm text-muted mt-3">Frühere Fassungen: {data.older.map((o, n) => <span key={o.id}>{n > 0 && ', '}<a className="text-accent" href={fileUrl(`/practice/gwg/${o.id}`)} target="_blank" rel="noreferrer">{o.version} vom {formatDate(o.approvedAt?.slice(0, 10))}</a></span>)}</p>}
+            {data.older.length > 0 && <p className="text-sm text-muted mt-3">Frühere Fassungen: {data.older.map((o, n) => <span key={o.id}>{n > 0 && ', '}<a className="text-accent" href={fileUrl(`/practice/gwg/${o.id}`)} target="_blank" rel="noreferrer">{o.version} vom {formatDate(o.approvedAt)}</a></span>)}</p>}
           </>
         )}
       </Card>
@@ -99,7 +99,7 @@ function Cases() {
     <Card flush title="Verdachtsfälle">
       <Table rows={data} rowKey={(r) => r.id} onRow={(r) => setOpen(r.id)} empty={<Empty icon={ShieldAlert} title="Kein Hinweis eingegangen">Hinweise aus der Kanzlei landen verschlüsselt hier. Dieses Register sehen nur Sie und Ihre Vertretung.</Empty>} columns={[
         { key: 'number', label: 'Nr.', width: 80, wide: true, className: 'whitespace-nowrap' }, { key: 'facts', label: 'Sachverhalt', sortable: false, render: (r) => <span className="block truncate max-w-[min(60ch,38vw)]">{r.facts}</span> }, { key: 'clientName', label: 'Mandant', wide: true, render: (r) => <span className="block truncate max-w-[26ch]">{r.clientName ?? '–'}</span> },
-        { key: 'createdAt', label: 'Eingang', type: 'date', wide: true, width: 110, value: (r) => r.createdAt.slice(0, 10) }, { key: 'status', label: 'Stand', width: 130, render: (r) => <Badge tone={r.status === 'open' ? 'warn' : r.status === 'reported' ? 'accent' : 'plain'}>{r.status === 'open' ? 'Zu entscheiden' : r.status === 'reported' ? 'Gemeldet' : 'Nicht gemeldet'}</Badge> },
+        { key: 'createdAt', label: 'Eingang', type: 'date', wide: true, width: 110, value: (r) => localDay(r.createdAt) }, { key: 'status', label: 'Stand', width: 130, render: (r) => <Badge tone={r.status === 'open' ? 'warn' : r.status === 'reported' ? 'accent' : 'plain'}>{r.status === 'open' ? 'Zu entscheiden' : r.status === 'reported' ? 'Gemeldet' : 'Nicht gemeldet'}</Badge> },
       ]} />
       {row && <SuspicionSheet row={row} onClose={() => setOpen(null)} />}
     </Card>

@@ -109,7 +109,7 @@ export function calculationPdf(db: Db, owner: Client, row: ReturnRow): Promise<U
   const lastRow = findReturn(db, owner.id, row.year - 1, row.kind)
   const last = lastRow && figuresOf(db, owner, lastRow).outcome
   return reportPdf(db, owner, {
-    title: `Berechnung ${nameOf(row)}`, subtitle: row.filedAt ? `Wie abgegeben am ${formatDate(row.filedAt.slice(0, 10))}` : 'Vorläufig, noch nicht abgegeben',
+    title: `Berechnung ${nameOf(row)}`, subtitle: row.filedAt ? `Wie abgegeben am ${formatDate(row.filedAt)}` : 'Vorläufig, noch nicht abgegeben',
     content: outcome ? [figuresBlock(outcome), steps(outcome.steps, last?.steps ?? null, row.year), ...partners(outcome), ...interest(outcome), ...(outcome.warnings.length ? [{ text: 'Hinweise', style: 'h2' }, { ul: outcome.warnings }] : [])] : [{ text: 'Zu dieser Erklärung gibt es keine Berechnung.' }],
   })
 }

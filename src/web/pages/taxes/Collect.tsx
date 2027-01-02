@@ -65,7 +65,7 @@ function Year({ current, allowed }: { current: Collected; allowed: boolean }) {
           {asked > 0 && !locked && <p className="text-warn">{asked === 1 ? 'Auf einen Punkt wartet Ihre Kanzlei, unten gelb markiert.' : `Auf ${asked} Punkte wartet Ihre Kanzlei, unten gelb markiert.`}</p>}
           {current.closed ? <p className="text-muted">Die Erklärung {current.year} ist abgegeben.</p>
             : !allowed ? <p className="text-muted">Das Sammeln ist gerade abgeschaltet. Fragen Sie bitte Ihre Kanzlei.</p>
-              : current.finishedAt ? <p className="text-good flex items-center gap-1.5"><Check size={16} />Am {formatDate(current.finishedAt.slice(0, 10))} als vollständig gemeldet. Nachreichen geht weiterhin.</p>
+              : current.finishedAt ? <p className="text-good flex items-center gap-1.5"><Check size={16} />Am {formatDate(current.finishedAt)} als vollständig gemeldet. Nachreichen geht weiterhin.</p>
                 : <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-muted">{current.over ? 'Sind alle Belege da, sagen Sie bitte Bescheid.' : `Das Jahr ${current.year} läuft noch. Sammeln Sie einfach weiter.`}</p>{current.over && <Button look="primary" busy={finish.isPending} onClick={() => void done()}>Alles da</Button>}</div>}
         </div>
       </Card>

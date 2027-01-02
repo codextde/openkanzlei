@@ -1,4 +1,4 @@
-import { today } from '../../../core/dates.ts'
+import { localDay, today } from '../../../core/dates.ts'
 import { taxOffice } from '../../../core/elster/taxnumber.ts'
 import { formatEuro, sum } from '../../../core/money.ts'
 import { periodLabel, periodRange, periodsOf } from '../../../core/vat/periods.ts'
@@ -55,7 +55,7 @@ export function returnFiled(db: Db, filing: Filing, userId: number | null = null
   const row = returnForFiling(db, filing.id)
   if (!row || row.status === 'filed') return
   const client = getClient(db, row.clientId)
-  const at = (filing.sentAt ?? new Date().toISOString()).slice(0, 10)
+  const at = localDay(filing.sentAt) ?? today()
   const note: (string | null)[] = []
   let entryId: number | null = null
   // A municipality pays by order: a second person approves it and the cash office acts on it.

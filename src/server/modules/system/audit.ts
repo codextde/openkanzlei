@@ -1,4 +1,6 @@
 import { z } from 'zod'
+import { addDays } from '../../../core/dates.ts'
+import { berlinToUtc } from '../../../core/practice/ics.ts'
 import type { Db } from '../../db.ts'
 import { fileResponse, type RouteCtx, siteAdmin, zDate } from '../../module.ts'
 import { csv } from './csv.ts'
@@ -36,11 +38,11 @@ function search(db: Db, site: number | null, f: Filter, before: number | undefin
   return db.all<AuditRow>(
     `SELECT a.id, a.at, u.name AS user, c.name AS client, c.number AS clientNumber, a.action, a.entity, a.entityId, a.data FROM ${log}
      WHERE ${here} AND ($clientId IS NULL OR a.clientId = $clientId) AND ($userId IS NULL OR a.userId = $userId) AND ($entity IS NULL OR a.entity = $entity) AND ($entityId IS NULL OR a.entityId = $entityId)
-       AND ($action IS NULL OR a.action = $action) AND ($from IS NULL OR a.at >= $from) AND ($to IS NULL OR a.at < date($to, '+1 day'))
+       AND ($action IS NULL OR a.action = $action) AND ($from IS NULL OR a.at >= $from) AND ($to IS NULL OR a.at < $to)
        AND ($text IS NULL OR a.data LIKE $text ESCAPE '\\' OR c.name LIKE $text ESCAPE '\\' OR u.name LIKE $text ESCAPE '\\') AND ($before IS NULL OR a.id < $before)
      ORDER BY a.id DESC LIMIT $limit`,
     {
-      site, clientId: f.clientId, userId: f.userId, entity: f.entity, entityId: f.entityId, action: f.action, from: f.from, to: f.to,
+      site, clientId: f.clientId, userId: f.userId, entity: f.entity, entityId: f.entityId, action: f.action, from: f.from && berlinToUtc(`${f.from}T00:00`), to: f.to && berlinToUtc(`${addDays(f.to, 1)}T00:00`),
       text: f.text ? `%${f.text.replace(/[\\%_]/g, '\\$&')}%` : null, before, limit,
     },
   )

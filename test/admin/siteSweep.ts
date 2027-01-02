@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { today, year as yearOf } from '../../src/core/dates.ts'
 import { getClient, loadUser, makeCtx } from '../../src/server/access.ts'
 import type { Db } from '../../src/server/db.ts'
 import type { Module, Proc, RouteCtx, User } from '../../src/server/module.ts'
@@ -15,7 +16,7 @@ function sample(s: Schema, name: string, n: number): unknown {
     case 'object': return Object.fromEntries((s.required ?? []).map((k) => [k, sample(s.properties?.[k] ?? {}, k, n)]))
     case 'array': return s.minItems ? Array.from({ length: s.minItems }, () => sample(s.items ?? {}, name, n)) : []
     case 'boolean': return true
-    case 'integer': case 'number': return /year/i.test(name) ? new Date().getFullYear() - 1 : /month/i.test(name) ? 3 : n
+    case 'integer': case 'number': return /year/i.test(name) ? yearOf(today()) - 1 : /month/i.test(name) ? 3 : n
     case 'string': return s.pattern?.startsWith('^\\d{4}-\\d\\d-\\d\\d') ? (/to|end|until/i.test(name) ? '2027-12-31' : '2025-01-01') : s.pattern?.startsWith('^\\d{4}-(0[1-9]') ? '2026-03' : s.format === 'email' ? 'x@test.example' : 'xxx'
     default: return null
   }
@@ -27,7 +28,7 @@ export interface Leak {
   found: string[]
 }
 
-const year = new Date().getFullYear()
+const year = yearOf(today())
 /** Questions the smallest input does not ask well: a span of time that is allowed, a search that finds something. */
 const better: Record<string, object[]> = {
   'practice.places': [{ from: `${year}-12-01`, to: `${year}-12-31` }, { from: `${year}-06-01`, to: `${year}-06-30` }],
@@ -87,7 +88,7 @@ export async function sweep(db: Db, userIds: number[], secrets: string[], ids: n
           if (!pattern.startsWith('GET') || pattern.includes('lientId')) continue
           for (let n = 1; n <= (pattern.includes(':') ? ids : 1); n++) {
             const params = new Proxy({}, { get: () => String(n) })
-            const url = new URL(`http://localhost/?${new URLSearchParams({ ids: String(n), year: String(new Date().getFullYear() - 1), day: '2026-03-02', from: '2025-01-01', to: '2027-12-31' })}`)
+            const url = new URL(`http://localhost/?${new URLSearchParams({ ids: String(n), year: String(yearOf(today()) - 1), day: '2026-03-02', from: '2025-01-01', to: '2027-12-31' })}`)
             const c = { ...ctx, params, url, req: new Request(url), requireClient: (id: number, p: never) => { if (!ctx.can(p, id)) throw new Error('403'); return { id } } } as unknown as RouteCtx
             try {
               const response = await run(c)

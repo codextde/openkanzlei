@@ -1,3 +1,5 @@
+import { type IsoDate, localDay } from '../../dates.ts'
+
 /** Reads ASN.1 as it stands in log messages and certificates (DER; ITU-T X.690). Positions refer to the bytes given. */
 export interface Node {
   tag: number
@@ -84,3 +86,5 @@ export function time(b: Uint8Array, n: Node): string {
   const offset = zone.length === 5 ? Number(`${zone[0]}1`) * (Number(zone.slice(1, 3)) * 60 + Number(zone.slice(3))) : 0
   return new Date(Date.UTC(Number(y), Number(m) - 1, Number(d), Number(h), Number(i) - offset, Number(s))).toISOString().slice(0, 19)
 }
+/** The day in Germany of such a time. */
+export const signedDay = (at: string | null | undefined): IsoDate | null => (at ? localDay(`${at}Z`) : null)

@@ -2,7 +2,7 @@ import { formatDate, makeDate, today, year } from '../../../core/dates.ts'
 import { visibleClients } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import type { Ctx } from '../../module.ts'
-import { jsonAt } from '../../rows.ts'
+import { berlinDay, jsonAt } from '../../rows.ts'
 import type { DocumentKind } from '../files/service.ts'
 import { sightAllSql } from './access.ts'
 
@@ -34,7 +34,7 @@ export function deletable(c: Ctx): string | null {
 }
 export function papers(db: Db, where: string, day = today()): Paper[] {
   return db.all<Paper>(
-    `SELECT d.id, d.clientId, COALESCE(d.title, d.name) AS name, d.kind, COALESCE(d.date, substr(d.createdAt, 1, 10)) AS date, d.keepUntil, d.sha, d.limited, d.hold, d.status, d.lockedBy, d.readState,
+    `SELECT d.id, d.clientId, COALESCE(d.title, d.name) AS name, d.kind, COALESCE(d.date, ${berlinDay('d.createdAt')}) AS date, d.keepUntil, d.sha, d.limited, d.hold, d.status, d.lockedBy, d.readState,
        d.size + COALESCE((SELECT SUM(v.size) FROM documentVersions v WHERE v.documentId = d.id), 0) AS size, ${jsonAt('m.settings', '$.privacy.hold', "'nicht lesbar'")} AS clientHold,
        EXISTS (SELECT 1 FROM documentRuns r WHERE r.documentId = d.id AND r.status = 'open') AS running, EXISTS (SELECT 1 FROM employeeDocuments p WHERE p.documentId = d.id) AS personnel,
        EXISTS (SELECT 1 FROM assets a WHERE a.clientId = d.clientId AND a.documentId = d.id AND a.state <> 'disposed') AS asset

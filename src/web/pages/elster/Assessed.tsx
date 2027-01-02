@@ -63,7 +63,7 @@ function Result({ f, a, mayWrite, onEdit }: { f: Filing; a: Assessment; mayWrite
   return (
     <div className="border border-line rounded-lg p-4 grid gap-3">
       <Callout tone={a.difference > 0 ? 'warn' : 'good'} title={a.difference === 0 ? 'Wie angemeldet' : `${formatEuro(Math.abs(a.difference))} ${a.difference > 0 ? 'mehr' : 'weniger'} festgesetzt als angemeldet`}>
-        {a.objection?.sentAt ? `Der Einspruch ging am ${formatDate(a.objection.sentAt.slice(0, 10))} hinaus.` : !open ? 'Geprüft und in Ordnung.' : late ? `Die Einspruchsfrist ist am ${formatDate(a.objectionEnd)} abgelaufen.` : `Einspruch ist bis ${formatDate(a.objectionEnd)} möglich.`}
+        {a.objection?.sentAt ? `Der Einspruch ging am ${formatDate(a.objection.sentAt)} hinaus.` : !open ? 'Geprüft und in Ordnung.' : late ? `Die Einspruchsfrist ist am ${formatDate(a.objectionEnd)} abgelaufen.` : `Einspruch ist bis ${formatDate(a.objectionEnd)} möglich.`}
       </Callout>
       <Facts columns={2} items={[
         ['Bescheid vom', formatDate(a.date)], ['Bekannt gegeben', formatDate(a.delivered)],

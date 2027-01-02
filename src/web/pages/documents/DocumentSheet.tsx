@@ -63,7 +63,7 @@ export function DocumentSheet({ id, onClose }: { id: number; onClose: () => void
             {live && tab !== 'history' && <RunDecision doc={doc} />}
             {tab === 'history' ? <History id={doc.id} /> : tab === 'run' ? <RunPanel doc={doc} mayWrite={mayWrite} onStart={() => setOpen('run')} /> : (
               <>
-                {doc.deletedAt && <Callout tone="warn" title={`Gelöscht am ${formatDate(doc.deletedAt.slice(0, 10))}`}>{doc.deleteReason}</Callout>}
+                {doc.deletedAt && <Callout tone="warn" title={`Gelöscht am ${formatDate(doc.deletedAt)}`}>{doc.deleteReason}</Callout>}
                 {doc.lock && (
                   <Callout tone={doc.lock.mine ? 'accent' : 'warn'} title={doc.lock.mine ? 'Von Ihnen ausgecheckt' : `Ausgecheckt von ${doc.lock.name}`}>
                     {[`Seit ${atTime(doc.lock.at)}`, doc.lock.note].filter(Boolean).join(': ')}

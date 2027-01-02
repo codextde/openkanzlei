@@ -43,7 +43,7 @@ export function Papers({ data }: { data: ReturnData }) {
         columns={[
           { key: 'title', label: 'Unterlage', render: (p) => <>{p.title}{staff && <ReceiptNote paper={p} />}</> },
           { key: 'files', label: 'Dokumente', wide: true, sortable: false, render: (p) => <div className="flex flex-wrap gap-x-3">{p.documents.map((d) => <a key={d.id} className="text-accent" href={documentUrl(client.id, d.id)} target="_blank" rel="noreferrer">{d.name}</a>)}</div> },
-          { key: 'state', label: 'Stand', width: 230, render: (p) => <span className="whitespace-nowrap"><Badge tone={states[p.state][1]}>{states[p.state][0]}</Badge>{staff && mayWrite && canTake(p) && <Button size="sm" className="ml-2" onClick={() => setTaking(p.key)}>Übernehmen</Button>}{p.state === 'asked' && p.askedAt && <span className="ml-2 text-sm text-faint">{formatDate(p.askedAt.slice(0, 10))}</span>}</span> },
+          { key: 'state', label: 'Stand', width: 230, render: (p) => <span className="whitespace-nowrap"><Badge tone={states[p.state][1]}>{states[p.state][0]}</Badge>{staff && mayWrite && canTake(p) && <Button size="sm" className="ml-2" onClick={() => setTaking(p.key)}>Übernehmen</Button>}{p.state === 'asked' && p.askedAt && <span className="ml-2 text-sm text-faint">{formatDate(p.askedAt)}</span>}</span> },
           ...(mayWrite ? [{
             key: 'menu', label: '', width: 84, sortable: false,
             render: (p: Paper) => (
@@ -65,7 +65,7 @@ export function Papers({ data }: { data: ReturnData }) {
           <Button type="submit" disabled={!own.trim()} busy={add.isPending}>Hinzufügen</Button>
         </Form>
       )}
-      {staff && data.collectedAt && <p className="px-4 pb-3 text-muted">Der Mandant hat am {formatDate(data.collectedAt.slice(0, 10))} gemeldet, dass alle Belege da sind.</p>}
+      {staff && data.collectedAt && <p className="px-4 pb-3 text-muted">Der Mandant hat am {formatDate(data.collectedAt)} gemeldet, dass alle Belege da sind.</p>}
       {taken && <TakeReceipts data={data} paper={taken} onClose={() => setTaking(null)} />}
       {reading && <Certificates data={data} documentIds={reading} onClose={() => setReading(null)} />}
       {asking && <AskDialog data={data} papers={chosen.length ? chosen : missing} onClose={() => (setAsking(false), setSelected(new Set()))} />}

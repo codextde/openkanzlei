@@ -40,7 +40,7 @@ export function confirmationOf(db: Db, client: Client, id: number): Confirmation
   return {
     sva, name: `${e.lastName}, ${e.firstName}`, birthDate: formatDate(e.birthDate), firm: client.name, street: client.street ?? '', city: [client.zip, client.city].filter(Boolean).join(' '),
     states: (row.kind === 'a1Border' || row.kind === 'a1Crew' ? ['DE'] : states(answers)).map((c) => names.map((n) => n.of(c)).join(' / ')).join(', '),
-    period: `${formatDate(row.start)} bis / to ${formatDate(row.end)}`, on: formatDate(on.slice(0, 10)), office: atDvka(row.kind) ? a1Offices[dvkaReceiver]! : sva ? svaOffice(e, String(answers.country)).name : a1Office(e).name,
+    period: `${formatDate(row.start)} bis / to ${formatDate(row.end)}`, on: formatDate(on), office: atDvka(row.kind) ? a1Offices[dvkaReceiver]! : sva ? svaOffice(e, String(answers.country)).name : a1Office(e).name,
   }
 }
 

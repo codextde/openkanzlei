@@ -18,7 +18,7 @@ export const loadedBooks = (c: Ctx): string[] => askedBooks(c).map((b) => quoteB
 const lawLink = (label: string, slug: string, path: string | null, day: IsoDate | null) => `[${label}](gesetz:${slug}${path ? `/${path}` : ''}${day ? `@${day}` : ''})`
 const rulingLink = (r: Pick<RulingRow, 'id' | 'court' | 'fileNumber'>) => `[${r.court}, ${r.fileNumber}](urteil:${r.id})`
 const commentLink = (n: Pick<CommentView, 'id' | 'place'>) => `[Kanzleikommentar zu ${n.place.replace(/^zu\s+/i, '')}](kommentar:${n.id})`
-const signed = (n: CommentView) => `${n.author ?? 'aus der Kanzlei'}, ${formatDate(n.at.slice(0, 10))}`
+const signed = (n: CommentView) => `${n.author ?? 'aus der Kanzlei'}, ${formatDate(n.at)}`
 const most = 30_000
 
 function wantedIn(db: Db, quotation: string, day: IsoDate | null): Extract<Jump, { type: 'law' }> {
@@ -48,7 +48,7 @@ export function readNorm(c: Ctx, quotation: string, stichtag?: string): string {
   const text = norm ? norm.text : normsOf(db, version.id).map((n) => `${n.key}: ${n.text}`).join('\n')
   const by = law.replacedById ? lawsOf(db).find((l) => l.id === law.replacedById) : null
   const state = [
-    `Fassung ${spanOf(version)}`, version.state, `Kopie vom ${formatDate(version.loadedAt.slice(0, 10))}`, day && !sure && `ACHTUNG: Für den ${formatDate(day)} hat die Kanzlei keine Fassung, dies ist die nächste vorhandene; sage das in der Antwort`,
+    `Fassung ${spanOf(version)}`, version.state, `Kopie vom ${formatDate(version.loadedAt)}`, day && !sure && `ACHTUNG: Für den ${formatDate(day)} hat die Kanzlei keine Fassung, dies ist die nächste vorhandene; sage das in der Antwort`,
     by && `ersetzt durch ${by.abbr}`, ...(version.validTo ? [] : pendingOf(law).map((p) => `noch nicht im Text: ${p}`)),
   ].filter(Boolean).join('. ')
   const title = norm?.title || law.title

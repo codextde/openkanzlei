@@ -109,7 +109,7 @@ export async function createRequest(db: Db, a: Applicant, owner: Owner, userId: 
   if (!plainName(a.firm) || !plainName(a.person)) throw new AppError('Name und Ansprechpartner dürfen nicht leer sein.')
   const refuse = () => {
     const open = openRequest(db, owner)
-    if (open) throw new AppError(`Der Antrag vom ${formatDate(open.createdAt.slice(0, 10))} läuft noch. Bitte erst sein Zertifikat einlesen oder ihn verwerfen.`)
+    if (open) throw new AppError(`Der Antrag vom ${formatDate(open.createdAt)} läuft noch. Bitte erst sein Zertifikat einlesen oder ihn verwerfen.`)
   }
   refuse()
   const { privateKey } = await promisify(generateKeyPair)('rsa', { modulusLength: process.env.NODE_ENV === 'test' ? 2048 : 4096 })

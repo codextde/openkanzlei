@@ -207,7 +207,7 @@ export const ebicsApi = {
     const row = ready(getAccess(c.db, c.clientId, i.ebicsId))
     const run = getRun(c.db, c.clientId, i.id)
     if (run.cancelledAt) throw new AppError('Diese Datei ist zurückgenommen.')
-    if (run.sentAt) throw new AppError(`Diese Datei ist schon am ${formatDate(run.sentAt.slice(0, 10))} gesendet worden.`)
+    if (run.sentAt) throw new AppError(`Diese Datei ist schon am ${formatDate(run.sentAt)} gesendet worden.`)
     const xml = new TextDecoder().decode(readDocument(c.db, getDocument(c.db, c.clientId, run.documentId!)))
     // Banks compare the name of the payee; only files with several payments may skip that.
     const service = run.scheme === 'AXZ' ? services.AXZ : run.kind === 'transfer' ? (run.count > 1 ? services.CCT : services.CTV) : run.scheme === 'B2B' ? services.CDB : services.CDD

@@ -42,7 +42,7 @@ export function MailboxDialog({ onClose }: { onClose: () => void }) {
           </Fields>
           <Switch checked={value.active} onChange={(active) => set({ active })} label="Regelmäßig abrufen" />
           <p className="text-sm text-muted">Gmail verlangt ein App-Passwort. Microsoft 365 nimmt keine Passwörter mehr an; richten Sie dort eine Weiterleitung an ein anderes Postfach ein. Gespeicherte E-Mails (.eml) lassen sich auch einfach hochladen.</p>
-          {data?.lastRun && <p className="text-sm text-muted">Zuletzt abgerufen am {formatDate(data.lastRun.slice(0, 10))}, bisher {data.imported} Belege.</p>}
+          {data?.lastRun && <p className="text-sm text-muted">Zuletzt abgerufen am {formatDate(data.lastRun)}, bisher {data.imported} Belege.</p>}
         </Form>
       )}
     </Dialog>

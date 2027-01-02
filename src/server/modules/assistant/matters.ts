@@ -59,8 +59,8 @@ function factsOfMatter(c: Ctx, m: MatterRow): string {
     m.summary && `Sachverhalt: ${m.summary}`,
     `Beteiligte: ${partiesOf(c.db, m.id).map((p) => line([`${partyRoles[p.role]} ${p.name}`, p.represented && `vertreten durch ${p.represented}`])).join('; ') || 'keine'}`,
     `Fristen: ${deadlinesOf(c.db, m.id).filter((d) => d.status !== 'void').map((d) => `${formatDate(d.due)} ${d.title} (${d.status === 'done' ? 'erledigt' : 'offen'})`).join('; ') || 'keine'}`,
-    `Termine: ${hearings.map((h) => line([`${formatDate(h.at.slice(0, 10))} ${h.at.slice(11)} Uhr ${hearingKinds[h.kind]}`, h.place, h.state === 'cancelled' && 'aufgehoben', h.result ?? h.note])).join('; ') || 'keine'}`,
-    `Vermerke:\n${notes.map((n) => `- ${formatDate(n.at.slice(0, 10))} ${noteKinds[n.kind]}: ${n.text}`).join('\n') || 'keine'}`,
+    `Termine: ${hearings.map((h) => line([`${formatDate(h.at)} ${h.at.slice(11)} Uhr ${hearingKinds[h.kind]}`, h.place, h.state === 'cancelled' && 'aufgehoben', h.result ?? h.note])).join('; ') || 'keine'}`,
+    `Vermerke:\n${notes.map((n) => `- ${formatDate(n.at)} ${noteKinds[n.kind]}: ${n.text}`).join('\n') || 'keine'}`,
   ].filter(Boolean).join('\n')
 }
 

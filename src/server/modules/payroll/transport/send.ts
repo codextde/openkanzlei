@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { zipSync } from 'fflate'
 import pkg from '../../../../../package.json' with { type: 'json' }
-import { formatDate, localTime, today } from '../../../../core/dates.ts'
+import { formatDate, localDay, localTime, today } from '../../../../core/dates.ts'
 import { checkEubp } from '../../../../core/payroll/eubpFormat.ts'
 import { latin1Bytes } from '../../../../core/payroll/recordFormat.ts'
 import type { FundRecordName } from '../../../../core/payroll/fundRecord.ts'
@@ -84,12 +84,12 @@ function mustBeCurrent(db: Db, client: Client, f: ReturnType<typeof fileOf>): vo
 /** The same record never goes out twice, and no statement before the one it builds on is settled. */
 function mustBeNew(db: Db, clientId: number, f: ReturnType<typeof fileOf>): void {
   const live = db.one<{ state: string; createdAt: string }>("SELECT state, createdAt FROM svSendings WHERE fileId = ? AND test = 0 AND state <> 'refused'", [f.id])
-  if (live) throw new AppError(live.state === 'accepted' ? `Diese Datei ist schon am ${formatDate(live.createdAt.slice(0, 10))} gesendet.` : 'Diese Datei ist unterwegs. Bitte zuerst klären, ob sie angekommen ist.')
+  if (live) throw new AppError(live.state === 'accepted' ? `Diese Datei ist schon am ${formatDate(live.createdAt)} gesendet.` : 'Diese Datei ist unterwegs. Bitte zuerst klären, ob sie angekommen ist.')
   const sent = db.all<{ record: string; createdAt: string; state: string; insurer: string | null; month: string | null }>(
     "SELECT r.record, s.createdAt, s.state, json_extract(r.about, '$.key') AS insurer, json_extract(r.about, '$.month') AS month FROM svSent r JOIN svSendings s ON s.id = r.sendingId WHERE r.clientId = ? AND s.test = 0 AND s.state <> 'refused'", [clientId])
   for (const { id, who, title, about: a } of f.list) {
     const before = sent.find((x) => x.record === id)
-    if (before) throw new AppError(`${who}, ${title}: schon am ${formatDate(before.createdAt.slice(0, 10))} gesendet.`)
+    if (before) throw new AppError(`${who}, ${title}: schon am ${formatDate(before.createdAt)} gesendet.`)
     if (a?.what === 'statement' && sent.some((x) => x.state === 'sending' && x.insurer === a.key && x.month! < a.month!)) throw new AppError(`${who}: Ein früherer Beitragsnachweis ist noch ungeklärt. Bitte zuerst klären, ob er angekommen ist.`)
   }
 }
@@ -137,7 +137,7 @@ function settle(db: Db, client: Client, id: number, r: { state: SendResult['stat
     if (!db.run("UPDATE svSendings SET state = ?, text = ?, trackingId = ? WHERE id = ? AND state = 'sending'", [r.state, r.text, r.trackingId, id]).changes) return false
     writeAudit(db, r.userId, client.id, r.state === 'sending' ? 'unclear' : r.state, 'svSending', id, { trackingId: r.trackingId, text: r.text })
     const { test, createdAt } = db.one<{ test: number; createdAt: string }>('SELECT test, createdAt FROM svSendings WHERE id = ?', [id])!
-    if (r.state === 'accepted' && !test) closeRecords(db, client, id, { ticket: r.trackingId, date: createdAt.slice(0, 10), userId: r.userId })
+    if (r.state === 'accepted' && !test) closeRecords(db, client, id, { ticket: r.trackingId, date: localDay(createdAt), userId: r.userId })
     return true
   })
 }

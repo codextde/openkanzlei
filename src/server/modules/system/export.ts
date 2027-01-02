@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { Zip, ZipDeflate, ZipPassThrough } from 'fflate'
-import { formatDate, today, year } from '../../../core/dates.ts'
+import { formatDate, localDay, today, year } from '../../../core/dates.ts'
 import { allowed, isChief, writeAudit } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Area, areas, type Client, type Ctx, type Level, type RouteCtx, type User } from '../../module.ts'
@@ -95,7 +95,7 @@ const ownPapers = (c: Ctx, clientId: number, all: ScopedTable[], mine: Area[]): 
   `(d.internal = 0 AND ${jsonAt('d.data', '$.confidential', '1')} IS NOT 1 AND d.kind IN (${readableKinds(c, clientId).map((k) => `'${k}'`).join(',') || "''"}) AND ${openTo(c.user.id)} AND (d.kind = 'assessment' OR d.id IN (${papersSql(all, mine)})))`
 
 const safeName = (name: string) => name.normalize('NFC').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').slice(-120)
-const documentPath = (d: DocumentRow) => `belege/${year(d.date ?? d.createdAt.slice(0, 10))}/${d.id}-${safeName(d.name)}`
+const documentPath = (d: DocumentRow) => `belege/${year(d.date ?? localDay(d.createdAt))}/${d.id}-${safeName(d.name)}`
 
 function tableCsv(db: Db, t: ScopedTable, plan: Plan): { text: string; rows: number } {
   const columns = t.columns.filter((c) => !secretColumn.test(c))

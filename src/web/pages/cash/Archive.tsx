@@ -72,7 +72,7 @@ function FileSheet({ file, onClose }: { file: TillFile; onClose: () => void }) {
   const { device } = file
   const ask = async () => (await confirm({ title: 'Datei aus dem Kassenarchiv nehmen?', text: 'Belege und Prüfergebnisse dieser Datei verschwinden hier. Das Original bleibt bei den Belegen des Mandanten.', action: 'Herausnehmen', danger: true })) && remove.mutate({ clientId: client.id, id: file.id })
   return (
-    <Sheet open title={file.name} hint={`${formats[file.format]}, geladen am ${formatDate(file.createdAt.slice(0, 10))}`} onClose={onClose} footer={<>{mayWrite && <Button look="danger" icon={Trash2} className="mr-auto" busy={remove.isPending} onClick={() => void ask()}>Herausnehmen</Button>}<Button href={documentUrl(client.id, file.documentId, true)}>Original herunterladen</Button></>}>
+    <Sheet open title={file.name} hint={`${formats[file.format]}, geladen am ${formatDate(file.createdAt)}`} onClose={onClose} footer={<>{mayWrite && <Button look="danger" icon={Trash2} className="mr-auto" busy={remove.isPending} onClick={() => void ask()}>Herausnehmen</Button>}<Button href={documentUrl(client.id, file.documentId, true)}>Original herunterladen</Button></>}>
       <div className="grid grid-cols-1 gap-5">
         <Facts items={[['Kasse', file.registers.join(', ')], ['Zeitraum', span(file)], ...(device ? [['Log-Nachrichten', n(file.receipts)] as [string, string]] : [['Abschlüsse', n(file.closings)], ['Belege', n(file.receipts)]] as [string, string][])]} />
         {device && <>

@@ -1,5 +1,5 @@
 import { compactNumber, isVatId } from '../../../core/checks.ts'
-import { addMonths, today } from '../../../core/dates.ts'
+import { addMonths, localDay, today } from '../../../core/dates.ts'
 import { ossCountries } from '../../../core/vat/oss.ts'
 import { getClient } from '../../access.ts'
 import { type Db, json } from '../../db.ts'
@@ -126,7 +126,7 @@ function plan(db: Db): void {
       const every = wanted === 'firm' ? firm : wanted
       if (every === 'off' || !ownVatId(client)) continue
       const old = addMonths(today(), -months[every])
-      const rows = customerNumbers(db, client).rows.filter((r) => r.state !== 'form' && !r.waiting && (r.lastAt !== null || r.createdAt >= active) && (!r.check || r.check.service !== 'evatr' || r.check.at.slice(0, 10) <= old))
+      const rows = customerNumbers(db, client).rows.filter((r) => r.state !== 'form' && !r.waiting && (r.lastAt !== null || r.createdAt >= active) && (!r.check || r.check.service !== 'evatr' || localDay(r.check.at) <= old))
       // What got no answer five times rests for a week.
       const resting = new Set(db.all<{ vatId: string }>('SELECT vatId FROM vatIdQueue WHERE clientId = ? AND createdAt > ?', [id, stuck]).map((q) => q.vatId))
       db.tx(() => put(db, id, rows.filter((r) => !resting.has(r.vatId)).map((r) => r.vatId), true, null))

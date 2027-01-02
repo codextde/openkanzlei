@@ -4,7 +4,7 @@ import type { AccountKind } from '../../../core/ledger/types.ts'
 import { type VatCode, vatRules } from '../../../core/vat/codes.ts'
 import type { Db } from '../../db.ts'
 import type { Client } from '../../module.ts'
-import { jsonAt } from '../../rows.ts'
+import { berlinDay, jsonAt } from '../../rows.ts'
 import { assetSchedule } from '../assets/service.ts'
 import type { FiscalYear } from '../clients/index.ts'
 import { type DocumentKind, documentKinds } from '../files/service.ts'
@@ -153,7 +153,7 @@ export function auditTables(db: Db, client: Client, s: AuditScope): Table[] {
         `SELECT l.id, l.at, l.userId, l.action, l.entity, l.entityId, l.data FROM auditLog l LEFT JOIN entries e ON l.entity = 'entry' AND e.id = CAST(l.entityId AS INTEGER) LEFT JOIN batches b ON l.entity = 'batch' AND b.id = CAST(l.entityId AS INTEGER)
          WHERE l.clientId = $clientId AND l.entity IN (SELECT value FROM json_each($entities)) AND CASE l.entity
            WHEN 'entry' THEN COALESCE(e.date, ${jsonAt('l.data', '$.date')}, ${jsonAt('l.data', '$.before.date')}, $from) BETWEEN $from AND $to
-           WHEN 'batch' THEN b.id IS NULL OR (b.start <= $to AND b."end" >= $from) ELSE substr(l.at, 1, 10) >= $from END ORDER BY l.id`, { clientId: client.id, from: s.from, to: s.to, entities: JSON.stringify(Object.keys(entityNames)) }),
+           WHEN 'batch' THEN b.id IS NULL OR (b.start <= $to AND b."end" >= $from) ELSE ${berlinDay('l.at')} >= $from END ORDER BY l.id`, { clientId: client.id, from: s.from, to: s.to, entities: JSON.stringify(Object.keys(entityNames)) }),
       columns: [whole('Nummer', (l) => l.id), day('Datum', (l) => l.at), text('Uhrzeit', (l) => time(l.at), { max: 8 }), text('Person', (l) => people.get(l.userId ?? 0) ?? 'System', { max: 120 }), text('Vorgang', (l) => actionNames[l.action] ?? l.action, { max: 60 }), text('Gegenstand', (l) => entityNames[l.entity], { max: 60 }), text('Kennung', (l) => l.entityId, { max: 60 }), text('Inhalt', (l) => l.data, { max: 2000 })],
     })
   }
@@ -201,6 +201,6 @@ export const auditDocuments = (db: Db, clientId: number, s: Pick<AuditScope, 'fy
   db.all<AuditDocument>(
     `SELECT id, sha, name, mime, size, kind, number, date, partnerName, amount, createdAt, createdBy FROM documents d WHERE clientId = $clientId AND deletedAt IS NULL AND limited = ${limited ? 1 : 0}
        AND (EXISTS (SELECT 1 FROM entries e WHERE e.documentId = d.id AND e.clientId = d.clientId AND e.fiscalYearId = $fy AND e.date >= $from AND e.date <= $to)
-         OR (kind IN ('invoice_in','invoice_out','receipt','cash','bank') AND COALESCE(date, substr(createdAt, 1, 10)) BETWEEN $from AND $to AND NOT EXISTS (SELECT 1 FROM entries e WHERE e.documentId = d.id)))
+         OR (kind IN ('invoice_in','invoice_out','receipt','cash','bank') AND COALESCE(date, ${berlinDay('createdAt')}) BETWEEN $from AND $to AND NOT EXISTS (SELECT 1 FROM entries e WHERE e.documentId = d.id)))
      ORDER BY COALESCE(date, createdAt), id`, { clientId, fy: s.fy.id, from: s.from, to: s.to })
 export const documentPath = (d: Pick<AuditDocument, 'id' | 'name'>): string => `belege/${d.id}_${d.name.normalize('NFC').replace(/[^\p{L}\p{N}._-]+/gu, '_').slice(-120)}`

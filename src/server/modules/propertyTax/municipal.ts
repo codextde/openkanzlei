@@ -5,6 +5,7 @@ import { fit, type MunicipalRate, propertyRate, stateKeys } from '../../../core/
 import { FIRST_YEAR } from '../../../core/tax/property/tables.ts'
 import type { Db } from '../../db.ts'
 import { AppError, client, type Ctx, firm, type RouteCtx } from '../../module.ts'
+import { berlinDay } from '../../rows.ts'
 import { readList } from '../documents/read/extract.ts'
 import { requireStaff } from '../portal/service.ts'
 import { states, zTaxYear } from './shapes.ts'
@@ -68,7 +69,7 @@ export async function readMunicipalFile(c: RouteCtx): Promise<Response> {
 
 export const municipalApi = {
   municipal: client('steuern:read', { state: z.enum(states), place: z.string().trim().max(120), year: z.number().int().min(2000).max(2100) }, (c, i) => (i.place.length < 2 ? [] : ratesFor(c.db, i.state, i.place, i.year))),
-  municipalYears: firm('steuern:read', {}, (c) => c.db.all<{ year: number; count: number; source: string; readOn: string }>('SELECT year, COUNT(*) AS count, MAX(source) AS source, substr(MAX(createdAt), 1, 10) AS readOn FROM municipalRates GROUP BY year ORDER BY year DESC')),
+  municipalYears: firm('steuern:read', {}, (c) => c.db.all<{ year: number; count: number; source: string; readOn: string }>(`SELECT year, COUNT(*) AS count, MAX(source) AS source, ${berlinDay('MAX(createdAt)')} AS readOn FROM municipalRates GROUP BY year ORDER BY year DESC`)),
   removeMunicipal: firm('steuern:write', { year: zTaxYear }, (c, i) => {
     forFirm(c)
     c.db.run('DELETE FROM municipalRates WHERE year = ?', [i.year])

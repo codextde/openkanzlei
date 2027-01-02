@@ -1,7 +1,7 @@
 import { Download, MoreHorizontal, ShieldCheck } from 'lucide-react'
 import { useEffect } from 'react'
 import { useLocation } from 'wouter'
-import { formatDate, today } from '~/core/dates.ts'
+import { formatDate, localDay, today } from '~/core/dates.ts'
 import { api, type Out } from '../../api.ts'
 import { useCan, useMe } from '../../context.tsx'
 import { Badge, Button, Card, type Column, downloadCsv, Empty, Field, Menu, Select, Spacer, Spinner, Stat, Stats, Table, Toolbar } from '../../kit/index.ts'
@@ -38,10 +38,10 @@ export function FirmVatIds() {
     { key: 'clientName', label: 'Mandant', value: (r) => r.clientNumber, render: (r) => <><span className="text-muted tabular-nums mr-2 max-md:hidden">{r.clientNumber}</span>{r.clientName}</> },
     { key: 'total', label: 'Nummern', type: 'number', width: 90 },
     { key: 'open', label: 'Nicht geprüft', type: 'number', width: 120, wide: true },
-    { key: 'lastAt', label: 'Zuletzt geprüft', type: 'date', width: 130, wide: true, value: (r) => r.lastAt?.slice(0, 10) ?? null, render: (r) => (r.lastAt ? formatDate(r.lastAt.slice(0, 10)) : null) },
+    { key: 'lastAt', label: 'Zuletzt geprüft', type: 'date', width: 130, wide: true, value: (r) => localDay(r.lastAt) ?? null, render: (r) => (r.lastAt ? formatDate(r.lastAt) : null) },
     { key: 'state', label: 'Stand', width: 170, sortable: false, render: (r) => (!r.own ? <Badge tone="warn">eigene Nummer fehlt</Badge> : r.waiting ? <Badge tone="accent">{`${r.waiting} warten`}</Badge> : r.bad ? <Badge tone="bad">{`${r.bad} ungültig`}</Badge> : r.differs ? <Badge tone="warn">{`${r.differs} mit Abweichung`}</Badge> : r.open ? <Badge>offen</Badge> : <Badge tone="good">in Ordnung</Badge>) },
   ]
-  const csv = () => downloadCsv(`USt-IdNrn auffällig ${today()}.csv`, ['Mandant', 'Name', 'USt-IdNr.', 'Kunde', 'Ort', 'Stand', 'Geprüft am', 'Hinweis'], data.problems.map((r) => [r.clientNumber, r.clientName, r.vatId, r.name, r.city, vatIdStates[r.state], r.check ? formatDate(r.check.at.slice(0, 10)) : null, vatIdNote(r)]))
+  const csv = () => downloadCsv(`USt-IdNrn auffällig ${today()}.csv`, ['Mandant', 'Name', 'USt-IdNr.', 'Kunde', 'Ort', 'Stand', 'Geprüft am', 'Hinweis'], data.problems.map((r) => [r.clientNumber, r.clientName, r.vatId, r.name, r.city, vatIdStates[r.state], r.check ? formatDate(r.check.at) : null, vatIdNote(r)]))
   if (data.clients.length === 0) return <Card><Empty icon={ShieldCheck} title="Kein Mandant hat Kunden in anderen EU-Staaten">Sobald bei einem Kunden eine ausländische USt-IdNr. in den Adressen steht, lässt sie sich hier für alle Mandanten bestätigen.</Empty></Card>
   return (
     <>

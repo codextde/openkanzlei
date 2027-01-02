@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ChevronLeft, Download, FileText, Pencil, PenLine, Trash2, UserPlus } from 'lucide-react'
 import { useParams } from 'wouter'
-import { formatDate, today } from '~/core/dates.ts'
+import { formatDate, localDay, today } from '~/core/dates.ts'
 import { api, type Out, upload } from '../../api.ts'
 import { useCan, useClient } from '../../context.tsx'
 import { Badge, Button, Callout, Card, confirm, DateInput, Dialog, DropZone, Facts, Field, Fields, Form, Page, Select, Spinner, Split, Switch, TextInput, toast } from '../../kit/index.ts'
@@ -52,7 +52,7 @@ export default function FilePage() {
                   <a href={url(d)} target="_blank" rel="noreferrer" className="min-w-0 flex-1 truncate hover:underline">{d.title}</a>
                   {d.expires && <Badge tone={d.expires < today() ? 'bad' : 'plain'}>gültig bis {formatDate(d.expires)}</Badge>}
                   {d.visible && <Badge tone="accent">für Mitarbeiter sichtbar</Badge>}
-                  <span className="text-sm text-muted max-sm:hidden">{formatDate(d.date ?? d.createdAt.slice(0, 10))}</span>
+                  <span className="text-sm text-muted max-sm:hidden">{formatDate(d.date ?? localDay(d.createdAt))}</span>
                   <span className="flex">
                     <Button look="quiet" size="sm" icon={Download} aria-label="Herunterladen" href={`${url(d)}?download=1`} />
                     {write && <Button look="quiet" size="sm" icon={Pencil} aria-label="Ändern" onClick={() => setDoc(d)} />}

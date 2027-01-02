@@ -1,4 +1,4 @@
-import { addDays, addMonths, diffDays, endOfMonth, formatDate, formatMonth, type IsoDate, weekday } from '../../../core/dates.ts'
+import { addDays, addMonths, diffDays, endOfMonth, formatDate, formatMonth, type IsoDate, localDay, weekday } from '../../../core/dates.ts'
 import { formatEuro as euro } from '../../../core/money.ts'
 import { endedBy, hoursReasons, noticeEnds, noticeUnits } from '../../../core/payroll/agencyKinds.ts'
 import { type AgencyMonth, type Gap, gapsOf, monthsBack, type PayPeriod } from '../../../core/payroll/agencyPay.ts'
@@ -110,7 +110,7 @@ export const gapBlocks = (gaps: Gap[]): FieldValues => ({ DBFZ: gaps.map((g) => 
 
 /** Closed months up to `last` with the days that were paid. */
 export function closedMonths(i: SheetInput, last: string, payOf: (slip: Slip, month: string) => AgencyMonth['pay'] | null): AgencyMonth[] {
-  const locked = new Map(i.person.shared.db.all<{ month: string; day: string }>("SELECT month, MIN(lockedAt) AS day FROM payRuns WHERE clientId = ? AND status = 'locked' GROUP BY month", [i.client.id]).map((r) => [r.month, r.day?.slice(0, 10) ?? '9999-12-31']))
+  const locked = new Map(i.person.shared.db.all<{ month: string; day: string }>("SELECT month, MIN(lockedAt) AS day FROM payRuns WHERE clientId = ? AND status = 'locked' GROUP BY month", [i.client.id]).map((r) => [r.month, localDay(r.day) ?? '9999-12-31']))
   return [...i.person.known].filter(([m]) => m <= last).sort(([a], [b]) => a.localeCompare(b)).flatMap(([month, { slip }]) => {
     const e = i.person.record(month)
     const pay = payOf(slip, month)

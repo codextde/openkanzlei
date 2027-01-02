@@ -22,7 +22,7 @@ export default function Offers() {
   const people = [...new Map([...(data?.slots ?? []), ...(data?.booked ?? [])].map((s) => [s.userId, s.advisor]))]
   const mine = <T extends { userId: number }>(list: T[] | undefined) => list?.filter((s) => !who || s.userId === who)
   const add = <Button look="primary" icon={CalendarPlus} onClick={() => setAdding(true)}>Zeiten anbieten</Button>
-  const clock = (s: { at: string }) => <span className="block py-1.5"><span className="block font-medium">{timeOf(s.at)} Uhr</span><span className="block text-sm text-muted">{dayName(s.at)}, {formatDate(s.at.slice(0, 10))}</span></span>
+  const clock = (s: { at: string }) => <span className="block py-1.5"><span className="block font-medium">{timeOf(s.at)} Uhr</span><span className="block text-sm text-muted">{dayName(s.at)}, {formatDate(s.at)}</span></span>
   return (
     <Page title="Termine" hint="Zeiten anbieten, Mandanten buchen selbst" actions={add}>
       <Tabs value={tab} onChange={setTab} items={[{ value: 'booked', label: 'Vereinbart', count: data?.booked.length }, { value: 'slots', label: 'Angebotene Zeiten', count: data?.slots.length }]} />

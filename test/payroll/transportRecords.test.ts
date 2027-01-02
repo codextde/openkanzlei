@@ -1,6 +1,6 @@
 /** What happens to notices, statements and requests between sending and answer: one copy of each, taken when it goes out, decides what counts as handed in. */
 import { beforeEach, describe, expect, setSystemTime, test } from 'bun:test'
-import { today } from '../../src/core/dates.ts'
+import { localDay, today } from '../../src/core/dates.ts'
 import { checkSvFile, svLine } from '../../src/core/payroll/svRecords.ts'
 import { getClient } from '../../src/server/access.ts'
 import { saveClientSetting } from '../../src/server/modules/clients/index.ts'
@@ -58,7 +58,7 @@ describe('Als abgegeben gilt genau das, was hinausging', () => {
     await arrived()
     p.lock('2026-02')
     const [now] = (await p.call('statements', { month: '2026-02' })).list
-    expect(now).toMatchObject({ total: sent.total, submittedAt: (await p.last()).createdAt.slice(0, 10), open: expect.any(Number) })
+    expect(now).toMatchObject({ total: sent.total, submittedAt: localDay((await p.last()).createdAt), open: expect.any(Number) })
     expect(now.open).toBeGreaterThan(0)
     expect((await p.call('statements', { month: '2026-03' })).list[0].carried).toBe(now.open)
   })

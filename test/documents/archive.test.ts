@@ -142,3 +142,12 @@ test('a document belongs to an order of the firm, of the same client only', asyn
   await on(bernd, 'linkEngagement', { ids: [id], engagementId: null })
   expect((await on(bernd, 'get', { id })).engagement).toBeNull()
 })
+
+test('a document without a date of its own stands in the year it came in, by the clock in Germany', async () => {
+  const other = testClient(w.db)
+  const late = saveDocument(w.db, { clientId: other.id, name: 'spät.txt', title: 'Spät', mime: 'text/plain', bytes: bytes('spät'), kind: 'contract', status: 'filed' })
+  w.db.run('UPDATE documents SET date = NULL, createdAt = ? WHERE id = ?', ['2026-12-31T23:10:00.000Z', late])
+  expect((await w.call('documents.shelf', { clientId: other.id })).years).toEqual([{ year: '2027', count: 1 }])
+  const found = async (y: number) => (await w.call('documents.list', { clientId: other.id, year: y })).rows.length
+  expect([await found(2026), await found(2027)]).toEqual([0, 1])
+})

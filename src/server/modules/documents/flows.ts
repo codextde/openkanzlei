@@ -4,7 +4,7 @@ import { isChief, madeHere, writeAudit } from '../../access.ts'
 import { type Db, json } from '../../db.ts'
 import { Failures } from '../../jobs.ts'
 import { AppError, client, type Ctx, firm, self, type User, zId } from '../../module.ts'
-import { readRow, readRows } from '../../rows.ts'
+import { berlinDay, readRow, readRows } from '../../rows.ts'
 import { type DocumentKind, documentKinds } from '../files/service.ts'
 import { notify, tell } from '../portal/service.ts'
 import { mayRead, readDoc, requireStaff, sightAllSql } from './access.ts'
@@ -154,7 +154,7 @@ export function autoRun(db: Db, documentId: number): void {
 export function remindRuns(db: Db): void {
   const limit = new Date(Date.now() - 3 * 86_400_000).toISOString()
   const failed = new Failures('Erinnerung an offene Umläufe')
-  for (const s of db.all<StepRow & { documentId: number }>("SELECT s.*, r.documentId FROM documentRunSteps s JOIN documentRuns r ON r.id = s.runId JOIN documents d ON d.id = r.documentId WHERE s.status = 'open' AND d.deletedAt IS NULL AND (COALESCE(s.remindedAt, s.openedAt) < ? OR (s.due <= ? AND substr(COALESCE(s.remindedAt, s.openedAt), 1, 10) < s.due))", [limit, today()])) {
+  for (const s of db.all<StepRow & { documentId: number }>(`SELECT s.*, r.documentId FROM documentRunSteps s JOIN documentRuns r ON r.id = s.runId JOIN documents d ON d.id = r.documentId WHERE s.status = 'open' AND d.deletedAt IS NULL AND (COALESCE(s.remindedAt, s.openedAt) < ? OR (s.due <= ? AND ${berlinDay('COALESCE(s.remindedAt, s.openedAt)')} < s.due))`, [limit, today()])) {
     const doc = db.one<Doc>('SELECT * FROM documents WHERE id = ?', [s.documentId])!
     try {
       const people = readRow('Stufe eines Umlaufs', s, (r) => JSON.parse(r.people) as number[])

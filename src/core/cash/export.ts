@@ -125,7 +125,8 @@ export interface RawClosing {
 /** Checks a closing and rounds it to cents. Amounts may have five decimals: the largest line takes the rounding. */
 export function buildClosing(raw: RawClosing): TillClosing {
   const problems: string[] = []
-  const date = (isDate(raw.bookingDate.slice(0, 10)) ? raw.bookingDate : raw.createdAt).slice(0, 10)
+  const booked = raw.bookingDate.slice(0, 10)
+  const date = isDate(booked) ? booked : localTime(raw.createdAt).slice(0, 10)
   if (!isDate(date)) throw new TillError(`Der Abschluss ${raw.number} hat kein Datum.`)
   const cases = raw.cases.map(({ type, name, ...c }) => {
     if (!isCaseType(type)) throw new TillError(`Den Geschäftsvorfall „${type}“ kennt die DSFinV-K nicht.`)

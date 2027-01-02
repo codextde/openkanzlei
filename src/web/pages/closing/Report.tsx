@@ -85,12 +85,12 @@ function Versions({ data }: { data: Data }) {
       <Card title="Fassungen" flush actions={mayWork && final && approval?.status !== 'approved' && <Button size="sm" icon={Send} onClick={() => setReleasing(true)}>{approval?.status === 'open' ? 'Erneut vorlegen' : 'Zur Freigabe vorlegen'}</Button>}>
         <Table rows={data.versions} rowKey={(v) => v.id} onRow={(v) => window.open(documentUrl(client.id, v.documentId), '_blank', 'noreferrer')} empty={<Empty icon={FileText} title="Noch keine Fassung">Eine Fassung hält das PDF und die Zahlen fest. Spätere Änderungen zeigt der Jahresabschluss an.</Empty>} columns={[
           { key: 'name', label: 'Dokument', render: (v) => <>{v.name} <span className="text-muted">{v.version}</span> {Boolean(v.draft) && <Badge>Entwurf</Badge>}{v.note && <div className="text-sm text-muted">{v.note}</div>}</> },
-          { key: 'createdAt', label: 'Erstellt', width: 210, render: (v) => <span className="text-muted">{formatDate(v.createdAt.slice(0, 10))}<span className="max-md:hidden"> {v.createdName}</span></span> },
+          { key: 'createdAt', label: 'Erstellt', width: 210, render: (v) => <span className="text-muted">{formatDate(v.createdAt)}<span className="max-md:hidden"> {v.createdName}</span></span> },
         ]} />
       </Card>
       {approval && (
         <Callout tone={approval.status === 'approved' ? 'good' : approval.status === 'rejected' ? 'warn' : 'accent'} title={approval.status === 'approved' ? `Freigegeben von ${approval.answeredBy}` : approval.status === 'rejected' ? `Nicht freigegeben von ${approval.answeredBy}` : 'Liegt dem Mandanten zur Freigabe vor'}>
-          {approval.answeredAt && formatDate(approval.answeredAt.slice(0, 10))}{approval.comment && `, ${approval.comment}`}
+          {approval.answeredAt && formatDate(approval.answeredAt)}{approval.comment && `, ${approval.comment}`}
         </Callout>
       )}
       <Hint>Für den Digitalen Finanzbericht (DiFin) braucht eine Kanzlei einen Vertrag mit dem Betreiber und dessen Zertifikat. Beides hat OpenKanzlei nicht. Geben Sie der Bank die Fassung für Kreditinstitute als PDF, sie enthält keine privaten Angaben.</Hint>

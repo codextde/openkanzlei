@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import trust from '../../../../data/lohn/trustcenter.json' with { type: 'json' }
-import { formatDate, localTime, today } from '../../../../core/dates.ts'
+import { formatDate, localDay, localTime, today } from '../../../../core/dates.ts'
 import { type AuditProcedure, servers } from '../../../../core/payroll/transport/procedures.ts'
 import { hashCode, plainName } from '../../../../core/payroll/transport/request.ts'
 import type { Db } from '../../../db.ts'
@@ -53,11 +53,11 @@ export const transportApi = {
     const { name, ...firm } = owner.clientId === null ? { ...getSetting<FirmProfile>(c.db, 'firm', { name: '' }) } : c.client
     return {
       sender: owner.number, ofFirm: owner.clientId === null, manage, admin: c.user.role === 'admin', missing: missingFor(c.db, c.client), settings: transportSettings(c.db),
-      release: release && { on: release.createdAt.slice(0, 10) }, numbers: Object.values(reportNumbers(c.client)).flat(), mayFetch: owner.clientId !== null || c.user.kind === 'staff', backup: backup && localTime(backup).slice(0, 10), revoked: list && { from: list.from.slice(0, 10), to: list.to.slice(0, 10) },
+      release: release && { on: localDay(release.createdAt) }, numbers: Object.values(reportNumbers(c.client)).flat(), mayFetch: owner.clientId !== null || c.user.kind === 'staff', backup: backup && localTime(backup).slice(0, 10), revoked: list && { from: list.from.slice(0, 10), to: list.to.slice(0, 10) },
       servers: { gkv: { name: servers.gkv.name, test: servers.gkv.test, live: servers.gkv.live }, dsrv: { name: servers.dsrv.name, test: servers.dsrv.test, live: servers.dsrv.live } },
       proposal: { firm: plainName(name).slice(0, 64), person: plainName(eubpSettings(c.db, c.client).contact.name).slice(0, 64), city: firm.city ?? '' },
       certificate: key ? { firm: key.firm, person: key.person, from: key.validFrom!.slice(0, 10), to: key.validTo!.slice(0, 10), days: daysLeft(key) } : null,
-      request: request ? { id: request.id, on: request.createdAt.slice(0, 10), firm: request.firm, person: request.person, ...(manage ? { hash: hashCode(keyOf(c.db, request)) } : { hash: null }) } : null,
+      request: request ? { id: request.id, on: localDay(request.createdAt), firm: request.firm, person: request.person, ...(manage ? { hash: hashCode(keyOf(c.db, request)) } : { hash: null }) } : null,
       offices: officesInfo(c.db), keptFor, links: { request: trust.request, receivers: trust.receivers, revoked: trust.revoked },
       sendings: c.db.all<{ id: number; fileId: number; test: number; server: string; name: string; state: 'sending' | 'accepted' | 'refused'; trackingId: string | null; text: string | null; createdAt: string; by: string | null }>(
         'SELECT s.id, s.fileId, s.test, s.server, s.name, s.state, s.trackingId, s.text, s.createdAt, u.name AS by FROM svSendings s LEFT JOIN users u ON u.id = s.createdBy WHERE s.clientId = ? ORDER BY s.id DESC LIMIT 200', [c.clientId]),

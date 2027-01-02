@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto'
 import { z } from 'zod'
-import { formatDate } from '../../../core/dates.ts'
+import { formatDate, localDay, today, year } from '../../../core/dates.ts'
 import { salutation } from '../../../core/practice/letters.ts'
 import { type Candidate, type MailingFilter, mailingText, type Purpose, purposes, recipientsOf, type Sender, wrongFields } from '../../../core/practice/mailing.ts'
 import { madeHere, ofSite, visibleClients, writeAudit } from '../../access.ts'
@@ -67,7 +67,7 @@ const greet = (name: string | null) => (name ? `Guten Tag ${name}` : 'Guten Tag'
 /** News go to the people who agreed; a word about the mandate goes to the address of the client. */
 export function candidates(db: Db, clientIds: number[], purpose: Purpose, f: MailingFilter): Candidate[] {
   const visible = new Set(clientIds)
-  const orders = Map.groupBy(db.all<{ clientId: number; kind: string }>("SELECT DISTINCT clientId, kind FROM engagements WHERE status <> 'done' OR year >= CAST(strftime('%Y') AS INTEGER) - 1"), (r) => r.clientId)
+  const orders = Map.groupBy(db.all<{ clientId: number; kind: string }>("SELECT DISTINCT clientId, kind FROM engagements WHERE status <> 'done' OR year >= ?", [year(today()) - 1]), (r) => r.clientId)
   const people = Map.groupBy(db.all<ContactRow>('SELECT * FROM clientContacts ORDER BY mailing DESC, id'), (r) => r.clientId)
   return db.all<Client>('SELECT * FROM clients WHERE archived = 0 ORDER BY number').flatMap((c): Candidate[] => {
     if (!visible.has(c.id)) return []
@@ -212,8 +212,8 @@ function leave(c: Public): Response {
   const now = new Date().toISOString()
   // The address may stand in the files of several clients.
   for (const p of c.db.all<{ id: number; clientId: number }>('SELECT p.id, p.clientId FROM clientContacts p JOIN clients c ON c.id = p.clientId WHERE p.mailing = 1 AND (p.id = $id OR lower(COALESCE(p.email, c.email)) = $email)', { id: r.contactId, email: r.email })) {
-    c.db.update('clientContacts', p.id, { mailing: 0, mailingOff: now.slice(0, 10) })
-    writeAudit(c.db, null, p.clientId, 'unsubscribe', 'contact', p.id, { mailing: r.mailingId, on: formatDate(now.slice(0, 10)) })
+    c.db.update('clientContacts', p.id, { mailing: 0, mailingOff: localDay(now) })
+    writeAudit(c.db, null, p.clientId, 'unsubscribe', 'contact', p.id, { mailing: r.mailingId, on: formatDate(now) })
   }
   return page('Sie sind abgemeldet', '<p>Wir schicken Ihnen keine Neuigkeiten mehr.</p>')
 }

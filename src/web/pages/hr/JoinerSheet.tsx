@@ -31,7 +31,7 @@ export function JoinerSheet({ joiner: j, write, onClose, onLink }: { joiner: Joi
         {j.status === 'accepted' && j.employeeId && <Button href={`/personalakte/${j.employeeId}`}>Personalakte</Button>}
       </>}>
       <div className="grid grid-cols-1 gap-5">
-        <Facts items={[['Beschäftigung', employmentKinds[j.offer.kind]], ['Tätigkeit', j.offer.jobTitle], ['Beginn', formatDate(j.offer.start)], ['Befristet bis', j.offer.limitedUntil && formatDate(j.offer.limitedUntil)], ['Vergütung', j.offer.salary ? `${formatEuro(j.offer.salary)} je ${j.offer.payKind === 'hourly' ? 'Stunde' : 'Monat'}` : null], ['E-Mail', j.email], ['Link gilt bis', j.status === 'open' ? formatDate(j.expiresAt.slice(0, 10)) : null], ['Geöffnet', j.openedAt && moment(j.openedAt)], ['Ausgefüllt', j.submittedAt && moment(j.submittedAt)]]} />
+        <Facts items={[['Beschäftigung', employmentKinds[j.offer.kind]], ['Tätigkeit', j.offer.jobTitle], ['Beginn', formatDate(j.offer.start)], ['Befristet bis', j.offer.limitedUntil && formatDate(j.offer.limitedUntil)], ['Vergütung', j.offer.salary ? `${formatEuro(j.offer.salary)} je ${j.offer.payKind === 'hourly' ? 'Stunde' : 'Monat'}` : null], ['E-Mail', j.email], ['Link gilt bis', j.status === 'open' ? formatDate(j.expiresAt) : null], ['Geöffnet', j.openedAt && moment(j.openedAt)], ['Ausgefüllt', j.submittedAt && moment(j.submittedAt)]]} />
         {j.status === 'submitted' && !data && <Spinner />}
         {data && f && (
           <>

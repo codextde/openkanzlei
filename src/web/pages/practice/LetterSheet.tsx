@@ -33,7 +33,7 @@ export function LetterSheet({ item, onClose }: { item: Item; onClose: () => void
   const missing = dirty ? [] : item.missing
   return (
     <>
-      <Sheet open size="xl" title={item.subject.split('\n')[0]} hint={[item.clientName, item.sentAt && `${channels[item.channel]}, ${formatDate(item.sentAt.slice(0, 10))}`].filter(Boolean).join(', ')}
+      <Sheet open size="xl" title={item.subject.split('\n')[0]} hint={[item.clientName, item.sentAt && `${channels[item.channel]}, ${formatDate(item.sentAt)}`].filter(Boolean).join(', ')}
         onClose={async () => (!dirty || (await confirm({ title: 'Änderungen verwerfen?', text: 'Der Entwurf bleibt, wie er zuletzt gespeichert wurde.', action: 'Verwerfen', danger: true }))) && onClose()}
         footer={mayWrite && <Actions>
           {draft && <Button look="quiet" icon={Trash2} aria-label="Entwurf löschen" onClick={async () => (await confirm({ title: 'Entwurf löschen?', action: 'Löschen', danger: true })) && remove.mutate({ ids: [item.id] })} />}

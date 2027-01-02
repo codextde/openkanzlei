@@ -5,6 +5,7 @@ import { atSite } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import { mailReady, sendMail } from '../../mail.ts'
 import { AppError, client, type Ctx, fileResponse, firm, type RouteCtx, type User, zDate, zId } from '../../module.ts'
+import { berlinDay } from '../../rows.ts'
 import type { FeedRequest } from '../practice/service.ts'
 import { type FirmProfile, getSetting } from '../system/settings.ts'
 import { mayRead, notify, peopleOf } from './service.ts'
@@ -47,7 +48,7 @@ export type AppointmentView = Omit<Appointment, 'uid' | 'slotId' | 'sequence'> &
 const lead = 2 * 3_600_000
 const atMost = 5
 const startOf = (at: string) => Date.parse(`${berlinToUtc(at)}Z`)
-const clock = (at: string) => `${formatDate(at.slice(0, 10))}, ${at.slice(11, 16)} Uhr`
+const clock = (at: string) => `${formatDate(at)}, ${at.slice(11, 16)} Uhr`
 const plus = (at: string, minutes: number) => new Date(Date.parse(`${at}:00Z`) + minutes * 60_000).toISOString().slice(0, 16)
 const view = `SELECT a.id, a.clientId, a.userId, a.guestId, a.at, a.minutes, a.subject, a.place, a.video, a.status, a.reason, c.name AS clientName, c.number AS clientNumber, u.name AS advisor, g.name AS guest
   FROM appointments a JOIN clients c ON c.id = a.clientId JOIN users u ON u.id = a.userId LEFT JOIN users g ON g.id = a.guestId`
@@ -240,7 +241,7 @@ export function appointmentFile(c: RouteCtx): Response {
 
 /** The day before, once. */
 export function remindAppointments(db: Db, day = addDays(today(), 1)): void {
-  for (const a of db.all<Appointment>("SELECT * FROM appointments WHERE status = 'booked' AND substr(at, 1, 10) = ? AND remindedOn IS NULL AND createdAt < ?", [day, `${addDays(day, -1)}T00:00:00.000Z`])) {
+  for (const a of db.all<Appointment>(`SELECT * FROM appointments WHERE status = 'booked' AND substr(at, 1, 10) = ? AND remindedOn IS NULL AND ${berlinDay('createdAt')} < ?`, [day, addDays(day, -1)])) {
     for (const userId of [a.userId, a.guestId]) if (userId) notify(db, { userId, clientId: a.clientId, title: `Morgen um ${a.at.slice(11, 16)} Uhr: Termin`, href: `/m/${a.clientId}/termine` })
     db.update('appointments', a.id, { remindedOn: today() })
   }

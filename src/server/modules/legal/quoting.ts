@@ -4,6 +4,7 @@ import { quotedAt } from '../../../core/legal/library/place.ts'
 import { visibleClients } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import type { Ctx, Permission } from '../../module.ts'
+import { berlinDay } from '../../rows.ts'
 import { sightAllSql } from '../documents/access.ts'
 import { readLong } from '../documents/read/extract.ts'
 import { type DocumentRow, readDocument } from '../files/service.ts'
@@ -25,8 +26,8 @@ interface Found {
 /** Everything a person of the firm writes about a client and quotes the law in. Each with the right that opens the page it comes from. */
 const sources: { what: string; permission: Permission; sql: string }[] = [
   { what: 'Notiz', permission: 'kanzlei:read', sql: "SELECT clientId, subject AS title, date, subject || ' ' || text AS text, '/mandanten?id=' || clientId AS href FROM clientNotes" },
-  { what: 'Notiz zur Buchung', permission: 'rewe:read', sql: "SELECT clientId, 'Buchung ' || entryId AS title, substr(at, 1, 10) AS date, text, '/m/' || clientId || '/journal?buchung=' || entryId AS href FROM entryNotes" },
-  { what: 'Vermerk zur Akte', permission: 'kanzlei:read', sql: "SELECT m.clientId, 'Akte ' || m.number AS title, substr(n.at, 1, 10) AS date, n.text, '/akten/' || m.id AS href FROM legalNotes n JOIN legalMatters m ON m.id = n.matterId" },
+  { what: 'Notiz zur Buchung', permission: 'rewe:read', sql: `SELECT clientId, 'Buchung ' || entryId AS title, ${berlinDay('at')} AS date, text, '/m/' || clientId || '/journal?buchung=' || entryId AS href FROM entryNotes` },
+  { what: 'Vermerk zur Akte', permission: 'kanzlei:read', sql: `SELECT m.clientId, 'Akte ' || m.number AS title, ${berlinDay('n.at')} AS date, n.text, '/akten/' || m.id AS href FROM legalNotes n JOIN legalMatters m ON m.id = n.matterId` },
   { what: 'Akte', permission: 'kanzlei:read', sql: "SELECT clientId, 'Akte ' || number || ', ' || title AS title, opened AS date, title || ' ' || COALESCE(summary, '') AS text, '/akten/' || id AS href FROM legalMatters" },
   { what: 'Abschlussbericht', permission: 'abschluss:read', sql: "SELECT clientId, title, NULL AS date, title || ' ' || COALESCE(text, '') AS text, '/m/' || clientId || '/abschluss/bericht' AS href FROM closingNotes WHERE included IS NOT 0" },
   { what: 'Zinsen und Zuschläge', permission: 'steuern:read', sql: "SELECT clientId, title, assessedOn AS date, COALESCE(note, '') AS text, '/m/' || clientId || '/weitere-steuern/zinsen/' || id AS href FROM charges" },

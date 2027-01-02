@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { CalendarPlus, Check, Plus } from 'lucide-react'
-import { formatDate, today } from '~/core/dates.ts'
+import { formatDate, localDay, today } from '~/core/dates.ts'
 import { type HearingKind, hearingKinds } from '~/core/legal/labels.ts'
 import { states } from '~/core/advisory/calc/types.ts'
 import { computePeriod, latestStart, periodGroups, periodRule } from '~/core/legal/periods.ts'
@@ -111,7 +111,7 @@ function PeriodDialog({ matter, onClose }: { matter: MatterData; onClose: () => 
 
 function HearingDialog({ matter, hearing, onClose }: { matter: MatterData; hearing: Hearing | null; onClose: () => void }) {
   const me = useMe()
-  const [day, setDay] = useState<string | null>(hearing?.at.slice(0, 10) ?? null)
+  const [day, setDay] = useState<string | null>(localDay(hearing?.at) ?? null)
   const [clock, setClock] = useState(hearing?.at.slice(11, 16) ?? '09:00')
   const [form, setForm] = useState({ kind: (hearing?.kind ?? 'hearing') as HearingKind, place: hearing?.place ?? matter.court, userId: hearing ? hearing.userId : (matter.userId ?? me.id), note: hearing?.note ?? null, state: hearing?.state ?? ('planned' as const), result: hearing?.result ?? null })
   const set = (change: Partial<typeof form>) => setForm({ ...form, ...change })

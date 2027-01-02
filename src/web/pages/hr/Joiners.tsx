@@ -29,7 +29,7 @@ export function Joiners({ adding, onAdded }: { adding: boolean; onAdded: () => v
         <Table<Joiner> rows={data?.list} rowKey={(j) => j.id} onRow={(j) => show(j.id)} current={shown} empty={<Empty icon={UserRoundPlus} title="Noch niemand eingeladen">Sie schicken einen Link. Der neue Mitarbeiter gibt seine Daten am Handy ein und unterschreibt. Danach prüfen Sie die Angaben und übernehmen sie in die Lohnabrechnung.</Empty>}
           columns={[
             { key: 'name', label: 'Name' }, { key: 'start', label: 'Beginn', type: 'date', value: (j) => j.offer.start }, { key: 'kind', label: 'Beschäftigung', wide: true, value: (j) => employmentKinds[j.offer.kind] }, { key: 'jobTitle', label: 'Tätigkeit', wide: true, value: (j) => j.offer.jobTitle },
-            { key: 'expiresAt', label: 'Link gilt bis', wide: true, value: (j) => (j.status === 'open' ? formatDate(j.expiresAt.slice(0, 10)) : '') }, { key: 'status', label: 'Stand', value: (j) => state(j)[0], render: (j) => <Badge tone={state(j)[1]}>{state(j)[0]}</Badge> },
+            { key: 'expiresAt', label: 'Link gilt bis', wide: true, value: (j) => (j.status === 'open' ? formatDate(j.expiresAt) : '') }, { key: 'status', label: 'Stand', value: (j) => state(j)[0], render: (j) => <Badge tone={state(j)[1]}>{state(j)[0]}</Badge> },
           ]} />
       </Card>
       {adding && <Invite onClose={onAdded} onDone={(l) => (onAdded(), setLink(l))} />}

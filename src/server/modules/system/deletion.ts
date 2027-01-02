@@ -1,9 +1,10 @@
 import { createHash } from 'node:crypto'
-import { formatDate, makeDate, today, year } from '../../../core/dates.ts'
+import { formatDate, localDay, makeDate, today, year } from '../../../core/dates.ts'
 import type { Db } from '../../db.ts'
 import { json } from '../../db.ts'
 import { AppError, type Client, type RouteCtx, fileResponse } from '../../module.ts'
 import { ink, plainTable, renderPdf } from '../../pdf.ts'
+import { berlinDay } from '../../rows.ts'
 import { clientSetting } from '../clients/index.ts'
 import { forgetBytes } from '../files/service.ts'
 import { hasAccess } from './admission.ts'
@@ -32,7 +33,7 @@ export function retention(db: Db, client: Client): Retention {
   if (held > 0) reasons.push(`Löschsperre auf ${held === 1 ? 'einem Dokument' : `${held} Dokumenten`}.`)
   if (!used) return { until: null, because: 'Es wurde nie etwas gebucht oder abgelegt.', reasons, basis: 'Anlage ohne Nutzung, kein Aufbewahrungsgrund' }
   const lastYear = db.value<string>('SELECT MAX("end") FROM fiscalYears f WHERE clientId = ? AND EXISTS (SELECT 1 FROM entries e WHERE e.fiscalYearId = f.id)', [client.id])
-  const lastEntry = db.value<string>('SELECT MAX(COALESCE(substr(createdAt, 1, 10), date)) FROM entries WHERE clientId = ?', [client.id])
+  const lastEntry = db.value<string>(`SELECT MAX(COALESCE(${berlinDay('createdAt')}, date)) FROM entries WHERE clientId = ?`, [client.id])
   const lastDocument = db.value<string>('SELECT MAX(keepUntil) FROM documents WHERE clientId = ? AND deletedAt IS NULL', [client.id])
   const endOfTenYears = (date: string) => makeDate(year(date) + 10, 12, 31)
   const limits: [string, string][] = []
@@ -135,7 +136,7 @@ export async function deletionProof(c: RouteCtx): Promise<Response> {
   if (!row) throw new AppError('Diesen Nachweis gibt es nicht.', undefined, 404)
   const firm = getSetting<FirmProfile>(c.db, 'firm', { name: '' })
   const backup = backupSettings(c.db)
-  const day = row.at.slice(0, 10)
+  const day = localDay(row.at)
   const fact = (label: string, value: string) => [{ text: label, style: 'muted' }, { text: value }]
   const pdf = await renderPdf({
     info: { title: `Löschnachweis ${row.id}` },

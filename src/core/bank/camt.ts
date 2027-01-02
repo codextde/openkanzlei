@@ -1,4 +1,5 @@
 import { XMLParser } from 'fast-xml-parser'
+import { localDay } from '../dates.ts'
 import { round } from '../money.ts'
 import { type Part, reference, type Statement, StatementError, type StatementLine } from './statement.ts'
 
@@ -16,7 +17,7 @@ const cents = (node: any): number => {
   if (value === null || !/^\d+(\.\d+)?$/.test(value)) throw new StatementError('In der Datei steht ein Betrag, der sich nicht lesen lässt.')
   return round(Number(value) * 100)
 }
-const day = (node: Node | undefined): string | null => (text(node?.Dt) ?? text(node?.DtTm))?.slice(0, 10) ?? null
+const day = (node: Node | undefined): string | null => localDay(text(node?.Dt) ?? text(node?.DtTm)) ?? null
 const sign = (node: Node) => (text(node.CdtDbtInd) === 'DBIT' ? -1 : 1)
 const signed = (node: Node) => sign(node) * cents(node.Amt)
 /** Version 02 puts the name into the party, version 08 one level deeper. */

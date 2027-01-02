@@ -1,3 +1,5 @@
+import { berlinDay } from '../../rows.ts'
+
 export const documentsSchema = [
   `ALTER TABLE documents ADD COLUMN readState TEXT;
    ALTER TABLE documents ADD COLUMN internal INTEGER NOT NULL DEFAULT 0;
@@ -141,4 +143,9 @@ export const documentsSchema = [
   // One list of substitutes for the whole firm, see system/service.ts.
   `INSERT INTO substitutes (userId, substituteId, start, "end", note, createdAt, createdBy) SELECT userId, substituteId, "from", until, note, createdAt, createdBy FROM approvalSubstitutes;
    DROP TABLE approvalSubstitutes;`,
+
+  // The day in Germany: in UTC it begins one or two hours later.
+  `DROP TRIGGER documentFinalDelete;
+   CREATE TRIGGER documentFinalDelete BEFORE DELETE ON documents WHEN OLD.finalAt IS NOT NULL AND OLD.keepUntil >= ${berlinDay("strftime('%Y-%m-%dT%H:%M:%SZ', 'now')")}
+     BEGIN SELECT RAISE(ABORT, 'Diese Fassung ist festgeschrieben und wird noch aufbewahrt.'); END;`,
 ]

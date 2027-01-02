@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { FileText, Inbox, Link2, Send, UserPlus, X } from 'lucide-react'
 import { useSearchParams } from 'wouter'
-import { formatDate } from '~/core/dates.ts'
+import { formatDate, localDay } from '~/core/dates.ts'
 import type { IntakeField } from '~/server/modules/clients/intakeForm.ts'
 import { fileKinds } from '~/server/modules/clients/intakeKinds.ts'
 import { api, type Out } from '../../api.ts'
@@ -33,7 +33,7 @@ export function Intakes() {
           empty={<Empty icon={Inbox} title="Noch kein Aufnahmebogen" action={add}>Neue Mandanten tragen ihre Daten selbst ein und laden Unterlagen hoch, ohne eigenen Zugang. Sie prüfen und übernehmen Feld für Feld.</Empty>}
           columns={[
             { key: 'name', label: 'Wer füllt aus' }, { key: 'clientName', label: 'Mandant', wide: true, render: (r) => r.clientName ?? <span className="text-muted">neu</span> },
-            { key: 'createdAt', label: 'Verschickt', type: 'date', width: 120, wide: true, value: (r) => r.createdAt.slice(0, 10) }, { key: 'submittedAt', label: 'Ausgefüllt', type: 'date', width: 120, wide: true, value: (r) => r.submittedAt?.slice(0, 10) ?? null }, { key: 'status', label: 'Stand', width: 130, render: state },
+            { key: 'createdAt', label: 'Verschickt', type: 'date', width: 120, wide: true, value: (r) => localDay(r.createdAt) }, { key: 'submittedAt', label: 'Ausgefüllt', type: 'date', width: 120, wide: true, value: (r) => localDay(r.submittedAt) ?? null }, { key: 'status', label: 'Stand', width: 130, render: state },
           ]} />
       </Card>
       {adding && <Invite onClose={() => setAdding(false)} onDone={(l) => (setAdding(false), setLink(l))} />}
@@ -90,7 +90,7 @@ function IntakeSheet({ row, onClose, onLink }: { row: Row; onClose: () => void; 
       {ready && !row.clientId && <Button look="primary" icon={UserPlus} href={`/mandanten/neu?bogen=${row.id}`}>Mandant anlegen</Button>}
       {ready && row.clientId && <Button look="primary" busy={take.isPending} onClick={() => take.mutate({ id: row.id, clientId: row.clientId!, fields: fields.filter((x) => !off.has(x.key)).map((x) => x.key), files: data!.files.filter((x) => !off.has(`file:${x.id}`)).map((x) => x.id), people: !off.has('people') })}>Auswahl übernehmen</Button>}
     </>}>
-      {!data ? <Spinner /> : !f ? <p className="text-muted">{row.status === 'open' ? `Noch nicht ausgefüllt. Der Link gilt bis ${formatDate(row.expiresAt.slice(0, 10))}.` : 'Die Angaben sind gelöscht. Was übernommen wurde, steht beim Mandanten.'}</p> : (
+      {!data ? <Spinner /> : !f ? <p className="text-muted">{row.status === 'open' ? `Noch nicht ausgefüllt. Der Link gilt bis ${formatDate(row.expiresAt)}.` : 'Die Angaben sind gelöscht. Was übernommen wurde, steht beim Mandanten.'}</p> : (
         <div className="grid gap-5">
           <div className="flex flex-wrap gap-2"><Button size="sm" icon={FileText} href={file('form.pdf')}>Bogen als PDF</Button><Button size="sm" icon={FileText} href={file('registration.pdf')}>Vorlage steuerliche Erfassung</Button></div>
           {row.clientId ? (

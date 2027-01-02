@@ -1,5 +1,5 @@
 import type { IsoDate } from '../../../core/dates.ts'
-import { formatDate, today } from '../../../core/dates.ts'
+import { formatDate, localDay, today } from '../../../core/dates.ts'
 import { clearanceRecord, type ClearanceRhythm, clearanceRhythms, type ClearanceSource } from '../../../core/payroll/insurerRecords.ts'
 import { insurerName, insurerRates, MINIJOB_CENTER, receivingOffice } from '../../../core/payroll/params.ts'
 import type { SvFrame } from '../../../core/payroll/svBuild.ts'
@@ -46,7 +46,7 @@ export function clearancePage(db: Db, client: Client, sender: string) {
   const ids = [...new Set(employees(db, client.id, { who: 'employed' }).flatMap((e) => (e.personGroup === '109' ? MINIJOB_CENTER : e.insurer) || []))]
   const proof = sender ? proofOf(db, client.id) : null
   return {
-    orders: standing(db, client).map(({ record: _, stop: __, sentAt, ...o }) => ({ ...o, name: insurerName(o.insurer), sentOn: sentAt?.slice(0, 10) ?? null })).toReversed(),
+    orders: standing(db, client).map(({ record: _, stop: __, sentAt, ...o }) => ({ ...o, name: insurerName(o.insurer), sentOn: localDay(sentAt) ?? null })).toReversed(),
     insurers: ids.map((id) => ({ id, name: insurerName(id) })).sort((a, b) => a.name.localeCompare(b.name, 'de')),
     /** The firm asks for its client. */
     rhythms: clearanceRhythms, agent: sender !== '', proof: proof && { id: proof.id, name: proof.name },

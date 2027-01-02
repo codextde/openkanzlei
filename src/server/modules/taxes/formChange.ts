@@ -1,4 +1,4 @@
-import { formatDate, type IsoDate, year as yearOf } from '../../../core/dates.ts'
+import { formatDate, type IsoDate, localDay, year as yearOf } from '../../../core/dates.ts'
 import { type Cents, formatEuro, sum } from '../../../core/money.ts'
 import { mulDiv } from '../../../core/tax/est.ts'
 import { taxDuties } from '../../../core/tax/legalForms.ts'
@@ -29,12 +29,12 @@ export function formHistory(db: Db, c: Pick<Client, 'id' | 'legalForm' | 'settin
   const changes = db.memo(`legalForms ${c.id}`, () => readRows('Eintrag im Änderungsprotokoll', db.all<{ id: number; at: string; data: string }>("SELECT id, at, data FROM auditLog WHERE clientId = ? AND entity = 'client' AND action = 'update' AND data LIKE '%\"legalForm\"%' ORDER BY id", [c.id]), (r) => ({ at: r.at, before: (JSON.parse(r.data) as { before?: { legalForm?: LegalForm } }).before?.legalForm }))).filter((x) => x.before && x.before in legalForms)
   const list: FormerForm[] = []
   for (const { at, before } of changes) {
-    const until = `${yearOf(at) - 1}-12-31`
+    const until = `${yearOf(localDay(at)) - 1}-12-31`
     // Several changes in one year: what counted before the first of them.
     if (list.at(-1)?.until !== until) list.push({ legalForm: before!, until })
   }
   const real = list.filter((f, i) => f.legalForm !== (list[i + 1]?.legalForm ?? c.legalForm)).filter((f) => db.value('SELECT 1 FROM fiscalYears WHERE clientId = ? AND start <= ? LIMIT 1', [c.id, f.until]) !== null)
-  return { list: real, open: real.length ? { at: changes.at(-1)!.at.slice(0, 10) } : null }
+  return { list: real, open: real.length ? { at: localDay(changes.at(-1)!.at) } : null }
 }
 
 /** The client as it is in the master data, behind the one that counts for a year. */

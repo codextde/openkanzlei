@@ -22,7 +22,7 @@ const th = (text: string, right = false): TableCell => ({ text, style: 'th', ...
 const grid = (widths: (number | string)[], head: TableCell[], body: TableCell[][]): Content => ({ table: { headerRows: 1, dontBreakRows: true, widths, body: [head, ...body] }, layout: plainTable, margin: [0, 2, 0, 8] })
 const muted = (text: string): Content => ({ text, style: 'muted', margin: [0, 0, 0, 6] })
 const side = (cents: number) => `${formatEuro(Math.abs(cents))}${cents ? (cents > 0 ? ' S' : ' H') : ''}`
-const signed = (s: { name: string; at: string }) => `von ${s.name} am ${formatDate(s.at.slice(0, 10))}`
+const signed = (s: { name: string; at: string }) => `von ${s.name} am ${formatDate(s.at)}`
 const percent = (value: number, digits = 1) => `${value.toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits })} %`
 
 export function analysisPdf(db: Db, client: Client, fy: FiscalYear, payroll: boolean): Promise<Uint8Array> {
@@ -30,7 +30,7 @@ export function analysisPdf(db: Db, client: Client, fy: FiscalYear, payroll: boo
   const live = findings.filter((f) => !f.gone)
   const by = (key: CheckKey) => live.filter((f) => f.kind === key)
   const content: Content[] = [
-    muted(`Ausgewertet am ${formatDate(run!.at.slice(0, 10))}${run!.by ? ` von ${run!.by}` : ''}: ${run!.entries.toLocaleString('de-DE')} Buchungen. Eine Auffälligkeit ist eine Frage an die Buchführung, kein Nachweis eines Fehlers.`),
+    muted(`Ausgewertet am ${formatDate(run!.at)}${run!.by ? ` von ${run!.by}` : ''}: ${run!.entries.toLocaleString('de-DE')} Buchungen. Eine Auffälligkeit ist eine Frage an die Buchführung, kein Nachweis eines Fehlers.`),
     { text: 'Überblick', style: 'h2' },
     grid(['*', 90, 55, 70, 60], [th('Prüfung'), th('Untersucht', true), th('Treffer', true), th('Betrag', true), th('Offen', true)], run!.checks.map((c) => [
       checkNames[c.key], { text: `${c.looked.toLocaleString('de-DE')} ${c.unit}`, alignment: 'right' }, { text: c.found ? String(c.found) : '–', alignment: 'right' }, moneyCell(c.found ? by(c.key).reduce((n, f) => n + f.amount, 0) : null), { text: by(c.key).filter((f) => f.status === 'open').length || '–', alignment: 'right' },
@@ -103,7 +103,7 @@ export function filePdf(db: Db, client: Client, fy: FiscalYear, file: AuditFile,
       ...(n === 0 ? [head(accounts ? 'Prüfung der Posten' : 'Prüfung der Bereiche')] : []),
       { columns: [{ text: x.title, bold: true, width: '*' }, { text: x.whole ? '' : `${side(x.now)}${v.before ? `, Vorjahr ${side(x.before)}` : ''}`, width: 'auto', style: 'muted' }], margin: [0, 6, 0, 1], columnGap: 8 },
       { text: x.aim, style: 'muted', fontSize: 8 },
-      grid(['*', 52, 90], [th('Schritt'), th('Stand'), th('Wer, wann')], x.steps.map((s) => [{ stack: [s.text, ...(s.note ? [{ text: s.note, italics: true, fontSize: 8 }] : [])] }, { open: 'offen', done: 'erledigt', skipped: 'entfällt' }[s.state], s.at ? `${s.by ?? ''}, ${formatDate(s.at.slice(0, 10))}` : ''])),
+      grid(['*', 52, 90], [th('Schritt'), th('Stand'), th('Wer, wann')], x.steps.map((s) => [{ stack: [s.text, ...(s.note ? [{ text: s.note, italics: true, fontSize: 8 }] : [])] }, { open: 'offen', done: 'erledigt', skipped: 'entfällt' }[s.state], s.at ? `${s.by ?? ''}, ${formatDate(s.at)}` : ''])),
       ...(x.papers.length ? [{ text: `Anlagen: ${x.papers.map((d) => d.name).join(', ')}`, fontSize: 8, margin: [0, -4, 0, 4] } as Content] : []),
       ...(x.signs.preparer ? [{ text: `Bearbeitet ${signed(x.signs.preparer)}${x.signs.reviewer ? `, durchgesehen ${signed(x.signs.reviewer)}` : ''}`, fontSize: 8, margin: [0, -2, 0, 6] } as Content] : []),
     ] })),
@@ -116,7 +116,7 @@ export function filePdf(db: Db, client: Client, fy: FiscalYear, file: AuditFile,
     ...(v.corrections.length ? [grid(['*', 90, 60, 62, 62], [th('Korrektur'), th('Soll an Haben'), th('Betrag', true), th('Ergebnis', true), th('Stand')], v.corrections.map((c) => [{ stack: [c.text, ...(c.reason ? [{ text: c.reason, style: 'muted', fontSize: 8 }] : [])] }, `${c.debit} an ${c.credit}`, moneyCell(c.amount), moneyCell(c.effect), { proposed: 'vorgeschlagen', booked: 'gebucht', waived: 'nicht gebucht' }[c.state]]))] : accounts ? [muted('Keine Korrekturen vorgeschlagen.')] : []),
     ...(v.passed.gross ? [{ text: `Nicht gebuchte Korrekturen verändern das Ergebnis zusammen um ${formatEuro(v.passed.sum)}. Das liegt ${v.passed.gross < v.measure.total ? 'unter' : 'über'} der Wesentlichkeit von ${formatEuro(v.measure.total)}.` }] : []),
     head('Abschluss der Prüfung'),
-    grid(['*', 40, 130], [th('Punkt'), th('Stand'), th('Vermerk')], v.checklist.map((c) => [c.text, c.done ? 'ja' : 'offen', [c.note, c.by && c.at ? `${c.by}, ${formatDate(c.at.slice(0, 10))}` : ''].filter(Boolean).join('\n')])),
+    grid(['*', 40, 130], [th('Punkt'), th('Stand'), th('Vermerk')], v.checklist.map((c) => [c.text, c.done ? 'ja' : 'offen', [c.note, c.by && c.at ? `${c.by}, ${formatDate(c.at)}` : ''].filter(Boolean).join('\n')])),
     { text: 'Ergebnis', bold: true, margin: [0, 4, 0, 2] },
     { text: p.conclusion || 'Noch nicht festgehalten.' },
     { text: `Diese Unterlage fasst Arbeitspapiere zusammen. ${v.cooperative ? 'Sie ersetzt den Prüfungsbericht nach § 58 GenG nicht, den der Prüfungsverband unterzeichnet.' : 'Sie ist kein Bestätigungsvermerk nach § 322 HGB; den dürfen nur Wirtschaftsprüfer und vereidigte Buchprüfer erteilen (§ 319 Abs. 1 HGB).'}`, style: 'muted', fontSize: 8, margin: [0, 10, 0, 0] },

@@ -12,7 +12,7 @@ import { lawHref } from './lawPlace.ts'
 import { SearchBar } from './LibrarySearch.tsx'
 
 type Row = Out<'legal', 'rulings'>[number]
-const day = (at: string) => formatDate(at.slice(0, 10))
+const day = (at: string) => formatDate(at)
 
 export function Rulings({ feed, mayChange }: { feed: LibraryData['feed']; mayChange: boolean }) {
   const [, navigate] = useLocation()

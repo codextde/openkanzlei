@@ -32,7 +32,7 @@ export function Templates() {
           columns={[
             { key: 'name', label: 'Bericht', className: 'font-medium' },
             { key: 'scope', label: 'Gilt für', render: (t) => (t.clientId === null ? <Badge tone="accent">alle Mandanten mit {t.chart.toUpperCase()}</Badge> : 'diesen Mandanten') },
-            { key: 'updatedAt', label: 'Geändert', wide: true, render: (t) => formatDate(t.updatedAt.slice(0, 10)) },
+            { key: 'updatedAt', label: 'Geändert', wide: true, render: (t) => formatDate(t.updatedAt) },
           ]} />
       </Card>
     </>

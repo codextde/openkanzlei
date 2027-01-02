@@ -38,6 +38,8 @@ export function berlinToUtc(local: string): string {
   const first = guess - (shown(guess) - guess)
   return new Date(guess - (shown(first) - first)).toISOString().slice(0, 19)
 }
+/** The last minute of a day in Germany, as a stored moment. */
+export const endOfDay = (day: string): string => `${berlinToUtc(`${day}T23:59`)}.000Z`
 const dayAfter = (day: string) => new Date(Date.parse(day) + 86_400_000).toISOString().slice(0, 10)
 
 /** A calendar people subscribe to: whole days for deadlines, an hour for appointments. */

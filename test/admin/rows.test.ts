@@ -1,5 +1,6 @@
 import { expect, setDefaultTimeout, test } from 'bun:test'
 import { z } from 'zod'
+import { today } from '../../src/core/dates.ts'
 import { createApp } from '../../src/server/app.ts'
 import { client, type Module, type Proc } from '../../src/server/module.ts'
 import { modules } from '../../src/server/modules/index.ts'
@@ -98,7 +99,7 @@ test('the broken absence of a colleague neither stops the own page nor is it nam
   const w = await world()
   const owner = testClient(w.db)
   const [me, other] = [staffMember(w, owner), staffMember(w, owner, { firstName: 'Mia' })]
-  const start = new Date().toISOString().slice(0, 10)
+  const start = today()
   w.db.insert('hrAbsences', { clientId: owner.id, employeeId: other, kind: 'sick', start, end: start, days: 1, status: 'approved', data: '{', createdAt: at })
   const { team } = await signIn(w, 'employee', { client: owner, employeeId: me }).call('hr.myLeave', { job: me })
   expect(team.map((t: { name: string }) => t.name)).toEqual([expect.stringContaining('Mia')])

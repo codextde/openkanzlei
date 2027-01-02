@@ -5,7 +5,7 @@ import { readable } from '../../../core/elster/readable.ts'
 import { allowed, getClient, visibleClients } from '../../access.ts'
 import { type Db, json } from '../../db.ts'
 import { admin, AppError, client, type Ctx, defineModule, fileResponse, firm, type Level, type RouteCtx, self, zCents, zDate, zId } from '../../module.ts'
-import { readRow, readRows } from '../../rows.ts'
+import { berlinDay, readRow, readRows } from '../../rows.ts'
 import { saveClientSetting } from '../clients/index.ts'
 import { requireLink } from '../documents/access.ts'
 import { getDocument, readDocument } from '../files/service.ts'
@@ -53,7 +53,7 @@ function outbox(db: Db, clients: number[], areas: (clientId: number) => string[]
        (SELECT status FROM approvals WHERE ref = 'filing:' || f.id AND status <> 'withdrawn' ORDER BY id DESC LIMIT 1) AS approval,
        (SELECT CASE WHEN status = 'open' THEN amount - declared END FROM filingAssessments WHERE filingId = f.id ORDER BY date DESC, id DESC LIMIT 1) AS assessed
      FROM filings f JOIN clients c ON c.id = f.clientId
-     WHERE f.clientId IN (${clients.map(Number).join(',')}) AND ($type IS NULL OR f.type = $type) AND ($from IS NULL OR f.createdAt >= $from OR f.sentAt >= $from)
+     WHERE f.clientId IN (${clients.map(Number).join(',')}) AND ($type IS NULL OR f.type = $type) AND ($from IS NULL OR ${berlinDay('f.createdAt')} >= $from OR ${berlinDay('f.sentAt')} >= $from)
        AND ($status IS NULL OR ($status = 'done') = (f.status IN ('accepted','manual')))
      ORDER BY f.status IN ('accepted','manual'), COALESCE(f.sentAt, f.createdAt) DESC, f.id DESC LIMIT 2000`,
     { type: i.type, from: i.from, status: i.status },

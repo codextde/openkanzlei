@@ -159,4 +159,6 @@ export const hrSchema = [
   `CREATE TRIGGER employeesGone AFTER DELETE ON employees BEGIN
      DELETE FROM waitingAccess WHERE kind = 'employee' AND refId = OLD.id;
    END`,
+  // The last day of a link ended in UTC, one or two hours into the next one.
+  "UPDATE hrJoiners SET expiresAt = substr(expiresAt, 1, 10) || 'T21:59:59.000Z' WHERE expiresAt LIKE '%T23:59:59.000Z'",
 ]

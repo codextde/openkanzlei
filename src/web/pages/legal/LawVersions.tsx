@@ -48,7 +48,7 @@ export function VersionsDialog({ law, onClose }: { law: LawData; onClose: () => 
             rows={law.versions} rowKey={(v) => v.id} empty={<Empty title="Noch keine Fassung" />}
             columns={[
               { key: 'validFrom', label: 'Gilt', sortable: false, render: (v) => <span className="block py-1"><span className="block">{spanLabel(v)}</span>{v.state && <span className="block text-sm text-muted">{v.state}</span>}</span> },
-              { key: 'source', label: 'Herkunft', sortable: false, wide: true, render: (v) => <span className="block py-1 text-sm text-muted">{v.fileName ?? sources[v.source]}<span className="block">geladen am {formatDate(v.loadedAt.slice(0, 10))}</span></span> },
+              { key: 'source', label: 'Herkunft', sortable: false, wide: true, render: (v) => <span className="block py-1 text-sm text-muted">{v.fileName ?? sources[v.source]}<span className="block">geladen am {formatDate(v.loadedAt)}</span></span> },
               ...(law.mayChange ? [{ key: 'actions', label: '', sortable: false, width: 90, render: (v: Version) => (
                 <span className="flex justify-end gap-1">
                   <Button size="sm" look="quiet" icon={Pencil} aria-label={`${spanLabel(v)}: Tage ändern`} onClick={() => setEditing(v)} />

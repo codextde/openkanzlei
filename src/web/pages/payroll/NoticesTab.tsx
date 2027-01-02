@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Download, FileCheck2, FileText } from 'lucide-react'
-import { formatDate, today } from '~/core/dates.ts'
+import { formatDate, localDay, today } from '~/core/dates.ts'
 import { api, type Out } from '../../api.ts'
 import { useCan, useClient } from '../../context.tsx'
 import { Badge, Button, Callout, Card, cx, Empty, Facts, Segmented, Sheet, Spacer, Spinner, Table, Toolbar } from '../../kit/index.ts'
@@ -22,7 +22,7 @@ export function NoticesTab() {
   const drop = api.payroll.removeAsked.useMutation({ success: 'Entfernt', onSuccess: () => setShown(null) })
   if (!data) return <Spinner />
   const rows = data.filter((n) => (n.state === 'open') === (view === 'open'))
-  const late = view === 'open' ? rows.filter((n) => n.cancels === null && n.due < n.createdAt.slice(0, 10)).length : 0
+  const late = view === 'open' ? rows.filter((n) => n.cancels === null && n.due < localDay(n.createdAt)).length : 0
   const ids = [...selected].filter((id) => rows.some((r) => r.id === id)) as number[]
   const ready = ids.every((id) => rows.find((r) => r.id === id)?.gaps.length === 0)
   return (

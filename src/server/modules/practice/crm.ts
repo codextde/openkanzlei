@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { addMonths, formatDate, makeDate, monthsBetween, today, year } from '../../../core/dates.ts'
+import { addDays, addMonths, formatDate, makeDate, monthsBetween, today, year } from '../../../core/dates.ts'
 import { colleague, getClient, visibleClients } from '../../access.ts'
 import { AppError, type Client, type Ctx, firm, fileResponse, legalForms, type RouteCtx, zDate, zId } from '../../module.ts'
 import { readRows } from '../../rows.ts'
@@ -241,7 +241,7 @@ export const crmApi = {
   anniversaries: firm('kanzlei:read', { days: z.number().int().min(1).max(366).default(30) }, (c, i) => {
     const now = today()
     const visible = visibleClients(c.db, c.user, 'kanzlei:read')
-    const until = new Date(Date.parse(now) + i.days * 86_400_000).toISOString().slice(0, 10)
+    const until = addDays(now, i.days)
     const people = c.db.all<{ clientId: number; name: string; birthday: string; client: string }>('SELECT x.clientId, x.name, x.birthday, c.name AS client FROM clientContacts x JOIN clients c ON c.id = x.clientId WHERE x.birthday IS NOT NULL AND c.archived = 0')
     const since = c.db.all<{ clientId: number; since: string; client: string }>('SELECT id AS clientId, since, name AS client FROM clients WHERE since IS NOT NULL AND archived = 0')
     // One person can stand in the files of several clients.

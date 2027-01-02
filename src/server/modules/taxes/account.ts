@@ -7,6 +7,7 @@ import { isPeriod } from '../../../core/vat/periods.ts'
 import { getClient } from '../../access.ts'
 import type { Db } from '../../db.ts'
 import { AppError, type Client, client, zCents, zDate, zId } from '../../module.ts'
+import { berlinDay } from '../../rows.ts'
 import { addPayments } from '../bank/service.ts'
 import { clientSetting, saveClientSetting } from '../clients/index.ts'
 import { requireStaff } from '../portal/service.ts'
@@ -102,7 +103,7 @@ export function dues(db: Db, clientId: number): DueView[] {
   const now = today()
   const typed = Map.groupBy(db.all<Payment & { dueId: number }>('SELECT id, dueId, date, amount, note FROM taxPayments WHERE clientId = ? ORDER BY date, id', [clientId]), (p) => p.dueId)
   const rows = db.all<DueRow & { vatKind: string | null; reportedOn: string | null }>(
-    `SELECT d.*, v.kind AS vatKind, COALESCE(v.filedAt, substr(f.sentAt, 1, 10)) AS reportedOn FROM taxDues d LEFT JOIN vatReturns v ON v.id = d.vatReturnId LEFT JOIN filings f ON f.id = d.filingId
+    `SELECT d.*, v.kind AS vatKind, COALESCE(v.filedAt, ${berlinDay('f.sentAt')}) AS reportedOn FROM taxDues d LEFT JOIN vatReturns v ON v.id = d.vatReturnId LEFT JOIN filings f ON f.id = d.filingId
      WHERE d.clientId = ? ORDER BY d.due DESC, d.id DESC`, [clientId])
   const known = elsewhere(db, getClient(db, clientId), rows, typed)
   const charged = new Set(rows.filter((r) => r.kind === 'fee').map(chargeKey))

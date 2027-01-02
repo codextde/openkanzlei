@@ -128,7 +128,7 @@ export const fileApi = {
     const link = joinerLink(c.db, c.clientId, i.id, getSetting<string>(c.db, 'url', i.origin), i.token)
     const row = listJoiners(c.db, c.clientId).find((j) => j.id === i.id)
     if (!row?.email) throw new AppError('Für diese Einladung ist keine E-Mail hinterlegt.')
-    await sendMail(c.db, { to: row.email, fromName: c.client.name, replyTo: c.client.email ?? undefined, subject: `Willkommen bei ${c.client.name}: Ihre Angaben`, text: `Guten Tag ${row.name},\n\nbitte füllen Sie vor Ihrem ersten Arbeitstag den Personalfragebogen aus. Das geht am Handy und dauert etwa zehn Minuten. Der Link gilt bis ${formatDate(row.expiresAt.slice(0, 10))} und nur einmal:\n\n${link}\n\nBereit legen: Steuer-ID, Rentenversicherungsnummer, Name der Krankenkasse, IBAN.\n\nMit freundlichen Grüßen\n${c.client.name}` })
+    await sendMail(c.db, { to: row.email, fromName: c.client.name, replyTo: c.client.email ?? undefined, subject: `Willkommen bei ${c.client.name}: Ihre Angaben`, text: `Guten Tag ${row.name},\n\nbitte füllen Sie vor Ihrem ersten Arbeitstag den Personalfragebogen aus. Das geht am Handy und dauert etwa zehn Minuten. Der Link gilt bis ${formatDate(row.expiresAt)} und nur einmal:\n\n${link}\n\nBereit legen: Steuer-ID, Rentenversicherungsnummer, Name der Krankenkasse, IBAN.\n\nMit freundlichen Grüßen\n${c.client.name}` })
     return { to: row.email }
   }),
   joiner: client('lohn:read', { id: zId }, (c, i) => {

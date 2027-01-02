@@ -43,10 +43,21 @@ export const today = (): IsoDate => berlin.format(new Date())
 const berlinClock = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin', dateStyle: 'short', timeStyle: 'medium' })
 /** A stored moment by the clock in Germany, for files that name the time without a zone. */
 export const localTime = (at: Date | string = new Date()): string => berlinClock.format(typeof at === 'string' ? new Date(at) : at).replace(' ', 'T')
-/** The day a stored moment falls on in Germany. */
-export const localDay = (at: string): IsoDate => berlin.format(new Date(at))
+/** The day a stored moment falls on in Germany. A day, or a time without a zone, already is one. */
+export function localDay(at: string): IsoDate
+export function localDay(at: string | null | undefined): IsoDate | undefined
+export function localDay(at: string | null | undefined): IsoDate | undefined {
+  if (!at) return undefined
+  // Stored moments are in UTC, one or two hours behind; until ten in the evening both have the same day.
+  const moment = /T(2[2-9][\d:.]*Z|[\d:.]+[+-]\d\d:?\d\d)$/.test(at) ? new Date(at) : null
+  return moment && !Number.isNaN(moment.getTime()) ? berlin.format(moment) : at.slice(0, 10)
+}
 
-export const formatDate = (d: IsoDate | null | undefined): string => (d ? `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(0, 4)}` : '')
+/** Takes a day or a stored moment. */
+export function formatDate(at: IsoDate | null | undefined): string {
+  const d = localDay(at)
+  return d ? `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(0, 4)}` : ''
+}
 export const monthNames = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'] as const
 export const formatMonth = (d: string): string => `${monthNames[Number(d.slice(5, 7)) - 1]} ${d.slice(0, 4)}`
 

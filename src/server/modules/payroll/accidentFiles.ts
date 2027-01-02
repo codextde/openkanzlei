@@ -49,7 +49,7 @@ export function accidentPdf(db: Db, client: Client, id: number): Promise<Uint8Ar
   const facts: [string, string][] = [
     ['Unfallversicherung', [c.carrier || accidentOffices[row.office], row.office && `Betriebsnummer ${row.office}`].filter(Boolean).join(', ')], ['Unternehmensnummer', row.firm], ['Meldejahr', String(row.year)], ['Zeitraum', `${formatDate(c.from)} bis ${formatDate(c.to)}`], ['Grund', `${c.reason} ${proofReasons[c.reason]}`],
     ['Betriebsnummer des Betriebs', company], ['Betriebsnummer der Abrechnungsstelle', eubpSettings(db, client).sender || company], ['Laufende Nummer', String(lastAnswer(rows, row, row.year)?.number ?? '')], ['Versicherte', String(c.people)], ['Höchstjahresarbeitsverdienst', c.cap === null ? 'nicht hinterlegt' : formatEuro(c.cap)],
-    ['Stand', `${formatDate((row.submittedAt ?? row.createdAt).slice(0, 10))}${row.state === 'open' ? ', noch nicht abgegeben' : row.state === 'replaced' ? ', storniert' : ''}`],
+    ['Stand', `${formatDate(row.submittedAt ?? row.createdAt)}${row.state === 'open' ? ', noch nicht abgegeben' : row.state === 'replaced' ? ', storniert' : ''}`],
   ]
   const classes = c.rows.filter((r) => r.people).flatMap((r): TableCell[][] => {
     const own = lines.filter((l) => l.nr === r.nr).sort((a, b) => a.number - b.number)
